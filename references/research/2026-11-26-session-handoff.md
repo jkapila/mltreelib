@@ -180,3 +180,12 @@ Ranked by reliability payoff first, capability second. All are existing specs or
 - **Work order inside the PR:** skill refresh and issue 36 leftovers (unknown keywords should raise on every facade), missing-value audit of unsupervised models, `Dataset` on the facades, string labels, survival policy table, save and load, then 24, 25, 26 with guide demonstrations, then the blog posts. Extend `tests/test_sanity_basics.py` with every bug found; file an issue and a Spec 35 row for each.
 - **Local environment:** after switching branches the editable install can vanish (`ModuleNotFoundError: mltreelib`); run `uv run maturin develop --release`. Running a recipe that calls `tree.save("model.json")` from the repo root leaves an untracked `model.json`; delete it.
 - **Skill facts:** `skills/mltreelib/` has 3 dead links (`examples/solver-benchmarks`, `examples/survival-trees`, `examples/timeseries-forecasting` now live under `concepts/`), uses the aliases `ClusterTree` and `AnomalyTree`, and its step 2 advice on missing values contradicts the rule that nothing is imputed or dropped. All 8 recipes ran against 0.4.16 once placeholder variables were defined.
+
+### Blog and site decisions (late 2026-11-26)
+
+- Blog scope: keep all five existing posts and enrich each; write two new posts now (clinical triage rules with missing lab values; a review queue instead of a score); queue three more (heterogeneous treatment effects after #26, explainable credit on HELOC, the price of explainability after the Elo upgrade). The maintainer is fine with clinical content (add a plain "not clinically validated" limit). Issue 43.
+- Visible dates and version on blog posts and main pages (issue 44): feasible. Prototype: a `{% block content %}` override in `overrides/main.html` reading `page.meta.date`, `updated`, `version`; the build passed. Not committed; the plan is in the issue and Spec 35 item 13.
+- Hypothesis testing in the package is wanted, not now (issue 45; `specs/README.md` research ideas): core for clinicians and econometrics.
+- The "site app" (maintainer's other site) is a separate problem; not looked at.
+- Correction: US volumes for uplift (480 a month, $233 CPC), churn (320), clinical decision support (1,900), fraud detection (590) are in `references/research/2026-11-16-tree-use-cases-prediction-explanation-intervention.md`.
+

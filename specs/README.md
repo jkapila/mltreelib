@@ -149,6 +149,7 @@ Beyond issues 24 to 26 and `Dataset` on the cluster, anomaly and component model
 ### Research ideas (not scheduled)
 
 - **A tree as a leaf model.** Each leaf of a tree fits its own tree on the rows that reach it, so a region is treated as a universe of its own: its own features, depth, criterion and leaf family. In principle the result is one deeper tree, so the value must come from what a single tree cannot do: different complexity per region, different feature sets or leaf families per region, local missing-value routing, local regularisation. Risks: overfitting and explanation length. Related work: M5 smoothing, hierarchical mixtures of experts, cluster-then-model, Cubist rule committees. Approach if pursued: a leaf family `tree` that recurses with its own controls, a summary that nests the sub-tree, and a benchmark against a plain deeper tree at equal leaf count.
+- **Hypothesis testing in the package** (issue 45): two-sample, paired, proportion, log-rank, chi-square and exact tests, multiple-comparison corrections and effect sizes with intervals, for clinical and econometric users; no scipy or statsmodels dependency. Parked until the summaries work (issue 24) and the blog set are done.
 - **Data-representation analysis tools** (how the data is structured and shaped) are parked until the existing surface is complete.
 
 **Principle: completeness and reliability of what the package already covers come before new capability.**
