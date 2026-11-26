@@ -146,6 +146,10 @@ Order of work: 30, 31a, 31b, 32a, 32b (together, one boundary-validation change 
 | 36 | Small findings: flchain cache alias, string-dtype hint, `leaf_samples` id without names, two doc mismatches, one-shot `Metrics()` left, ruff scope | fixed ((a)–(f) resolved: `flchain` alias + cache SHA-256 check, `dtypes=` hint, `leaf_samples` guard, doc/snippet fixes; (g) ruff stays scoped to `python/mltreelib/`) |
 
 | 39 | Agent skill is stale (3 dead links, alias names, no new API) and untested | open (see scope below) |
+| 40 | String class labels: accept as categories, map to indices internally, return the labels | open (decided 2026-11-26) |
+| 41 | Survival policy table: `threshold` and `cost` in `MetricsReport` (default none and 0) | open (decided 2026-11-26) |
+| 42 | Save and load for `ClusterModel`, `AnomalyModel`, `ComponentModel`, `RuleModel` | open (decided 2026-11-26) |
+| 43 | Two blog posts from the package keywords (cubist and c50; rust) | open (topics to confirm) |
 
 **Open work (updated 2026-11-26, after PR 38 merged; items 1 to 4 of the old list are done):**
 
@@ -160,6 +164,10 @@ Additions (each lean; see "Scope of the next PR" below):
 6. Leftovers of issue 36 and the registers: `leaf_samples` id without names, `protected_col` by name, stale components note, one-shot `Metrics()` in the docs, unknown keywords accepted by `**params`.
 7. Missing values in unsupervised models: check every engine; route natively or raise.
 8. Housekeeping: spec status lines, ruff outside the package, an online run of the loaders.
+9. String class labels (issue 40): labels are categories; `fit` keeps the sorted list `classes_`, trains on indices, `predict(kind="class")` returns the labels, `proba` columns follow `classes_`, saved models keep the map, `MetricsReport` and plots accept the labels. Integer labels behave as today, so the numeric path has no overhead.
+10. Survival policy table (issue 41): `MetricsReport("survival", ..., horizon=, threshold=None, cost=0.0)`. A subject is flagged when its risk score reaches the threshold (an alarm); the table compares flagged, everyone and no one at the horizon (n, share flagged, Kaplan-Meier event probability with a 95% interval, events captured); with `cost > 0` it adds cost and cost per captured event (useful for attribution work). No threshold: no table, output unchanged. A helper picks the threshold on validation data. No new guide examples.
+11. Save and load (issue 42) for the four unsupervised and rule classes, same surface as `ModelTree` (`save`, `load`, `to_json`, `from_json`); round trip per engine; engines that cannot be saved name themselves in the error.
+12. Two blog posts (issue 43), real data and real output, keywords from `pyproject.toml`. Proposed: (1) Cubist and C5.0 rule-based model trees in Python without R; (2) why a decision-tree library in Rust (determinism, fit time, no scikit-learn). Topics to be confirmed.
 
 ### Scope of the next PR (proposed 2026-11-26)
 
@@ -173,8 +181,11 @@ Additions (each lean; see "Scope of the next PR" below):
 | Add | issue 36 leftovers, unknown-keyword audit | small | each is a silent-wrong or misleading result found by the sanity pass |
 | Add | missing values in unsupervised models | small to medium | the README notes some engines coerce `None` to 0.0 |
 | Add | spec status lines, ruff baseline, online loader run | small | housekeeping before the next release |
-| Decide | strings as class labels; threshold and cost for survival | small | decisions, not code, until answered |
-| Later | save and load for every model and a model card; calibration, fairness and compare tasks; drift task | medium each | after this PR; listed in `specs/README.md` |
+| Add | 40 string class labels | small to medium | decided: categories in, labels out, indices inside |
+| Add | 41 survival policy table (threshold, cost) | small | decided: defaults none and 0 |
+| Add | 42 save and load on the four other umbrella classes | medium | decided; leaner than planned |
+| Add | 43 two blog posts | medium | decided; topics to confirm |
+| Later | model card; calibration, fairness and compare tasks; drift task | medium each | after this PR; listed in `specs/README.md` |
 
 Work in this order inside the PR: skill and leftovers first (they are small and unblock honest docs), then missing-value audit, then `Dataset` on the facades, then 24, 25, 26 with guide demonstrations. Each item carries a regression test and the existing docs it touches; extend `tests/test_sanity_basics.py` with each bug found.
 
