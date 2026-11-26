@@ -188,4 +188,4 @@ Ranked by reliability payoff first, capability second. All are existing specs or
 - Hypothesis testing in the package is wanted, not now (issue 45; `specs/README.md` research ideas): core for clinicians and econometrics.
 - The "site app" (maintainer's other site) is a separate problem; not looked at.
 - Correction: US volumes for uplift (480 a month, $233 CPC), churn (320), clinical decision support (1,900), fraud detection (590) are in `references/research/2026-11-16-tree-use-cases-prediction-explanation-intervention.md`.
-
+- Business topic coverage map written: `references/research/2026-11-26-business-topic-coverage-map.md` (verdicts per topic; demand not measured). Use it to pick posts and specs after the current branch.
