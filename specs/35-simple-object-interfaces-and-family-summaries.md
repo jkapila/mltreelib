@@ -145,13 +145,38 @@ Order of work: 30, 31a, 31b, 32a, 32b (together, one boundary-validation change 
 | 35 | `group_col` not validated (unknown name, bad index, no names) | fixed (unconditional `resolve_col` for `group_col`, `id_col`, `protected_attribute` + bounds check on `protected_col`) |
 | 36 | Small findings: flchain cache alias, string-dtype hint, `leaf_samples` id without names, two doc mismatches, one-shot `Metrics()` left, ruff scope | fixed ((a)–(f) resolved: `flchain` alias + cache SHA-256 check, `dtypes=` hint, `leaf_samples` guard, doc/snippet fixes; (g) ruff stays scoped to `python/mltreelib/`) |
 
-**Open work in order:**
-1. Uplift policy table (selected group, everyone, no one, each with a confidence interval) and a library helper that chooses the threshold on validation data, inside `MetricsReport`; uplift-by-decile table.
-2. Rework the regression guide (depth 4, where linear leaves lower the error by about five percent; print `summary()` and one `leaf_summary`) and the uplift guide (use `Dataset`, `MetricsReport`, the policy table; explain each snippet in plain words; state that a causal leaf is a difference of means whatever the leaf setting).
-3. Move the remaining docs pages and example scripts (about 40 files, 124 lines) from the helper functions to `Dataset` and `MetricsReport`.
-4. Fix `Metrics` missing-value handling (issue 27), then remove the `MetricsReport` refusals.
-5. Parts C and D (issues 24 to 26), ending with demonstrations in the guides.
-6. Let `ClusterModel`, `AnomalyModel` and the other facades accept a dataset.
+| 39 | Agent skill is stale (3 dead links, alias names, no new API) and untested | open (see scope below) |
+
+**Open work (updated 2026-11-26, after PR 38 merged; items 1 to 4 of the old list are done):**
+
+Core of the next PR, as planned:
+1. Per-family summaries, `ModelTree.report()` and the conformance test (issue 24).
+2. `ClusterModel` and `AnomalyModel` report and summary (issue 25).
+3. Causal linear leaf (issue 26).
+4. `Dataset` accepted by `ClusterModel`, `AnomalyModel`, `ComponentModel`, carrying the input-boundary guarantees of issues 30 to 35 (column counts, polars and Arrow tables, id and group columns).
+
+Additions (each lean; see "Scope of the next PR" below):
+5. Agent skill refresh and its test (issue 39).
+6. Leftovers of issue 36 and the registers: `leaf_samples` id without names, `protected_col` by name, stale components note, one-shot `Metrics()` in the docs, unknown keywords accepted by `**params`.
+7. Missing values in unsupervised models: check every engine; route natively or raise.
+8. Housekeeping: spec status lines, ruff outside the package, an online run of the loaders.
+
+### Scope of the next PR (proposed 2026-11-26)
+
+| Tier | Item | Size | Why here |
+|---|---|---|---|
+| Core | 24 summaries, `report()`, conformance test | large | the "no leaf family without a summary" rule |
+| Core | 25 cluster and anomaly report | medium | same shape as 24 |
+| Core | 26 causal linear leaf | medium | the uplift guide states a limitation until then |
+| Core | `Dataset` on the unsupervised facades | small | finishes issue 23 |
+| Add | 39 skill refresh plus `tests/test_skill.py` | small | the skill is the first thing an agent reads; it has dead links and aliases today |
+| Add | issue 36 leftovers, unknown-keyword audit | small | each is a silent-wrong or misleading result found by the sanity pass |
+| Add | missing values in unsupervised models | small to medium | the README notes some engines coerce `None` to 0.0 |
+| Add | spec status lines, ruff baseline, online loader run | small | housekeeping before the next release |
+| Decide | strings as class labels; threshold and cost for survival | small | decisions, not code, until answered |
+| Later | save and load for every model and a model card; calibration, fairness and compare tasks; drift task | medium each | after this PR; listed in `specs/README.md` |
+
+Work in this order inside the PR: skill and leftovers first (they are small and unblock honest docs), then missing-value audit, then `Dataset` on the facades, then 24, 25, 26 with guide demonstrations. Each item carries a regression test and the existing docs it touches; extend `tests/test_sanity_basics.py` with each bug found.
 
 ## Out of Scope
 
