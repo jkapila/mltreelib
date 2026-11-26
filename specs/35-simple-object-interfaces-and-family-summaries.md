@@ -167,7 +167,7 @@ Additions (each lean; see "Scope of the next PR" below):
 9. String class labels (issue 40): labels are categories; `fit` keeps the sorted list `classes_`, trains on indices, `predict(kind="class")` returns the labels, `proba` columns follow `classes_`, saved models keep the map, `MetricsReport` and plots accept the labels. Integer labels behave as today, so the numeric path has no overhead.
 10. Survival policy table (issue 41): `MetricsReport("survival", ..., horizon=, threshold=None, cost=0.0)`. A subject is flagged when its risk score reaches the threshold (an alarm); the table compares flagged, everyone and no one at the horizon (n, share flagged, Kaplan-Meier event probability with a 95% interval, events captured); with `cost > 0` it adds cost and cost per captured event (useful for attribution work). No threshold: no table, output unchanged. A helper picks the threshold on validation data. No new guide examples.
 11. Save and load (issue 42) for the four unsupervised and rule classes, same surface as `ModelTree` (`save`, `load`, `to_json`, `from_json`); round trip per engine; engines that cannot be saved name themselves in the error.
-12. Two blog posts (issue 43), real data and real output, keywords from `pyproject.toml`. Proposed: (1) Cubist and C5.0 rule-based model trees in Python without R; (2) why a decision-tree library in Rust (determinism, fit time, no scikit-learn). Topics to be confirmed.
+12. Enrich the existing business posts (issue 43), no new library-centric topics. Evidence base already in the repo: `references/research/2026-11-16-seo-keyword-volume-and-search-intent.md` (US volumes), `2026-11-16-global-regional-search-volumes-and-commercial-pockets.md` (India, UK, Germany, UAE, Australia) and `2026-11-18-real-evaluation-and-blog-review.md` (claim discipline). Plan: credit scoring post gets the India and explainability angle and a scorecard section built on `mltreelib.data` (binning, information value); predictive maintenance post gets the Germany and UAE angle and its significance caveat kept; churn and survival post is retitled around customer churn; uplift post keeps its honest result (the policy did not beat treat-all); inventory post gets real data in place of synthetic. Fill demand gaps (uplift modeling, survival analysis, scorecard, churn) with one measured keyword call before choosing titles. Every claim keeps its evidence; search volumes are dated estimates.
 
 ### Scope of the next PR (proposed 2026-11-26)
 
@@ -184,7 +184,7 @@ Additions (each lean; see "Scope of the next PR" below):
 | Add | 40 string class labels | small to medium | decided: categories in, labels out, indices inside |
 | Add | 41 survival policy table (threshold, cost) | small | decided: defaults none and 0 |
 | Add | 42 save and load on the four other umbrella classes | medium | decided; leaner than planned |
-| Add | 43 two blog posts | medium | decided; topics to confirm |
+| Add | 43 enrich the existing business posts from the keyword research already in `references/research/` | medium | decided: business angle, no library-centric topics |
 | Later | model card; calibration, fairness and compare tasks; drift task | medium each | after this PR; listed in `specs/README.md` |
 
 Work in this order inside the PR: skill and leftovers first (they are small and unblock honest docs), then missing-value audit, then `Dataset` on the facades, then 24, 25, 26 with guide demonstrations. Each item carries a regression test and the existing docs it touches; extend `tests/test_sanity_basics.py` with each bug found.
