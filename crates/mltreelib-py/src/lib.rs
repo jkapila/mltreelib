@@ -4639,38 +4639,40 @@ impl PyModelTree {
             col_names = table_names;
         }
         let y = y.ok_or_else(|| PyValueError::new_err("fit() needs y, unless x is a Dataset that has a target"))?;
+        let mut fit_params = self.params.clone();
+        let mut fit_vocabs: Vec<Option<std::collections::HashMap<String, f64>>> = Vec::new();
         if let Some(fm) = fairness_metric {
-            self.params.fairness_metric = match fm.to_lowercase().as_str() {
+            fit_params.fairness_metric = match fm.to_lowercase().as_str() {
                 "equalized_odds" | "equalizedodds" | "eo" => mltreelib_core::model_tree::FairnessMetric::EqualizedOdds,
                 "demographic_parity" | "demographicparity" | "dp" => mltreelib_core::model_tree::FairnessMetric::DemographicParity,
                 other => return Err(PyValueError::new_err(format!("Unknown fairness_metric: '{other}'. Expected 'demographic_parity' or 'equalized_odds'"))),
             };
         }
         if let Some(et) = extratrees {
-            self.params.extratrees = et;
+            fit_params.extratrees = et;
         }
         if let Some(ef) = ebm_fast {
-            self.params.ebm_fast = ef;
+            fit_params.ebm_fast = ef;
         }
         if let Some(sd) = sporf_d {
-            self.params.sporf_d = sd;
+            fit_params.sporf_d = sd;
         }
         if let Some(sp) = sporf_projections {
-            self.params.sporf_projections = sp;
+            fit_params.sporf_projections = sp;
         }
         if let Some(tg) = train_groups {
-            self.params.train_groups = tg;
+            fit_params.train_groups = tg;
         }
         if let Some(ti) = train_ids {
-            self.params.train_ids = ti;
+            fit_params.train_ids = ti;
         }
         if let Some(fp) = fairness_penalty {
-            self.params.fairness_penalty = fp;
+            fit_params.fairness_penalty = fp;
         }
         if let Some(tr) = treatment {
-            self.params.treatments = Some(tr);
-            if matches!(self.params.gain, GainFn::Sse) {
-                self.params.gain = GainFn::Causal;
+            fit_params.treatments = Some(tr);
+            if matches!(fit_params.gain, GainFn::Sse) {
+                fit_params.gain = GainFn::Causal;
             }
         }
 
@@ -4708,42 +4710,42 @@ impl PyModelTree {
 
         if let Some(ref pc_spec) = protected_col {
             let idx = resolve_col("protected_col", pc_spec, col_names.as_deref())?;
-            self.params.protected_col = Some(idx);
-        } else if let Some(pc) = self.params.protected_col {
+            fit_params.protected_col = Some(idx);
+        } else if let Some(pc) = fit_params.protected_col {
             if pc >= n_raw_cols {
                 return Err(PyValueError::new_err(format!(
                     "protected_col index {pc} out of range for {n_raw_cols} columns"
                 )));
             }
         }
-        if self.params.protected_col.is_none() {
+        if fit_params.protected_col.is_none() {
             if let Some(ref pa) = protected_attribute {
                 let idx = resolve_col("protected_attribute", pa, col_names.as_deref())?;
-                self.params.protected_col = Some(idx);
+                fit_params.protected_col = Some(idx);
             }
         }
 
         if let Some(ref id_spec) = id_col {
             let idx = resolve_col("id_col", id_spec, col_names.as_deref())?;
-            if !self.params.train_ids {
+            if !fit_params.train_ids {
                 drop_indices.insert(idx);
             }
         }
         if let Some(ref grp_spec) = group_col {
             let idx = resolve_col("group_col", grp_spec, col_names.as_deref())?;
-            if !self.params.train_groups {
+            if !fit_params.train_groups {
                 drop_indices.insert(idx);
             }
         }
 
-        self.dropped_indices.clear();
-        self.dropped_names.clear();
+        let mut fit_dropped_indices = Vec::new();
+        let mut fit_dropped_names = Vec::new();
         if !drop_indices.is_empty() {
             let mut sorted_drops: Vec<usize> = drop_indices.iter().copied().collect();
             sorted_drops.sort_unstable();
-            self.dropped_indices = sorted_drops.clone();
+            fit_dropped_indices = sorted_drops.clone();
             if let Some(ref names) = col_names {
-                self.dropped_names = sorted_drops
+                fit_dropped_names = sorted_drops
                     .iter()
                     .filter_map(|&i| names.get(i).cloned())
                     .collect();
@@ -4762,7 +4764,7 @@ impl PyModelTree {
 
         let effective_w = w.or(sample_weight).or(row_weights);
         if let Some(cw) = col_weights.or(feature_weights) {
-            self.params.col_weights = Some(cw);
+            fit_params.col_weights = Some(cw);
         }
         if let (Some(names_groups), Some(cols)) = (&self.interaction_group_names, &col_names) {
             let mut resolved = Vec::new();
@@ -4779,7 +4781,7 @@ impl PyModelTree {
                 }
                 resolved.push(idx_grp);
             }
-            self.params.interaction_groups = resolved;
+            fit_params.interaction_groups = resolved;
         }
         let mut string_class_labels: Option<Vec<String>> = None;
         let (y_vec, aux_vec): (Vec<Option<f64>>, Option<Vec<f64>>) =
@@ -4791,7 +4793,7 @@ impl PyModelTree {
                 (times, Some(evs))
             } else if let Ok(multi) = y.extract::<Vec<Vec<f64>>>() {
                 let y_first: Vec<Option<f64>> = multi.iter().map(|v| v.first().copied()).collect();
-                self.params.target_vectors = Some(multi);
+                fit_params.target_vectors = Some(multi);
                 (y_first, None)
             } else if let Ok(single) = y.extract::<Vec<Option<f64>>>() {
                 (single, None)
@@ -4822,19 +4824,19 @@ impl PyModelTree {
                                     .map(|s| labels.binary_search(s).unwrap() as f64)
                             })
                             .collect();
-                        if self.params.n_classes.is_none() {
-                            self.params.n_classes = Some(labels.len());
+                        if fit_params.n_classes.is_none() {
+                            fit_params.n_classes = Some(labels.len());
                         }
-                        if labels.len() > 2 && matches!(self.params.leaf_family, LeafFamily::Gaussian) {
-                            self.params.leaf_family = LeafFamily::Softmax;
-                            if matches!(self.params.gain, GainFn::Sse) {
-                                self.params.gain = GainFn::Gini;
+                        if labels.len() > 2 && matches!(fit_params.leaf_family, LeafFamily::Gaussian) {
+                            fit_params.leaf_family = LeafFamily::Softmax;
+                            if matches!(fit_params.gain, GainFn::Sse) {
+                                fit_params.gain = GainFn::Gini;
                             }
-                        } else if labels.len() == 2
-                            && matches!(self.params.leaf_family, LeafFamily::Gaussian)
-                            && matches!(self.params.gain, GainFn::Sse)
-                        {
-                            self.params.gain = GainFn::Gini;
+                        } else if labels.len() == 2 && matches!(fit_params.leaf_family, LeafFamily::Gaussian) {
+                            fit_params.leaf_family = LeafFamily::Binomial;
+                            if matches!(fit_params.gain, GainFn::Sse) {
+                                fit_params.gain = GainFn::Gini;
+                            }
                         }
                         string_class_labels = Some(labels);
                         (encoded, None)
@@ -4873,29 +4875,29 @@ impl PyModelTree {
         }
 
         if let Some(aux) = aux_vec {
-            if matches!(self.params.gain, GainFn::Causal) || self.params.treatments.is_some() {
-                self.params.treatments = Some(aux);
-                self.params.gain = GainFn::Causal;
+            if matches!(fit_params.gain, GainFn::Causal) || fit_params.treatments.is_some() {
+                fit_params.treatments = Some(aux);
+                fit_params.gain = GainFn::Causal;
             } else {
-                self.params.events = Some(aux);
-                if matches!(self.params.leaf_family, LeafFamily::Gaussian) {
-                    self.params.leaf_family = LeafFamily::Survival;
+                fit_params.events = Some(aux);
+                if matches!(fit_params.leaf_family, LeafFamily::Gaussian) {
+                    fit_params.leaf_family = LeafFamily::Survival;
                 }
             }
         } else if let Some(evs) = event {
-            self.params.events = Some(evs);
-            if matches!(self.params.leaf_family, LeafFamily::Gaussian) {
-                self.params.leaf_family = LeafFamily::Survival;
+            fit_params.events = Some(evs);
+            if matches!(fit_params.leaf_family, LeafFamily::Gaussian) {
+                fit_params.leaf_family = LeafFamily::Survival;
             }
         }
         if let Some(nc) = n_classes {
-            self.params.n_classes = Some(nc);
+            fit_params.n_classes = Some(nc);
         }
         if let Some(ctrl_obj) = control {
             let ctrl = extract_leaf_control(
                 ctrl_obj.py(),
                 Some(ctrl_obj),
-                &self.params,
+                &fit_params,
                 None,
                 None,
                 None,
@@ -4907,12 +4909,12 @@ impl PyModelTree {
                 None,
                 &[],
             )?;
-            self.params.n_classes = self.params.n_classes.or(ctrl.n_classes);
-            self.params
-                .apply_leaf_control(inherit_leaf_inputs(ctrl, &self.params));
+            fit_params.n_classes = fit_params.n_classes.or(ctrl.n_classes);
+            fit_params
+                .apply_leaf_control(inherit_leaf_inputs(ctrl, &fit_params));
         }
         if let Some(dts) = dtypes {
-            self.params.dtypes = dts
+            fit_params.dtypes = dts
                 .iter()
                 .map(|d| match d.as_str() {
                     "numeric" | "float" => Ok(ColType::Float),
@@ -4924,7 +4926,7 @@ impl PyModelTree {
                 })
                 .collect::<PyResult<Vec<_>>>()?;
         }
-        let x = coerce_rows(x, &self.params.dtypes, &mut self.vocabs, true)?;
+        let x = coerce_rows(x, &fit_params.dtypes, &mut fit_vocabs, true)?;
         let d = x.first().map(|r| r.len()).unwrap_or(0);
         let names = col_names.unwrap_or_else(|| (0..d).map(|j| format!("x{j}")).collect());
         if names.len() != d {
@@ -4935,15 +4937,17 @@ impl PyModelTree {
             )));
         }
         let weights = effective_w.unwrap_or_else(|| vec![1.0; x.len()]);
-        let mut tree = ModelTree::fit_weighted_named(names, &x, &y_vec, &weights, self.params.clone())
+        let mut tree = ModelTree::fit_weighted_named(names, &x, &y_vec, &weights, fit_params)
             .map_err(PyValueError::new_err)?;
-        tree.category_levels = self
-            .vocabs
+        tree.category_levels = fit_vocabs
             .iter()
             .map(|levels| levels.as_ref().map(|levels| levels.clone().into_iter().collect()))
             .collect();
         tree.class_labels = string_class_labels;
 
+        self.dropped_indices = fit_dropped_indices;
+        self.dropped_names = fit_dropped_names;
+        self.vocabs = fit_vocabs;
         self.inner = Some(tree);
         Ok(())
     }
@@ -5051,7 +5055,7 @@ impl PyModelTree {
                 let mut ctrl = extract_leaf_control(
                     slf.py(),
                     control,
-                    &b.params,
+                    &t.params,
                     leaf,
                     leaf_family,
                     leaf_cols,
@@ -5066,9 +5070,9 @@ impl PyModelTree {
                 if events_vec.is_some() {
                     ctrl.events = events_vec.clone();
                 }
-                ctrl.n_classes = n_classes.or(b.params.n_classes).or(ctrl.n_classes);
+                ctrl.n_classes = n_classes.or(t.params.n_classes).or(ctrl.n_classes);
                 let mut vocabs = b.vocabs.clone();
-                let coerced_x = coerce_rows(x, &b.params.dtypes, &mut vocabs, false)?;
+                let coerced_x = coerce_rows(x, &t.params.dtypes, &mut vocabs, false)?;
                 let mut new_tree = b.clone();
                 new_tree.vocabs = vocabs;
                 (new_tree, data_col_names, coerced_x, ctrl)
@@ -5076,7 +5080,6 @@ impl PyModelTree {
             let t = new_tree.inner.as_mut().ok_or_else(|| PyValueError::new_err("ModelTree is not fitted"))?;
             t.retrain_weighted_named(&data_col_names, &coerced_x, &y_vec, &w_vec, ctrl)
                 .map_err(PyValueError::new_err)?;
-            new_tree.params = t.params.clone();
             Py::new(slf.py(), new_tree)
         } else {
             let (data_col_names, coerced_x, vocabs, ctrl) = {
@@ -5089,7 +5092,7 @@ impl PyModelTree {
                 let mut ctrl = extract_leaf_control(
                     slf.py(),
                     control,
-                    &b.params,
+                    &t.params,
                     leaf,
                     leaf_family,
                     leaf_cols,
@@ -5104,9 +5107,9 @@ impl PyModelTree {
                 if events_vec.is_some() {
                     ctrl.events = events_vec.clone();
                 }
-                ctrl.n_classes = n_classes.or(b.params.n_classes).or(ctrl.n_classes);
+                ctrl.n_classes = n_classes.or(t.params.n_classes).or(ctrl.n_classes);
                 let mut vocabs = b.vocabs.clone();
-                let coerced_x = coerce_rows(x, &b.params.dtypes, &mut vocabs, false)?;
+                let coerced_x = coerce_rows(x, &t.params.dtypes, &mut vocabs, false)?;
                 (data_col_names, coerced_x, vocabs, ctrl)
             };
             {
@@ -5114,7 +5117,6 @@ impl PyModelTree {
                 let t = b.inner.as_mut().ok_or_else(|| PyValueError::new_err("ModelTree is not fitted"))?;
                 t.retrain_weighted_named(&data_col_names, &coerced_x, &y_vec, &w_vec, ctrl)
                     .map_err(PyValueError::new_err)?;
-                b.params = t.params.clone();
                 b.vocabs = vocabs;
             }
             Ok(slf.clone().unbind())
@@ -5136,7 +5138,8 @@ impl PyModelTree {
         tau: f64,
     ) -> PyResult<Vec<f64>> {
         let (x, _table_names) = (x.rows, x.names);
-        let x = coerce_rows(x, &self.params.dtypes, &mut self.vocabs, false)?;
+        let dtypes = self.tree()?.params.dtypes.clone();
+        let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
         Ok(self.tree()?.quantile(&x, tau))
     }
 
@@ -5297,7 +5300,8 @@ impl PyModelTree {
                 }
             }
         }
-        let x = coerce_rows(rows, &self.params.dtypes, &mut self.vocabs, false)?;
+        let dtypes = self.tree()?.params.dtypes.clone();
+        let x = coerce_rows(rows, &dtypes, &mut self.vocabs, false)?;
         let t = self.tree()?;
         match kind.unwrap_or("response") {
             "response" => {
@@ -5590,7 +5594,8 @@ impl PyModelTree {
         x: Table<'_>,
     ) -> PyResult<Py<PyAny>> {
         let (x, _table_names) = (x.rows, x.names);
-        let x = coerce_rows(x, &self.params.dtypes, &mut self.vocabs, false)?;
+        let dtypes = self.tree()?.params.dtypes.clone();
+        let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
         let t = self.tree()?;
         let vecs = t.predict_vector(&x).ok_or_else(|| PyValueError::new_err("ModelTree has no vector predictions (was not fitted on vector targets)"))?;
         vecs.into_py_any(py)
@@ -5621,7 +5626,8 @@ impl PyModelTree {
         threshold: f64,
     ) -> PyResult<Vec<usize>> {
         let (x, _table_names) = (x.rows, x.names);
-        let x = coerce_rows(x, &self.params.dtypes, &mut self.vocabs, false)?;
+        let dtypes = self.tree()?.params.dtypes.clone();
+        let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
         self.tree()?.predict_label(&x, threshold).map_err(PyValueError::new_err)
     }
 
@@ -5634,7 +5640,8 @@ impl PyModelTree {
         neighbors: usize,
     ) -> PyResult<Py<PyAny>> {
         let (x, _table_names) = (x.rows, x.names);
-        let x = coerce_rows(x, &self.params.dtypes, &mut self.vocabs, false)?;
+        let dtypes = self.tree()?.params.dtypes.clone();
+        let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
         let t = self.tree()?;
         let preds = t.predict_adjusted(&x, neighbors);
         preds.into_py_any(py)
@@ -5700,7 +5707,8 @@ impl PyModelTree {
         coverage: f64,
     ) -> PyResult<Vec<(f64, f64)>> {
         let (x, _table_names) = (x.rows, x.names);
-        let x = coerce_rows(x, &self.params.dtypes, &mut self.vocabs, false)?;
+        let dtypes = self.tree()?.params.dtypes.clone();
+        let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
         self.tree()?.predict_interval(&x, coverage).map_err(PyValueError::new_err)
     }
 
@@ -5720,7 +5728,8 @@ impl PyModelTree {
         value: f64,
     ) -> PyResult<Vec<f64>> {
         let (x, _table_names) = (x.rows, x.names);
-        let x = coerce_rows(x, &self.params.dtypes, &mut self.vocabs, false)?;
+        let dtypes = self.tree()?.params.dtypes.clone();
+        let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
         self.tree()?.cdf(&x, value).map_err(PyValueError::new_err)
     }
 
@@ -6299,7 +6308,8 @@ impl PyModelTree {
 
     /// Return all hyperparameter values as a dict.
     fn config(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
-        params_dict(py, &self.params)
+        let params = self.inner.as_ref().map(|t| &t.params).unwrap_or(&self.params);
+        params_dict(py, params)
     }
 
     /// Defaults of the Rust core parameter struct (for parity checks with the constructor).

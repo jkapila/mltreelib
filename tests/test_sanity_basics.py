@@ -353,6 +353,51 @@ def test_string_class_labels_and_survival_policy(tmp_path):  # issues #40, #41
     preds2 = m2.predict(d["x"], kind="class")
     assert all(p in ("cat", "dog") for p in preds2)
     assert m2.predict(d["x"]) == preds2
+    # Default binary string model supports kind="proba" (F4)
+    m_bin_default = ModelTree(max_depth=1, min_rows=5, prune="none")
+    m_bin_default.fit(d["x"], y_bin)
+    assert m_bin_default.classes_ == ["cat", "dog"]
+    proba_bin = m_bin_default.predict(d["x"][:5], kind="proba")
+    cls_bin = m_bin_default.predict(d["x"][:5], kind="class")
+    assert len(proba_bin) == 5 and all(isinstance(p, float) and 0.0 <= p <= 1.0 for p in proba_bin)
+    assert cls_bin == ["dog" if p >= 0.5 else "cat" for p in proba_bin]
+    bin_json = m_bin_default.to_json()
+    m_bin_loaded = ModelTree.from_json(bin_json)
+    assert m_bin_loaded.classes_ == ["cat", "dog"]
+    assert m_bin_loaded.predict(d["x"][:5], kind="proba") == proba_bin
+
+    # Explicit constructor settings (family="probit", gain="entropy") preserved across refits
+    m_explicit = ModelTree(family="probit", gain="entropy", max_depth=1, min_rows=5, prune="none")
+    m_explicit.fit(d["x"], y_bin)
+    assert m_explicit.config()["leaf_family"] == "probit"
+    assert m_explicit.report().to_dict()["controller"]["config"]["gain"] == "Entropy"
+
+    # Binary -> multiclass -> numeric refitting resets inferred metadata (F4)
+    m_refit = ModelTree(max_depth=0, min_rows=5, prune="none")
+    m_refit.fit(d["x"], y_bin)
+    assert m_refit.classes_ == ["cat", "dog"]
+    y_tri_refit = ["low" if a < -0.4 else ("high" if a > 0.4 else "mid") for a in d["a"]]
+    m_refit.fit(d["x"], y_tri_refit)
+    assert m_refit.classes_ == ["high", "low", "mid"]
+    proba_tri = m_refit.predict(d["x"][:4], kind="proba")
+    assert len(proba_tri) == 4 and all(len(row) == 3 for row in proba_tri)
+    assert all(math.isclose(sum(row), 1.0, rel_tol=1e-9) for row in proba_tri)
+    # Failed refit does not clobber previous fitted tree
+    with pytest.raises(ValueError, match="2 distinct classes"):
+        m_refit.fit(d["x"], ["only_one"] * len(d["x"]))
+    assert m_refit.classes_ == ["high", "low", "mid"]
+    # Refitting back to numeric regression clears classes_ and returns floats
+    m_refit.fit(d["x"], d["regression"])
+    assert m_refit.classes_ is None
+    assert m_refit.config()["leaf_family"] == "gaussian"
+    num_preds = m_refit.predict(d["x"][:4])
+    assert all(isinstance(v, float) for v in num_preds)
+    # Save/load preserves refitted state
+    refit_path = tmp_path / "refit_num.json"
+    m_refit.save(refit_path)
+    loaded_num = ModelTree.load(refit_path)
+    assert loaded_num.classes_ is None
+    assert loaded_num.predict(d["x"][:4]) == num_preds
 
     # Multiclass string labels + save/load + MetricsReport
     y_tri = ["low" if a < -0.4 else ("high" if a > 0.4 else "mid") for a in d["a"]]
