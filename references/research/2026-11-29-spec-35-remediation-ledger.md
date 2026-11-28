@@ -1,0 +1,164 @@
+# Spec 35 Remediation Ledger — 2026-11-29
+
+Baseline commit: `9d15225b` (`feat(spec-35): family summaries, causal linear leaf, string labels, and skill refresh`).
+Historical baseline audit: [2026-11-29-spec-35-implementation-audit.md](2026-11-29-spec-35-implementation-audit.md).
+
+## Spec Findings (F1–F14)
+
+### F1 — Required inference is absent, while ridge inference is overstated
+- **Status:** pending
+- **Required behavior:** Return family-appropriate covariance from supported unpenalized parametric solvers; suppress unsupported penalized inference (`l2 > 0`, `l1 > 0`, constrained, bounded); compare coefficients and covariance with independent calculations.
+- **Reproduction and observed failure:** Pending.
+- **Root cause and responsible layer:** `crates/mltreelib-core/src/model_tree.rs`
+- **Correction and commit hash:** Pending.
+- **Tests, numerical evidence, and documentation checked:** Pending.
+- **Independent review result:** Pending.
+- **Remaining limitations:** Pending.
+
+### F2 — Several family summaries still omit what the leaf learned
+- **Status:** pending
+- **Required behavior:** Add required Huber scale, quantile uncertainty, survival intervals/at-risk/events, causal intervals, heteroscedastic coefficients, softmax coefficients, and k-NN neighbor inspection integration/documentation.
+- **Reproduction and observed failure:** Pending.
+- **Root cause and responsible layer:** `crates/mltreelib-core/src/model_tree.rs`
+- **Correction and commit hash:** Pending.
+- **Tests, numerical evidence, and documentation checked:** Pending.
+- **Independent review result:** Pending.
+- **Remaining limitations:** Pending.
+
+### F3 — ModelTree.report() labels root variance as final fitted loss
+- **Status:** checked
+- **Required behavior:** Report actual fitted objective loss (or explicitly unavailable `None`), remove unsupported hardcoded `converged=True`, check objective direction, and expand effective controller config.
+- **Reproduction and observed failure:** `x=[[float(i)] for i in range(50)]`, `y=[2*r[0]+3 for r in x]`, `ModelTree(leaf="linear", l2=0, max_depth=0, min_rows=5, prune="none")` produced prediction RSS `0.0` while `report().to_dict()["objective"]["final_value"]` was `41650.0` and `diagnostics["converged"]` was `True`.
+- **Root cause and responsible layer:** `crates/mltreelib-core/src/model_tree.rs` (`ModelTree::report` read `self.nodes[self.root].stats.sse` and hardcoded `converged: Some(true)` and `OptimizationDirection::Minimize` with a 9-key config subset).
+- **Correction and commit hash:** Added `ModelTree::fitted_training_loss()` computing actual loss on `training_memory` using `self.params.tau` for `Quantile`, `self.params.nb_alpha` for `NegativeBinomial`, and clamped `Binomial` probabilities, returning `None` for causal/survival/softmax/heteroscedastic/Huber/odds/log-odds/unparameterized-NB/multi-output/non-finite cases; updated `retrain_weighted_named` to refresh `training_memory`; set `converged` from reachable leaf solver failures (`None` when not tracked, `Some(false)` on failure); set `Maximize` for causal/survival split criteria when scalar loss is `None`; expanded `controller.config` effective controls conditionally. Committed in Task 1 commit (hash recorded in next ledger update).
+- **Tests, numerical evidence, and documentation checked:** Rust `report_reflects_fitted_loss_convergence_and_controls` (passed); Python `test_model_tree_report_fitted_loss_and_controls` (passed); full `cargo test --locked` (all Rust test binaries passed) and `pytest tests/ -q` (`829 passed, 4 skipped`); `scripts/docs/run_snippets.py` updated `docs/guides/classification.md` and `--check` passed; `ruff check python/mltreelib/` passed.
+- **Independent review result:** Reviewed by `research` subagent; initial P1 findings (`LeafFamily::Quantile` hardcoded `0.5`, `NegativeBinomial` hardcoded `alpha=0.1`, `Huber` scale mismatch, `Odds`/`LogOdds` scale mismatch, stale `training_memory` in `retrain`, missing `tau`/`minprob` in `controller.config`) were all resolved and re-verified.
+- **Remaining limitations:** `TrainingMemory` does not store sample weights `w`, so `fitted_training_loss` reports unweighted training loss/deviance; `converged` tracks hard leaf solver failures rather than iterative solver iteration-limit flags.
+
+### F4 — String-label fitting leaves inconsistent fitted metadata
+- **Status:** pending
+- **Required behavior:** Reset inferred fitted metadata between fits, preserve explicit constructor settings, and support default binary string classification probability path.
+- **Reproduction and observed failure:** Pending.
+- **Root cause and responsible layer:** `crates/mltreelib-py/src/lib.rs`
+- **Correction and commit hash:** Pending.
+- **Tests, numerical evidence, and documentation checked:** Pending.
+- **Independent review result:** Pending.
+- **Remaining limitations:** Pending.
+
+### F5 — Multiclass string probability metrics compare indices with names
+- **Status:** pending
+- **Required behavior:** Compare encoded targets with column indices in `_one_vs_rest` while displaying class names; complete label-aware plotting support.
+- **Reproduction and observed failure:** Pending.
+- **Root cause and responsible layer:** `python/mltreelib/metrics_report.py`
+- **Correction and commit hash:** Pending.
+- **Tests, numerical evidence, and documentation checked:** Pending.
+- **Independent review result:** Pending.
+- **Remaining limitations:** Pending.
+
+### F6 — Save/load preserves scores but loses the new public behavior
+- **Status:** pending
+- **Required behavior:** Persist or reconstruct schema, feature names, profiles, queues, and diagnostics across file and JSON round trips.
+- **Reproduction and observed failure:** Pending.
+- **Root cause and responsible layer:** `python/mltreelib/cluster.py`, `python/mltreelib/anomaly.py`
+- **Correction and commit hash:** Pending.
+- **Tests, numerical evidence, and documentation checked:** Pending.
+- **Independent review result:** Pending.
+- **Remaining limitations:** Pending.
+
+### F7 — Cluster profiles count valid categorical values as missing
+- **Status:** pending
+- **Required behavior:** Separate missing detection from numeric conversion; represent categorical values with category counts and mode/prototype.
+- **Reproduction and observed failure:** Pending.
+- **Root cause and responsible layer:** `python/mltreelib/cluster.py`
+- **Correction and commit hash:** Pending.
+- **Tests, numerical evidence, and documentation checked:** Pending.
+- **Independent review result:** Pending.
+- **Remaining limitations:** Pending.
+
+### F8 — Causal linear leaves bypass configured design controls
+- **Status:** pending
+- **Required behavior:** Reuse shared design preparation for both treatment arms; honor `leaf_cols`, `leaf_na_policy`, constraints, weights, and explicit penalties; remove undocumented `0.01` `l2` floor.
+- **Reproduction and observed failure:** Pending.
+- **Root cause and responsible layer:** `crates/mltreelib-core/src/leaf.rs`
+- **Correction and commit hash:** Pending.
+- **Tests, numerical evidence, and documentation checked:** Pending.
+- **Independent review result:** Pending.
+- **Remaining limitations:** Pending.
+
+### F9 — Structured reports omit required profiles and queues
+- **Status:** pending
+- **Required behavior:** Put cluster profiles and anomaly review queues into the shared `ModelReport` representation; render text, Markdown, dict, and JSON from those facts; include validity/stability and PCA/NMF anomaly behavior.
+- **Reproduction and observed failure:** Pending.
+- **Root cause and responsible layer:** `python/mltreelib/cluster.py`, `python/mltreelib/anomaly.py`, `python/mltreelib/report.py`
+- **Correction and commit hash:** Pending.
+- **Tests, numerical evidence, and documentation checked:** Pending.
+- **Independent review result:** Pending.
+- **Remaining limitations:** Pending.
+
+### F10 — Anomaly diagnostics and driver wording overstate their evidence
+- **Status:** pending
+- **Required behavior:** Share effective cutoff and comparator with prediction; label marginal z-scores as standardized deviations; state unsupported categorical or engine explanations explicitly.
+- **Reproduction and observed failure:** Pending.
+- **Root cause and responsible layer:** `python/mltreelib/anomaly.py`
+- **Correction and commit hash:** Pending.
+- **Tests, numerical evidence, and documentation checked:** Pending.
+- **Independent review result:** Pending.
+- **Remaining limitations:** Pending.
+
+### F11 — survival_threshold returns invalid or infeasible selections
+- **Status:** pending
+- **Required behavior:** Share argument validation; reject invalid horizons, event codes, and infeasible `min_flagged`; define threshold-selection objective precisely; reuse/extend Rust survival primitives.
+- **Reproduction and observed failure:** Pending.
+- **Root cause and responsible layer:** `python/mltreelib/metrics_report.py`, `crates/mltreelib-core/`
+- **Correction and commit hash:** Pending.
+- **Tests, numerical evidence, and documentation checked:** Pending.
+- **Independent review result:** Pending.
+- **Remaining limitations:** Pending.
+
+### F12 — PCA/NMF snapshot loading bypasses envelope version checks
+- **Status:** pending
+- **Required behavior:** Apply common envelope/version checks before engine dispatch; include context anomaly in engine matrix.
+- **Reproduction and observed failure:** Pending.
+- **Root cause and responsible layer:** `python/mltreelib/anomaly.py`
+- **Correction and commit hash:** Pending.
+- **Tests, numerical evidence, and documentation checked:** Pending.
+- **Independent review result:** Pending.
+- **Remaining limitations:** Pending.
+
+### F13 — The clinical comparison learns its imputer from test data
+- **Status:** pending
+- **Required behavior:** Split once, learn baseline medians/modes only from training rows, apply to test rows, use dataset loader API, rerun comparison and figures, and audit clinical field claims.
+- **Reproduction and observed failure:** Pending.
+- **Root cause and responsible layer:** `examples/guides/clinical_triage_missing_labs.py`, `docs/blog/`
+- **Correction and commit hash:** Pending.
+- **Tests, numerical evidence, and documentation checked:** Pending.
+- **Independent review result:** Pending.
+- **Remaining limitations:** Pending.
+
+### F14 — Documentation completion exceeds what the gates exercise
+- **Status:** pending
+- **Required behavior:** Enrich five agreed older posts, connect new examples/claims to generated output, implement `scripts/docs/stamp_dates.py` and CI check, finish date/version metadata, and update spec status/issue tables.
+- **Reproduction and observed failure:** Pending.
+- **Root cause and responsible layer:** `docs/blog/`, `scripts/docs/`, `specs/`
+- **Correction and commit hash:** Pending.
+- **Tests, numerical evidence, and documentation checked:** Pending.
+- **Independent review result:** Pending.
+- **Remaining limitations:** Pending.
+
+## Standards Findings (T1–T4)
+
+### T1 — Rust owns algorithms; new core capability needs Rust tests
+- **Status:** pending
+- **Required behavior:** Add Rust core tests in `crates/mltreelib-core/tests/` alongside public Python tests for new/fixed core capabilities.
+
+### T2 — Python is a thin shell
+- **Status:** pending
+- **Required behavior:** Reuse existing core survival primitives or extend Rust layer for KM/Greenwood policy calculations and threshold optimization.
+
+### T3 — Definition of done rules 4–6: generated output, real data, gates
+- **Status:** pending
+- **Required behavior:** Use loaders and generated `<!-- run -->` output; rerun clinical comparison and pass all doc gates.
+
+### T4 — Testing Decisions and contributing/testing.md
+- **Status:** pending
+- **Required behavior:** Assert numerical fields, controls, loaded errors, input preservation, and deterministic reports.

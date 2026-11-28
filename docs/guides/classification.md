@@ -135,7 +135,7 @@ Model Report: ModelTree Report
 ------------------------------------------------------------------------------
   Target Goal:       Gini split + Linear Binomial leaf
   Direction:         minimize
-  Final Loss/Value:  14.850000
+  Final Loss/Value:  19.563560 deviance
 
 2. LEARNER
 ------------------------------------------------------------------------------
@@ -156,19 +156,39 @@ Model Report: ModelTree Report
   Random Seed:       42
   Missing Policy:    native_routing
   Knobs:
+    - alpha: 0
+    - bonferroni: false
+    - cat_order: FrequencyDesc
+    - cat_search: Cumulative
+    - cp_alpha: 5
+    - ebm_fast: false
+    - extratrees: false
     - family: Binomial
     - gain: Gini
     - honesty: false
+    - imbalance_penalty: 0
     - l1: 0
     - l2: 0.5
     - leaf: Linear
+    - leaf_cols: All
+    - leaf_na_policy: DropFallback
+    - leaf_solver: Lbfgs
     - max_depth: 2
+    - maxsurrogate: 0
+    - min_gain: 0.000000001
     - min_rows: 15
+    - minprob: 0.02
+    - non_negative: false
+    - non_negative_intercept: false
     - prune: Cp
+    - shrinkage: 0
+    - split_alpha: 0.05
+    - split_eval: Fast
+    - split_precision: 0.001
+    - split_test: None
 
 4. DIAGNOSTICS
 ------------------------------------------------------------------------------
-  Converged:         Yes
   Stop Reason:       Tree growth and leaf fitting completed
   Quality Metrics:
     - n_leaves            : 1.000000

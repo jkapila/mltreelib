@@ -150,3 +150,44 @@ def test_cluster_and_anomaly_reports_and_summaries() -> None:  # issue #25
         assert "1. OBJECTIVE" in s
         assert "3. CONTROLLER" not in s
         assert "3. CONTROLLER" in am.summary(full=True)
+
+
+def test_model_tree_report_fitted_loss_and_controls() -> None:
+    x = [[float(i)] for i in range(50)]
+    y = [2.0 * row[0] + 3.0 for row in x]
+    m = ModelTree(leaf="linear", l2=0.0, max_depth=0, min_rows=5, prune="none")
+    m.fit(x, y)
+    rep = m.report().to_dict()
+    assert math.isclose(rep["objective"]["final_value"], 0.0, rel_tol=1e-12, abs_tol=1e-12)
+    assert rep["objective"]["units"] == "SSE"
+    assert rep["objective"]["direction"] == "minimize"
+    assert rep["diagnostics"]["converged"] is None
+    cfg = rep["controller"]["config"]
+    for key in ("min_gain", "leaf_cols", "leaf_na_policy", "leaf_solver", "minprob"):
+        assert key in cfg
+
+    # Quantile linear leaf with tau=0.9 computes pinball loss with tau=0.9 (not 0.5)
+    y_q = [1.0 if i < 9 else 11.0 for i in range(10)]
+    x_q = [[0.0] for _ in range(10)]
+    mq = ModelTree(leaf="mean", family="quantile", tau=0.9, max_depth=0, min_rows=5, prune="none")
+    mq.fit(x_q, y_q)
+    rep_q = mq.report().to_dict()
+    assert rep_q["objective"]["units"] == "pinball loss"
+    assert rep_q["controller"]["config"]["tau"] == "0.9"
+    preds_q = mq.predict(x_q)
+    expected_pinball = sum(
+        0.9 * (yt - yp) if yt >= yp else (0.9 - 1.0) * (yt - yp)
+        for yt, yp in zip(y_q, preds_q)
+    )
+    assert math.isclose(rep_q["objective"]["final_value"], expected_pinball, rel_tol=1e-12, abs_tol=1e-12)
+
+    # Causal model has unavailable scalar outcome loss and maximize split objective
+    tr = [float(i % 2) for i in range(40)]
+    x_c = [[float(i % 10), float(i)] for i in range(40)]
+    y_c = [row[0] + t for row, t in zip(x_c, tr)]
+    mc = ModelTree(gain="causal", leaf="mean", max_depth=1, min_rows=10, prune="none")
+    mc.fit(x_c, (y_c, tr))
+    rep_c = mc.report().to_dict()
+    assert rep_c["objective"]["final_value"] is None
+    assert rep_c["objective"]["direction"] == "maximize"
+

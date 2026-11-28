@@ -1460,6 +1460,44 @@ impl ModelTree {
         self.params.n_classes = control.n_classes.or(self.params.n_classes);
         self.params.apply_leaf_control(control);
 
+        let d_new = data_col_names.len();
+        let n_new = yv.len();
+        let mut col_stds = vec![1.0; d_new];
+        for j in 0..d_new {
+            let mut sum = 0.0;
+            let mut sum_sq = 0.0;
+            let mut count = 0.0;
+            for &val_opt in &cols[j] {
+                if let Some(v) = val_opt {
+                    if v.is_finite() {
+                        sum += v;
+                        sum_sq += v * v;
+                        count += 1.0;
+                    }
+                }
+            }
+            if count > 1.0 {
+                let mean = sum / count;
+                let var = (sum_sq - count * mean * mean) / (count - 1.0);
+                if var > 1e-12 {
+                    col_stds[j] = var.sqrt();
+                }
+            }
+        }
+        let mut train_rows = vec![vec![None; d_new]; n_new];
+        for j in 0..d_new {
+            for i in 0..n_new {
+                train_rows[i][j] = cols[j][i];
+            }
+        }
+        let base_preds = self.predict(&train_rows);
+        self.training_memory = Some(TrainingMemory {
+            x: train_rows,
+            y: yv,
+            base_preds,
+            col_stds,
+        });
+
         Ok(())
     }
 
@@ -2837,6 +2875,110 @@ impl ModelTree {
         Err(format!("Leaf ID {} not found", leaf_id))
     }
 
+    /// Compute actual fitted training loss over `training_memory` when defined and finite.
+    fn fitted_training_loss(&self) -> Option<(f64, &'static str)> {
+        if matches!(
+            self.params.gain,
+            GainFn::Causal
+                | GainFn::Heteroscedastic
+                | GainFn::LogRank
+                | GainFn::LogRankWeighted { .. }
+                | GainFn::GrayTest { .. }
+                | GainFn::SurvivalBrier
+                | GainFn::PseudoValue
+                | GainFn::Rmst
+                | GainFn::AftDeviance
+        ) || matches!(
+            self.params.leaf_family,
+            LeafFamily::Survival
+                | LeafFamily::Aft
+                | LeafFamily::Cure
+                | LeafFamily::Spline
+                | LeafFamily::Softmax
+                | LeafFamily::Heteroscedastic
+                | LeafFamily::Huber
+        ) || matches!(
+            self.params.leaf,
+            LeafKind::Huber | LeafKind::Odds | LeafKind::LogOdds
+        ) {
+            return None;
+        }
+        if self.params.leaf_family == LeafFamily::NegativeBinomial && self.params.nb_alpha.is_none() {
+            return None;
+        }
+        if self
+            .reachable()
+            .into_iter()
+            .enumerate()
+            .filter(|&(_, ok)| ok)
+            .any(|(idx, _)| {
+                self.nodes[idx]
+                    .leaf
+                    .as_ref()
+                    .is_some_and(|l| l.vector_mean.is_some())
+            })
+        {
+            return None;
+        }
+        let mem = self.training_memory.as_ref()?;
+        let preds = self.predict(&mem.x);
+        let mut total = 0.0;
+        let units = match (self.params.leaf, self.params.leaf_family) {
+            (LeafKind::Median, _) => "L1 loss",
+            (LeafKind::Quantile(_), _) | (_, LeafFamily::Quantile) => "pinball loss",
+            (LeafKind::Expectile(_), _) | (_, LeafFamily::Expectile) => "expectile loss",
+            (_, LeafFamily::Gaussian) => "SSE",
+            _ => "deviance",
+        };
+        for (&y, &p) in mem.y.iter().zip(preds.iter()) {
+            let loss = match (self.params.leaf, self.params.leaf_family) {
+                (LeafKind::Median, _) => (y - p).abs(),
+                (LeafKind::Quantile(tau), _) => {
+                    let r = y - p;
+                    if r >= 0.0 { tau * r } else { (tau - 1.0) * r }
+                }
+                (_, LeafFamily::Quantile) => {
+                    let tau = self.params.tau;
+                    let r = y - p;
+                    if r >= 0.0 { tau * r } else { (tau - 1.0) * r }
+                }
+                (LeafKind::Expectile(tau), _) => {
+                    2.0 * crate::solver::problems::expectile::expectile_loss(y - p, tau)
+                }
+                (_, LeafFamily::Expectile) => {
+                    2.0 * crate::solver::problems::expectile::expectile_loss(
+                        y - p,
+                        self.params.expectile_tau,
+                    )
+                }
+                (_, LeafFamily::NegativeBinomial) => {
+                    let alpha = self.params.nb_alpha?;
+                    crate::solver::problems::glm_extra::nb2_unit_deviance(y, p, alpha)
+                }
+                (_, LeafFamily::Binomial) => {
+                    let p_clamped = p.clamp(1e-15, 1.0 - 1e-15);
+                    self.params.leaf_family.deviance_with_params(
+                        y,
+                        p_clamped,
+                        self.params.tweedie_p,
+                        self.params.tobit_threshold,
+                    )
+                }
+                _ => self.params.leaf_family.deviance_with_params(
+                    y,
+                    p,
+                    self.params.tweedie_p,
+                    self.params.tobit_threshold,
+                ),
+            };
+            if !loss.is_finite() {
+                return None;
+            }
+            total += loss;
+        }
+        Some((total, units))
+    }
+
     /// Build a 4-section ModelReport for the fitted ModelTree.
     pub fn report(&self) -> crate::report::ModelReport {
         use std::collections::BTreeMap;
@@ -2852,25 +2994,139 @@ impl ModelTree {
         cfg.insert("gain".to_string(), format!("{:?}", self.params.gain));
         cfg.insert("max_depth".to_string(), self.params.max_depth.to_string());
         cfg.insert("min_rows".to_string(), self.params.min_rows.to_string());
+        cfg.insert("min_gain".to_string(), format!("{}", self.params.min_gain));
+        cfg.insert("minprob".to_string(), format!("{}", self.params.minprob));
+        if let Some(ms) = self.params.minsplit {
+            cfg.insert("minsplit".to_string(), ms.to_string());
+        }
+        if let Some(mb) = self.params.minbucket {
+            cfg.insert("minbucket".to_string(), mb.to_string());
+        }
+        cfg.insert("leaf_cols".to_string(), format!("{:?}", self.params.leaf_cols));
+        cfg.insert("leaf_na_policy".to_string(), format!("{:?}", self.params.leaf_na_policy));
+        cfg.insert("leaf_solver".to_string(), format!("{:?}", self.params.leaf_solver));
         cfg.insert("l1".to_string(), format!("{}", self.params.l1));
         cfg.insert("l2".to_string(), format!("{}", self.params.l2));
+        cfg.insert("shrinkage".to_string(), format!("{}", self.params.shrinkage));
+        cfg.insert("non_negative".to_string(), format!("{}", self.params.non_negative));
+        cfg.insert("non_negative_intercept".to_string(), format!("{}", self.params.non_negative_intercept));
         cfg.insert("prune".to_string(), format!("{:?}", self.params.prune));
+        cfg.insert("cp_alpha".to_string(), format!("{}", self.params.cp_alpha));
+        if let Some(cp) = self.params.cp {
+            cfg.insert("cp".to_string(), format!("{}", cp));
+        }
+        if let Some(max_leaves) = self.params.max_leaf_nodes {
+            cfg.insert("max_leaf_nodes".to_string(), max_leaves.to_string());
+        }
         cfg.insert("honesty".to_string(), format!("{}", self.params.honesty));
+        if self.params.honesty {
+            cfg.insert("honesty_fraction".to_string(), format!("{}", self.params.honesty_fraction));
+        }
+        cfg.insert("split_eval".to_string(), format!("{:?}", self.params.split_eval));
+        cfg.insert("split_test".to_string(), format!("{:?}", self.params.split_test));
+        cfg.insert("split_alpha".to_string(), format!("{}", self.params.split_alpha));
+        cfg.insert("bonferroni".to_string(), format!("{}", self.params.bonferroni));
+        cfg.insert("alpha".to_string(), format!("{}", self.params.alpha));
+        cfg.insert("imbalance_penalty".to_string(), format!("{}", self.params.imbalance_penalty));
+        cfg.insert("maxsurrogate".to_string(), self.params.maxsurrogate.to_string());
+        cfg.insert("cat_order".to_string(), format!("{:?}", self.params.cat_order));
+        cfg.insert("cat_search".to_string(), format!("{:?}", self.params.cat_search));
+        cfg.insert("extratrees".to_string(), format!("{}", self.params.extratrees));
+        cfg.insert("ebm_fast".to_string(), format!("{}", self.params.ebm_fast));
+        if let Some(cs) = self.params.col_sample {
+            cfg.insert("col_sample".to_string(), format!("{}", cs));
+        }
+        if let Some(mr) = self.params.min_relevance {
+            cfg.insert("min_relevance".to_string(), format!("{}", mr));
+        }
+        if let Some(sp) = self.params.split_precision {
+            cfg.insert("split_precision".to_string(), format!("{}", sp));
+        }
+        if self.params.leaf_family == LeafFamily::Quantile {
+            cfg.insert("tau".to_string(), format!("{}", self.params.tau));
+        }
+        if self.params.leaf == LeafKind::Huber || self.params.leaf_family == LeafFamily::Huber {
+            cfg.insert("huber_delta".to_string(), format!("{}", self.params.huber_delta));
+        }
+        if matches!(self.params.leaf, LeafKind::Expectile(_)) || self.params.leaf_family == LeafFamily::Expectile {
+            cfg.insert("expectile_tau".to_string(), format!("{}", self.params.expectile_tau));
+        }
+        if self.params.leaf_family == LeafFamily::Tweedie || matches!(self.params.gain, GainFn::Tweedie { .. }) {
+            cfg.insert("tweedie_p".to_string(), format!("{}", self.params.tweedie_p));
+        }
+        if self.params.leaf_family == LeafFamily::Tobit || matches!(self.params.gain, GainFn::Tobit { .. }) {
+            cfg.insert("tobit_threshold".to_string(), format!("{}", self.params.tobit_threshold));
+        }
+        if let Some(alpha) = self.params.nb_alpha {
+            cfg.insert("nb_alpha".to_string(), format!("{}", alpha));
+        }
+        if let Some(phi) = self.params.beta_phi {
+            cfg.insert("beta_phi".to_string(), format!("{}", phi));
+        }
 
+        let n_train_rows = self
+            .training_memory
+            .as_ref()
+            .map(|m| m.y.len())
+            .unwrap_or(self.nodes[self.root].stats.n);
         let mut metrics = BTreeMap::new();
         metrics.insert("n_leaves".to_string(), self.n_leaves() as f64);
         metrics.insert("n_nodes".to_string(), self.nodes.len() as f64);
-        metrics.insert("n_train_rows".to_string(), self.nodes[self.root].stats.n as f64);
+        metrics.insert("n_train_rows".to_string(), n_train_rows as f64);
+
+        let (final_value, units) = match self.fitted_training_loss() {
+            Some((v, u)) => (Some(v), Some(u.to_string())),
+            None => (None, None),
+        };
+        let direction = if final_value.is_none()
+            && matches!(
+                self.params.gain,
+                GainFn::Causal
+                    | GainFn::LogRank
+                    | GainFn::LogRankWeighted { .. }
+                    | GainFn::GrayTest { .. }
+                    | GainFn::Rmst
+            ) {
+            crate::report::OptimizationDirection::Maximize
+        } else {
+            crate::report::OptimizationDirection::Minimize
+        };
+
+        let mut converged: Option<bool> = None;
+        let mut warnings = Vec::new();
+        for (idx, ok) in self.reachable().into_iter().enumerate() {
+            if !ok {
+                continue;
+            }
+            let node = &self.nodes[idx];
+            if let (Some(leaf_id), Some(leaf)) = (node.leaf_id, &node.leaf) {
+                match &leaf.solver_used {
+                    crate::leaf::LeafSolverDiagnostic::Failed { reason, .. } => {
+                        converged = Some(false);
+                        warnings.push(format!("Leaf {} solver failed: {}", leaf_id, reason));
+                    }
+                    crate::leaf::LeafSolverDiagnostic::Rejected { reason, .. } => {
+                        warnings.push(format!("Leaf {} solver rejected: {}", leaf_id, reason));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let stop_reason = if converged == Some(false) {
+            Some("Tree growth completed with leaf solver failures".to_string())
+        } else {
+            Some("Tree growth and leaf fitting completed".to_string())
+        };
 
         crate::report::ModelReport::new(
             "ModelTree Report",
             crate::report::ObjectiveSection {
                 name: format!("{:?} split + {:?} {:?} leaf", self.params.gain, self.params.leaf, self.params.leaf_family),
                 math_form: None,
-                direction: crate::report::OptimizationDirection::Minimize,
-                final_value: Some(self.nodes[self.root].stats.sse),
+                direction,
+                final_value,
                 components: Vec::new(),
-                units: None,
+                units,
             },
             crate::report::LearnerSection {
                 family: "ModelTree".to_string(),
@@ -2897,12 +3153,12 @@ impl ModelTree {
                 fallback_reason: None,
             },
             crate::report::DiagnosticsSection {
-                converged: Some(true),
-                stop_reason: Some("Tree growth and leaf fitting completed".to_string()),
+                converged,
+                stop_reason,
                 fit_time_sec: None,
                 eval_count: None,
                 metrics,
-                warnings: Vec::new(),
+                warnings,
             },
             None,
         )

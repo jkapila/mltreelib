@@ -3636,6 +3636,76 @@ fn test_leaf_na_policy_impute_local() {
     assert!((pred_na - 33.0).abs() < 1e-4, "Expected 33.0 with local imputation, got {}", pred_na);
 }
 
+#[test]
+fn report_reflects_fitted_loss_convergence_and_controls() {
+    let x: Vec<Vec<Option<f64>>> = (0..50).map(|i| vec![Some(i as f64)]).collect();
+    let y: Vec<Option<f64>> = (0..50).map(|i| Some(2.0 * (i as f64) + 3.0)).collect();
+    let p = ModelTreeParams {
+        leaf: LeafKind::Linear,
+        l2: 0.0,
+        max_depth: 0,
+        min_rows: 5,
+        prune: PruneCost::None,
+        ..Default::default()
+    };
+    let tree = ModelTree::fit(&x, &y, p).unwrap();
+    let rep = tree.report();
+    let final_val = rep.objective.final_value.expect("Gaussian linear fit reports final_value");
+    assert!(final_val.abs() < 1e-12, "expected 0.0 fitted SSE, got {final_val}");
+    assert_eq!(rep.objective.units.as_deref(), Some("SSE"));
+    assert_eq!(rep.diagnostics.converged, None);
+    assert!(rep.controller.config.contains_key("min_gain"));
+    assert!(rep.controller.config.contains_key("leaf_cols"));
+    assert!(rep.controller.config.contains_key("leaf_na_policy"));
+    assert!(rep.controller.config.contains_key("leaf_solver"));
+    assert!(rep.controller.config.contains_key("minprob"));
+
+    // Quantile with tau = 0.9 uses params.tau (not 0.5) and exposes tau in config.
+    let mut pq = ModelTreeParams {
+        leaf: LeafKind::Linear,
+        leaf_family: LeafFamily::Quantile,
+        tau: 0.9,
+        l2: 0.0,
+        max_depth: 0,
+        min_rows: 5,
+        prune: PruneCost::None,
+        ..Default::default()
+    };
+    let q_tree = ModelTree::fit(&x, &y, pq.clone()).unwrap();
+    let q_rep = q_tree.report();
+    assert_eq!(q_rep.objective.units.as_deref(), Some("pinball loss"));
+    assert_eq!(q_rep.controller.config.get("tau").map(String::as_str), Some("0.9"));
+    let q_val = q_rep.objective.final_value.unwrap();
+    let q_preds = q_tree.predict(&x);
+    let expected_pinball: f64 = y
+        .iter()
+        .zip(q_preds.iter())
+        .map(|(yt, &yp)| {
+            let r = yt.unwrap() - yp;
+            if r >= 0.0 { 0.9 * r } else { (0.9 - 1.0) * r }
+        })
+        .sum();
+    assert!((q_val - expected_pinball).abs() < 1e-12, "expected {expected_pinball}, got {q_val}");
+
+    // Retrain updates training_memory and report n_train_rows/final_value.
+    pq.leaf_family = LeafFamily::Gaussian;
+    let mut r_tree = ModelTree::fit(&x, &y, pq).unwrap();
+    let x2: Vec<Vec<Option<f64>>> = (0..20).map(|i| vec![Some(i as f64)]).collect();
+    let y2: Vec<Option<f64>> = (0..20).map(|i| Some(5.0 * (i as f64) + 1.0)).collect();
+    r_tree.retrain(&x2, &y2, mltreelib_core::leaf::LeafControl::default()).unwrap();
+    let r_rep = r_tree.report();
+    assert_eq!(r_rep.diagnostics.metrics.get("n_train_rows").copied(), Some(20.0));
+    let r_val = r_rep.objective.final_value.unwrap();
+    let r_preds = r_tree.predict(&x2);
+    let expected_sse: f64 = y2
+        .iter()
+        .zip(r_preds.iter())
+        .map(|(yt, &yp)| (yt.unwrap() - yp).powi(2))
+        .sum();
+    assert!((r_val - expected_sse).abs() < 1e-12, "expected {expected_sse}, got {r_val}");
+}
+
+
 
 
 
