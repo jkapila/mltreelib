@@ -101,7 +101,10 @@ def generate_sitemaps(site_dir: Path, docs_dir: Path) -> list[dict[str, str]]:
 
     # Build sitemap.xml content
     xml_header = '<?xml version="1.0" encoding="UTF-8"?>\n'
-    urlset_attrs = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
+    urlset_attrs = (
+        'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+        'xmlns:xhtml="http://www.w3.org/1999/xhtml"'
+    )
     sitemap_lines = [f"{xml_header}<urlset {urlset_attrs}>"]
     for p in pages:
         sitemap_lines.append(
