@@ -39,6 +39,7 @@ One facade, `ModelMeta`, with a `kind` switch over the three combinators, one mo
 | `voting` | Plurality over predicted labels, or argmax over averaged class probabilities | Optional fixed weights | No |
 | `averaging` | Weighted mean of member predictions | Optional fixed weights | No |
 | `stacking` | A second-level model fitted on out-of-fold predictions | The fitted meta-model | Yes, by construction |
+| `blending` | A second-level model fitted on predictions for one fixed blend set | The fitted meta-model | Yes, a blend set carved out of the training data |
 
 ### 2. The distinction that must not blur
 
@@ -216,6 +217,7 @@ crates/mltreelib-core/src/ensemble/
 14. As a user, I want the default final estimator to be logistic regression for classification, so that the stack produces probabilities.
 15. As a user, I want `passthrough` to optionally expose the original features to the meta-model, so that I can model residual structure the members miss.
 16. As a user, I want to supply my own final estimator, so that I control the second-level model.
+16b. As a user with a large or time-ordered dataset, I want holdout blending and time-ordered folds, so that I get a leak-free second level without fitting every member once per fold.
 17. As a user, I want the meta-model's coefficients and their meaning reported, so that I can see which members carry the weight.
 18. As a user, I want the number of meta-features reported, so that I know the meta-model's capacity relative to the sample size.
 19. As a user, I want a warning when the number of meta-features approaches the sample size, so that I know the stack is overfitting.
@@ -265,6 +267,16 @@ The validation is deliberately stricter than the loosest convention in the wild,
 The stacking implementation computes out-of-fold predictions for the meta-training matrix. There is no in-sample option.
 
 A "prefit" mode, where the caller supplies already-fitted members and the meta-features are in-sample predictions, is **deferred**. It is a genuine method with a genuine use case, but it carries a very high overfitting risk that the package must be able to state clearly, and the fold generator must exist first. When it lands it must carry an explicit leakage warning.
+
+### Decision 4b: Holdout Blending Is a Separate Kind, Not a Mode of Stacking
+
+Blending trains the members on a training part, predicts a separate blend part once, and fits the second-level model on those predictions. The meta-features are held-out predictions, so there is no leakage and no in-sample option. This is different from the deferred "prefit" mode, which uses in-sample predictions.
+
+Blending costs one fit per member, where stacking costs one per fold, so it is the cheap choice on large data and on time-ordered data. Its price is a smaller second-level training set and a split that depends on one draw.
+
+The origin is the maintainer's 2018 `ModelBlender` (three-way split into training, blend and holdout parts; `references/repos/paper-codebase/misc - work/Blender.ipynb`). Its other options are not carried over: NaN omission or imputation (trees take missing values natively and the package never imputes or drops), and the printed metric block (replaced by the shared report).
+
+`ModelMeta(kind="blending", blend_fraction=0.2, holdout=None)`. The split is stratified for classification and reproducible from the seed. An optional untouched holdout part is scored in the report only. The report states the sizes of the training, blend and holdout parts and that the meta-features came from the blend part.
 
 ### Decision 5: Fold Identity Is Stable and Shared
 
@@ -350,8 +362,9 @@ Gate: `cargo test` and Python tests pass. The voting aggregate matches a hand-co
 1. Add `ensemble/cv.rs` with K-fold, leave-one-out, and Monte Carlo splits.
 2. Give each row a stable fold identifier.
 3. Support stratification for classification and an optional shuffle with a seed.
+3b. Support time-ordered splits: an expanding window where every training row precedes every test row, with no shuffling. Stacking on time-ordered data must use these, and the generator raises if a shuffled split is requested together with a time-ordered column.
 4. Interoperate with the package's existing cross-validation surface rather than duplicating it.
-5. Add Rust tests for fold coverage, disjointness, stratification balance, and stable identity across runs.
+5. Add Rust tests for fold coverage, disjointness, stratification balance, stable identity across runs, and, for time-ordered splits, that no test row precedes a training row.
 6. Add Python tests for the generator's public behaviour.
 
 Gate: `cargo test` and Python tests pass. Every row appears in exactly one test fold per repetition, and fold identity is stable for a given seed.
@@ -369,6 +382,17 @@ Gate: `cargo test` and Python tests pass. Every row appears in exactly one test 
 9. Add Python tests for the stack lifecycle, the meta-model report, and the warnings.
 
 Gate: `cargo test` and Python tests pass. Meta-feature columns align row-wise across members and the final estimator fits on the out-of-fold matrix.
+
+### Phase 2b — Blending
+
+1. Add the stratified, seeded three-way split (training, blend, optional holdout) on the shared fold generator, including the time-ordered form.
+2. Fit each member clone on the training part, predict the blend part, and assemble the meta-feature matrix.
+3. Fit the final estimator from Phase 2 on that matrix. Reuse the binary single-column drop and `passthrough`.
+4. Refit members on training plus blend after the second-level fit only when `refit=True`; the default keeps the members as fitted, so the meta-model is applied to the predictions it was trained on.
+5. Add Rust tests for split sizes and disjointness, stratification balance, that blend-part predictions come from members that never saw the blend part, and time-ordered no-leak.
+6. Add Python tests for the lifecycle and the report sections.
+
+Gate: `cargo test` and Python tests pass. No blend row appears in any member's training data, and the report states the three part sizes.
 
 ### Phase 3 — Report and Persistence Polish
 

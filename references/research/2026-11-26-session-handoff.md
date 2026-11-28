@@ -184,6 +184,7 @@ Ranked by reliability payoff first, capability second. All are existing specs or
 ### Blog and site decisions (late 2026-11-26)
 
 - Blog scope: keep all five existing posts and enrich each; write two new posts now (clinical triage rules with missing lab values; a review queue instead of a score); queue three more (heterogeneous treatment effects after #26, explainable credit on HELOC, the price of explainability after the Elo upgrade). The maintainer is fine with clinical content (add a plain "not clinically validated" limit). Issue 43.
+- Fourth queued post (added 2026-11-28): demand-uncertainty replenishment with scenarios, after the scenario helper; see the business topic coverage map.
 - Visible dates and version on blog posts and main pages (issue 44): feasible. Prototype: a `{% block content %}` override in `overrides/main.html` reading `page.meta.date`, `updated`, `version`; the build passed. Not committed; the plan is in the issue and Spec 35 item 13.
 - Hypothesis testing in the package is wanted, not now (issue 45; `specs/README.md` research ideas): core for clinicians and econometrics.
 - The "site app" (maintainer's other site) is a separate problem; not looked at.
