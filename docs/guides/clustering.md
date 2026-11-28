@@ -119,11 +119,53 @@ For URF, `tree.predict(x, kind="distances")` returns one row per query and one c
 
 For a fitted PCT, `tree.save("clusters.json")` stores the model, training assignments, and rules. Use `ClusterModel.load("clusters.json")` to restore the fitted tree. The [API reference](../reference/api/cluster.md) lists the JSON and byte methods.
 
-### Missing values and categories: product gaps
+### Missing values, `summary()`, and `report`
 
-The wrapper currently converts `None` to `0.0` for `cltree`, `hdbscan` and `urf` during fitting and prediction. This is implicit imputation and conflicts with the package's missing-data goal. Track it as a product gap. Do not assume those engines distinguish missing from a real zero. They also reject raw strings in the checked inputs.
+`pct`, `cltree`, `hdbscan`, and `urf` all handle missing numeric cells (`None` / `NaN`) natively without coercing them to `0.0`. Call `model.summary()` to inspect the four-section `ModelReport` (`noise_rate`, `size_balance`) alongside per-cluster prototypes and spreads, and `model.rules()` for cluster descriptions.
 
-PCT accepted raw categorical labels and missing numeric entries in a separate check. Its returned rules displayed category codes rather than the original labels. In that check, an unseen category and a missing category went to different leaves. Category-label rendering and unseen-category routing need further investigation before those rules become a business handoff.
+<!-- run -->
+```python
+import random
+from mltreelib import ClusterModel
+
+rng = random.Random(42)
+x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(60)]
+model = ClusterModel(kind="pct", n_clusters=2, max_depth=2, min_rows=15)
+model.fit(x, col_names=["f0", "f1", "f2"])
+print(model.summary())
+```
+
+<!-- output -->
+```text
+==============================================================================
+Model Report: Clustering Model
+==============================================================================
+1. OBJECTIVE
+------------------------------------------------------------------------------
+  Target Goal:       Unsupervised Tree Partitioning & Density Clustering
+  Form:              min sum_{c} Var(X_c)
+  Direction:         minimize
+  Method:            Clustering Model (PCT)
+  Structure:         n_clusters=3, noise_rate=0.0000, size_balance=0.5172
+
+2. DIAGNOSTICS
+------------------------------------------------------------------------------
+  Converged:         Yes
+  Stop Reason:       Clustering converged / partitioning completed
+  Quality Metrics:
+    - n_clusters          : 3.000000
+    - noise_rate          : 0.000000
+    - size_balance        : 0.517241
+
+==============================================================================
+
+
+Cluster Profiles:
+  Cluster    Size    Share  Prototype (mean +/- std)
+  0            29   48.3%  f0=0.185+/-0.860, f1=-0.688+/-0.549, f2=-0.004+/-1.028
+  1            15   25.0%  f0=-0.664+/-0.582, f1=0.650+/-0.409, f2=0.100+/-0.889
+  2            16   26.7%  f0=0.738+/-0.589, f1=0.727+/-0.536, f2=0.695+/-0.828
+```
 
 For density and proximity methods, check scaling, distance choice and the meaning of an unassigned or noise label. For all kinds, test the actual new-row behavior and input schema that your workflow uses.
 

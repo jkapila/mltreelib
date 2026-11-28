@@ -119,6 +119,64 @@ For a fitted EIF, `tree.save("anomalies.json")` stores the model and fitted thre
 | **`"rct"`** | Robust Random Cut Trees (co-displacement scoring) | Dynamic time-series streams with concept drift |
 | **`"active"`** | Active learning tree with expert feedback loops | Human-in-the-loop analyst triage queues |
 
+> [!NOTE]
+> `AnomalyModel` defaults to `max_depth=10` and `min_rows=20` (unlike `ModelTree`, which defaults to `max_depth=6` and `min_rows=15`).
+
+## Reviewing top cases (`summary()` and `report`)
+
+Call `model.summary()` to print the four-section `ModelReport` together with the **Top-Cases Review Queue** (rank, row index, score, empirical percentile, and leading standardized feature drivers).
+
+<!-- run -->
+```python
+import random
+from mltreelib import AnomalyModel
+
+rng = random.Random(42)
+x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(60)]
+model = AnomalyModel(kind="eif", max_depth=6, min_rows=20, contamination=0.1, seed=42)
+model.fit(x, col_names=["f0", "f1", "f2"])
+print(model.summary())
+```
+
+<!-- output -->
+```text
+==============================================================================
+Model Report: Anomaly Detection Model
+==============================================================================
+1. OBJECTIVE
+------------------------------------------------------------------------------
+  Target Goal:       Unsupervised Anomaly & Novelty Scoring
+  Form:              score(x) > threshold(contamination)
+  Direction:         minimize
+  Method:            Anomaly Model (EIF)
+  Structure:         contamination=0.1000
+
+2. DIAGNOSTICS
+------------------------------------------------------------------------------
+  Converged:         Yes
+  Stop Reason:       Tree construction & threshold calibration completed
+  Quality Metrics:
+    - flagged_rate        : 0.100000
+    - n_flagged           : 6.000000
+    - threshold           : 0.685511
+
+==============================================================================
+
+
+Top-Cases Review Queue:
+  Rank    Row      Score     Pct  Leading Features
+     1     36     0.8280  100.0%  f0, f1
+     2     25     0.7534   98.3%  f1, f0
+     3     20     0.6855   96.7%  f2, f0
+     4     21     0.6855   96.7%  f2, f1
+     5     31     0.6855   96.7%  f0, f1
+     6     54     0.6855   96.7%  f1, f0
+     7     33     0.6238   90.0%  f1, f0
+     8     40     0.6238   90.0%  f1, f0
+     9     41     0.6238   90.0%  f0, f1
+    10     45     0.6238   90.0%  f1, f0
+```
+
 ---
 
 ## Next Steps

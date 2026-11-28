@@ -70,7 +70,7 @@ from mltreelib._core import (
     winnow,
 )
 from mltreelib.components import ComponentModel, ComponentResult
-from mltreelib.metrics_report import MetricsReport, uplift_threshold
+from mltreelib.metrics_report import MetricsReport, survival_threshold, uplift_threshold
 from mltreelib.models import (
     AnomalyModel,
     AnomalyResult,
@@ -198,6 +198,7 @@ __all__ = [
     "one_calibration",
     "plots",
     "summarize",
+    "survival_threshold",
     "trended_transform",
     "uplift_threshold",
     "windowed_transform",

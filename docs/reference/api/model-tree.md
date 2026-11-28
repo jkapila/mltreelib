@@ -98,7 +98,7 @@ Feature importance — supports `"gain"` (default, rpart split gain share),
 ### ModelTree.fit
 
 ```python
-fit(self, /, x, y=None, w=None, dtypes=None, control=None, id_col=None, group_col=None, col_names=None, event=None, treatment=None, n_classes=None, sample_weight=None, row_weights=None, col_weights=None, feature_weights=None, train_groups=None, train_ids=None, fairness_penalty=None, protected_col=None, protected_attribute=None, fairness_metric=None, sporf_d=None, sporf_projections=None, extratrees=None, ebm_fast=None)
+fit(self, /, x, y=None, w=None, dtypes=None, control=None, id_col=None, group_col=None, col_names=None, event=None, treatment=None, n_classes=None, sample_weight=None, row_weights=None, col_weights=None, feature_weights=None, train_groups=None, train_ids=None, fairness_penalty=None, protected_col=None, protected_attribute=None, fairness_metric=None, sporf_d=None, sporf_projections=None, extratrees=None, ebm_fast=None, y_missing='warn')
 ```
 
 Fit the tree on row-major data using the selected leaf family.
@@ -217,7 +217,7 @@ when the column is shuffled across rows.
 ### ModelTree.predict
 
 ```python
-predict(self, /, x, kind='response', times=None, neighbors=None, cause=None, *, coverage=None, alpha=None, threshold=0.5)
+predict(self, /, x, kind='response', times=None, neighbors=None, cause=None, *, coverage=None, alpha=None, threshold=0.5, on_missing_columns='warn')
 ```
 
 Predict with flexible output kinds:
@@ -313,6 +313,14 @@ Args:
 
 Returns: one quantile per row (NaN when a leaf's digest was dropped).
 
+### ModelTree.report
+
+```python
+report(self, /)
+```
+
+Return the 4-section ModelReport for this fitted ModelTree.
+
 ### ModelTree.retrain
 
 ```python
@@ -405,10 +413,10 @@ Returns: one dict per split with `col`, `threshold`, `missing_left`,
 ### ModelTree.summary
 
 ```python
-summary(self, /)
+summary(self, /, full=False)
 ```
 
-Print comprehensive summary of all leaf models across the tree.
+Print summary of the tree structure and all leaf models (pass full=True for controller/learner details).
 
 ### ModelTree.to_bytes
 

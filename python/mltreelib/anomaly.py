@@ -12,8 +12,11 @@ from mltreelib._core import DensityEstimationTree as _DET
 from mltreelib._core import ExtendedIsolationTree as _EIF
 from mltreelib._core import HalfSpaceTree as _HST
 from mltreelib._core import RandomCutTree as _RCT
-from mltreelib._model_inputs import _numeric_cell, _numeric_rows
-from mltreelib._tables import to_rows
+from mltreelib._model_inputs import (
+    _extract_unsupervised_x,
+    _numeric_cell,
+    _numeric_rows,
+)
 from mltreelib._unsupervised_snapshot import _UnsupervisedSnapshot
 from mltreelib.components import ComponentModel
 from mltreelib.report import ModelReport, build_report
@@ -78,7 +81,7 @@ class AnomalyModel(_UnsupervisedSnapshot):
     """
 
     _snapshot_format = "mltreelib.anomaly_tree"
-    _snapshot_engines = ("eif", "isolation", "extended_isolation", "det", "density", "density_estimation", "hst", "half_space", "rct", "random_cut", "active", "aad", "context", "sequence")
+    _snapshot_engines = ("eif", "isolation", "extended_isolation", "det", "density", "density_estimation", "hst", "half_space", "rct", "random_cut", "active", "aad", "context", "sequence", "pca", "nmf")
 
     def __init__(
         self,
@@ -100,7 +103,7 @@ class AnomalyModel(_UnsupervisedSnapshot):
         prior_weight: float = 1.0,
         alphabet_size: int = 256,
         smoothing_discount: float = 0.5,
-        **params: Any,
+        n_components: int | None = None,
     ):
         self.kind = kind.lower().strip()
         self.max_depth = max_depth
@@ -108,7 +111,6 @@ class AnomalyModel(_UnsupervisedSnapshot):
         self.contamination = contamination
         self.seed = seed
         self.params = {
-            **params,
             "extension_level": extension_level,
             "subsample_size": subsample_size,
             "min_samples_split": min_samples_split,
@@ -121,11 +123,17 @@ class AnomalyModel(_UnsupervisedSnapshot):
             "prior_weight": prior_weight,
             "alphabet_size": alphabet_size,
             "smoothing_discount": smoothing_discount,
+            "n_components": n_components,
         }
         self._threshold: float | None = None
         self._threshold_strict: bool = False
         self._fitted = False
         self._inner: Any = None
+        self._n_features: int | None = None
+        self._feature_names: list[str] | None = None
+        self._top_cases: list[dict[str, Any]] = []
+        self._n_flagged: int = 0
+        self._n_train: int = 0
 
         k = self.kind
         if k in ("eif", "isolation", "extended_isolation"):
@@ -169,8 +177,7 @@ class AnomalyModel(_UnsupervisedSnapshot):
                 smoothing_discount=smoothing_discount,
             )
         elif k in ("pca", "nmf"):
-            n_comp = self.params.get("n_components")
-            self._component_model = ComponentModel(kind=k, n_components=n_comp, seed=self.seed)
+            self._component_model = ComponentModel(kind=k, n_components=n_components, seed=self.seed)
         else:
             valid = ["eif", "det", "hst", "rct", "active", "context", "pca", "nmf"]
             raise ValueError(
@@ -188,9 +195,13 @@ class AnomalyModel(_UnsupervisedSnapshot):
         Accepts native Python lists. None and NaN cells stay missing. In context
         sequences, each missing symbol breaks the transition history.
         """
-        x = to_rows(x)[0]
+        x, col_names, dtypes = _extract_unsupervised_x(
+            x, col_names=col_names, dtypes=dtypes
+        )
         if len(x) == 0:
             raise ValueError("AnomalyTree requires at least one training row.")
+        self._n_features = len(x[0])
+        self._feature_names = col_names
         k = self.kind
         if k in (
             "eif",
@@ -217,6 +228,9 @@ class AnomalyModel(_UnsupervisedSnapshot):
         self._threshold_strict = False
 
         # Calibrate threshold on training data if contamination > 0
+        self._n_train = len(x)
+        self._top_cases = []
+        self._n_flagged = 0
         if self.contamination > 0.0 and k not in ("context", "sequence"):
             scores = self.score_samples(x)
             sorted_scores = sorted(scores)
@@ -230,8 +244,76 @@ class AnomalyModel(_UnsupervisedSnapshot):
             self._threshold_strict = (
                 idx > 0 and sorted_scores[idx] == sorted_scores[idx - 1]
             )
+            self._compute_top_cases(x, scores)
+        elif k not in ("context", "sequence"):
+            scores = self.score_samples(x)
+            self._compute_top_cases(x, scores)
 
         return self
+
+    def _compute_top_cases(
+        self, rows: Sequence[Sequence[Any]], scores: list[float]
+    ) -> None:
+        n = len(scores)
+        if n == 0:
+            return
+        d = len(rows[0]) if rows else 0
+        names = self._feature_names or [f"x{j}" for j in range(d)]
+        means: list[float] = []
+        stds: list[float] = []
+        for j in range(d):
+            vals: list[float] = []
+            for i in range(n):
+                v = rows[i][j]
+                if v is not None and not _is_nan(v):
+                    try:
+                        fv = float(v)
+                        if math.isfinite(fv):
+                            vals.append(fv)
+                    except (TypeError, ValueError):
+                        pass
+            if vals:
+                mu = sum(vals) / len(vals)
+                var = sum((val - mu) ** 2 for val in vals) / len(vals)
+                means.append(mu)
+                stds.append(max(math.sqrt(var), 1e-12))
+            else:
+                means.append(0.0)
+                stds.append(1.0)
+        thr = self._threshold
+        if thr is not None:
+            if self._threshold_strict:
+                self._n_flagged = sum(1 for s in scores if s > thr)
+            else:
+                self._n_flagged = sum(1 for s in scores if s >= thr)
+        order = sorted(range(n), key=lambda i: (-scores[i], i))
+        top_k = order[: min(10, n)]
+        cases: list[dict[str, Any]] = []
+        for rank, r_idx in enumerate(top_k, start=1):
+            sc = scores[r_idx]
+            pct = 100.0 * sum(1 for s in scores if s <= sc) / n
+            devs: list[tuple[float, str]] = []
+            for j in range(d):
+                v = rows[r_idx][j]
+                if v is not None and not _is_nan(v):
+                    try:
+                        fv = float(v)
+                        if math.isfinite(fv):
+                            devs.append((abs(fv - means[j]) / stds[j], names[j]))
+                    except (TypeError, ValueError):
+                        pass
+            devs.sort(reverse=True)
+            cases.append(
+                {
+                    "rank": rank,
+                    "row_id": r_idx,
+                    "score": sc,
+                    "threshold": thr,
+                    "percentile": pct,
+                    "leading_features": [name for _, name in devs[:2]],
+                }
+            )
+        self._top_cases = cases
 
     def _snapshot_config(self) -> dict[str, Any]:
         return {
@@ -244,7 +326,11 @@ class AnomalyModel(_UnsupervisedSnapshot):
         }
 
     def _snapshot_state(self) -> dict[str, Any]:
-        return {"threshold": self._threshold, "strict": self._threshold_strict}
+        return {
+            "threshold": self._threshold,
+            "strict": self._threshold_strict,
+            "n_features": self._n_features,
+        }
 
     def _restore_snapshot_state(self, state: dict[str, Any]) -> None:
         threshold = state["threshold"]
@@ -264,6 +350,50 @@ class AnomalyModel(_UnsupervisedSnapshot):
             raise ValueError("Invalid anomaly threshold state.")
         self._threshold = threshold
         self._threshold_strict = strict
+        self._n_features = state.get("n_features")
+
+    def to_json(self) -> str:
+        """Return the fitted model as a versioned JSON string."""
+        if not self._fitted:
+            raise ValueError(f"{type(self).__name__} is not fitted yet.")
+        if self.kind in ("pca", "nmf"):
+            import json
+
+            return json.dumps(
+                {
+                    "format": self._snapshot_format,
+                    "format_version": 1,
+                    "configuration": self._snapshot_config(),
+                    "state": self._snapshot_state(),
+                    "component_json": json.loads(self._component_model.to_json()),
+                },
+                allow_nan=False,
+                indent=2,
+                sort_keys=True,
+            )
+        return super().to_json()
+
+    @classmethod
+    def from_json(cls, data: str) -> AnomalyModel:
+        """Restore a fitted model from a versioned JSON string."""
+        import json
+
+        snapshot = json.loads(data)
+        if (
+            not isinstance(snapshot, dict)
+            or snapshot.get("format") != cls._snapshot_format
+        ):
+            raise ValueError(f"Expected a {cls.__name__} snapshot.")
+        cfg = snapshot.get("configuration", {})
+        if cfg.get("kind") in ("pca", "nmf") and "component_json" in snapshot:
+            model = cls(**cfg)
+            model._component_model = ComponentModel.from_json(
+                json.dumps(snapshot["component_json"], allow_nan=False)
+            )
+            model._restore_snapshot_state(snapshot["state"])
+            model._fitted = True
+            return model
+        return super().from_json(data)
 
     def score_samples(self, x: Sequence[Sequence[Any]]) -> list[float]:
         """Compute continuous anomaly scores for data points.
@@ -272,7 +402,9 @@ class AnomalyModel(_UnsupervisedSnapshot):
         """
         if not self._fitted:
             raise ValueError("AnomalyTree is not fitted yet.")
-        x = to_rows(x)[0]
+        x, _, _ = _extract_unsupervised_x(x, expected_cols=self._n_features)
+        if not x:
+            return []
 
         k = self.kind
         if k in ("eif", "isolation", "extended_isolation"):
@@ -321,7 +453,9 @@ class AnomalyModel(_UnsupervisedSnapshot):
         """
         if not self._fitted:
             raise ValueError("AnomalyTree is not fitted yet.")
-        x = to_rows(x)[0]
+        x, _, _ = _extract_unsupervised_x(x, expected_cols=self._n_features)
+        if not x:
+            return []
         if self.kind in ("context", "sequence"):
             raise ValueError(
                 "Use surprise_score(context, symbol) or conditional_prob(context, symbol) "
@@ -353,7 +487,8 @@ class AnomalyModel(_UnsupervisedSnapshot):
             raise ValueError(
                 f"predict_density is not supported by {self.kind} anomaly tree"
             )
-        return self._inner.predict_density(x)
+        rows, _, _ = _extract_unsupervised_x(x, expected_cols=self._n_features)
+        return self._inner.predict_density(rows)
 
     def surprise_score(
         self, context: Sequence[int | float | None], symbol: float | None
@@ -429,13 +564,34 @@ class AnomalyModel(_UnsupervisedSnapshot):
             learner_representation="Hierarchical isolation / density estimation anomaly scoring",
             structure={"contamination": f"{self.contamination:.4f}"},
             nominal_complexity=self.min_rows,
-            capabilities=["score_samples", "predict"],
+            capabilities=["score_samples", "predict", "summary"],
             controller_kind="anomaly_model",
             config=self.config(),
             converged=True,
             stop_reason="Tree construction & threshold calibration completed",
-            metrics={"threshold": float(self._threshold or 0.0)},
+            metrics={
+                "threshold": float(self._threshold or 0.0),
+                "n_flagged": float(self._n_flagged),
+                "flagged_rate": (self._n_flagged / self._n_train) if self._n_train > 0 else 0.0,
+            },
         )
+
+    def summary(self, *, full: bool = False) -> str:
+        """Return a readable summary (Objective + Diagnostics + Top-Cases Review Queue; pass full=True for Learner & Controller)."""
+        if not self._fitted:
+            raise ValueError(f"{type(self).__name__} is not fitted yet.")
+        lines = [self.report.to_text(full=full), "", "Top-Cases Review Queue:"]
+        cases = getattr(self, "_top_cases", [])
+        if not cases:
+            lines.append("  (no ranked cases recorded)")
+        else:
+            lines.append(f"  {'Rank':>4} {'Row':>6} {'Score':>10} {'Pct':>7}  Leading Features")
+            for c in cases:
+                feats = ", ".join(c["leading_features"]) if c["leading_features"] else "-"
+                lines.append(
+                    f"  {c['rank']:>4} {c['row_id']:>6} {c['score']:>10.4f} {c['percentile']:>6.1f}%  {feats}"
+                )
+        return "\n".join(lines)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(kind='{self.kind}', max_depth={self.max_depth}, min_rows={self.min_rows}, contamination={self.contamination})"

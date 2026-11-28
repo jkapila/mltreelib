@@ -24,9 +24,9 @@ class ModelReport:
         """Report title."""
         return self._inner.title
 
-    def to_text(self) -> str:
+    def to_text(self, *, full: bool = True) -> str:
         """Render report as R/statsmodels-style aligned console text."""
-        return self._inner.to_text()
+        return self._inner.to_text(full=full)
 
     def to_markdown(self) -> str:
         """Render report as GitHub-flavored Markdown."""

@@ -140,6 +140,12 @@ impl ModelReport {
 
     /// Render report as formatted R/statsmodels-style text.
     pub fn to_text(&self) -> String {
+        self.to_summary_text(true)
+    }
+
+    /// Render concise summary (Objective with Method & Structure + Diagnostics) when `full` is false,
+    /// or all sections including Learner and Controller knobs when `full` is true.
+    pub fn to_summary_text(&self, full: bool) -> String {
         let mut out = String::new();
         let bar = "=".repeat(78);
         let sub = "-".repeat(78);
@@ -159,6 +165,18 @@ impl ModelReport {
             out.push_str(&format!("  Form:              {}\n", form));
         }
         out.push_str(&format!("  Direction:         {}\n", self.objective.direction));
+        if !full {
+            out.push_str(&format!("  Method:            {}\n", self.learner.kind));
+            if !self.learner.structure.is_empty() {
+                let struct_parts: Vec<String> = self
+                    .learner
+                    .structure
+                    .iter()
+                    .map(|(k, v)| format!("{}={}", k, v))
+                    .collect();
+                out.push_str(&format!("  Structure:         {}\n", struct_parts.join(", ")));
+            }
+        }
         if let Some(val) = self.objective.final_value {
             let u = self.objective.units.as_deref().unwrap_or("");
             out.push_str(format!("  Final Loss/Value:  {:.6} {}\n", val, u).trim_end());
@@ -169,56 +187,60 @@ impl ModelReport {
         }
         out.push('\n');
 
-        // 2. Learner
-        out.push_str("2. LEARNER\n");
-        out.push_str(&sub);
-        out.push('\n');
-        out.push_str(&format!("  Family:            {}\n", self.learner.family));
-        out.push_str(&format!("  Method:            {}\n", self.learner.kind));
-        out.push_str(&format!("  Representation:    {}\n", self.learner.representation));
-        out.push_str(&format!("  Nominal Complexity: {}\n", self.learner.nominal_complexity));
-        if let Some(eff) = self.learner.effective_complexity {
-            out.push_str(&format!("  Effective Complexity: {:.4}\n", eff));
-        }
-        if !self.learner.structure.is_empty() {
-            out.push_str("  Structure:\n");
-            for (k, v) in &self.learner.structure {
-                out.push_str(&format!("    - {}: {}\n", k, v));
+        if full {
+            // 2. Learner
+            out.push_str("2. LEARNER\n");
+            out.push_str(&sub);
+            out.push('\n');
+            out.push_str(&format!("  Family:            {}\n", self.learner.family));
+            out.push_str(&format!("  Method:            {}\n", self.learner.kind));
+            out.push_str(&format!("  Representation:    {}\n", self.learner.representation));
+            out.push_str(&format!("  Nominal Complexity: {}\n", self.learner.nominal_complexity));
+            if let Some(eff) = self.learner.effective_complexity {
+                out.push_str(&format!("  Effective Complexity: {:.4}\n", eff));
             }
-        }
-        if !self.learner.capabilities.is_empty() {
-            out.push_str(&format!("  Capabilities:      {}\n", self.learner.capabilities.join(", ")));
-        }
-        out.push('\n');
-
-        // 3. Controller
-        out.push_str("3. CONTROLLER\n");
-        out.push_str(&sub);
-        out.push('\n');
-        out.push_str(&format!("  Selected Kind:     {}\n", self.controller.kind));
-        if let Some(seed) = self.controller.seed {
-            out.push_str(&format!("  Random Seed:       {}\n", seed));
-        }
-        out.push_str(&format!("  Missing Policy:    {}\n", self.controller.missing_policy));
-        if let Some(b) = self.controller.iteration_budget {
-            out.push_str(&format!("  Iteration Budget:  {}\n", b));
-        }
-        if let Some(b) = self.controller.evaluation_budget {
-            out.push_str(&format!("  Evaluation Budget: {}\n", b));
-        }
-        if let Some(fb) = &self.controller.fallback_reason {
-            out.push_str(&format!("  Fallback Reason:   {}\n", fb));
-        }
-        if !self.controller.config.is_empty() {
-            out.push_str("  Knobs:\n");
-            for (k, v) in &self.controller.config {
-                out.push_str(&format!("    - {}: {}\n", k, v));
+            if !self.learner.structure.is_empty() {
+                out.push_str("  Structure:\n");
+                for (k, v) in &self.learner.structure {
+                    out.push_str(&format!("    - {}: {}\n", k, v));
+                }
             }
-        }
-        out.push('\n');
+            if !self.learner.capabilities.is_empty() {
+                out.push_str(&format!("  Capabilities:      {}\n", self.learner.capabilities.join(", ")));
+            }
+            out.push('\n');
 
-        // 4. Diagnostics
-        out.push_str("4. DIAGNOSTICS\n");
+            // 3. Controller
+            out.push_str("3. CONTROLLER\n");
+            out.push_str(&sub);
+            out.push('\n');
+            out.push_str(&format!("  Selected Kind:     {}\n", self.controller.kind));
+            if let Some(seed) = self.controller.seed {
+                out.push_str(&format!("  Random Seed:       {}\n", seed));
+            }
+            out.push_str(&format!("  Missing Policy:    {}\n", self.controller.missing_policy));
+            if let Some(b) = self.controller.iteration_budget {
+                out.push_str(&format!("  Iteration Budget:  {}\n", b));
+            }
+            if let Some(b) = self.controller.evaluation_budget {
+                out.push_str(&format!("  Evaluation Budget: {}\n", b));
+            }
+            if let Some(fb) = &self.controller.fallback_reason {
+                out.push_str(&format!("  Fallback Reason:   {}\n", fb));
+            }
+            if !self.controller.config.is_empty() {
+                out.push_str("  Knobs:\n");
+                for (k, v) in &self.controller.config {
+                    out.push_str(&format!("    - {}: {}\n", k, v));
+                }
+            }
+            out.push('\n');
+        }
+
+        // Diagnostics
+        let diag_num = if full { "4. DIAGNOSTICS" } else { "2. DIAGNOSTICS" };
+        out.push_str(diag_num);
+        out.push('\n');
         out.push_str(&sub);
         out.push('\n');
         if let Some(conv) = self.diagnostics.converged {

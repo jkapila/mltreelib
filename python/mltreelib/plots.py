@@ -739,3 +739,63 @@ def plot_decomposition(
             ax.set_xticklabels(labels, rotation=30, ha="right", fontsize=8)
     if created is not None:
         return axes
+
+
+def plot_qini(y_true, treatment, tau_pred, ax=None):
+    """Qini uplift curve vs random targeting baseline."""
+    from mltreelib.metrics_report import MetricsReport
+
+    ax, own = _ax(ax)
+    _style_axis(ax)
+    rep = MetricsReport("uplift", y_true=y_true, treatment=treatment, tau_pred=tau_pred)
+    curve = rep.tables["qini_curve"]
+    xs = [float(r["population_fraction"]) for r in curve]
+    ys = [float(r["qini"]) for r in curve]
+    ax.plot(
+        xs,
+        ys,
+        color=PALETTE["primary"],
+        lw=2.0,
+        label=f"Model (Qini = {rep['qini_coef']:.2f})",
+        zorder=3,
+    )
+    ax.plot(
+        [0.0, 1.0],
+        [0.0, ys[-1] if ys else 0.0],
+        color=PALETTE["light_neutral"],
+        lw=1.2,
+        ls="--",
+        label="Random targeting",
+        zorder=1,
+    )
+    ax.set_xlabel("Targeted Population Fraction")
+    ax.set_ylabel("Cumulative Incremental Outcomes (Qini)")
+    ax.set_title(f"Qini Curve (AUUC = {rep['auuc']:.1f})")
+    ax.legend(
+        frameon=True, framealpha=0.9, edgecolor="#cfd8dc", fontsize=9, loc="upper left"
+    )
+    if own:
+        return ax
+
+
+def plot_uplift_deciles(y_true, treatment, tau_pred, ax=None):
+    """Bar chart of observed treated-minus-control uplift by predicted decile."""
+    from mltreelib.metrics_report import MetricsReport
+
+    ax, own = _ax(ax)
+    _style_axis(ax)
+    rep = MetricsReport("uplift", y_true=y_true, treatment=treatment, tau_pred=tau_pred)
+    rows = rep.tables["uplift_by_decile"]
+    decs = [int(r["decile"]) for r in rows]
+    vals = [float(r["uplift"]) if r["uplift"] is not None else 0.0 for r in rows]
+    colors = [
+        PALETTE["primary"] if v > 0 else PALETTE["accent"] for v in vals
+    ]
+    ax.bar(decs, vals, color=colors, alpha=0.85, edgecolor="#263238", linewidth=0.6)
+    ax.axhline(0.0, color="#263238", lw=0.8)
+    ax.set_xticks(decs)
+    ax.set_xlabel("Predicted Uplift Decile (1 = Highest)")
+    ax.set_ylabel("Observed Uplift (Treated - Control)")
+    ax.set_title("Uplift by Predicted Decile")
+    if own:
+        return ax

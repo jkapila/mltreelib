@@ -71,6 +71,22 @@ In-depth investigations into tree architecture, regulatory compliance, industria
 
     [:octicons-arrow-right-24: Read Case Study](zero-imputation-predictive-maintenance.md)
 
+-   :lucide-stethoscope: __Clinical Triage Rules with Missing Lab Values__
+
+    ---
+
+    Clinical decision support illustration: native missing-value routing for unmeasured lab tests without population-median imputation (not clinically validated).
+
+    [:octicons-arrow-right-24: Read Case Study](clinical-triage-rules-with-missing-labs.md)
+
+-   :lucide-list-ordered: __A Review Queue Instead of a Score__
+
+    ---
+
+    Fraud & anomaly triage: evaluating detectors by precision at a fixed reviewer budget with ranked leading feature drivers.
+
+    [:octicons-arrow-right-24: Read Case Study](review-queue-instead-of-a-score.md)
+
 </div>
 
 ---

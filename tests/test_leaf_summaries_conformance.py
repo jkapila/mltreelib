@@ -1,0 +1,152 @@
+"""Conformance tests for ModelTree.summary(), leaf_summary(), and report() (#24)."""
+
+from __future__ import annotations
+
+import math
+import random
+
+import pytest
+from mltreelib import ModelTree
+
+
+def _reg_data(n: int = 80) -> tuple[list[list[float]], list[float]]:
+    rng = random.Random(101)
+    x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(n)]
+    y = [2.0 * r[0] - 1.5 * r[1] + 0.5 * r[2] + rng.gauss(0.0, 0.2) for r in x]
+    return x, y
+
+
+def _pos_data(n: int = 80) -> tuple[list[list[float]], list[float]]:
+    rng = random.Random(102)
+    x = [[rng.uniform(0.2, 2.0) for _ in range(3)] for _ in range(n)]
+    y = [math.exp(0.3 * r[0] + 0.2 * r[1]) + rng.uniform(0.1, 0.5) for r in x]
+    return x, y
+
+
+def _count_data(n: int = 80) -> tuple[list[list[float]], list[float]]:
+    rng = random.Random(103)
+    x = [[rng.uniform(0.0, 1.5) for _ in range(3)] for _ in range(n)]
+    y = [float(int(round(math.exp(0.4 * r[0] + 0.3 * r[1])))) for r in x]
+    return x, y
+
+
+def _bin_data(n: int = 80) -> tuple[list[list[float]], list[float]]:
+    rng = random.Random(104)
+    x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(n)]
+    y = [1.0 if r[0] + 0.5 * r[1] > 0.0 else 0.0 for r in x]
+    return x, y
+
+
+def _beta_data(n: int = 80) -> tuple[list[list[float]], list[float]]:
+    rng = random.Random(105)
+    x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(n)]
+    y = [1.0 / (1.0 + math.exp(-(0.6 * r[0] - 0.4 * r[1]))) for r in x]
+    return x, y
+
+
+def _assert_valid_summary_and_report(tree: ModelTree, *, is_mean_leaf: bool) -> None:
+    s = tree.summary()
+    assert isinstance(s, str) and len(s.strip()) > 0
+    assert "summary covariance not computed" not in s
+    if not is_mean_leaf:
+        assert "Mean leaf model" not in s
+
+    leaves = tree.leaves()
+    assert leaves
+    first_id = leaves[0]["id"] if "id" in leaves[0] else leaves[0]["leaf_id"]
+    ls = tree.leaf_summary(first_id)
+    assert "summary covariance not computed" not in ls
+    if not is_mean_leaf:
+        assert "Mean leaf model" not in ls
+
+    rep = tree.report()
+    txt = rep.to_text()
+    for section in ("1. OBJECTIVE", "2. LEARNER", "3. CONTROLLER", "4. DIAGNOSTICS"):
+        assert section in txt
+
+
+@pytest.mark.parametrize(
+    "leaf,family,l2,data_fn",
+    [
+        ("mean", "gaussian", 0.0, _reg_data),
+        ("median", "gaussian", 0.0, _reg_data),
+        ("linear", "gaussian", 0.0, _reg_data),
+        ("linear", "gaussian", 0.5, _reg_data),
+        ("quantile", "gaussian", 0.0, _reg_data),
+        ("huber", "gaussian", 0.0, _reg_data),
+        ("mars", "gaussian", 0.0, _reg_data),
+        ("knn", "gaussian", 0.0, _reg_data),
+        ("linear", "binomial", 0.5, _bin_data),
+        ("linear", "probit", 0.5, _bin_data),
+        ("linear", "poisson", 0.5, _count_data),
+        ("linear", "gamma", 0.5, _pos_data),
+        ("linear", "tweedie", 0.5, _pos_data),
+        ("linear", "tobit", 0.5, _pos_data),
+        ("linear", "negbin", 0.5, _count_data),
+        ("linear", "beta", 0.5, _beta_data),
+        ("linear", "heteroscedastic", 0.5, _reg_data),
+    ],
+)
+def test_model_tree_leaf_summary_conformance(leaf, family, l2, data_fn) -> None:
+    x, y = data_fn()
+    m = ModelTree(leaf=leaf, family=family, l2=l2, max_depth=2, min_rows=15)
+    m.fit(x, y, col_names=["f0", "f1", "f2"])
+    _assert_valid_summary_and_report(m, is_mean_leaf=(leaf == "mean" and family == "gaussian"))
+
+
+def test_model_tree_special_families_conformance() -> None:
+    rng = random.Random(106)
+    x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(90)]
+
+    # Softmax
+    y_multi = [float(i % 3) for i in range(90)]
+    m_sm = ModelTree(leaf="mean", family="softmax", max_depth=2, min_rows=15, n_classes=3)
+    m_sm.fit(x, y_multi)
+    _assert_valid_summary_and_report(m_sm, is_mean_leaf=False)
+
+    # Survival (KM)
+    dur = [max(1.0, 5.0 + 2.0 * r[0] + rng.uniform(0.0, 3.0)) for r in x]
+    ev = [1.0 if i % 3 != 0 else 0.0 for i in range(90)]
+    m_surv = ModelTree(family="survival", max_depth=2, min_rows=15, prune="none")
+    m_surv.fit(x, (dur, ev))
+    _assert_valid_summary_and_report(m_surv, is_mean_leaf=False)
+    assert "Survival" in m_surv.summary()
+
+    # Causal
+    tr = [float(i % 2) for i in range(90)]
+    out = [r[0] + (1.5 * r[1] if t > 0.5 else 0.0) for r, t in zip(x, tr)]
+    m_cau = ModelTree(gain="causal", leaf="mean", max_depth=2, min_rows=20, prune="none")
+    m_cau.fit(x, (out, tr))
+    _assert_valid_summary_and_report(m_cau, is_mean_leaf=False)
+    assert "tau=" in m_cau.summary()
+
+    # Causal linear leaf (#26) differs from causal mean leaf and preserves covariate signal
+    m_cau_lin = ModelTree(gain="causal", leaf="linear", max_depth=1, min_rows=20, prune="none")
+    m_cau_lin.fit(x, (out, tr))
+    _assert_valid_summary_and_report(m_cau_lin, is_mean_leaf=False)
+    preds_mean = m_cau.predict(x[:10], kind="uplift")
+    preds_lin = m_cau_lin.predict(x[:10], kind="uplift")
+    assert len(set(round(v, 6) for v in preds_lin)) > 2
+    assert preds_lin != preds_mean
+
+
+def test_cluster_and_anomaly_reports_and_summaries() -> None:  # issue #25
+    from mltreelib import AnomalyModel, ClusterModel
+
+    x, _ = _reg_data(80)
+    for kind in ("pct", "cltree", "hdbscan", "urf"):
+        cm = ClusterModel(kind=kind, n_clusters=2, max_depth=3, min_rows=10).fit(x)
+        s = cm.summary()
+        assert "Cluster Profiles:" in s
+        assert "1. OBJECTIVE" in s
+        assert "3. CONTROLLER" not in s
+        assert "3. CONTROLLER" in cm.summary(full=True)
+        assert cm.rules()  # non-empty for every engine
+
+    for kind in ("eif", "det", "hst", "rct", "active"):
+        am = AnomalyModel(kind=kind, max_depth=4, min_rows=10, contamination=0.1).fit(x)
+        s = am.summary()
+        assert "Top-Cases Review Queue:" in s
+        assert "1. OBJECTIVE" in s
+        assert "3. CONTROLLER" not in s
+        assert "3. CONTROLLER" in am.summary(full=True)

@@ -4568,7 +4568,7 @@ impl PyModelTree {
         train_groups: Option<bool>,
         train_ids: Option<bool>,
         fairness_penalty: Option<f64>,
-        protected_col: Option<usize>,
+        protected_col: Option<Bound<'_, PyAny>>,
         protected_attribute: Option<Bound<'_, PyAny>>,
         fairness_metric: Option<&str>,
         sporf_d: Option<usize>,
@@ -4667,9 +4667,6 @@ impl PyModelTree {
         if let Some(fp) = fairness_penalty {
             self.params.fairness_penalty = fp;
         }
-        if let Some(pc) = protected_col {
-            self.params.protected_col = Some(pc);
-        }
         if let Some(tr) = treatment {
             self.params.treatments = Some(tr);
             if matches!(self.params.gain, GainFn::Sse) {
@@ -4709,7 +4706,10 @@ impl PyModelTree {
             }
         };
 
-        if let Some(pc) = self.params.protected_col {
+        if let Some(ref pc_spec) = protected_col {
+            let idx = resolve_col("protected_col", pc_spec, col_names.as_deref())?;
+            self.params.protected_col = Some(idx);
+        } else if let Some(pc) = self.params.protected_col {
             if pc >= n_raw_cols {
                 return Err(PyValueError::new_err(format!(
                     "protected_col index {pc} out of range for {n_raw_cols} columns"
@@ -4781,6 +4781,7 @@ impl PyModelTree {
             }
             self.params.interaction_groups = resolved;
         }
+        let mut string_class_labels: Option<Vec<String>> = None;
         let (y_vec, aux_vec): (Vec<Option<f64>>, Option<Vec<f64>>) =
             if let Ok(tup) = y.extract::<(Vec<Option<f64>>, Vec<f64>)>() {
                 (tup.0, Some(tup.1))
@@ -4803,9 +4804,43 @@ impl PyModelTree {
                 if let Ok(list_obj) = converted {
                     if let Ok(single) = list_obj.extract::<Vec<Option<f64>>>() {
                         (single, None)
+                    } else if let Ok(str_labels) = list_obj.extract::<Vec<Option<String>>>() {
+                        let mut uniq = std::collections::BTreeSet::new();
+                        for s in str_labels.iter().flatten() {
+                            uniq.insert(s.clone());
+                        }
+                        if uniq.len() < 2 {
+                            return Err(PyValueError::new_err(
+                                "String class labels require at least 2 distinct classes",
+                            ));
+                        }
+                        let labels: Vec<String> = uniq.into_iter().collect();
+                        let encoded: Vec<Option<f64>> = str_labels
+                            .iter()
+                            .map(|item| {
+                                item.as_ref()
+                                    .map(|s| labels.binary_search(s).unwrap() as f64)
+                            })
+                            .collect();
+                        if self.params.n_classes.is_none() {
+                            self.params.n_classes = Some(labels.len());
+                        }
+                        if labels.len() > 2 && matches!(self.params.leaf_family, LeafFamily::Gaussian) {
+                            self.params.leaf_family = LeafFamily::Softmax;
+                            if matches!(self.params.gain, GainFn::Sse) {
+                                self.params.gain = GainFn::Gini;
+                            }
+                        } else if labels.len() == 2
+                            && matches!(self.params.leaf_family, LeafFamily::Gaussian)
+                            && matches!(self.params.gain, GainFn::Sse)
+                        {
+                            self.params.gain = GainFn::Gini;
+                        }
+                        string_class_labels = Some(labels);
+                        (encoded, None)
                     } else {
                         return Err(PyTypeError::new_err(
-                            "y must be numeric (floats/ints, or 2-tuple (values, aux)); string class labels are not auto-encoded — encode labels to integers before calling fit()",
+                            "y must be numeric (floats/ints, or 2-tuple (values, aux)) or string class labels",
                         ));
                     }
                 } else {
@@ -4907,6 +4942,7 @@ impl PyModelTree {
             .iter()
             .map(|levels| levels.as_ref().map(|levels| levels.clone().into_iter().collect()))
             .collect();
+        tree.class_labels = string_class_labels;
 
         self.inner = Some(tree);
         Ok(())
@@ -5114,6 +5150,12 @@ impl PyModelTree {
         Ok(self.tree()?.trace.clone())
     }
 
+    /// Sorted class labels when fitted on string targets, else None.
+    #[getter]
+    fn classes_(&self) -> PyResult<Option<Vec<String>>> {
+        Ok(self.tree()?.class_labels.clone())
+    }
+
     /// Serialize the fitted model as versioned JSON.
     fn to_json(&self) -> PyResult<String> {
         self.tree()?.to_json().map_err(model_persistence_error)
@@ -5259,6 +5301,36 @@ impl PyModelTree {
         let t = self.tree()?;
         match kind.unwrap_or("response") {
             "response" => {
+                if let Some(ref labels) = t.class_labels {
+                    let indices: Vec<usize> = match t.params.leaf_family {
+                        LeafFamily::Softmax => {
+                            let mat = t.predict_proba_matrix(&x).map_err(PyValueError::new_err)?;
+                            mat.into_iter()
+                                .map(|row| {
+                                    row.iter()
+                                        .enumerate()
+                                        .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
+                                        .map(|(i, _)| i)
+                                        .unwrap_or(0)
+                                })
+                                .collect()
+                        }
+                        LeafFamily::Binomial | LeafFamily::Probit => {
+                            let probs = t.predict_proba(&x).map_err(PyValueError::new_err)?;
+                            probs.into_iter().map(|p| if p >= threshold { 1 } else { 0 }).collect()
+                        }
+                        _ => t
+                            .predict(&x)
+                            .into_iter()
+                            .map(|v| (v.round() as isize).clamp(0, labels.len() as isize - 1) as usize)
+                            .collect(),
+                    };
+                    let mapped: Vec<String> = indices
+                        .into_iter()
+                        .map(|i| labels[i.min(labels.len() - 1)].clone())
+                        .collect();
+                    return mapped.into_py_any(py);
+                }
                 if t.params.target_vectors.is_some() {
                     if let Some(vecs) = t.predict_vector(&x) {
                         return vecs.into_py_any(py);
@@ -5270,6 +5342,41 @@ impl PyModelTree {
                     t.predict(&x)
                 };
                 preds.into_py_any(py)
+            }
+            "class" => {
+                let indices: Vec<usize> = match t.params.leaf_family {
+                    LeafFamily::Softmax => {
+                        let mat = t.predict_proba_matrix(&x).map_err(PyValueError::new_err)?;
+                        mat.into_iter()
+                            .map(|row| {
+                                row.iter()
+                                    .enumerate()
+                                    .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
+                                    .map(|(i, _)| i)
+                                    .unwrap_or(0)
+                            })
+                            .collect()
+                    }
+                    LeafFamily::Binomial | LeafFamily::Probit => {
+                        let probs = t.predict_proba(&x).map_err(PyValueError::new_err)?;
+                        probs.into_iter().map(|p| if p >= threshold { 1 } else { 0 }).collect()
+                    }
+                    _ => t
+                        .predict(&x)
+                        .into_iter()
+                        .map(|v| v.round().max(0.0) as usize)
+                        .collect(),
+                };
+                if let Some(ref labels) = t.class_labels {
+                    let mapped: Vec<String> = indices
+                        .into_iter()
+                        .map(|i| labels[i.min(labels.len() - 1)].clone())
+                        .collect();
+                    mapped.into_py_any(py)
+                } else {
+                    let ints: Vec<i64> = indices.into_iter().map(|i| i as i64).collect();
+                    ints.into_py_any(py)
+                }
             }
             "adjusted" => t.predict_adjusted(&x, neighbors.unwrap_or(5)).into_py_any(py),
             "interval" => {
@@ -5562,10 +5669,21 @@ impl PyModelTree {
         t.leaf_summary(leaf_id).map_err(PyValueError::new_err)
     }
 
-    /// Print comprehensive summary of all leaf models across the tree.
-    fn summary(&self) -> PyResult<String> {
+    /// Print summary of the tree structure and all leaf models (pass full=True for controller/learner details).
+    #[pyo3(signature = (full = false))]
+    fn summary(&self, full: bool) -> PyResult<String> {
         let t = self.tree()?;
-        Ok(t.summary())
+        Ok(t.summary_with_options(full))
+    }
+
+    /// Return the 4-section ModelReport for this fitted ModelTree.
+    fn report<'py>(&self, py: Python<'py>) -> PyResult<Py<PyAny>> {
+        let core_report = crate::component::PyModelReport {
+            inner: self.tree()?.report(),
+        };
+        let py_core = Py::new(py, core_report)?;
+        let cls = py.import("mltreelib.report")?.getattr("ModelReport")?;
+        Ok(cls.call1((py_core,))?.unbind())
     }
 
     /// Empirical prediction interval `(lower, upper)` per row at the requested coverage.

@@ -10,8 +10,7 @@ from mltreelib._core import HDBSCAN as _HDBSCAN
 from mltreelib._core import CLTree as _CLTree
 from mltreelib._core import PredictiveClusteringTree as _PCT
 from mltreelib._core import UnsupervisedRandomForest as _URF
-from mltreelib._model_inputs import _numeric_rows
-from mltreelib._tables import to_rows
+from mltreelib._model_inputs import _extract_unsupervised_x, _numeric_rows
 from mltreelib._unsupervised_snapshot import _UnsupervisedSnapshot
 from mltreelib.report import ModelReport, build_report
 
@@ -102,7 +101,6 @@ class ClusterModel(_UnsupervisedSnapshot):
         n_trees: int = 50,
         max_features: int | None = None,
         linkage: str = "average",
-        **params: Any,
     ):
         self.kind = kind.lower().strip()
         self.n_clusters = n_clusters
@@ -111,7 +109,6 @@ class ClusterModel(_UnsupervisedSnapshot):
         self.metric = metric
         self.seed = seed
         self.params = {
-            **params,
             "min_samples_split": min_samples_split,
             "min_variance_reduction": min_variance_reduction,
             "target_weights": target_weights,
@@ -128,6 +125,10 @@ class ClusterModel(_UnsupervisedSnapshot):
         self._fitted = False
         self._inner: Any = None
         self._labels: list[int | None] | None = None
+        self._n_features: int | None = None
+        self._feature_names: list[str] | None = None
+        self._cluster_profiles: list[dict[str, Any]] = []
+        self._cluster_metrics: dict[str, float] = {}
 
         k = self.kind
         if k in ("pct", "predictive", "clus"):
@@ -185,11 +186,13 @@ class ClusterModel(_UnsupervisedSnapshot):
         during split search and prediction. HDBSCAN uses jointly observed
         coordinates and treats rows with too few comparable neighbors as noise.
         """
-        x, _names = to_rows(x)
-        if col_names is None and _names is not None:
-            col_names = _names
+        x, col_names, dtypes = _extract_unsupervised_x(
+            x, col_names=col_names, dtypes=dtypes
+        )
         if len(x) == 0:
             raise ValueError("ClusterTree requires at least one training row.")
+        self._n_features = len(x[0])
+        self._feature_names = col_names
         k = self.kind
         if k in ("pct", "predictive", "clus"):
             cnames = list(col_names) if col_names is not None else None
@@ -216,7 +219,76 @@ class ClusterModel(_UnsupervisedSnapshot):
             self._labels = self._inner.labels
 
         self._fitted = True
+        self._compute_profiles(x)
         return self
+
+    def _compute_profiles(self, rows: Sequence[Sequence[Any]]) -> None:
+        import math
+
+        labels = self._labels or []
+        n = len(rows)
+        d = len(rows[0]) if rows else 0
+        names = self._feature_names or [f"x{j}" for j in range(d)]
+        clusters: dict[int, list[int]] = {}
+        n_noise = 0
+        for i, lab in enumerate(labels):
+            if lab is None or lab < 0:
+                n_noise += 1
+            else:
+                clusters.setdefault(int(lab), []).append(i)
+        profiles: list[dict[str, Any]] = []
+        sizes: list[int] = []
+        for cid in sorted(clusters):
+            idxs = clusters[cid]
+            sz = len(idxs)
+            sizes.append(sz)
+            proto: list[float | None] = []
+            spread: list[float | None] = []
+            miss_rates: list[float] = []
+            for j in range(d):
+                vals: list[float] = []
+                n_miss = 0
+                for i in idxs:
+                    v = rows[i][j]
+                    if v is None or (isinstance(v, float) and math.isnan(v)):
+                        n_miss += 1
+                    else:
+                        try:
+                            fv = float(v)
+                            if math.isfinite(fv):
+                                vals.append(fv)
+                            else:
+                                n_miss += 1
+                        except (TypeError, ValueError):
+                            n_miss += 1
+                miss_rates.append(n_miss / sz if sz > 0 else 0.0)
+                if vals:
+                    mu = sum(vals) / len(vals)
+                    var = sum((v - mu) ** 2 for v in vals) / len(vals)
+                    proto.append(mu)
+                    spread.append(math.sqrt(var))
+                else:
+                    proto.append(None)
+                    spread.append(None)
+            profiles.append(
+                {
+                    "cluster_id": cid,
+                    "size": sz,
+                    "share": sz / n if n > 0 else 0.0,
+                    "features": names,
+                    "prototype": proto,
+                    "spread": spread,
+                    "missing_rate": miss_rates,
+                }
+            )
+        self._cluster_profiles = profiles
+        noise_rate = (n_noise / n) if n > 0 else 0.0
+        size_balance = (min(sizes) / max(sizes)) if sizes and max(sizes) > 0 else 0.0
+        self._cluster_metrics = {
+            "n_clusters": float(self.n_clusters_),
+            "noise_rate": noise_rate,
+            "size_balance": size_balance,
+        }
 
     def _snapshot_config(self) -> dict[str, Any]:
         return {
@@ -267,7 +339,9 @@ class ClusterModel(_UnsupervisedSnapshot):
         """Predict cluster labels or URF distances from each query to each training row."""
         if not self._fitted:
             raise ValueError("ClusterTree is not fitted yet.")
-        x = to_rows(x)[0]
+        x, _, _ = _extract_unsupervised_x(x, expected_cols=self._n_features)
+        if not x:
+            return []
 
         k = self.kind
         valid = (
@@ -330,7 +404,23 @@ class ClusterModel(_UnsupervisedSnapshot):
                 }
                 for r in raw
             ]
-        return []
+        profiles = getattr(self, "_cluster_profiles", [])
+        if profiles:
+            return [
+                {
+                    "cluster_id": p["cluster_id"],
+                    "size": p["size"],
+                    "note": f"{self.kind} uses distance/density partitioning; no axis-aligned rules.",
+                }
+                for p in profiles
+            ]
+        return [
+            {
+                "cluster_id": None,
+                "size": 0,
+                "note": f"{self.kind} discovered 0 non-noise clusters; no rules available.",
+            }
+        ]
 
     def fit_predict(
         self,
@@ -360,6 +450,7 @@ class ClusterModel(_UnsupervisedSnapshot):
         if not self._fitted:
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
         n_clusters = self.n_clusters_
+        metrics = getattr(self, "_cluster_metrics", {}) or {"n_clusters": float(n_clusters)}
         return build_report(
             "Clustering Model",
             objective_name="Unsupervised Tree Partitioning & Density Clustering",
@@ -368,15 +459,41 @@ class ClusterModel(_UnsupervisedSnapshot):
             learner_family="Clustering",
             learner_kind=f"Clustering Model ({self.kind.upper()})",
             learner_representation="Hierarchical / Divisive tree cluster partitioning",
-            structure={"n_clusters": n_clusters},
+            structure={
+                "n_clusters": n_clusters,
+                "noise_rate": f"{metrics.get('noise_rate', 0.0):.4f}",
+                "size_balance": f"{metrics.get('size_balance', 0.0):.4f}",
+            },
             nominal_complexity=n_clusters,
-            capabilities=["predict", "rules"],
+            capabilities=["predict", "rules", "summary"],
             controller_kind="cluster_model",
             config=self.config(),
             converged=True,
             stop_reason="Clustering converged / partitioning completed",
-            metrics={"n_clusters": float(n_clusters)},
+            metrics=metrics,
         )
+
+    def summary(self, *, full: bool = False) -> str:
+        """Return a readable summary (Objective + Diagnostics + Cluster Profiles; pass full=True for Learner & Controller)."""
+        if not self._fitted:
+            raise ValueError(f"{type(self).__name__} is not fitted yet.")
+        lines = [self.report.to_text(full=full), "", "Cluster Profiles:"]
+        profiles = getattr(self, "_cluster_profiles", [])
+        if not profiles:
+            lines.append("  (no non-noise clusters discovered)")
+        else:
+            lines.append(f"  {'Cluster':<8} {'Size':>6} {'Share':>8}  Prototype (mean +/- std)")
+            for p in profiles:
+                parts = []
+                for fname, mu, sd in zip(p["features"][:4], p["prototype"][:4], p["spread"][:4]):
+                    if mu is None:
+                        parts.append(f"{fname}=NA")
+                    else:
+                        parts.append(f"{fname}={mu:.3f}+/-{(sd or 0.0):.3f}")
+                lines.append(
+                    f"  {p['cluster_id']:<8} {p['size']:>6} {p['share']:>7.1%}  " + ", ".join(parts)
+                )
+        return "\n".join(lines)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(kind='{self.kind}', n_clusters={self.n_clusters}, max_depth={self.max_depth}, min_rows={self.min_rows})"

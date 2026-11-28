@@ -985,6 +985,86 @@ pub fn fit_leaf_model(
             0.0
         };
         let tau = mean_treated - mean_control;
+        let tau_linear = if control.leaf == LeafKind::Linear && !active.is_empty() {
+            let treated_rows: Vec<usize> = rows
+                .iter()
+                .copied()
+                .filter(|&r| w[r] > 0.0 && treat.get(r).copied().unwrap_or(0.0) > 0.0)
+                .collect();
+            let control_rows: Vec<usize> = rows
+                .iter()
+                .copied()
+                .filter(|&r| w[r] > 0.0 && treat.get(r).copied().unwrap_or(0.0) <= 0.0)
+                .collect();
+            let min_arm = active.len() + 2;
+            if treated_rows.len() >= min_arm && control_rows.len() >= min_arm {
+                let mut g_t = crate::node_stats::Gram::new(1 + active.len());
+                let mut g_c = crate::node_stats::Gram::new(1 + active.len());
+                let means_t: Vec<f64> = active
+                    .iter()
+                    .map(|&c| {
+                        let mut s = 0.0;
+                        let mut n = 0.0;
+                        for &r in &treated_rows {
+                            if let Some(v) = cols[c][r] {
+                                s += v;
+                                n += 1.0;
+                            }
+                        }
+                        if n > 0.0 { s / n } else { 0.0 }
+                    })
+                    .collect();
+                let means_c: Vec<f64> = active
+                    .iter()
+                    .map(|&c| {
+                        let mut s = 0.0;
+                        let mut n = 0.0;
+                        for &r in &control_rows {
+                            if let Some(v) = cols[c][r] {
+                                s += v;
+                                n += 1.0;
+                            }
+                        }
+                        if n > 0.0 { s / n } else { 0.0 }
+                    })
+                    .collect();
+                let mut row_buf = vec![0.0; 1 + active.len()];
+                row_buf[0] = 1.0;
+                for &r in &treated_rows {
+                    for (k, &c) in active.iter().enumerate() {
+                        row_buf[1 + k] = cols[c][r].unwrap_or(means_t[k]);
+                    }
+                    g_t.add_row(&row_buf, y[r], w[r]);
+                }
+                for &r in &control_rows {
+                    for (k, &c) in active.iter().enumerate() {
+                        row_buf[1 + k] = cols[c][r].unwrap_or(means_c[k]);
+                    }
+                    g_c.add_row(&row_buf, y[r], w[r]);
+                }
+                let reg = control.l2.max(1e-2);
+                let lm_t = crate::node_stats::fit_linear(&g_t, active, false, &[], control.l1, reg);
+                let lm_c = crate::node_stats::fit_linear(&g_c, active, false, &[], control.l1, reg);
+                let coef_diff: Vec<f64> = lm_t.coef.iter().zip(&lm_c.coef).map(|(a, b)| a - b).collect();
+                let f_means: Vec<Option<f64>> = means_t
+                    .iter()
+                    .zip(&means_c)
+                    .map(|(a, b)| Some(0.5 * (a + b)))
+                    .collect();
+                Some(crate::node_stats::LinearModel {
+                    cols: active.to_vec(),
+                    coef: coef_diff,
+                    na_coef: Vec::new(),
+                    feature_means: f_means,
+                    intercept: lm_t.intercept - lm_c.intercept,
+                    summary: None,
+                })
+            } else {
+                None
+            }
+        } else {
+            None
+        };
         Some(crate::node_stats::CausalStats {
             tau,
             mean_treated,
@@ -993,6 +1073,7 @@ pub fn fit_leaf_model(
             n_control,
             w_treated,
             w_control,
+            tau_linear,
         })
     } else {
         None

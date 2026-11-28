@@ -456,6 +456,8 @@ pub struct CausalStats {
     pub w_treated: f64,
     #[serde(with = "crate::persistence::float")]
     pub w_control: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tau_linear: Option<LinearModel>,
 }
 
 /// Parametric distribution for Accelerated Failure Time (AFT) models.
@@ -800,6 +802,29 @@ impl LeafModel {
     /// Conditional Average Treatment Effect (CATE) / uplift prediction at this leaf.
     pub fn predict_uplift(&self) -> f64 {
         self.causal.as_ref().map(|c| c.tau).unwrap_or(0.0)
+    }
+
+    pub fn predict_uplift_row(&self, row: &[Option<f64>]) -> f64 {
+        if let Some(c) = &self.causal {
+            if let Some(lm) = &c.tau_linear {
+                let mut val = lm.intercept;
+                for (k, &col) in lm.cols.iter().enumerate() {
+                    if let Some(v) = row.get(col).and_then(|x| *x) {
+                        val += lm.coef[k] * v;
+                    } else if let Some(Some(m)) = lm.feature_means.get(k) {
+                        val += lm.coef[k] * m;
+                    }
+                    if k < lm.na_coef.len() && row.get(col).and_then(|x| *x).is_none() {
+                        val += lm.na_coef[k];
+                    }
+                }
+                if val.is_finite() {
+                    return val;
+                }
+            }
+            return c.tau;
+        }
+        0.0
     }
 
     /// Column-major prediction for training-row scoring, without allocating
