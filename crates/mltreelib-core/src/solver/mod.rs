@@ -887,7 +887,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 .extra
                 .and_then(|e| e.get("non_negative_intercept"))
                 .is_some_and(|&v| v > 0.0);
-        if problem.l1 == 0.0
+        if !result.stabilized
+            && problem.l1 == 0.0
             && problem.l2 == 0.0
             && problem.group_l2 == 0.0
             && !is_constrained
@@ -957,7 +958,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 .extra
                 .and_then(|e| e.get("non_negative_intercept"))
                 .is_some_and(|&v| v > 0.0);
-        if problem.l1 == 0.0
+        if !result.stabilized
+            && problem.l1 == 0.0
             && problem.l2 == 0.0
             && problem.group_l2 == 0.0
             && !is_constrained

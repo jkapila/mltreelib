@@ -17,6 +17,9 @@ pub struct NegativeBinomialFitResult {
     pub deviance: f64,
     /// Total outer iterations performed.
     pub iterations: usize,
+    /// Whether ridge fallback stabilization was applied during IRLS.
+    #[serde(default)]
+    pub stabilized: bool,
 }
 
 /// Result of Beta regression with precision parameter estimation.
@@ -30,6 +33,9 @@ pub struct BetaFitResult {
     pub deviance: f64,
     /// Total outer iterations performed.
     pub iterations: usize,
+    /// Whether ridge fallback stabilization was applied during IRLS.
+    #[serde(default)]
+    pub stabilized: bool,
 }
 
 /// Evaluates unit negative binomial (NB2) deviance for target $y$, mean $\mu > 0$, and dispersion $\alpha \ge 0$:
@@ -180,6 +186,8 @@ pub fn solve_negative_binomial_regression<D: DesignMatrix>(
         }
     }
 
+    let mut stabilized = false;
+
     for outer in 0..max_outer {
         total_iter = outer + 1;
 
@@ -222,16 +230,26 @@ pub fn solve_negative_binomial_regression<D: DesignMatrix>(
                 }
             }
 
-            // Ridge stabilization: always small ridge on slopes for small/collinear tree leaves
-            let slope_ridge = (l2 + 1e-4).max(1e-4);
-            for j in 1..p {
-                g[j][j] += slope_ridge;
+            if l2 > 0.0 {
+                for j in 1..p {
+                    g[j][j] += l2;
+                }
             }
-            g[0][0] += 1e-6;
-
             let new_beta = match solve_cholesky(&g, &c) {
                 Some(b) => b,
-                None => break,
+                None => {
+                    // Ridge fallback for collinear/degenerate leaves
+                    stabilized = true;
+                    let fallback_ridge = (l2 + 1e-4).max(1e-4);
+                    for j in 1..p {
+                        g[j][j] += fallback_ridge;
+                    }
+                    g[0][0] += 1e-6;
+                    match solve_cholesky(&g, &c) {
+                        Some(b) => b,
+                        None => break,
+                    }
+                }
             };
 
             let mut diff = 0.0f64;
@@ -321,6 +339,7 @@ pub fn solve_negative_binomial_regression<D: DesignMatrix>(
         dispersion_p_value,
         deviance,
         iterations: total_iter,
+        stabilized,
     })
 }
 
@@ -452,6 +471,8 @@ pub fn solve_beta_regression<D: DesignMatrix>(
         }
     }
 
+    let mut stabilized = false;
+
     for outer in 0..max_outer {
         total_iter = outer + 1;
 
@@ -495,16 +516,26 @@ pub fn solve_beta_regression<D: DesignMatrix>(
                 }
             }
 
-            // Ridge stabilization: always small ridge on slopes for small/collinear tree leaves
-            let slope_ridge = (l2 + 1e-4).max(1e-4);
-            for j in 1..p {
-                g[j][j] += slope_ridge;
+            if l2 > 0.0 {
+                for j in 1..p {
+                    g[j][j] += l2;
+                }
             }
-            g[0][0] += 1e-6;
-
             let new_beta = match solve_cholesky(&g, &c) {
                 Some(b) => b,
-                None => break,
+                None => {
+                    // Ridge fallback for collinear/degenerate leaves
+                    stabilized = true;
+                    let fallback_ridge = (l2 + 1e-4).max(1e-4);
+                    for j in 1..p {
+                        g[j][j] += fallback_ridge;
+                    }
+                    g[0][0] += 1e-6;
+                    match solve_cholesky(&g, &c) {
+                        Some(b) => b,
+                        None => break,
+                    }
+                }
             };
 
             let mut diff = 0.0f64;
@@ -571,5 +602,6 @@ pub fn solve_beta_regression<D: DesignMatrix>(
         phi,
         deviance,
         iterations: total_iter,
+        stabilized,
     })
 }

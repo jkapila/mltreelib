@@ -1815,7 +1815,7 @@ pub fn compute_regression_summary(
         let std_err = var_beta.sqrt();
         let est = sol[i];
         let t_val = est / std_err;
-        let p_val = 2.0 * (1.0 - crate::family::std_norm_cdf(t_val.abs()));
+        let p_val = crate::solver::summary::GlmSummary::p_value_t(t_val, df_residuals);
 
         coefficients.push(CoeffStats {
             col_idx,
