@@ -70,6 +70,14 @@ core_defaults()
 
 Defaults of the Rust core parameter struct (for parity checks with the constructor).
 
+### ModelTree.explain_knn
+
+```python
+explain_knn(self, /, x)
+```
+
+Explain a k-NN prediction for a single query row (neighbors, distances, targets, weights, aggregation).
+
 ### ModelTree.extract_rules
 
 ```python
@@ -162,10 +170,10 @@ Return the list of 0D stats dictionaries for all leaves.
 ### ModelTree.leaf_summary
 
 ```python
-leaf_summary(self, /, leaf_id)
+leaf_summary(self, /, leaf_id, query=None)
 ```
 
-Format a leaf's regression model as an R summary(lm) / Python statsmodels table.
+Format a leaf's model summary (with optional 1-row `query` for k-NN neighbor inspection).
 
 ### ModelTree.leaves
 

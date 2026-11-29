@@ -100,7 +100,7 @@ node), split, n, deviance, yval
 ======================================================================
 Leaf Node 0 (Leaf ID 0) [n=1315]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=1315)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=1315)
 
                        Estimate
 (Intercept)           -543.1376
@@ -120,7 +120,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 1 (Leaf ID 1) [n=643]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=643)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=643)
 
                        Estimate
 (Intercept)           -488.5683
@@ -140,7 +140,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 3 (Leaf ID 2) [n=690]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=690)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=690)
 
                        Estimate
 (Intercept)          -3188.1811
@@ -160,7 +160,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 4 (Leaf ID 3) [n=67]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=67)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=67)
 
                        Estimate
 (Intercept)          -2741.0817
@@ -180,7 +180,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 7 (Leaf ID 4) [n=668]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=668)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=668)
 
                        Estimate
 (Intercept)          -4538.9924
@@ -200,7 +200,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 8 (Leaf ID 5) [n=125]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=125)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=125)
 
                        Estimate
 (Intercept)          -5782.1486
@@ -220,7 +220,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 10 (Leaf ID 6) [n=282]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=282)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=282)
 
                        Estimate
 (Intercept)          -2387.6665
@@ -240,7 +240,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 11 (Leaf ID 7) [n=62]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=62)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=62)
 
                        Estimate
 (Intercept)          -2789.9568
@@ -260,7 +260,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 15 (Leaf ID 8) [n=566]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=566)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=566)
 
                        Estimate
 (Intercept)          -9900.2560
@@ -280,7 +280,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 16 (Leaf ID 9) [n=186]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=186)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=186)
 
                        Estimate
 (Intercept)         -27350.1292
@@ -300,7 +300,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 18 (Leaf ID 10) [n=472]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=472)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=472)
 
                        Estimate
 (Intercept)          -8570.2590
@@ -320,7 +320,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 19 (Leaf ID 11) [n=213]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=213)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=213)
 
                        Estimate
 (Intercept)           5779.8878
@@ -340,7 +340,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 22 (Leaf ID 12) [n=328]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=328)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=328)
 
                        Estimate
 (Intercept)         -21101.5050
@@ -360,7 +360,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 23 (Leaf ID 13) [n=130]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=130)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=130)
 
                        Estimate
 (Intercept)          14584.8959
@@ -380,7 +380,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 25 (Leaf ID 14) [n=147]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=147)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=147)
 
                        Estimate
 (Intercept)           3766.5871
@@ -400,7 +400,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 26 (Leaf ID 15) [n=106]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=106)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=106)
 
                        Estimate
 (Intercept)          36746.7296
@@ -422,7 +422,7 @@ Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates 
 ======================================================================
 Leaf Node 0 (Leaf ID 0) [n=1315]
 ----------------------------------------------------------------------
-Gaussian Linear leaf model (n=1315)
+Gaussian Linear leaf model (link=identity, response_scale=mean response, n=1315)
 
                        Estimate
 (Intercept)           -543.1376

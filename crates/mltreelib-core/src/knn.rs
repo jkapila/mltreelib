@@ -362,6 +362,30 @@ pub struct LeafKnnModel {
     pub fallback_probs: Vec<f64>,
     /// Number of distinct classes for classification tasks.
     pub n_classes: usize,
+    /// Original training row IDs stored in this leaf.
+    #[serde(default)]
+    pub row_indices: Vec<usize>,
+}
+
+/// Single nearest-neighbor contribution for query inspection.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct KnnNeighbor {
+    pub sample_index: usize,
+    pub row_id: usize,
+    pub distance: f64,
+    pub target: f64,
+    pub weight: f64,
+}
+
+/// Query-level k-NN explanation showing neighbors and exact aggregation.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct KnnQueryExplanation {
+    pub k_used: usize,
+    pub neighbors: Vec<KnnNeighbor>,
+    pub sum_weights: f64,
+    pub prediction: f64,
+    pub class_probs: Option<Vec<f64>>,
+    pub fallback_used: bool,
 }
 
 impl LeafKnnModel {
@@ -522,22 +546,29 @@ impl LeafKnnModel {
             fallback_mean,
             fallback_probs,
             n_classes: n_classes.max(2),
+            row_indices: rows.to_vec(),
         }
     }
 
-    /// Predicts continuous response for query row across chosen features.
-    pub fn predict(&self, query: &[Option<f64>], family: LeafFamily) -> f64 {
+    fn compute_neighbors(&self, query: &[Option<f64>]) -> (Vec<KnnNeighbor>, f64) {
         let n_samples = self.samples.len();
         if n_samples == 0 {
-            return self.fallback_mean;
+            return (Vec::new(), 0.0);
         }
 
-        // Extract query features matching chosen columns
-        let q_feats: Vec<Option<f64>> = self.chosen_cols.iter().map(|&c| query.get(c).copied().flatten()).collect();
+        let q_feats: Vec<Option<f64>> = self
+            .chosen_cols
+            .iter()
+            .map(|&c| query.get(c).copied().flatten())
+            .collect();
 
-        // Compute distances to all leaf training samples
         let mut dists: Vec<(usize, f64)> = (0..n_samples)
-            .map(|i| (i, compute_distance(&q_feats, &self.samples[i], self.metric, Some(&self.feature_scales))))
+            .map(|i| {
+                (
+                    i,
+                    compute_distance(&q_feats, &self.samples[i], self.metric, Some(&self.feature_scales)),
+                )
+            })
             .collect();
 
         dists.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
@@ -545,16 +576,13 @@ impl LeafKnnModel {
         let eff_k = self.k.min(n_samples);
         let top_k = &dists[..eff_k];
 
-        // Resolve gamma for exponential decay
         let gamma = self.gamma.unwrap_or_else(|| {
             let med_d = top_k[eff_k / 2].1;
             1.0 / (med_d + 1e-4)
         });
 
-        // Compute weights W_j per chosen variant
+        let mut neighbors = Vec::with_capacity(eff_k);
         let mut sum_weights = 0.0;
-        let mut weighted_target = 0.0;
-
         for &(idx, d) in top_k {
             let obs_w = self.weights[idx].max(1e-6);
             let w_base = match self.variant {
@@ -566,12 +594,107 @@ impl LeafKnnModel {
             };
             let w_eff = w_base * obs_w;
             sum_weights += w_eff;
-            weighted_target += w_eff * self.targets[idx];
+            let row_id = self.row_indices.get(idx).copied().unwrap_or(idx);
+            neighbors.push(KnnNeighbor {
+                sample_index: idx,
+                row_id,
+                distance: d,
+                target: self.targets[idx],
+                weight: w_eff,
+            });
+        }
+        (neighbors, sum_weights)
+    }
+
+    /// Explains the k-NN prediction for a query row with neighbor IDs, distances,
+    /// targets, effective weights, and reconstructed aggregation.
+    pub fn explain_query(&self, query: &[Option<f64>], family: LeafFamily) -> KnnQueryExplanation {
+        let (neighbors, sum_weights) = self.compute_neighbors(query);
+        let k_used = neighbors.len();
+        if neighbors.is_empty() || sum_weights <= 1e-12 {
+            let class_probs = if matches!(family, LeafFamily::Softmax | LeafFamily::Binomial | LeafFamily::Probit) {
+                Some(self.fallback_probs.clone())
+            } else {
+                None
+            };
+            let prediction = if matches!(family, LeafFamily::Softmax) {
+                self.fallback_probs
+                    .iter()
+                    .enumerate()
+                    .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
+                    .map(|(i, _)| i as f64)
+                    .unwrap_or(self.fallback_mean)
+            } else {
+                self.fallback_mean
+            };
+            return KnnQueryExplanation {
+                k_used,
+                neighbors,
+                sum_weights,
+                prediction,
+                class_probs,
+                fallback_used: true,
+            };
         }
 
-        if sum_weights <= 1e-12 {
+        if matches!(family, LeafFamily::Softmax) {
+            let mut class_votes = vec![0.0; self.n_classes];
+            for nb in &neighbors {
+                let c = nb.target as usize;
+                if c < class_votes.len() {
+                    class_votes[c] += nb.weight;
+                }
+            }
+            for v in &mut class_votes {
+                *v /= sum_weights;
+            }
+            let best_c = class_votes
+                .iter()
+                .enumerate()
+                .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
+                .map(|(i, _)| i as f64)
+                .unwrap_or(self.fallback_mean);
+            return KnnQueryExplanation {
+                k_used,
+                neighbors,
+                sum_weights,
+                prediction: best_c,
+                class_probs: Some(class_votes),
+                fallback_used: false,
+            };
+        }
+
+        let weighted_target: f64 = neighbors.iter().map(|nb| nb.weight * nb.target).sum();
+        let raw_pred = weighted_target / sum_weights;
+        let prediction = match family {
+            LeafFamily::Binomial | LeafFamily::Probit => raw_pred.clamp(1e-6, 1.0 - 1e-6),
+            _ => raw_pred,
+        };
+        let class_probs = if matches!(family, LeafFamily::Binomial | LeafFamily::Probit) {
+            Some(vec![1.0 - prediction, prediction])
+        } else {
+            None
+        };
+        KnnQueryExplanation {
+            k_used,
+            neighbors,
+            sum_weights,
+            prediction,
+            class_probs,
+            fallback_used: false,
+        }
+    }
+
+    /// Predicts continuous response or class index for query row across chosen features.
+    pub fn predict(&self, query: &[Option<f64>], family: LeafFamily) -> f64 {
+        if matches!(family, LeafFamily::Softmax) {
+            return self.explain_query(query, family).prediction;
+        }
+        let (neighbors, sum_weights) = self.compute_neighbors(query);
+        if neighbors.is_empty() || sum_weights <= 1e-12 {
             self.fallback_mean
         } else {
+            let weighted_target: f64 = neighbors.iter().map(|nb| nb.weight * nb.target).sum();
             let pred = weighted_target / sum_weights;
             match family {
                 LeafFamily::Binomial | LeafFamily::Probit => pred.clamp(1e-6, 1.0 - 1e-6),
@@ -582,51 +705,17 @@ impl LeafKnnModel {
 
     /// Predicts class probability distribution for classification tasks.
     pub fn predict_proba(&self, query: &[Option<f64>]) -> Vec<f64> {
-        let n_samples = self.samples.len();
-        if n_samples == 0 {
-            return self.fallback_probs.clone();
-        }
-
-        let q_feats: Vec<Option<f64>> = self.chosen_cols.iter().map(|&c| query.get(c).copied().flatten()).collect();
-
-        let mut dists: Vec<(usize, f64)> = (0..n_samples)
-            .map(|i| (i, compute_distance(&q_feats, &self.samples[i], self.metric, Some(&self.feature_scales))))
-            .collect();
-
-        dists.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
-
-        let eff_k = self.k.min(n_samples);
-        let top_k = &dists[..eff_k];
-
-        let gamma = self.gamma.unwrap_or_else(|| {
-            let med_d = top_k[eff_k / 2].1;
-            1.0 / (med_d + 1e-4)
-        });
-
-        let mut class_votes = vec![0.0; self.n_classes];
-        let mut sum_weights = 0.0;
-
-        for &(idx, d) in top_k {
-            let obs_w = self.weights[idx].max(1e-6);
-            let w_base = match self.variant {
-                KnnVariant::Uniform => 1.0,
-                KnnVariant::Distance => 1.0 / (d + 1e-4).powf(self.p),
-                KnnVariant::Exponential => (-gamma * d).exp(),
-                KnnVariant::Dual => (1.0 / (d + 1e-4).powf(self.p)) * self.compactness_scores[idx],
-                KnnVariant::Double => (-gamma * d).exp() * self.validity_scores[idx],
-            };
-            let w_eff = w_base * obs_w;
-            sum_weights += w_eff;
-
-            let c = self.targets[idx] as usize;
-            if c < class_votes.len() {
-                class_votes[c] += w_eff;
-            }
-        }
-
-        if sum_weights <= 1e-12 {
+        let (neighbors, sum_weights) = self.compute_neighbors(query);
+        if neighbors.is_empty() || sum_weights <= 1e-12 {
             self.fallback_probs.clone()
         } else {
+            let mut class_votes = vec![0.0; self.n_classes];
+            for nb in &neighbors {
+                let c = nb.target as usize;
+                if c < class_votes.len() {
+                    class_votes[c] += nb.weight;
+                }
+            }
             for v in &mut class_votes {
                 *v /= sum_weights;
             }

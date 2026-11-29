@@ -3766,6 +3766,45 @@ impl PyModelTree {
             dropped_names: Vec::new(),
         }
     }
+
+    fn coerce_single_query_row(&mut self, table: Table<'_>) -> PyResult<Vec<Option<f64>>> {
+        let (mut rows, table_names) = (table.rows, table.names);
+        if rows.len() != 1 {
+            return Err(PyValueError::new_err(format!(
+                "expected a single query row (got {} rows)",
+                rows.len()
+            )));
+        }
+        let expected_cols = self.tree()?.col_names.len();
+        if !self.dropped_indices.is_empty() {
+            let actual_cols = rows[0].len();
+            if actual_cols == expected_cols + self.dropped_indices.len() {
+                let drop_set: std::collections::HashSet<usize> = if let Some(ref tnames) = table_names {
+                    let named_drops: std::collections::HashSet<usize> = tnames
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, n)| self.dropped_names.contains(n))
+                        .map(|(i, _)| i)
+                        .collect();
+                    if named_drops.len() == self.dropped_indices.len() {
+                        named_drops
+                    } else {
+                        self.dropped_indices.iter().copied().collect()
+                    }
+                } else {
+                    self.dropped_indices.iter().copied().collect()
+                };
+                let keep: Vec<usize> = (0..actual_cols).filter(|i| !drop_set.contains(i)).collect();
+                rows = rows
+                    .into_iter()
+                    .map(|row| keep.iter().map(|&i| row.get(i).cloned().unwrap_or(None)).collect())
+                    .collect();
+            }
+        }
+        let dtypes = self.tree()?.params.dtypes.clone();
+        let coerced = coerce_rows(rows, &dtypes, &mut self.vocabs, false)?;
+        Ok(coerced.into_iter().next().unwrap_or_default())
+    }
 }
 
 fn model_persistence_error(error: mltreelib_core::PersistenceError) -> PyErr {
@@ -4205,7 +4244,18 @@ impl PyModelTree {
         };
         let leaf_solver_enum = match leaf_solver {
             Some(name) => parse_leaf_solver(name)?,
-            None if family == LeafFamily::Gaussian => LeafSolver::Irls,
+            None if matches!(
+                family,
+                LeafFamily::Gaussian
+                    | LeafFamily::Quantile
+                    | LeafFamily::Huber
+                    | LeafFamily::Expectile
+                    | LeafFamily::NegativeBinomial
+                    | LeafFamily::Beta
+            ) =>
+            {
+                LeafSolver::Irls
+            }
             None => LeafSolver::Lbfgs,
         };
         let leaf_na_policy_enum = match leaf_na_policy {
@@ -5670,10 +5720,31 @@ impl PyModelTree {
         Ok(PyRuleSet { inner: ruleset })
     }
 
-    /// Format a leaf's regression model as an R summary(lm) / Python statsmodels table.
-    fn leaf_summary(&self, leaf_id: usize) -> PyResult<String> {
+    /// Format a leaf's model summary (with optional 1-row `query` for k-NN neighbor inspection).
+    #[pyo3(signature = (leaf_id, query = None))]
+    fn leaf_summary(&mut self, leaf_id: usize, query: Option<Table<'_>>) -> PyResult<String> {
+        if let Some(q_table) = query {
+            let row = self.coerce_single_query_row(q_table)?;
+            let t = self.tree()?;
+            let routed = t.apply(&[row.clone()]).into_iter().next().unwrap_or(usize::MAX);
+            if routed != leaf_id {
+                return Err(PyValueError::new_err(format!(
+                    "query row routes to leaf {}, not requested leaf {}",
+                    routed, leaf_id
+                )));
+            }
+            return t.explain_knn_row(&row).map_err(PyValueError::new_err);
+        }
         let t = self.tree()?;
         t.leaf_summary(leaf_id).map_err(PyValueError::new_err)
+    }
+
+    /// Explain a k-NN prediction for a single query row (neighbors, distances, targets, weights, aggregation).
+    fn explain_knn(&mut self, x: Table<'_>) -> PyResult<String> {
+        let row = self.coerce_single_query_row(x)?;
+        self.tree()?
+            .explain_knn_row(&row)
+            .map_err(PyValueError::new_err)
     }
 
     /// Print summary of the tree structure and all leaf models (pass full=True for controller/learner details).
@@ -7751,6 +7822,16 @@ impl PyGamRegressor {
 
     fn coefs(&self) -> PyResult<Vec<Vec<f64>>> {
         self.get_coefs()
+    }
+
+    #[pyo3(signature = (col_names = None))]
+    fn summary(&self, col_names: Option<Vec<String>>) -> PyResult<String> {
+        let m = self
+            .inner
+            .model
+            .as_ref()
+            .ok_or_else(|| PyValueError::new_err("GamRegressor is not fitted"))?;
+        Ok(m.summary(col_names.as_deref()))
     }
 }
 

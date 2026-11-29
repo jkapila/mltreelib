@@ -350,3 +350,107 @@ def test_model_tree_report_fitted_loss_and_controls() -> None:
     assert rep_c["objective"]["final_value"] is None
     assert rep_c["objective"]["direction"] == "maximize"
 
+
+def test_faithful_family_summaries_and_knn_query_gam_python() -> None:
+    from mltreelib import GamRegressor
+
+    x = [[i * 0.1, ((i * 7) % 13) * 0.2] for i in range(80)]
+    y = [1.5 + 2.0 * r[0] - 0.5 * r[1] + ((i % 5) - 2.0) * 0.15 for i, r in enumerate(x)]
+
+    # Quantile linear: Powell sandwich SE + pinball diagnostics + penalized suppression
+    mq = ModelTree(leaf="linear", family="quantile", tau=0.75, l2=0.0, leaf_cols="all", max_depth=0, min_rows=5, prune="none")
+    mq.fit(x, y, col_names=["f0", "f1"])
+    sq = mq.leaf_summary(0)
+    assert "Quantile tau=0.750" in sq
+    assert "pinball_loss=" in sq and "pseudo_R1=" in sq
+    assert "Powell kernel sandwich" in sq
+
+    mq_pen = ModelTree(leaf="linear", family="quantile", tau=0.75, l2=0.5, leaf_cols="all", max_depth=0, min_rows=5, prune="none")
+    mq_pen.fit(x, y, col_names=["f0", "f1"])
+    assert "Inference unavailable" in mq_pen.leaf_summary(0)
+
+    # Huber linear: delta, robust_scale, huber_loss
+    mh = ModelTree(leaf="linear", family="huber", l2=0.0, leaf_cols="all", max_depth=0, min_rows=5, prune="none")
+    mh.fit(x, y, col_names=["f0", "f1"])
+    sh = mh.leaf_summary(0)
+    assert "delta=1.345" in sh and "robust_scale=" in sh and "huber_loss=" in sh
+
+    # MARS: interaction count, order, post-selection inference note
+    y_mars = [max(0.0, r[0] - 3.0) * 2.0 + r[0] * r[1] * 0.3 for r in x]
+    mm = ModelTree(leaf="mars", max_depth=0, min_rows=5, prune="none")
+    mm.fit(x, y_mars, col_names=["f0", "f1"])
+    sm = mm.leaf_summary(0)
+    assert "max_degree=" in sm and "interaction_terms=" in sm
+    assert "Inference unavailable: knot locations" in sm
+
+    # k-NN: global config + query explanation via explain_knn and leaf_summary(..., query=...)
+    mk = ModelTree(leaf="knn", knn_k=3, max_depth=0, min_rows=5, prune="none")
+    mk.fit(x, y, col_names=["f0", "f1"])
+    sk = mk.leaf_summary(0)
+    assert "k=3, variant=uniform" in sk
+    q_row = [[1.0, 0.4]]
+    pred = mk.predict(q_row)[0]
+    ek1 = mk.explain_knn(q_row)
+    ek2 = mk.leaf_summary(0, query=q_row)
+    assert ek1 == ek2
+    assert f"Prediction: {pred:.4f}" in ek1
+    assert "Aggregation: sum(NormWeight * Target)" in ek1
+    assert "RowID" in ek1 and "NormWeight" in ek1
+
+    # k-NN query with id_col and multi-row validation
+    import pytest
+    with pytest.raises(ValueError, match="single query row"):
+        mk.explain_knn([[1.0, 0.4], [2.0, 0.4]])
+
+    x_id = [[f"id_{i}", r[0], r[1]] for i, r in enumerate(x)]
+    mk_id = ModelTree(leaf="knn", knn_k=3, max_depth=0, min_rows=5, prune="none")
+    mk_id.fit(x_id, y, col_names=["row_id", "f0", "f1"], id_col="row_id")
+    ek_id = mk_id.explain_knn([["id_999", 1.0, 0.4]])
+    assert f"Prediction: {mk_id.predict([['id_999', 1.0, 0.4]])[0]:.4f}" in ek_id
+
+    # Quantile JSON persistence round-trip preserves quantile_info
+    mq_rt = ModelTree.from_json(mq.to_json())
+    assert "Quantile tau=0.750" in mq_rt.leaf_summary(0)
+
+    # Softmax: class ordering, parameterization, per-class feature names
+    y_sm = [0 if r[0] < 2.5 else (1 if r[0] < 5.0 else 2) for r in x]
+    msm = ModelTree(leaf="linear", family="softmax", leaf_cols="all", max_depth=0, min_rows=5, prune="none")
+    msm.fit(x, y_sm, col_names=["f0", "f1"])
+    ssm = msm.leaf_summary(0)
+    assert "over-parameterized K-class logits" in ssm
+    assert "f0" in ssm and "f1" in ssm
+
+    # Heteroscedastic: separate location + Harvey 1976 scale links & terms
+    mhet = ModelTree(leaf="linear", family="heteroscedastic", leaf_cols="all", max_depth=0, min_rows=5, prune="none")
+    mhet.fit(x, y, col_names=["f0", "f1"])
+    shet = mhet.leaf_summary(0)
+    assert "Location function (link=identity" in shet
+    assert "Scale function (link=log-scale Harvey 1976" in shet
+    assert "Interval coverage is not evaluated automatically" in shet
+
+    # Survival: AtRisk, Events, 95% CI (Greenwood), not reached median
+    t_surv = [float(i + 1) for i in range(20)]
+    e_surv = [1 if i < 3 else 0 for i in range(20)]
+    x_surv = [[float(i)] for i in range(20)]
+    ms = ModelTree(leaf="mean", family="survival", gain="logrank", max_depth=0, min_rows=5, prune="none")
+    ms.fit(x_surv, (t_surv, e_surv))
+    ss = ms.leaf_summary(0)
+    assert "AtRisk" in ss and "95% CI (Greenwood)" in ss and "median_time=not reached" in ss
+
+    # Causal: tau_se, Neyman 95% CI, honesty mode
+    tr_c = [float(i % 2) for i in range(40)]
+    x_c = [[float(i % 10)] for i in range(40)]
+    y_c = [r[0] + 3.0 * t for r, t in zip(x_c, tr_c)]
+    mc = ModelTree(gain="causal", leaf="mean", honesty=True, honesty_fraction=0.5, max_depth=0, min_rows=5, prune="none")
+    mc.fit(x_c, (y_c, tr_c))
+    sc = mc.leaf_summary(0)
+    assert "tau_se=" in sc and "Neyman weighted 95% CI" in sc and "honest estimation sample" in sc
+
+    # Standalone GAM summary
+    gam = GamRegressor(n_knots=6)
+    gam.fit(x[:40], [math.sin(r[0]) + 0.5 * r[1] for r in x[:40]])
+    gs = gam.summary(col_names=["f0", "f1"])
+    assert "Standalone Penalized B-Spline GAM Summary" in gs
+    assert "Centering convention:" in gs
+    assert "no bivariate interactions and no ModelTree leaf wiring" in gs
+

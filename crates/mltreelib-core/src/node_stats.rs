@@ -372,6 +372,34 @@ impl RegressionSummary {
     }
 }
 
+/// Fit diagnostics and uncertainty method metadata for quantile regression leaves.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct QuantileFitSummary {
+    #[serde(with = "crate::persistence::float")]
+    pub tau: f64,
+    #[serde(with = "crate::persistence::float")]
+    pub pinball_loss: f64,
+    #[serde(with = "crate::persistence::float")]
+    pub null_pinball_loss: f64,
+    #[serde(with = "crate::persistence::float")]
+    pub pseudo_r1: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uncertainty_method: Option<String>,
+}
+
+/// Fit diagnostics and robust scale metadata for Huber regression leaves.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct HuberFitSummary {
+    #[serde(with = "crate::persistence::float")]
+    pub delta: f64,
+    #[serde(with = "crate::persistence::float")]
+    pub scale: f64,
+    #[serde(with = "crate::persistence::float")]
+    pub huber_loss: f64,
+    pub n_iter: usize,
+    pub converged: bool,
+}
+
 /// Fitted link-scale linear predictor:
 /// `intercept + Σ coef·x + Σ na_coef·1{missing}`. Gaussian uses the identity
 /// link. Missing predictors contribute nothing to value terms and have their
@@ -388,6 +416,10 @@ pub struct LinearModel {
     #[serde(with = "crate::persistence::float")]
     pub intercept: f64,
     pub summary: Option<RegressionSummary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quantile_info: Option<QuantileFitSummary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub huber_info: Option<HuberFitSummary>,
 }
 
 impl LinearModel {
@@ -399,6 +431,8 @@ impl LinearModel {
             feature_means: Vec::new(),
             intercept,
             summary: None,
+            quantile_info: None,
+            huber_info: None,
         }
     }
 
@@ -416,6 +450,8 @@ impl LinearModel {
             feature_means,
             intercept,
             summary: None,
+            quantile_info: None,
+            huber_info: None,
         }
     }
 
@@ -456,6 +492,14 @@ pub struct SurvivalStats {
     #[serde(with = "crate::persistence::float")]
     pub cif: Vec<Vec<f64>>,
     pub event_counts: Vec<usize>,
+    #[serde(default, with = "crate::persistence::float")]
+    pub at_risk: Vec<f64>,
+    #[serde(default, with = "crate::persistence::float")]
+    pub events_at_time: Vec<f64>,
+    #[serde(default, with = "crate::persistence::float")]
+    pub survival_se: Vec<f64>,
+    #[serde(default)]
+    pub median_reached: bool,
 }
 
 /// Fitted multinomial softmax parameters for a leaf.
@@ -493,6 +537,8 @@ pub struct CausalStats {
     pub w_control: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tau_linear: Option<LinearModel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tau_se: Option<f64>,
 }
 
 /// Parametric distribution for Accelerated Failure Time (AFT) models.
@@ -1740,6 +1786,8 @@ pub fn fit_linear(
         feature_means: Vec::new(),
         intercept: sol[0],
         summary,
+        quantile_info: None,
+        huber_info: None,
     }
 }
 
@@ -1894,8 +1942,17 @@ pub(crate) fn compute_glm_summary<D: crate::solver::DesignMatrix>(
         let eta = model.eval_design(&row);
         let mean = family.inverse_link(eta);
 
-        let d_null = family.deviance_with_params(y, y_mean, tweedie_p, tobit_threshold);
-        let d_res = family.deviance_with_params(y, mean, tweedie_p, tobit_threshold);
+        let (d_null, d_res) = if family == LeafFamily::NegativeBinomial {
+            (
+                crate::solver::problems::glm_extra::nb2_unit_deviance(y, y_mean, nb_alpha),
+                crate::solver::problems::glm_extra::nb2_unit_deviance(y, mean, nb_alpha),
+            )
+        } else {
+            (
+                family.deviance_with_params(y, y_mean, tweedie_p, tobit_threshold),
+                family.deviance_with_params(y, mean, tweedie_p, tobit_threshold),
+            )
+        };
         if d_null.is_finite() {
             null_deviance += w * d_null;
         }
@@ -2021,6 +2078,231 @@ pub(crate) fn compute_glm_summary<D: crate::solver::DesignMatrix>(
         dispersion,
         use_t,
     })
+}
+
+/// Computes pinball-loss diagnostics and optional Powell kernel sandwich covariance
+/// for linear quantile regression leaves.
+pub(crate) fn compute_quantile_summary<D: crate::solver::DesignMatrix>(
+    design: &D,
+    chosen: &[usize],
+    model: &LinearModel,
+    tau: f64,
+    compute_inference: bool,
+) -> (Option<RegressionSummary>, QuantileFitSummary) {
+    let p = 1 + chosen.len();
+    let mut n = 0usize;
+    let mut w_sum = 0.0;
+    let mut yw = Vec::new();
+    let mut res_w = Vec::new();
+    let mut row = vec![0.0; p];
+    let mut pinball_sum = 0.0;
+
+    for r in 0..design.n_rows() {
+        let w = design.get_weight(r);
+        if w <= 0.0 {
+            continue;
+        }
+        n += 1;
+        w_sum += w;
+        let y = design.get_y(r);
+        yw.push((y, w));
+        design.copy_design_row(r, &mut row);
+        let pred = model.eval_design(&row);
+        let resid = y - pred;
+        let loss = if resid >= 0.0 { tau * resid } else { (tau - 1.0) * resid };
+        pinball_sum += w * loss;
+        res_w.push((resid, w));
+    }
+
+    let pinball_loss = if w_sum > 0.0 { pinball_sum / w_sum } else { 0.0 };
+    let null_q = if yw.is_empty() {
+        0.0
+    } else {
+        crate::stats::w_quantile(&yw, tau)
+    };
+    let null_pinball_sum: f64 = yw
+        .iter()
+        .map(|&(y, w)| {
+            let resid = y - null_q;
+            let loss = if resid >= 0.0 { tau * resid } else { (tau - 1.0) * resid };
+            w * loss
+        })
+        .sum();
+    let null_pinball_loss = if w_sum > 0.0 { null_pinball_sum / w_sum } else { 0.0 };
+    let pseudo_r1 = if null_pinball_loss > 1e-12 {
+        1.0 - (pinball_loss / null_pinball_loss)
+    } else {
+        0.0
+    };
+
+    if !compute_inference || design.n_features() != p || n <= p || w_sum <= 0.0 {
+        let reason = if !compute_inference {
+            None
+        } else {
+            Some("insufficient degrees of freedom (n <= p) or missing-value indicators".to_string())
+        };
+        return (
+            None,
+            QuantileFitSummary {
+                tau,
+                pinball_loss,
+                null_pinball_loss,
+                pseudo_r1,
+                uncertainty_method: reason,
+            },
+        );
+    }
+
+    let mad_scale = crate::solver::problems::huber::weighted_mad_scale(&res_w).max(1e-6);
+    let bandwidth = (1.06 * mad_scale * (n as f64).powf(-0.2)).max(1e-4);
+    let df_residuals = n - p;
+
+    let mut d0 = faer::Mat::<f64>::zeros(p, p);
+    let mut d1 = faer::Mat::<f64>::zeros(p, p);
+    let mut in_band = 0usize;
+
+    let mut idx = 0usize;
+    for r in 0..design.n_rows() {
+        let w = design.get_weight(r);
+        if w <= 0.0 {
+            continue;
+        }
+        let resid = res_w[idx].0;
+        idx += 1;
+        design.copy_design_row(r, &mut row);
+        let kernel_w = if resid.abs() <= bandwidth {
+            in_band += 1;
+            w / (2.0 * bandwidth)
+        } else {
+            0.0
+        };
+        for i in 0..p {
+            let w0 = w * row[i];
+            let w1 = kernel_w * row[i];
+            for j in 0..=i {
+                let v0 = w0 * row[j];
+                d0[(i, j)] += v0;
+                if i != j {
+                    d0[(j, i)] += v0;
+                }
+                if kernel_w > 0.0 {
+                    let v1 = w1 * row[j];
+                    d1[(i, j)] += v1;
+                    if i != j {
+                        d1[(j, i)] += v1;
+                    }
+                }
+            }
+        }
+    }
+
+    if in_band < p {
+        return (
+            None,
+            QuantileFitSummary {
+                tau,
+                pinball_loss,
+                null_pinball_loss,
+                pseudo_r1,
+                uncertainty_method: Some(format!(
+                    "Powell kernel sandwich unavailable: only {in_band} observations within bandwidth h={bandwidth:.4}"
+                )),
+            },
+        );
+    }
+
+    let Some(llt) = d1.as_ref().llt(faer::Side::Lower).ok() else {
+        return (
+            None,
+            QuantileFitSummary {
+                tau,
+                pinball_loss,
+                null_pinball_loss,
+                pseudo_r1,
+                uncertainty_method: Some(
+                    "Powell kernel sandwich unavailable: singular density Jacobian matrix".to_string(),
+                ),
+            },
+        );
+    };
+
+    use faer::prelude::Solve;
+    let mut identity = faer::Mat::<f64>::zeros(p, p);
+    for i in 0..p {
+        identity[(i, i)] = 1.0;
+    }
+    let d1_inv = llt.solve(identity.as_ref());
+    let cov = &d1_inv * &d0 * &d1_inv * (tau * (1.0 - tau));
+    if (0..p).any(|i| !cov[(i, i)].is_finite() || cov[(i, i)] <= 0.0) {
+        return (
+            None,
+            QuantileFitSummary {
+                tau,
+                pinball_loss,
+                null_pinball_loss,
+                pseudo_r1,
+                uncertainty_method: Some(
+                    "Powell kernel sandwich unavailable: non-positive variance estimate".to_string(),
+                ),
+            },
+        );
+    }
+
+    let mut coefficients = Vec::with_capacity(p);
+    for i in 0..p {
+        let col_idx = if i == 0 {
+            None
+        } else {
+            chosen.get(i - 1).copied()
+        };
+        let estimate = if i == 0 {
+            model.intercept
+        } else {
+            model.coef[i - 1]
+        };
+        let std_err = cov[(i, i)].sqrt();
+        let t_val = if std_err > 1e-12 {
+            estimate / std_err
+        } else {
+            0.0
+        };
+        let p_value = crate::solver::summary::GlmSummary::p_value_t(t_val, df_residuals);
+        coefficients.push(CoeffStats {
+            col_idx,
+            estimate,
+            std_err,
+            t_value: t_val,
+            p_value,
+        });
+    }
+
+    let summary = RegressionSummary {
+        n,
+        df_residuals,
+        r_squared: pseudo_r1,
+        adj_r_squared: pseudo_r1,
+        sigma: mad_scale,
+        f_statistic: 0.0,
+        f_p_value: 1.0,
+        coefficients,
+        is_gaussian: false,
+        null_deviance: null_pinball_loss,
+        residual_deviance: pinball_loss,
+        dispersion: tau * (1.0 - tau),
+        use_t: true,
+    };
+    (
+        Some(summary),
+        QuantileFitSummary {
+            tau,
+            pinball_loss,
+            null_pinball_loss,
+            pseudo_r1,
+            uncertainty_method: Some(format!(
+                "Powell kernel sandwich (bandwidth h={bandwidth:.4}, df={df_residuals})"
+            )),
+        },
+    )
 }
 
 impl LinearModel {
@@ -2177,6 +2459,8 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
             | LeafFamily::Expectile => mean,
         },
         summary: None,
+        quantile_info: None,
+        huber_info: None,
     };
     let mut gram = Gram::new(dim);
     let mut row = vec![0.0; dim];
@@ -2400,6 +2684,8 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
                 feature_means: Vec::new(),
                 intercept: beta[0],
                 summary: None,
+                quantile_info: None,
+                huber_info: None,
             }
         };
         if !candidate.intercept.is_finite()
