@@ -2850,9 +2850,24 @@ impl ModelTree {
                 }
 
                 if let Some(lm) = &leaf_model.linear {
-                    let has_valid_inference = self.params.l1 == 0.0
-                        && self.params.leaf_monotone.iter().chain(&self.params.monotone).all(|&m| m == 0)
-                        && self.params.leaf_solver == crate::leaf::LeafSolver::Irls
+                    let is_penalized = self.params.l1 > 0.0
+                        || self.params.l2 > 0.0
+                        || self.params.group_l2 > 0.0
+                        || self.params.shrinkage > 0.0;
+                    let is_constrained = self
+                        .params
+                        .leaf_monotone
+                        .iter()
+                        .chain(&self.params.monotone)
+                        .any(|&m| m != 0)
+                        || self.params.non_negative
+                        || self.params.non_negative_intercept;
+                    let has_valid_inference = !is_penalized
+                        && !is_constrained
+                        && matches!(
+                            self.params.leaf_solver,
+                            crate::leaf::LeafSolver::Irls | crate::leaf::LeafSolver::Lbfgs
+                        )
                         && !matches!(
                             leaf_model.family,
                             LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::Expectile
@@ -2873,7 +2888,28 @@ impl ModelTree {
                     for (&c_idx, &b) in lm.cols.iter().zip(&lm.coef) {
                         out.push_str(&format!("{:<18} {:>12.4}\n", col_label(c_idx), b));
                     }
-                    out.push_str("\nInference unavailable: regularised, constrained, or iterative fit; estimates only.\n");
+                    let reason = if is_penalized {
+                        "penalized or shrunk fit (l1/l2/shrinkage > 0)"
+                    } else if is_constrained {
+                        "constrained or bounded fit"
+                    } else if !matches!(
+                        self.params.leaf_solver,
+                        crate::leaf::LeafSolver::Irls | crate::leaf::LeafSolver::Lbfgs
+                    ) {
+                        "iterative/non-IRLS solver without covariance"
+                    } else if matches!(
+                        leaf_model.family,
+                        LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::Expectile
+                    ) {
+                        "non-parametric/robust loss family"
+                    } else if !lm.na_coef.is_empty() {
+                        "missing-value indicator terms present"
+                    } else if lm.summary.is_none() {
+                        "singular design or insufficient degrees of freedom (n <= p)"
+                    } else {
+                        "inference unavailable"
+                    };
+                    out.push_str(&format!("\nInference unavailable: {reason}; estimates only.\n"));
                     out.push_str(bar);
                     return Ok(out);
                 }

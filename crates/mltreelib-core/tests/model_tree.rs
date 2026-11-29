@@ -3855,6 +3855,135 @@ fn causal_linear_honors_design_controls_scale_and_honesty() {
     assert!(p_h2[0].is_finite());
 }
 
+#[test]
+fn inference_matches_fisher_for_unpenalized_glms_and_suppresses_penalized_singular() {
+    // 1. Unpenalized Binomial logistic leaf produces exact Fisher SEs and z-stats.
+    let mut x_bin = Vec::new();
+    let mut y_bin = Vec::new();
+    for i in 0..40 {
+        let xv = (i as f64 - 19.5) / 10.0;
+        x_bin.push(vec![Some(xv)]);
+        // Deterministic alternating pattern with clear slope
+        let prob = 1.0 / (1.0 + (-(-0.2 + 1.5 * xv)).exp());
+        let label = if (i % 4 == 0 && prob < 0.7) || prob >= 0.55 { 1.0 } else { 0.0 };
+        y_bin.push(Some(label));
+    }
+    let p_bin = ModelTreeParams {
+        leaf: LeafKind::Linear,
+        leaf_family: LeafFamily::Binomial,
+        l2: 0.0,
+        l1: 0.0,
+        max_depth: 0,
+        min_rows: 5,
+        prune: PruneCost::None,
+        ..Default::default()
+    };
+    let t_bin = ModelTree::fit(&x_bin, &y_bin, p_bin.clone()).unwrap();
+    let lm_bin = t_bin.leaves()[0].0.linear.as_ref().unwrap();
+    let s_bin = lm_bin.summary.as_ref().expect("unpenalized Binomial must compute summary");
+    assert!(!s_bin.is_gaussian);
+    assert!(!s_bin.use_t);
+    // Independent 2x2 Fisher information check: Cov(beta) = (X^T W X)^-1
+    let mut i00 = 0.0_f64;
+    let mut i01 = 0.0_f64;
+    let mut i11 = 0.0_f64;
+    for row in &x_bin {
+        let xv = row[0].unwrap();
+        let eta = lm_bin.intercept + lm_bin.coef[0] * xv;
+        let mu = 1.0 / (1.0 + (-eta).exp());
+        let wi = mu * (1.0 - mu);
+        i00 += wi;
+        i01 += wi * xv;
+        i11 += wi * xv * xv;
+    }
+    let det = i00 * i11 - i01 * i01;
+    let se0_expected = (i11 / det).sqrt();
+    let se1_expected = (i00 / det).sqrt();
+    assert!((s_bin.coefficients[0].std_err - se0_expected).abs() < 1e-9);
+    assert!((s_bin.coefficients[1].std_err - se1_expected).abs() < 1e-9);
+    let txt_bin = t_bin.leaf_summary(0).unwrap();
+    assert!(txt_bin.contains("z value") && txt_bin.contains("Pr(>|z|)"));
+    assert!(!txt_bin.contains("Inference unavailable"));
+
+    // 2. Unpenalized Probit, Poisson, Gamma, Tweedie, Tobit, NegativeBinomial, Beta all produce inference.
+    let mut x_pos = Vec::new();
+    let mut y_pois = Vec::new();
+    let mut y_gam = Vec::new();
+    let mut y_beta = Vec::new();
+    let mut y_tobit = Vec::new();
+    for i in 0..40 {
+        let xv = (i as f64) / 20.0;
+        x_pos.push(vec![Some(xv)]);
+        y_pois.push(Some(((0.5 + 0.6 * xv).exp()).round().max(1.0)));
+        y_gam.push(Some((0.5 + 0.6 * xv).exp() + 0.1 * ((i % 3) as f64)));
+        let mu_b = 1.0 / (1.0 + (-(-0.5 + 0.8 * xv + 0.1 * ((i % 3) as f64 - 1.0))).exp());
+        y_beta.push(Some(mu_b.clamp(0.05, 0.95)));
+        y_tobit.push(Some((xv - 0.5 + 0.2 * ((i % 3) as f64 - 1.0)).max(0.0)));
+    }
+    for (fam, y_data) in [
+        (LeafFamily::Probit, &y_bin),
+        (LeafFamily::Poisson, &y_pois),
+        (LeafFamily::Gamma, &y_gam),
+        (LeafFamily::Tweedie, &y_gam),
+        (LeafFamily::Tobit, &y_tobit),
+        (LeafFamily::NegativeBinomial, &y_pois),
+        (LeafFamily::Beta, &y_beta),
+    ] {
+        let mut p_fam = p_bin.clone();
+        p_fam.leaf_family = fam;
+        let x_use = if fam == LeafFamily::Probit { &x_bin } else { &x_pos };
+        let t_fam = ModelTree::fit(x_use, y_data, p_fam).unwrap();
+        let lm_fam = t_fam.leaves()[0].0.linear.as_ref().unwrap();
+        assert!(lm_fam.summary.is_some(), "{fam:?} unpenalized must have summary");
+        let txt = t_fam.leaf_summary(0).unwrap();
+        assert!(!txt.contains("Inference unavailable"), "{fam:?} printed unavailable: {txt}");
+    }
+
+    // 3. Penalized (l2=0.5, l1=0.5), constrained (monotone), bounded (non_negative), and singular suppress inference.
+    let y_reg: Vec<Option<f64>> = x_pos.iter().map(|r| Some(2.0 * r[0].unwrap() + 1.0 + 0.1)).collect();
+    for (label, modify) in [
+        ("ridge", Box::new(|p: &mut ModelTreeParams| p.l2 = 0.5) as Box<dyn Fn(&mut ModelTreeParams)>),
+        ("lasso", Box::new(|p: &mut ModelTreeParams| p.l1 = 0.5)),
+        ("monotone", Box::new(|p: &mut ModelTreeParams| p.leaf_monotone = vec![1])),
+        ("bounded", Box::new(|p: &mut ModelTreeParams| p.non_negative = true)),
+    ] {
+        let mut p_sup = ModelTreeParams {
+            leaf: LeafKind::Linear,
+            leaf_family: LeafFamily::Gaussian,
+            l2: 0.0,
+            l1: 0.0,
+            max_depth: 0,
+            min_rows: 5,
+            prune: PruneCost::None,
+            ..Default::default()
+        };
+        modify(&mut p_sup);
+        let t_sup = ModelTree::fit(&x_pos, &y_reg, p_sup).unwrap();
+        let txt = t_sup.leaf_summary(0).unwrap();
+        assert!(txt.contains("Inference unavailable"), "{label} must suppress inference: {txt}");
+        assert!(!txt.contains("Pr(>|t|)"), "{label} must not print p-values: {txt}");
+    }
+
+    // Singular design (x1 = 2 * x0) with l2 = 0.0 suppresses inference.
+    let x_sing: Vec<Vec<Option<f64>>> = x_pos
+        .iter()
+        .map(|r| vec![r[0], Some(2.0 * r[0].unwrap())])
+        .collect();
+    let p_sing = ModelTreeParams {
+        leaf: LeafKind::Linear,
+        leaf_family: LeafFamily::Gaussian,
+        l2: 0.0,
+        l1: 0.0,
+        max_depth: 0,
+        min_rows: 5,
+        prune: PruneCost::None,
+        ..Default::default()
+    };
+    let t_sing = ModelTree::fit(&x_sing, &y_reg, p_sing).unwrap();
+    let txt_sing = t_sing.leaf_summary(0).unwrap();
+    assert!(txt_sing.contains("singular"), "expected singular reason, got: {txt_sing}");
+}
+
 
 
 

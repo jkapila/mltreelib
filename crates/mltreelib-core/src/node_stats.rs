@@ -251,6 +251,10 @@ pub struct CoeffStats {
     pub p_value: f64,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 /// Goodness-of-fit and hypothesis testing summary for a leaf regression model.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct RegressionSummary {
@@ -267,37 +271,68 @@ pub struct RegressionSummary {
     #[serde(with = "crate::persistence::float")]
     pub f_p_value: f64,
     pub coefficients: Vec<CoeffStats>,
+    #[serde(default = "default_true")]
+    pub is_gaussian: bool,
+    #[serde(default, with = "crate::persistence::float")]
+    pub null_deviance: f64,
+    #[serde(default, with = "crate::persistence::float")]
+    pub residual_deviance: f64,
+    #[serde(default, with = "crate::persistence::float")]
+    pub dispersion: f64,
+    #[serde(default = "default_true")]
+    pub use_t: bool,
 }
 
 impl RegressionSummary {
-    /// Format as standard R summary(lm) / Python statsmodels table.
+    /// Format as standard R summary(lm) / summary(glm) / Python statsmodels table.
     pub fn to_r_format(&self, title: &str, col_names: &[String]) -> String {
         let mut out = String::new();
         out.push_str("======================================================================\n");
         out.push_str(&format!("{}\n", title));
         out.push_str("----------------------------------------------------------------------\n");
-        out.push_str(&format!(
-            "Residual standard error: {:.4} on {} degrees of freedom\n",
-            self.sigma, self.df_residuals
-        ));
-        out.push_str(&format!(
-            "Multiple R-squared:  {:.4},  Adjusted R-squared:  {:.4}\n",
-            self.r_squared, self.adj_r_squared
-        ));
-        let f_p_str = if self.f_p_value < 2.2e-16 {
-            "< 2.2e-16".to_string()
+        if self.is_gaussian {
+            out.push_str(&format!(
+                "Residual standard error: {:.4} on {} degrees of freedom\n",
+                self.sigma, self.df_residuals
+            ));
+            out.push_str(&format!(
+                "Multiple R-squared:  {:.4},  Adjusted R-squared:  {:.4}\n",
+                self.r_squared, self.adj_r_squared
+            ));
+            let f_p_str = if self.f_p_value < 2.2e-16 {
+                "< 2.2e-16".to_string()
+            } else {
+                format!("{:.4e}", self.f_p_value)
+            };
+            let p_df = self.coefficients.len().saturating_sub(1).max(1);
+            out.push_str(&format!(
+                "F-statistic: {:.2} on {} and {} DF,  p-value: {}\n\n",
+                self.f_statistic, p_df, self.df_residuals, f_p_str
+            ));
         } else {
-            format!("{:.4e}", self.f_p_value)
-        };
-        let p_df = self.coefficients.len().saturating_sub(1).max(1);
-        out.push_str(&format!(
-            "F-statistic: {:.2} on {} and {} DF,  p-value: {}\n\n",
-            self.f_statistic, p_df, self.df_residuals, f_p_str
-        ));
+            out.push_str(&format!(
+                "Dispersion parameter: {:.4}\n",
+                self.dispersion
+            ));
+            out.push_str(&format!(
+                "Null deviance:     {:.4}  on {}  degrees of freedom\n",
+                self.null_deviance,
+                self.n.saturating_sub(1)
+            ));
+            out.push_str(&format!(
+                "Residual deviance: {:.4}  on {}  degrees of freedom\n\n",
+                self.residual_deviance, self.df_residuals
+            ));
+        }
         out.push_str("Coefficients:\n");
+        let (stat_col, p_col) = if self.use_t {
+            ("t value", "Pr(>|t|)")
+        } else {
+            ("z value", "Pr(>|z|)")
+        };
         out.push_str(&format!(
             "{:<18} {:>12} {:>12} {:>10} {:>12} \n",
-            "", "Estimate", "Std. Error", "t value", "Pr(>|t|)"
+            "", "Estimate", "Std. Error", stat_col, p_col
         ));
 
         for c in &self.coefficients {
@@ -1686,7 +1721,14 @@ pub fn fit_linear(
             _ => {}
         }
     }
-    let summary = compute_regression_summary(&g.xtx, &g.xty, g.yty, g.n, &sol[..1 + nc], chosen);
+    let is_constrained = chosen
+        .iter()
+        .any(|&c| mono.get(c).copied().unwrap_or(0) != 0);
+    let summary = if l1 == 0.0 && l2 == 0.0 && !is_constrained && !with_indicators {
+        compute_regression_summary(&g.xtx, &g.xty, g.yty, g.n, &sol[..1 + nc], chosen)
+    } else {
+        None
+    };
     LinearModel {
         cols: chosen.to_vec(),
         coef: sol[1..1 + nc].to_vec(),
@@ -1749,13 +1791,18 @@ pub fn compute_regression_summary(
     for i in 0..p {
         for j in 0..p {
             m[(i, j)] = xtx[i * p + j];
-            if i == j && i > 0 {
-                m[(i, j)] += 1e-6;
-            }
         }
     }
-    use faer::linalg::solvers::DenseSolveCore;
-    let inv = m.as_ref().partial_piv_lu().inverse();
+    let llt = m.as_ref().llt(faer::Side::Lower).ok()?;
+    let mut identity = faer::Mat::<f64>::zeros(p, p);
+    for i in 0..p {
+        identity[(i, i)] = 1.0;
+    }
+    use faer::prelude::Solve;
+    let inv = llt.solve(identity.as_ref());
+    if (0..p).any(|i| !inv[(i, i)].is_finite() || inv[(i, i)] <= 0.0) {
+        return None;
+    }
 
     let mut coefficients = Vec::new();
     for i in 0..p {
@@ -1788,6 +1835,191 @@ pub fn compute_regression_summary(
         f_statistic,
         f_p_value,
         coefficients,
+        is_gaussian: true,
+        null_deviance: tss,
+        residual_deviance: rss,
+        dispersion: sigma2,
+        use_t: true,
+    })
+}
+
+/// Compute Fisher-information covariance and R `summary(glm)`-style table for
+/// unpenalized, unconstrained parametric GLM leaf models.
+pub(crate) fn compute_glm_summary<D: crate::solver::DesignMatrix>(
+    design: &D,
+    chosen: &[usize],
+    model: &LinearModel,
+    family: LeafFamily,
+    tweedie_p: f64,
+    tobit_threshold: f64,
+    scale_param: Option<f64>,
+) -> Option<RegressionSummary> {
+    let p = 1 + chosen.len();
+    if design.n_features() != p {
+        return None;
+    }
+    let mut n = 0usize;
+    let mut w_sum = 0.0;
+    let mut wy_sum = 0.0;
+    for r in 0..design.n_rows() {
+        let w = design.get_weight(r);
+        if w > 0.0 {
+            n += 1;
+            w_sum += w;
+            wy_sum += w * design.get_y(r);
+        }
+    }
+    if n <= p || w_sum <= 0.0 {
+        return None;
+    }
+    let df_residuals = n - p;
+    let y_mean = wy_sum / w_sum;
+
+    let mut info = faer::Mat::<f64>::zeros(p, p);
+    let mut row = vec![0.0; p];
+    let mut null_deviance = 0.0;
+    let mut residual_deviance = 0.0;
+    let mut pearson_chi2 = 0.0;
+
+    let nb_alpha = scale_param.unwrap_or(0.1);
+    let beta_phi = scale_param.unwrap_or(1.0);
+
+    for r in 0..design.n_rows() {
+        let w = design.get_weight(r);
+        if w <= 0.0 {
+            continue;
+        }
+        let y = design.get_y(r);
+        design.copy_design_row(r, &mut row);
+        let eta = model.eval_design(&row);
+        let mean = family.inverse_link(eta);
+
+        let d_null = family.deviance_with_params(y, y_mean, tweedie_p, tobit_threshold);
+        let d_res = family.deviance_with_params(y, mean, tweedie_p, tobit_threshold);
+        if d_null.is_finite() {
+            null_deviance += w * d_null;
+        }
+        if d_res.is_finite() {
+            residual_deviance += w * d_res;
+        }
+
+        let fisher_w = match family {
+            LeafFamily::Binomial => w * (mean * (1.0 - mean)).max(1e-12),
+            LeafFamily::Probit => {
+                let phi = std_norm_pdf(eta).max(1e-12);
+                let var = (mean * (1.0 - mean)).max(1e-12);
+                w * (phi * phi) / var
+            }
+            LeafFamily::Poisson => w * mean.max(1e-12),
+            LeafFamily::Gamma => {
+                let m = mean.max(1e-12);
+                pearson_chi2 += w * ((y - m) / m).powi(2);
+                w
+            }
+            LeafFamily::Tweedie => {
+                let m = mean.max(1e-12);
+                pearson_chi2 += w * (y - m).powi(2) / m.powf(tweedie_p);
+                w * m.powf(2.0 - tweedie_p)
+            }
+            LeafFamily::NegativeBinomial => {
+                let m = mean.max(1e-12);
+                w * m / (1.0 + nb_alpha * m)
+            }
+            LeafFamily::Beta => {
+                let var = (mean * (1.0 - mean)).max(1e-12);
+                w * var
+            }
+            LeafFamily::Tobit => {
+                if y <= tobit_threshold {
+                    let delta = tobit_threshold - eta;
+                    let cdf = std_norm_cdf(delta).max(1e-12);
+                    let pdf = std_norm_pdf(delta);
+                    let lam = pdf / cdf;
+                    w * (lam * (lam + delta)).max(1e-12)
+                } else {
+                    w
+                }
+            }
+            _ => return None,
+        };
+
+        for i in 0..p {
+            let wi = fisher_w * row[i];
+            for j in 0..=i {
+                let val = wi * row[j];
+                info[(i, j)] += val;
+                if i != j {
+                    info[(j, i)] += val;
+                }
+            }
+        }
+    }
+
+    let (dispersion, use_t) = match family {
+        LeafFamily::Gamma | LeafFamily::Tweedie => {
+            ((pearson_chi2 / (df_residuals as f64)).max(1e-12), true)
+        }
+        LeafFamily::Beta => (1.0 / (1.0 + beta_phi.max(0.0)), false),
+        _ => (1.0, false),
+    };
+
+    let llt = info.as_ref().llt(faer::Side::Lower).ok()?;
+    let mut identity = faer::Mat::<f64>::zeros(p, p);
+    for i in 0..p {
+        identity[(i, i)] = 1.0;
+    }
+    use faer::prelude::Solve;
+    let inv = llt.solve(identity.as_ref());
+    if (0..p).any(|i| !inv[(i, i)].is_finite() || inv[(i, i)] <= 0.0) {
+        return None;
+    }
+
+    let mut coefficients = Vec::with_capacity(p);
+    for i in 0..p {
+        let col_idx = if i == 0 {
+            None
+        } else {
+            chosen.get(i - 1).copied()
+        };
+        let estimate = if i == 0 {
+            model.intercept
+        } else {
+            model.coef[i - 1]
+        };
+        let std_err = (inv[(i, i)] * dispersion).sqrt();
+        let stat_value = if std_err > 1e-12 {
+            estimate / std_err
+        } else {
+            0.0
+        };
+        let p_value = if use_t {
+            crate::solver::summary::GlmSummary::p_value_t(stat_value, df_residuals)
+        } else {
+            crate::solver::summary::GlmSummary::p_value_z(stat_value)
+        };
+        coefficients.push(CoeffStats {
+            col_idx,
+            estimate,
+            std_err,
+            t_value: stat_value,
+            p_value,
+        });
+    }
+
+    Some(RegressionSummary {
+        n,
+        df_residuals,
+        r_squared: 0.0,
+        adj_r_squared: 0.0,
+        sigma: dispersion.sqrt(),
+        f_statistic: 0.0,
+        f_p_value: 1.0,
+        coefficients,
+        is_gaussian: false,
+        null_deviance,
+        residual_deviance,
+        dispersion,
+        use_t,
     })
 }
 
@@ -2216,6 +2448,17 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
                     "      [glm converged] iters={} final_obj={:.6}",
                     iter + 1,
                     next_objective
+                );
+            }
+            if l1 == 0.0 && l2 == 0.0 && !constrained && !with_indicators {
+                current.summary = compute_glm_summary(
+                    design,
+                    chosen,
+                    &current,
+                    family,
+                    tweedie_p,
+                    tobit_threshold,
+                    None,
                 );
             }
             return Ok((current, crate::solver::Convergence::tolerance(iter + 1)));

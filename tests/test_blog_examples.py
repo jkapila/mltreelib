@@ -194,6 +194,7 @@ def test_blog_quinlan_classics():
     tree = ModelTree(
         leaf="linear",
         leaf_cols="all",
+        l2=0.0,
         max_depth=2,
         min_rows=20,
         seed=42,

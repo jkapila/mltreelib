@@ -70,6 +70,7 @@ def test_leaf_summary_r_statsmodels_format():
     tree = ModelTree(
         leaf="linear",
         leaf_cols="all",
+        l2=0.0,
         max_depth=1,
         min_rows=10,
     )

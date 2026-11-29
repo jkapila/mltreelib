@@ -244,6 +244,73 @@ def test_cluster_and_anomaly_reports_and_summaries() -> None:  # issue #25
     assert "context sequence engine" in am_ctx.summary().lower()
 
 
+def test_glm_inference_and_penalized_suppression() -> None:  # F1
+    # Unpenalized parametric GLMs produce valid inference tables (not estimates-only)
+    x_bin, y_bin = _bin_data(80)
+    for fam in ("binomial", "probit"):
+        m = ModelTree(leaf="linear", family=fam, l2=0.0, max_depth=0, min_rows=5, prune="none")
+        m.fit(x_bin, y_bin, col_names=["f0", "f1", "f2"])
+        s = m.leaf_summary(0)
+        assert "Inference unavailable" not in s
+        assert "Std. Error" in s and "Pr(>|z|)" in s
+
+    x_cnt, y_cnt = _count_data(80)
+    for fam in ("poisson", "negbin"):
+        m = ModelTree(leaf="linear", family=fam, l2=0.0, max_depth=0, min_rows=5, prune="none")
+        m.fit(x_cnt, y_cnt, col_names=["f0", "f1", "f2"])
+        s = m.leaf_summary(0)
+        assert "Inference unavailable" not in s
+        assert "Std. Error" in s and "Pr(>|z|)" in s
+
+    x_pos, y_pos = _pos_data(80)
+    for fam in ("gamma", "tweedie"):
+        m = ModelTree(leaf="linear", family=fam, l2=0.0, max_depth=0, min_rows=5, prune="none")
+        m.fit(x_pos, y_pos, col_names=["f0", "f1", "f2"])
+        s = m.leaf_summary(0)
+        assert "Inference unavailable" not in s
+        assert "Std. Error" in s and "Pr(>|t|)" in s
+
+    m_tobit = ModelTree(leaf="linear", family="tobit", l2=0.0, max_depth=0, min_rows=5, prune="none")
+    m_tobit.fit(x_pos, y_pos, col_names=["f0", "f1", "f2"])
+    s_tobit = m_tobit.leaf_summary(0)
+    assert "Inference unavailable" not in s_tobit
+    assert "Std. Error" in s_tobit and "Pr(>|z|)" in s_tobit
+
+    x_beta, y_beta = _beta_data(80)
+    m_beta = ModelTree(leaf="linear", family="beta", l2=0.0, max_depth=0, min_rows=5, prune="none")
+    m_beta.fit(x_beta, y_beta, col_names=["f0", "f1", "f2"])
+    assert "Inference unavailable" not in m_beta.leaf_summary(0)
+
+    # Penalized GLMs and Gaussian, shrunk, constrained, and singular fits suppress inference
+    m_bin_ridge = ModelTree(leaf="linear", family="binomial", l2=0.5, max_depth=0, min_rows=5, prune="none")
+    m_bin_ridge.fit(x_bin, y_bin)
+    assert "Inference unavailable" in m_bin_ridge.leaf_summary(0)
+
+    x_reg, y_reg = _reg_data(60)
+    m_ridge = ModelTree(leaf="linear", family="gaussian", l2=0.5, max_depth=0, min_rows=5, prune="none")
+    m_ridge.fit(x_reg, y_reg)
+    s_ridge = m_ridge.leaf_summary(0)
+    assert "Inference unavailable" in s_ridge and "Pr(>|t|)" not in s_ridge
+
+    m_shrunk = ModelTree(
+        leaf="linear", family="gaussian", l2=0.0, shrinkage=1.0, max_depth=1, min_rows=10, prune="none"
+    )
+    m_shrunk.fit(x_reg, y_reg)
+    assert "Inference unavailable" in m_shrunk.leaf_summary(0)
+
+    m_mono = ModelTree(
+        leaf="linear", family="gaussian", l2=0.0, monotone=[1, 0, 0], max_depth=0, min_rows=5, prune="none"
+    )
+    m_mono.fit(x_reg, y_reg)
+    s_mono = m_mono.leaf_summary(0)
+    assert "Inference unavailable" in s_mono and "Pr(>|t|)" not in s_mono
+
+    x_sing = [[r[0], 2.0 * r[0]] for r in x_reg]
+    m_sing = ModelTree(leaf="linear", family="gaussian", l2=0.0, max_depth=0, min_rows=5, prune="none")
+    m_sing.fit(x_sing, y_reg)
+    assert "singular" in m_sing.leaf_summary(0).lower()
+
+
 def test_model_tree_report_fitted_loss_and_controls() -> None:
     x = [[float(i)] for i in range(50)]
     y = [2.0 * row[0] + 3.0 for row in x]
