@@ -251,6 +251,12 @@ class AnomalyModel(_UnsupervisedSnapshot):
 
         return self
 
+    def _effective_threshold(self) -> tuple[float, bool]:
+        """Return (cutoff, strict_gt) matching predict()."""
+        if self._threshold is not None:
+            return float(self._threshold), bool(getattr(self, "_threshold_strict", False))
+        return 0.5, False
+
     def _compute_top_cases(
         self, rows: Sequence[Sequence[Any]], scores: list[float]
     ) -> None:
@@ -261,18 +267,25 @@ class AnomalyModel(_UnsupervisedSnapshot):
         names = self._feature_names or [f"x{j}" for j in range(d)]
         means: list[float] = []
         stds: list[float] = []
+        has_numeric_col = [False] * d
         for j in range(d):
             vals: list[float] = []
             for i in range(n):
                 v = rows[i][j]
-                if v is not None and not _is_nan(v):
+                if (
+                    v is not None
+                    and not _is_nan(v)
+                    and not isinstance(v, (str, bytes, bool))
+                    and type(v).__name__ != "bool_"
+                ):
                     try:
                         fv = float(v)
                         if math.isfinite(fv):
                             vals.append(fv)
-                    except (TypeError, ValueError):
+                    except (TypeError, ValueError, OverflowError):
                         pass
             if vals:
+                has_numeric_col[j] = True
                 mu = sum(vals) / len(vals)
                 var = sum((val - mu) ** 2 for val in vals) / len(vals)
                 means.append(mu)
@@ -280,29 +293,37 @@ class AnomalyModel(_UnsupervisedSnapshot):
             else:
                 means.append(0.0)
                 stds.append(1.0)
-        thr = self._threshold
-        if thr is not None:
-            if self._threshold_strict:
-                self._n_flagged = sum(1 for s in scores if s > thr)
-            else:
-                self._n_flagged = sum(1 for s in scores if s >= thr)
+        thr, strict = self._effective_threshold()
+        if strict:
+            self._n_flagged = sum(1 for s in scores if s > thr)
+        else:
+            self._n_flagged = sum(1 for s in scores if s >= thr)
         order = sorted(range(n), key=lambda i: (-scores[i], i))
         top_k = order[: min(10, n)]
         cases: list[dict[str, Any]] = []
+        any_numeric = any(has_numeric_col)
         for rank, r_idx in enumerate(top_k, start=1):
             sc = scores[r_idx]
             pct = 100.0 * sum(1 for s in scores if s <= sc) / n
             devs: list[tuple[float, str]] = []
             for j in range(d):
+                if not has_numeric_col[j]:
+                    continue
                 v = rows[r_idx][j]
-                if v is not None and not _is_nan(v):
+                if (
+                    v is not None
+                    and not _is_nan(v)
+                    and not isinstance(v, (str, bytes, bool))
+                    and type(v).__name__ != "bool_"
+                ):
                     try:
                         fv = float(v)
                         if math.isfinite(fv):
                             devs.append((abs(fv - means[j]) / stds[j], names[j]))
-                    except (TypeError, ValueError):
+                    except (TypeError, ValueError, OverflowError):
                         pass
             devs.sort(reverse=True)
+            std_devs = [f"{name}(|z|={z:.2f})" for z, name in devs[:2]]
             cases.append(
                 {
                     "rank": rank,
@@ -311,6 +332,16 @@ class AnomalyModel(_UnsupervisedSnapshot):
                     "threshold": thr,
                     "percentile": pct,
                     "leading_features": [name for _, name in devs[:2]],
+                    "standardized_deviations": std_devs,
+                    "explanation_note": (
+                        "marginal numeric |z|-scores (not engine attribution)"
+                        if std_devs
+                        else (
+                            "unavailable for categorical/missing row"
+                            if any_numeric
+                            else "unavailable for categorical-only input"
+                        )
+                    ),
                 }
             )
         self._top_cases = cases
@@ -473,11 +504,10 @@ class AnomalyModel(_UnsupervisedSnapshot):
         scores = self.score_samples(x)
         if kind == "score":
             return scores
-        if self._threshold is not None:
-            if getattr(self, "_threshold_strict", False):
-                return [1 if s > self._threshold else 0 for s in scores]
-            return [1 if s >= self._threshold else 0 for s in scores]
-        return [1 if s >= 0.5 else 0 for s in scores]
+        thr, strict = self._effective_threshold()
+        if strict:
+            return [1 if s > thr else 0 for s in scores]
+        return [1 if s >= thr else 0 for s in scores]
 
     def predict_density(self, x: Sequence[Sequence[Any]]) -> list[float]:
         """Compute estimated probability density (only for density trees)."""
@@ -554,11 +584,27 @@ class AnomalyModel(_UnsupervisedSnapshot):
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
         if self.kind in ("pca", "nmf") and hasattr(self, "_component_model"):
             return self._component_model.report
+        thr, strict = self._effective_threshold()
+        is_context = self.kind in ("context", "sequence")
+        comp = ">" if strict else ">="
+        diag_metrics: dict[str, float] = (
+            {}
+            if is_context
+            else {
+                "threshold": thr,
+                "n_flagged": float(self._n_flagged),
+                "flagged_rate": (self._n_flagged / self._n_train) if self._n_train > 0 else 0.0,
+            }
+        )
         return build_report(
             "Anomaly Detection Model",
             objective_name="Unsupervised Anomaly & Novelty Scoring",
             objective_direction="minimize",
-            objective_form="score(x) > threshold(contamination)",
+            objective_form=(
+                "sequence surprise (bits)"
+                if is_context
+                else f"score(x) {comp} threshold ({'calibrated' if self._threshold is not None else 'default=0.5'})"
+            ),
             learner_family="Anomaly Detection",
             learner_kind=f"Anomaly Model ({self.kind.upper()})",
             learner_representation="Hierarchical isolation / density estimation anomaly scoring",
@@ -569,11 +615,7 @@ class AnomalyModel(_UnsupervisedSnapshot):
             config=self.config(),
             converged=True,
             stop_reason="Tree construction & threshold calibration completed",
-            metrics={
-                "threshold": float(self._threshold or 0.0),
-                "n_flagged": float(self._n_flagged),
-                "flagged_rate": (self._n_flagged / self._n_train) if self._n_train > 0 else 0.0,
-            },
+            metrics=diag_metrics,
         )
 
     def summary(self, *, full: bool = False) -> str:
@@ -583,13 +625,30 @@ class AnomalyModel(_UnsupervisedSnapshot):
         lines = [self.report.to_text(full=full), "", "Top-Cases Review Queue:"]
         cases = getattr(self, "_top_cases", [])
         if not cases:
-            lines.append("  (no ranked cases recorded)")
+            if self.kind in ("context", "sequence"):
+                lines.append("  (no ranked cases recorded; context sequence engine does not score tabular rows)")
+            else:
+                lines.append("  (no ranked cases recorded)")
         else:
-            lines.append(f"  {'Rank':>4} {'Row':>6} {'Score':>10} {'Pct':>7}  Leading Features")
+            lines.append(f"  {'Rank':>4} {'Row':>6} {'Score':>10} {'Pct':>7}  Standardized Deviations (|z|)")
+            any_explained = False
             for c in cases:
-                feats = ", ".join(c["leading_features"]) if c["leading_features"] else "-"
+                std_devs = c.get("standardized_deviations") or c.get("leading_features") or []
+                if std_devs:
+                    any_explained = True
+                    feats = ", ".join(std_devs)
+                else:
+                    feats = "(unavailable: categorical/missing)"
                 lines.append(
                     f"  {c['rank']:>4} {c['row_id']:>6} {c['score']:>10.4f} {c['percentile']:>6.1f}%  {feats}"
+                )
+            if any_explained:
+                lines.append(
+                    "  Note: Standardized deviations rank marginal |x - mean| / std across numeric features, not engine attribution."
+                )
+            else:
+                lines.append(
+                    "  Note: Marginal standardized deviations are unavailable for categorical-only or all-missing inputs."
                 )
         return "\n".join(lines)
 

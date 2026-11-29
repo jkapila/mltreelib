@@ -80,7 +80,7 @@ Historical baseline audit: [2026-11-29-spec-35-implementation-audit.md](2026-11-
 - **Required behavior:** Reuse `prepare_leaf_design` and `solve_leaf_problem` for both treatment arms; honor `leaf_cols`, `leaf_na_policy`, constraints, weights, and explicit penalties; remove the undocumented `0.01` `l2` floor; test known treatment effects, feature units, selected columns, missing policies, weights, and honest estimation.
 - **Reproduction and observed failure:** Root-only `ModelTree(gain="causal", leaf="linear", leaf_cols="path_used", l2=0.0, max_depth=0)` produced feature-dependent CATE `[-4.99977, -3.99982, ...]`, and scaling `x` by `1e-5` under `l2=0.0` shrunk CATE to `~1e-5` due to `control.l2.max(1e-2)`.
 - **Root cause and responsible layer:** `crates/mltreelib-core/src/leaf.rs` (`fit_leaf_model` causal linear block built `Gram` manually over all `active` columns, imputed arm means regardless of `leaf_na_policy`, passed empty monotone constraints, and enforced `reg = control.l2.max(1e-2)`) and `crates/mltreelib-core/src/node_stats.rs` (`predict_uplift_row` did not fall back to `c.tau` on `None` under `DropFallback`).
-- **Correction and commit hash:** Replaced custom causal `Gram` builder with `fit_causal_arm` calling `prepare_leaf_design` + `solve_leaf_problem` for each arm (with empty-arm guard returning `None`); combined arm models over `union_cols` with exact `na_coef` for `ImputeLocal`/`Indicator`; updated `predict_uplift_row` to fall back to `c.tau` on `None` when `na_coef` and `feature_means` are empty. Committed in Task 5 commit (hash recorded in next ledger update).
+- **Correction and commit hash:** Replaced custom causal `Gram` builder with `fit_causal_arm` calling `prepare_leaf_design` + `solve_leaf_problem` for each arm (with empty-arm guard returning `None`); combined arm models over `union_cols` with exact `na_coef` for `ImputeLocal`/`Indicator`; updated `predict_uplift_row` to fall back to `c.tau` on `None` when `na_coef` and `feature_means` are empty. Commit `6a5af85` (`6a5af85b983fc1ac996f79876214055e1dd9862c`).
 - **Tests, numerical evidence, and documentation checked:** Rust `causal_linear_honors_design_controls_scale_and_honesty` in `crates/mltreelib-core/tests/model_tree.rs` (exact `tau(x)=2x+1`, `1e-5` scale invariance, `PathUsed` at depth 0 and depth 1, `l2`/`l1` shrinkage, `DropFallback`/`ImputeLocal`/`Indicator` + empty-arm fallback, sample weights with poisoned `x<0` rows, honest estimation); Python `test_causal_linear_honors_controls_units_and_na_policy` in `tests/test_causal_tree.py`; full `cargo test --locked`, `pytest tests/ -q`, `run_snippets.py --check`, and `ruff check python/mltreelib/`.
 - **Independent review result:** Reviewed by `research` subagent; findings (empty-arm `Indicator` guard, poisoned-row weights test, `ImputeLocal` value assertion, `Indicator` test, `PathUsed` depth-1 column exclusion test) resolved and re-verified.
 - **Remaining limitations:** `leaf_monotone` and `non_negative` constrain each outcome arm independently rather than the difference $\beta_t - \beta_c$ directly; pre-existing insufficient-support honesty fallback uses structure rows when estimation rows are below `min_rows`.
@@ -96,14 +96,14 @@ Historical baseline audit: [2026-11-29-spec-35-implementation-audit.md](2026-11-
 - **Remaining limitations:** Pending.
 
 ### F10 — Anomaly diagnostics and driver wording overstate their evidence
-- **Status:** pending
-- **Required behavior:** Share effective cutoff and comparator with prediction; label marginal z-scores as standardized deviations; state unsupported categorical or engine explanations explicitly.
-- **Reproduction and observed failure:** Pending.
-- **Root cause and responsible layer:** `python/mltreelib/anomaly.py`
-- **Correction and commit hash:** Pending.
-- **Tests, numerical evidence, and documentation checked:** Pending.
-- **Independent review result:** Pending.
-- **Remaining limitations:** Pending.
+- **Status:** checked
+- **Required behavior:** Share effective cutoff and comparator with prediction; label marginal z-scores as standardized deviations (not model attribution); state unsupported categorical or engine explanations explicitly; test zero contamination, tied scores, and categorical data.
+- **Reproduction and observed failure:** `AnomalyModel(kind="eif", contamination=0.0, max_depth=4, min_rows=5)` on 40 rows flagged 15 rows in `predict()` using fallback cutoff `0.5`, while `report` reported `n_flagged=0`, `flagged_rate=0.0`, `threshold=0.0`, and `summary()` labeled marginal z-scores as `Leading Features`.
+- **Root cause and responsible layer:** `python/mltreelib/anomaly.py` (`_compute_top_cases` and `report` checked `self._threshold is not None` instead of sharing `predict()`'s `0.5` fallback and comparator; `summary()` labeled marginal z-scores as `Leading Features`).
+- **Correction and commit hash:** Added `_effective_threshold()` shared by `predict()`, `_compute_top_cases()`, and `report`; excluded `context` from tabular `threshold`/`n_flagged` metrics; relabeled queue column as `Standardized Deviations (|z|)` with explicit note that values are marginal numeric `|z|` deviations (not engine attribution) or unavailable for categorical-only/context inputs; updated `docs/guides/anomaly.md`. Committed in Task 6 commit (hash recorded in next ledger update).
+- **Tests, numerical evidence, and documentation checked:** `tests/test_leaf_summaries_conformance.py` (`contamination=0.0` with `threshold=0.5` and `n_flagged == sum(predict)`, tied scores with `flagged_ties == 2` and `score(x) > threshold`, categorical-only and `context` engine limits); `docs/guides/anomaly.md` snippet regenerated; full `pytest tests/ -q`, `ruff check python/mltreelib/`, and `run_snippets.py --check`.
+- **Independent review result:** Reviewed by `research` subagent; findings (per-row `explanation_note`, `np.bool_` / `OverflowError` guards, strict tie-break and `context` assertions) resolved and re-verified.
+- **Remaining limitations:** `pca`/`nmf` `AnomalyModel.report` still delegates to `ComponentModel.report` (addressed in Task 9 / F9); `_top_cases` is not yet embedded in `ModelReport` (Tasks 9–10).
 
 ### F11 — survival_threshold returns invalid or infeasible selections
 - **Status:** pending

@@ -204,9 +204,44 @@ def test_cluster_and_anomaly_reports_and_summaries() -> None:  # issue #25
         am = AnomalyModel(kind=kind, max_depth=4, min_rows=10, contamination=0.1).fit(x)
         s = am.summary()
         assert "Top-Cases Review Queue:" in s
+        assert "Standardized Deviations" in s
+        assert "not engine attribution" in s
         assert "1. OBJECTIVE" in s
         assert "3. CONTROLLER" not in s
         assert "3. CONTROLLER" in am.summary(full=True)
+
+    # Zero contamination shares fallback cutoff (0.5) between predict() and report (F10)
+    x_zero = [[float(i), float(i % 3)] for i in range(40)]
+    am0 = AnomalyModel(kind="eif", contamination=0.0, max_depth=4, min_rows=5).fit(x_zero)
+    flagged0 = sum(am0.predict(x_zero))
+    rep0 = am0.report.to_dict()
+    diag0 = rep0["diagnostics"]["metrics"]
+    assert diag0["threshold"] == 0.5
+    assert "score(x) >= threshold (default=0.5)" == rep0["objective"]["math_form"]
+    assert am0._top_cases[0]["threshold"] == 0.5
+    assert int(diag0["n_flagged"]) == flagged0
+    assert math.isclose(diag0["flagged_rate"], flagged0 / len(x_zero), rel_tol=1e-12)
+
+    # Tied scores at contamination boundary use strict comparator consistently in predict() and report (F10)
+    x_ties = [[0.0, 0.0] for _ in range(30)] + [[10.0, 10.0] for _ in range(2)]
+    am_ties = AnomalyModel(kind="eif", contamination=0.2, max_depth=3, min_rows=5).fit(x_ties)
+    flagged_ties = sum(am_ties.predict(x_ties))
+    rep_ties = am_ties.report.to_dict()
+    diag_ties = rep_ties["diagnostics"]["metrics"]
+    assert flagged_ties == 2
+    assert "score(x) > threshold" in rep_ties["objective"]["math_form"]
+    assert int(diag_ties["n_flagged"]) == flagged_ties
+
+    # Categorical-only and context anomaly inputs state explanation limits explicitly (F10)
+    x_cat = [["a", "x"], ["a", "y"], ["b", "x"], ["c", "z"]] * 8
+    am_cat = AnomalyModel(kind="eif", contamination=0.1, max_depth=3, min_rows=4).fit(
+        x_cat, col_names=["c1", "c2"], dtypes=["categorical", "categorical"]
+    )
+    assert "unavailable" in am_cat.summary().lower()
+
+    am_ctx = AnomalyModel(kind="context", max_depth=3, min_rows=2).fit([[1, 2, 1, 2, 3]] * 6)
+    assert am_ctx.report.to_dict()["diagnostics"]["metrics"] == {}
+    assert "context sequence engine" in am_ctx.summary().lower()
 
 
 def test_model_tree_report_fitted_loss_and_controls() -> None:

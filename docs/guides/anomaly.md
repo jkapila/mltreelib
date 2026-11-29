@@ -124,7 +124,7 @@ For a fitted EIF, `tree.save("anomalies.json")` stores the model and fitted thre
 
 ## Reviewing top cases (`summary()` and `report`)
 
-Call `model.summary()` to print the four-section `ModelReport` together with the **Top-Cases Review Queue** (rank, row index, score, empirical percentile, and leading standardized feature drivers).
+Call `model.summary()` to print the four-section `ModelReport` together with the **Top-Cases Review Queue** (rank, row index, score, empirical percentile, and marginal standardized feature deviations `|z|`).
 
 <!-- run -->
 ```python
@@ -146,7 +146,7 @@ Model Report: Anomaly Detection Model
 1. OBJECTIVE
 ------------------------------------------------------------------------------
   Target Goal:       Unsupervised Anomaly & Novelty Scoring
-  Form:              score(x) > threshold(contamination)
+  Form:              score(x) >= threshold (calibrated)
   Direction:         minimize
   Method:            Anomaly Model (EIF)
   Structure:         contamination=0.1000
@@ -164,17 +164,18 @@ Model Report: Anomaly Detection Model
 
 
 Top-Cases Review Queue:
-  Rank    Row      Score     Pct  Leading Features
-     1     36     0.8280  100.0%  f0, f1
-     2     25     0.7534   98.3%  f1, f0
-     3     20     0.6855   96.7%  f2, f0
-     4     21     0.6855   96.7%  f2, f1
-     5     31     0.6855   96.7%  f0, f1
-     6     54     0.6855   96.7%  f1, f0
-     7     33     0.6238   90.0%  f1, f0
-     8     40     0.6238   90.0%  f1, f0
-     9     41     0.6238   90.0%  f0, f1
-    10     45     0.6238   90.0%  f1, f0
+  Rank    Row      Score     Pct  Standardized Deviations (|z|)
+     1     36     0.8280  100.0%  f0(|z|=2.80), f1(|z|=0.80)
+     2     25     0.7534   98.3%  f1(|z|=1.08), f0(|z|=1.07)
+     3     20     0.6855   96.7%  f2(|z|=1.65), f0(|z|=1.47)
+     4     21     0.6855   96.7%  f2(|z|=1.67), f1(|z|=1.08)
+     5     31     0.6855   96.7%  f0(|z|=1.27), f1(|z|=1.02)
+     6     54     0.6855   96.7%  f1(|z|=2.48), f0(|z|=0.19)
+     7     33     0.6238   90.0%  f1(|z|=1.83), f0(|z|=0.54)
+     8     40     0.6238   90.0%  f1(|z|=1.47), f0(|z|=0.03)
+     9     41     0.6238   90.0%  f0(|z|=1.49), f1(|z|=1.00)
+    10     45     0.6238   90.0%  f1(|z|=1.76), f0(|z|=0.53)
+  Note: Standardized deviations rank marginal |x - mean| / std across numeric features, not engine attribution.
 ```
 
 ---
