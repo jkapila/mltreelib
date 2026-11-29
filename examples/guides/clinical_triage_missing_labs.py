@@ -12,15 +12,31 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
-
 from mltreelib import MetricsReport, ModelTree, dataset_path
 from mltreelib.data import Dataset
 
 OUT = Path("docs/assets/guides/blog-clinical-triage.svg")
+MISSING_OUT = OUT.with_name("blog-clinical-missingness.svg")
 
 
 def _encode_readmission(series: pd.Series) -> list[int]:
     return [1 if str(v) == "Yes" else 0 for v in series]
+
+
+def imputed_baseline(train: Dataset, test: Dataset) -> tuple[Dataset, Dataset]:
+    """Fit this explicit comparison's fill values on training rows only."""
+    train_cols, test_cols = train.columns, test.columns
+    for name, kind in zip(train.names, train.dtypes):
+        observed = pd.Series(train_cols[name]).dropna()
+        if observed.empty:
+            raise ValueError(f"Cannot fit baseline fill value: {name} is all missing")
+        fill = float(observed.median()) if kind == "numeric" else observed.mode().iloc[0]
+        for cols in (train_cols, test_cols):
+            cols[name] = [fill if pd.isna(value) else value for value in cols[name]]
+    return (
+        Dataset(train_cols, target="EarlyReadmission", name="training_imputed"),
+        Dataset(test_cols, target="EarlyReadmission", name="test_imputed"),
+    )
 
 
 def main() -> None:
@@ -29,27 +45,18 @@ def main() -> None:
     n_nulls = int(df.isna().sum().sum())
     print(f"Diabetes130US: rows={len(df)}, cols={df.shape[1]}, missing_cells={n_nulls}")
 
-    cols = {c: [None if pd.isna(v) else v for v in df[c].tolist()] for c in df.columns if c != target}
+    cols = df.to_dict("list")
     cols[target] = _encode_readmission(df[target])
 
     ds_raw = Dataset(cols, target=target, name="Diabetes130US_raw")
     train_raw, test_raw = ds_raw.split(test_size=0.25, stratify=True, seed=42)
 
-    # Naive imputation baseline: fill numeric columns with training median, categoricals with mode
-    cols_imp = {}
-    for c in df.columns:
-        if c == target:
-            continue
-        s = df[c]
-        if pd.api.types.is_numeric_dtype(s):
-            med = float(s.median())
-            cols_imp[c] = [med if pd.isna(v) else float(v) for v in s.tolist()]
-        else:
-            mode_val = str(s.dropna().mode().iloc[0]) if not s.dropna().empty else "MISSING"
-            cols_imp[c] = [mode_val if pd.isna(v) else str(v) for v in s.tolist()]
-    cols_imp[target] = cols[target]
-    ds_imp = Dataset(cols_imp, target=target, name="Diabetes130US_imputed")
-    train_imp, test_imp = ds_imp.split(test_size=0.25, stratify=True, seed=42)
+    train_imp, test_imp = imputed_baseline(train_raw, test_raw)
+    print(f"Split: train={train_raw.n_rows}, test={test_raw.n_rows}; test_events={sum(test_raw.y)}")
+    missing = df.drop(columns=[target]).isna().sum().sort_values(ascending=False).head(6)
+    print("Most missing fields:")
+    for name, count in missing.items():
+        print(f"  {name}: {count} ({count / len(df):.2%})")
 
     # Fit native missing-routing tree vs imputed tree
     m_raw = ModelTree(
@@ -96,7 +103,7 @@ def main() -> None:
     x_pos = [0, 1]
     for ax, idx, title in [
         (axes[0], [0, 1], "Discrimination (Higher is Better)"),
-        (axes[1], [2, 3], "Calibration & Loss (Lower is Better)"),
+        (axes[1], [2, 3], "Probability Error & Loss (Lower is Better)"),
     ]:
         labels = [metrics_names[i] for i in idx]
         v_raw = [raw_vals[i] for i in idx]
@@ -115,9 +122,21 @@ def main() -> None:
     fig.suptitle("Diabetes130US (n=71,518; 137,663 missing cells): Native Routing vs Imputation", fontsize=11)
     fig.tight_layout()
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT)
+    fig.savefig(OUT, metadata={"Date": None})
     plt.close(fig)
     print(f"Saved {OUT}")
+    fig, ax = plt.subplots(figsize=(9, 4.2))
+    ax.barh(list(reversed(missing.index)), list(reversed(missing.values / len(df) * 100)), color="#0f766e")
+    ax.set_xlabel("Missing records (%)")
+    ax.set_title("Missingness in the actual Diabetes130US benchmark subset")
+    ax.set_xlim(0, 100)
+    for patch in ax.patches:
+        ax.text(patch.get_width() + 1, patch.get_y() + patch.get_height() / 2,
+                f"{patch.get_width():.1f}%", va="center", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(MISSING_OUT, metadata={"Date": None})
+    plt.close(fig)
+    print(f"Saved {MISSING_OUT}")
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ sequenceDiagram
     Client->>Guard: Submit Raw Record (JSON Payload)
     Note over Guard: Check required keys, field order, and valid types
     Guard->>Normalizer: Verified Named Features
-    Note over Normalizer: Treat unobserved keys, NaNs, and unseen category levels as missing
+    Note over Normalizer: Preserve raw missing cells; the fitted model handles missing values and unseen levels
     Normalizer->>Core: Fast Vector Traversal [x1, x2, ..., xk]
     Note over Core: Traverse internal split nodes using learned missing_left and surrogates
     Core->>Leaf: Deliver to Terminal Leaf Node
@@ -113,11 +113,18 @@ The artifact contains the training rows and targets retained for neighbor adjust
 4. Record the model and package versions, data period and evaluation results.
 5. Monitor input missingness, category changes, output distributions and observed outcomes.
 
-The following gaps were reproduced in the current worktree and are tracked for investigation:
+`predict` checks feature width after handling any columns excluded during
+fitting, such as ID or group columns. Full rows containing those remembered
+columns can be accepted. Extra feature columns raise `ValueError`. Short rows use the
+`on_missing_columns` policy: the default `"warn"` emits a warning naming the
+missing columns and routes the omitted values as missing, `"error"` raises
+`ValueError`, and `"allow"` omits the warning. These choices apply to the
+current prediction call. They do not replace an application-level schema check.
 
-- A short or extra-long row was accepted in one test. Do not assume the model rejects a schema mismatch.
-- An unseen category routed differently from a missing category in a tested tree, despite the stated unseen-as-missing rule.
-- `break_down` rejected a raw string category in a tested row, although `predict` accepted it.
+In the mixed categorical-and-numeric example used in this guide, an unseen
+category and `None` produced the same prediction. Treat that as a checked case,
+not a guarantee for every model configuration. `break_down` also accepted raw
+category strings in the checked mixed-data case.
 
 Do not present the checks above as complete deployment coverage. See the [data guide](data.md), [evaluation guide](evaluation.md), and [documentation audit](https://github.com/jkapila/mltreelib/tree/main/references/research) for further work.
 
@@ -125,7 +132,9 @@ Do not present the checks above as complete deployment coverage. See the [data g
 
 ## 5. Check split boundaries
 
-The DOT export in the checked build labels numeric branches as `<` and `>=`. In a one-feature reproduction with a threshold of zero, the fitted tree routed zero with lower values. It routed positive values to the other leaf. Use the fitted model to check predictions below, at, and above a threshold before translating a diagram into executable rules.
+The DOT export in the checked build labels numeric branches as `<=` and `>`.
+Use the fitted model to check predictions below, at, and above a threshold
+before translating a diagram into executable rules.
 
 ## Numerical reproducibility
 
@@ -133,4 +142,7 @@ Results are computed in IEEE 754 double precision and are reproducible to about 
 
 - **Same inputs, same model file.** A saved model (`to_json`, `to_bytes`) holds no wall-clock timings, so refitting on identical data and settings on the same machine gives a byte-identical file. Total fit time is a diagnostic and is not part of the saved model.
 - **Compare numbers, not printed text.** When you check a result against a stored one, use a relative tolerance (for example `abs(a - b) <= 1e-12 * max(1.0, abs(b))`), not string equality.
-- **Missing values are part of the data.** Results with missing values follow the same rule; nothing is imputed.
+- **Missing values are part of the data.** Data helpers preserve missing cells.
+  Model fitting and prediction can apply their configured internal missing-value
+  policy. This guide does not promise that every leaf policy leaves values
+  untouched.

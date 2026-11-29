@@ -344,26 +344,25 @@ On the standard **Nie & Wager (2021) / CausalML Setup B** benchmark:
 
 ---
 
-### 5. Causal Survival Trees (Research Track)
+### 5. Honest Survival Partitioning (Research Track)
 
 > [!WARNING]
 > **Research Work Under Consideration**
-> Causal Survival Trees with Honest Sample Splitting are experimental research. Use at your own risk.
+> Honest survival partitioning is experimental research. Use it to study partition and estimation behavior, not to claim a causal effect.
 
-In survival settings with right censoring $(T_i, E_i)$ and binary intervention $W_i \in \{0, 1\}$, the target is the Conditional Average Treatment Effect on Restricted Mean Survival Time (RMST):
-$$\tau_{\text{RMST}}(x) = \mathbb{E}[\text{RMST}(1) - \text{RMST}(0) \mid X=x]$$
+With right-censored survival data $(T_i, E_i)$, this example fits a prognostic tree. It partitions covariates using a survival gain and reports each leaf's estimated median survival time. No treatment or intervention is supplied to `fit`, so this call does not identify a treated-versus-control contrast, a CATE, or an RMST treatment effect.
 
 #### Honest Sample Splitting
-Following Wager & Athey (2018) and Cui et al. (2023), `ModelTree(honesty=True, honesty_fraction=0.5)` partitions data into:
-- **Structure Set $S^{\text{tr}}$**: Used exclusively to place partition boundaries (e.g. maximizing $\Delta \text{RMST}$ or pseudo-value variance reduction).
-- **Estimation Set $S^{\text{est}}$**: Independent holdout used to fit leaf survival curves and estimate CATE.
+Following the sample-splitting idea in Wager & Athey (2018) and Cui et al. (2023), `ModelTree(honesty=True, honesty_fraction=0.5)` partitions data into:
+- **Structure Set $S^{\text{tr}}$**: Selects partition boundaries with the survival split criterion. It also supplies leaf estimates when estimation support is insufficient.
+- **Estimation Set $S^{\text{est}}$**: Independent holdout used to fit leaf survival curves and estimate median survival when support is sufficient.
 
-This honest decoupling removes optimistic selection bias in survival trees:
+This decoupling can reduce reuse of outcomes during partition selection. It does not create a treatment contrast or guarantee unbiasedness. If an estimation leaf lacks support, the implementation can fall back to structure rows. Treat that behavior as a limitation when interpreting results.
 
 ```python
 from mltreelib import ModelTree
 
-# Honest Causal Survival Tree
+# Honest survival partitioning
 tree = ModelTree(
     max_depth=3,
     min_rows=15,

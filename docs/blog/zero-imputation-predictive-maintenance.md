@@ -1,6 +1,6 @@
 ---
 title: "Zero-Imputation Predictive Maintenance: Native Missing-Value Decision Trees on 76,000 Scania Trucks"
-description: "How native missing-value split routing eliminates complex imputation pipelines on 76,000 Scania trucks with 1,000,000+ missing sensor cells, cutting industrial breakdown costs by 89.1% under a 50:1 cost matrix."
+description: "Read a Scania APS maintenance study through error costs, workshop capacity and missing telemetry. Native routing removes median tables, with a measured but uncertain advantage over imputation."
 keywords:
   - predictive maintenance decision tree
   - native missing value routing
@@ -13,15 +13,13 @@ keywords:
 
 # Zero-Imputation Predictive Maintenance: Native Missing-Value Decision Trees on 76,000 Scania Trucks
 
-Industrial IoT telemetry is messy. Sensors unplug, communication buses drop packets, and pressure transducers fail under temperature extremes. 
+A truck arrives with an incomplete sensor record. The dispatcher still needs an answer: send it for inspection, or keep it on the road?
 
-Faced with missing telemetry, standard machine learning pipelines force an unpalatable choice:
-1. **Drop missing rows**: Deletes over 90% of the fleet, because nearly every truck has at least one absent sensor reading.
-2. **Impute means or medians**: Creates training leakage, requires maintaining offline median tables across 170 channels, and destroys the diagnostic signal carried by sensor silence.
+Dropping incomplete records can leave an unrepresentative fleet. Median imputation keeps the records but adds fitted values that must travel with the model. Imputation fitted only on training data is not itself leakage; using validation or test values to fit it is.
 
-By learning **native missing split directions** directly in pure Rust, `mltreelib.ModelTree` consumes raw un-imputed sensor readings, routes missing telemetry to the optimal deviance-reducing branch, and cuts fleet breakdown costs by **89.1%** under the official 50:1 Scania Industrial Cost metric.
+`mltreelib.ModelTree` offers another route: learn which branch a missing sensor value follows. The recorded Scania study reports a large improvement over a constant-risk baseline under the **50:1 challenge error-cost ratio**. Its advantage over a median-imputed tree is much smaller and uncertain. The useful engineering result is that missing values can reach the model without a separate table of feature medians.
 
-The complete reproducible benchmark script lives at [`examples/guides/predictive_maintenance.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/predictive_maintenance.py):
+The source script for the recorded benchmark lives at [`examples/guides/predictive_maintenance.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/predictive_maintenance.py):
 
 ```bash
 uv run python examples/guides/predictive_maintenance.py
@@ -31,42 +29,35 @@ uv run python examples/guides/predictive_maintenance.py
 
 ## 1. The Asymmetric Economics of Heavy Vehicle Breakdowns
 
-In commercial fleet management, missing an air pressure system failure on the highway causes catastrophic delays, towing fees, and potential engine destruction. Conversely, sending a healthy truck to the depot for a quick pressure test incurs a minor mechanic inspection charge.
+A missed air pressure system failure can interrupt a route and require roadside work. An unnecessary depot visit consumes inspection capacity. The challenge expresses that imbalance as error costs; a fleet operator must supply local costs before using it as an operating policy.
 
 ```mermaid
 flowchart LR
-    A["Raw Fleet Telemetry (76,000 Trucks)\n170 Sensor Channels with 8.35% Missing Cells"] --> B["Native Missing-Routing ModelTree\nDirect NaN / None Ingestion in Pure Rust"]
-    B --> C["Triage Threshold Optimizer\nargmin 10*FP(τ) + 500*FN(τ)"]
-    C --> D{"Predicted Risk >= τ* ?"}
-    D -- "Yes (9.5% Inspection Queue)" --> E["Preventive Workshop Check\nCost: $10 / truck"]
-    D -- "No (90.5% Fleet Active)" --> F["Truck Continues Delivery Route\nZero Maintenance Downtime"]
-    F --> G{"APS Fails on Road?"}
-    G -- "Yes (Missed Failure)" --> H["Catastrophic Highway Breakdown\nCost: $500 / event"]
-    G -- "No (Healthy Fleet)" --> I["Normal Operating Margin\nCost: $0"]
-
-    classDef blueBox fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#ffffff;
-    classDef redBox fill:#881337,stroke:#9f1239,stroke-width:2px,color:#ffffff;
-    classDef greenBox fill:#14532d,stroke:#22c55e,stroke-width:2px,color:#ffffff;
-    classDef grayBox fill:#334155,stroke:#64748b,stroke-width:2px,color:#ffffff;
-
-    class A,B grayBox;
-    class C,D blueBox;
-    class E,H redBox;
-    class F,I greenBox;
+    A["Score truck telemetry"] --> B{"Send for inspection?"}
+    B -- "Yes" --> C{"Actual APS failure?"}
+    B -- "No" --> D{"Actual APS failure?"}
+    C -- "No" --> E["False check: 10 loss units"]
+    C -- "Yes" --> F["Failure captured: zero challenge error cost"]
+    D -- "Yes" --> G["Missed failure: 500 loss units"]
+    D -- "No" --> H["Correct pass: zero challenge error cost"]
 ```
 
 Following the [Industrial Challenge (IDA 2016)](https://archive.ics.uci.edu/dataset/421/aps+failure+at+scania+trucks), the official loss matrix penalizes errors asymmetrically:
-- **Cost of False Positive ($C_{\text{FP}} = \$10$)**: Unnecessary 15-minute workshop inspection by a fleet mechanic.
-- **Cost of False Negative ($C_{\text{FN}} = \$500$)**: Unpredicted highway breakdown requiring emergency roadside towing and repair.
+- **Cost of False Positive ($C_{\text{FP}} = 10$)**: An unnecessary workshop check.
+- **Cost of False Negative ($C_{\text{FN}} = 500$)**: An APS failure that the policy misses.
 - **Total Industrial Fleet Cost**:
 
 $$\text{Cost} = 10 \cdot \text{FP} + 500 \cdot \text{FN}$$
+
+One missed failure therefore offsets the error cost of **50 unnecessary checks**. That explains why a low inspection cutoff can make sense even when most trucks are healthy. It does not mean every flagged truck needs repair, or that an inspection prevents every failure.
+
+The challenge weights are relative loss units, not a measured invoice for towing or technician time. The historical charts and table label them with dollar signs; read those as benchmark units. A real depot must also cost successful inspections, parts, downtime and the consequences of intervention. The formula above charges only mistakes.
 
 The theoretical optimal Bayes cutoff satisfies:
 
 $$\tau^* = \frac{C_{\text{FP}}}{C_{\text{FN}} + C_{\text{FP}}} = \frac{10}{500 + 10} = \frac{10}{510} \approx 0.0196$$
 
-Conventional classifiers defaulting to $\tau = 0.50$ trigger catastrophic losses because expensive highway failures ($500 each) bypass inspection.
+This cutoff assumes calibrated probabilities and the stated error costs. A default 0.50 cutoff answers a different question. Validation can select a practical cutoff, but it cannot create workshop capacity or prove a reduction in real breakdowns.
 
 ---
 
@@ -77,7 +68,9 @@ We evaluate on the full 76,000 heavy Scania truck records from [APSFailure (Open
 - **Sensor Dimension**: 170 anonymized operational sensor attributes (`aa_000` to `ee_009`).
 - **Missing Telemetry**: **1,078,695 missing cells** (8.35% of all telemetry data).
 
-In heavy machinery, missing sensor values are rarely missing-at-random. A sensor channel reads `NaN` when line pressure drops below sensor power thresholds, when high vibration disconnects harness wiring, or during severe bus resets. Treating missingness as an explicit routing direction captures failure risk directly:
+Missing telemetry can reflect a failed sensor, a collection policy or a communication fault. The anonymized APS data does not establish which mechanism caused each missing value. Learned routing can use an association with failure without proving that sensor silence caused it.
+
+The runnable example below fits on a seeded training subset. It demonstrates missing-value routes. The archived study figures and results later on use their source script's NumPy partitions, so their exact split counts are not predictions from this snippet.
 
 <!-- run -->
 ```python
@@ -107,7 +100,7 @@ tree = ModelTree(
 tree.fit(train)
 ```
 
-At every candidate split on feature $j$, `mltreelib` evaluates two split routing hypotheses in parallel:
+At a candidate split on feature $j$, `mltreelib` compares two missing-value directions:
 1. Non-missing samples split by threshold $x_{ij} \le \theta$, with all missing records routed to the left branch (`missing_left = true`).
 2. Non-missing samples split by threshold $x_{ij} \le \theta$, with all missing records routed to the right branch (`missing_left = false`).
 
@@ -142,7 +135,9 @@ Split: ag_001 <= 4,406.00 | Missing routed: Left (Gain = 501.41)
 Split: ck_000 <= 2,699,134.08 | Missing routed: Left (Gain = 4210.94)
 ```
 
-![Fitted Native Missing-Routing Decision Tree Diagram](../assets/predictive_maintenance_tree.svg)
+![Archived native missing-routing decision tree illustration](../assets/predictive_maintenance_tree.svg)
+
+This tree figure comes from the earlier standalone study. Read the runnable split table above for the current fit; its exact thresholds need not match the archived diagram.
 
 Notice that the learned missing direction differs between splits. On `cn_002`, `bh_000` and `aq_000`, missing telemetry is routed to the **right branch**. On `ag_002` it is routed left. The direction is learned from the training trucks, not set by hand.
 
@@ -150,15 +145,11 @@ Notice that the learned missing direction differs between splits. On `cn_002`, `
 
 ## 4. Single-Seed Inspection Diagnostics (Seed 42)
 
-We evaluate on an independent held-out split (50,000 train, 13,000 validation, 13,000 test trucks; Seed 42).
+The following recorded diagnostics use the standalone script's held-out partition (50,000 train, 13,000 validation, 13,000 test records; seed 42). The snippet above uses a different split implementation and does not reproduce these numbers.
 
-```python
-# Validation threshold search minimizing 10*FP + 500*FN
-opt_cutoff = min(threshold_grid, key=lambda c: compute_cost(y_val, p_val, c))
-test_results = compute_scania_cost(y_test, p_test, opt_cutoff)
-```
 
-The validation optimizer chooses **$\tau^* = 0.012$** (closely matching the theoretical Bayes cutoff $\tau^* \approx 0.0196$):
+
+The validation optimizer chooses **$\tau^* = 0.012$** (below the theoretical cutoff $\tau^* \approx 0.0196$):
 - **Total Fleet Cost**: **$14,040** on 13,000 test trucks.
 - **Missed Breakdowns (FN @ $500)**: Only **8 missed failures** out of 238 total distress cases (**96.6% recall**).
 - **Workshop Inspections (FP @ $10)**: **1,004 false workshop checks** across 12,762 healthy trucks (7.9% false alert rate).
@@ -167,20 +158,24 @@ The validation optimizer chooses **$\tau^* = 0.012$** (closely matching the theo
 
 ![Scania Industrial Cost Curve and Telemetry Slices](../assets/predictive_maintenance_cost_curve.png)
 
-Panel A plots fleet cost and workshop inspection volume across decision thresholds. Moving from the optimal threshold ($\tau^* = 0.012$) to a naive 50% cutoff explodes industrial costs from $14,000 to over $110,000 because highway breakdowns surge. Panel B confirms that native routing accurately estimates failure risk across both complete telemetry records (16.31% observed vs 12.02% predicted, $n=141$) and records with missing readings (1.67% observed vs 1.60% predicted, $n=12,859$).
+Panel A plots challenge cost and inspection volume across the recorded validation thresholds. Read the curves together: a low error cost can still produce an unmanageable queue. The figure's threshold grid does not reach 0.50, so it does not support a numeric comparison with that cutoff.
+
+Panel B compares complete and incomplete telemetry groups in the recorded test set. Complete records show 16.31% observed failure against 12.02% predicted risk, with only 141 trucks. Records with missing readings show 1.67% against 1.60%, with 12,859 trucks. Those group averages expose different populations; they do not establish calibration within either group. The smaller complete-record group especially needs uncertainty and repeated checks.
 
 ---
 
 ## 5. Multi-Seed Rigorous Benchmark (20 Seeds)
 
-To prove that native missing routing matches or exceeds complex offline imputation pipelines, we run a 20-seed benchmark. Each seed draws an independent partition of 50,000 training, 13,000 validation, and 13,000 test trucks.
+The recorded study compares 20 seeded partitions of 50,000 training, 13,000 validation, and 13,000 test records. Because these partitions reuse trucks, they measure sensitivity to splitting, not 20 independent fleet deployments.
 
 We benchmark three architectures:
 1. **Blind Inspection Baseline (Constant Prior)**: Predicts fleet prevalence rate without sensor inputs. Incurs unmitigated highway breakdowns or inspects the entire fleet blindly.
 2. **Median Imputation Decision Tree (Depth 4)**: Computes training column medians and imputes all missing values in train and test splits before fitting.
 3. **Native Missing Routing ModelTree (Depth 4)**: Zero imputation. Telemetry arrays with `None`/`NaN` are consumed directly by the Rust tree core.
 
-### Benchmark Results across 20 Seeds ($N_{\text{test}} = 13,000$ trucks):
+### Recorded benchmark results across 20 seeds ($N_{\text{test}} = 13,000$ trucks):
+
+The ± values are standard deviations across seeds, not confidence intervals. These are retained study results, not a fresh run of the multi-seed benchmark.
 
 | Architecture | Scania Total Cost ($) | Missed Failures (FN) | False Checks (FP) | AUROC | Brier Score |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -190,8 +185,31 @@ We benchmark three architectures:
 
 ### Benchmark Takeaways & Paired Significance:
 - **Massive Cost Reduction over Baseline**: Native Missing Routing slashes fleet maintenance costs from $119,275 to $13,042—an **89.1% cost reduction** across all 20 seeds compared to the unmanaged fleet baseline.
-- **Directional Advantage over Median Imputation**: Native routing achieves a lower average expected cost ($13,042 vs $13,516, saving an average of $474 per 13,000 trucks) and slightly higher AUROC (0.9773 vs 0.9760). Across the 20 seeds, native routing achieved lower cost in **12 seeds, tied in 3 seeds, and had higher cost in 5 seeds**. A paired difference test yields $t = 1.99$ ($p = 0.061$), indicating a directional advantage that approaches but does not reach strict statistical significance at $\alpha = 0.05$.
-- **Zero Production Pipeline Overhead**: The decisive advantage is operational: eliminating the engineering liability of computing, serializing, and synchronizing 170 feature medians between offline pipelines and online scoring servers without any sacrifice in fleet safety or predictive accuracy.
+- **Directional Advantage over Median Imputation**: Native routing achieves a lower average expected cost ($13,042 vs $13,516, saving an average of $474 per 13,000 trucks) and slightly higher AUROC (0.9773 vs 0.9760). Across the 20 seeds, native routing achieved lower cost in **12 seeds, tied in 3 seeds, and had higher cost in 5 seeds**. A paired difference test yields $t = 1.99$ ($p = 0.061$), which does not establish a difference at $\alpha = 0.05$.
+- **Smaller Preprocessing Contract**: Native routing removes the fitted median table from the scoring pipeline. Schema checks, units, sensor monitoring and model-version control still remain. The benchmark does not establish equal fleet safety or zero production overhead.
+
+
+The recorded paired comparison gives **p = 0.061**. At a predeclared 0.05 threshold, that does not establish a lower expected error cost than median imputation. It also does not establish equivalence. The current source script prints seed-level costs but does not reproduce this paired test, so treat the p-value as a recorded analysis pending an archived seed table and rerun.
+
+For a depot manager, the practical next question is whether avoiding a median pipeline is valuable when the observed cost difference is uncertain. Test both policies under the same queue limit and record missed failures separately. A cheaper average is useful only if the operation can sustain it.
+
+```mermaid
+flowchart LR
+    A["Training records"] --> B["Fit native and median-based candidates"]
+    B --> C["Validation: error cost plus workshop capacity"]
+    C --> D["Freeze model, preprocessing and cutoff"]
+    D --> E["Untouched test records"]
+    E --> F["Compare missed failures and unnecessary checks"]
+    F --> G["Check missingness groups and later vehicle cohorts"]
+```
+
+Both candidates need the same evaluation boundary. Fit medians on training records only. Select the cutoff without test labels, then inspect whether the apparent advantage survives a later time period or a different fleet.
+
+### Applying the lesson in Germany or the UAE
+
+A German fleet operator and a UAE fleet operator can use the same evaluation design without sharing the same cutoff. Workshop access, vehicle mix, ambient conditions, labor costs and downtime exposure can differ. Those are inputs to a local study, not reasons to transfer the Scania loss weights unchanged.
+
+Start with each operator's maintenance history and inspection capacity. Keep the sensor schema and units stable, use later service periods for evaluation, and compare failure capture at the queue size the depot can handle. This case study provides neither country-specific performance nor current market-size evidence.
 
 ---
 
@@ -200,7 +218,7 @@ We benchmark three architectures:
 Deploying automated predictive maintenance systems in live fleet operations requires accounting for several production boundaries:
 
 1. **Sensor Calibration Drift Across Vehicle Series**:
-   Scania truck models span multiple production years and engine classes. Pressure transducers on Euro 6 chassis have different baseline voltages than older Euro 5 trucks. Models fitted on aggregate fleet data should incorporate vehicle generation tags or normalize readings relative to operating baseline.
+   Different vehicle series or sensor replacements can change measurement baselines. The anonymized data does not establish those differences for this cohort. Check the local sensor specification and later service records before transferring thresholds.
 2. **Missing-at-Random (MAR) vs Missing-Not-at-Random (MNAR)**:
    While native split routing leverages missingness effectively, catastrophic bus failures that drop all 170 channels simultaneously yield uninformative records. Telemetry health monitors must differentiate between isolated sensor faults and complete telemetry blackout.
 3. **Depot Mechanic Throughput Constraints**:
@@ -216,4 +234,4 @@ Run the standalone executable script from the repository root:
 uv run python examples/guides/predictive_maintenance.py
 ```
 
-The script trains models on the 76,000-truck Scania fleet dataset, logs all single-seed routing rules and diagnostics, executes the 20-seed benchmark, and compiles high-resolution SVGs to `docs/assets/`.
+The script requires the downloaded APS dataset and plotting dependencies. It logs single-seed routing rules and diagnostics, runs the multi-seed comparison, and writes figures to `docs/assets/`. Rerun it before claiming exact reproduction on a later package version. The paired significance calculation discussed above remains outside this script.

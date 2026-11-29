@@ -89,12 +89,12 @@ Explore our in-depth architectural and commercial case studies:
 
 1. **[Prescriptive Analytics: Predict-then-Optimize Inventory Replenishment](blog/prescriptive-inventory-replenishment.md)**
    *Supply Chain Optimization*: Predict-then-optimize multi-item replenishment using ModelTree per-leaf quantile curves and dual search optimization under warehouse capacity and working capital caps.
-2. **[Segregate First, Model Later: Two-Stage Hierarchical Survival Trees](blog/segregate-first-two-stage-survival-trees.md)**
-   *Actuarial & Retention Analytics*: How decoupling ID-level cohort discovery from leaf-level Kaplan-Meier curves eliminates right-censoring bias and non-proportional hazard violations.
+2. **[Customer Churn: Readable Segments First, Survival Curves Second](blog/segregate-first-two-stage-survival-trees.md)**
+   *Retention Analytics*: Learn customer segments and refit leaf curves, with explicit limits on interpreting snapshot tenure as survival follow-up.
 3. **[Decision Trees for Credit Scoring](blog/why-credit-scoring-needs-glass-box-trees.md)**
-   *Regulatory Compliance & Fintech*: Path-level auditing, monotone constraints, and probability calibration under fair lending rules.
+   *Credit Review*: Inspectable rules, training-only scorecard diagnostics, and validation-selected thresholds under illustrative error costs.
 4. **[Uplift Modeling with Causal Trees](blog/uplift-modeling-with-causal-trees.md)**
-   *Commercial Decision Optimization*: Honest sample-splitting ($S^{\text{tr}}$ vs $S^{\text{est}}$) to identify persuadable customers without sleeping-dog harm.
+   *Commercial Decision Evaluation*: Honest sample splitting, treatment-effect ranking, policy value, and uncertainty on randomized campaign data.
 5. **[Zero-Imputation Predictive Maintenance for Industrial Sensor Feeds](blog/zero-imputation-predictive-maintenance.md)**
    *Industrie 4.0 & Sensor Telemetry*: Native missing-data routing and surrogate splitting under severe asymmetric misclassification costs ($10 vs $500).
 
