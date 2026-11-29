@@ -787,6 +787,7 @@ impl ModelTree {
         let mut cols: Vec<Vec<Option<f64>>> = vec![Vec::with_capacity(n_all); d];
         let mut yv: Vec<f64> = Vec::with_capacity(n_all);
         let mut wv: Vec<f64> = Vec::with_capacity(n_all);
+        let mut kept_rows: Vec<usize> = Vec::with_capacity(n_all);
         for (r, row) in x.iter().enumerate() {
             if w[r] < 0.0 {
                 return Err("weights must be non-negative".to_string());
@@ -836,9 +837,36 @@ impl ModelTree {
             }
             yv.push(t);
             wv.push(w[r]);
+            kept_rows.push(r);
         }
         if yv.is_empty() {
             return Err("no rows with an observed target and positive weight".to_string());
+        }
+        if kept_rows.len() < n_all {
+            if let Some(ref tr) = params.treatments {
+                params.treatments = Some(
+                    kept_rows
+                        .iter()
+                        .filter_map(|&r| tr.get(r).copied())
+                        .collect(),
+                );
+            }
+            if let Some(ref ev) = params.events {
+                params.events = Some(
+                    kept_rows
+                        .iter()
+                        .filter_map(|&r| ev.get(r).copied())
+                        .collect(),
+                );
+            }
+            if let Some(ref tv) = params.target_vectors {
+                params.target_vectors = Some(
+                    kept_rows
+                        .iter()
+                        .filter_map(|&r| tv.get(r).cloned())
+                        .collect(),
+                );
+            }
         }
 
         if params.leaf_family == LeafFamily::Softmax && params.n_classes.is_none() {

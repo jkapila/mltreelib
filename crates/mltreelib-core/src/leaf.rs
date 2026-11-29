@@ -985,7 +985,47 @@ pub fn fit_leaf_model(
             0.0
         };
         let tau = mean_treated - mean_control;
-        let tau_linear = if control.leaf == LeafKind::Linear && !active.is_empty() {
+        let fit_causal_arm = |arm_rows: &[usize], arm_mean: f64| -> Option<LinearModel> {
+            if arm_rows.is_empty() {
+                return None;
+            }
+            let design_ctx = prepare_leaf_design(cols, w, arm_rows, path, active, control);
+            if !design_ctx.valid {
+                return None;
+            }
+            let output = crate::solver::solve_leaf_problem(&crate::solver::LeafFitProblem::Linear(
+                crate::solver::LeafLinearProblem {
+                    cols,
+                    y,
+                    w,
+                    rows: &design_ctx.rows,
+                    chosen: &design_ctx.chosen,
+                    with_indicators: design_ctx.with_indicators,
+                    impute_means: design_ctx.impute_means.as_deref(),
+                    family: LeafFamily::Gaussian,
+                    solver: control.solver,
+                    l1: control.l1,
+                    l2: control.l2,
+                    monotone: control.effective_leaf_monotone(),
+                    mean: arm_mean,
+                    extra: Some(&control.extra),
+                    tweedie_p: control.tweedie_p,
+                    tobit_threshold: control.tobit_threshold,
+                    verbose: control.verbose,
+                    groups: control.groups.clone(),
+                    group_l2: control.group_l2,
+                },
+            ))
+            .ok()?;
+            let lm = output.linear?;
+            if !lm.intercept.is_finite()
+                || lm.coef.iter().chain(&lm.na_coef).any(|c| !c.is_finite())
+            {
+                return None;
+            }
+            Some(lm)
+        };
+        let tau_linear = if control.leaf == LeafKind::Linear {
             let treated_rows: Vec<usize> = rows
                 .iter()
                 .copied()
@@ -996,71 +1036,62 @@ pub fn fit_leaf_model(
                 .copied()
                 .filter(|&r| w[r] > 0.0 && treat.get(r).copied().unwrap_or(0.0) <= 0.0)
                 .collect();
-            let min_arm = active.len() + 2;
-            if treated_rows.len() >= min_arm && control_rows.len() >= min_arm {
-                let mut g_t = crate::node_stats::Gram::new(1 + active.len());
-                let mut g_c = crate::node_stats::Gram::new(1 + active.len());
-                let means_t: Vec<f64> = active
-                    .iter()
-                    .map(|&c| {
-                        let mut s = 0.0;
-                        let mut n = 0.0;
-                        for &r in &treated_rows {
-                            if let Some(v) = cols[c][r] {
-                                s += v;
-                                n += 1.0;
-                            }
+            match (
+                fit_causal_arm(&treated_rows, mean_treated),
+                fit_causal_arm(&control_rows, mean_control),
+            ) {
+                (Some(lm_t), Some(lm_c)) => {
+                    let mut union_cols: Vec<usize> = lm_t
+                        .cols
+                        .iter()
+                        .chain(&lm_c.cols)
+                        .copied()
+                        .collect();
+                    union_cols.sort_unstable();
+                    union_cols.dedup();
+                    let arm_coef = |lm: &LinearModel, col: usize| -> f64 {
+                        lm.cols
+                            .iter()
+                            .position(|&c| c == col)
+                            .and_then(|k| lm.coef.get(k).copied())
+                            .unwrap_or(0.0)
+                    };
+                    let arm_na_effect = |lm: &LinearModel, col: usize| -> Option<f64> {
+                        let k = lm.cols.iter().position(|&c| c == col)?;
+                        if let Some(Some(m)) = lm.feature_means.get(k) {
+                            Some(lm.coef[k] * m)
+                        } else {
+                            lm.na_coef.get(k).copied()
                         }
-                        if n > 0.0 { s / n } else { 0.0 }
+                    };
+                    let coef_diff: Vec<f64> = union_cols
+                        .iter()
+                        .map(|&col| arm_coef(&lm_t, col) - arm_coef(&lm_c, col))
+                        .collect();
+                    let any_na_terms = union_cols.iter().any(|&col| {
+                        arm_na_effect(&lm_t, col).is_some() || arm_na_effect(&lm_c, col).is_some()
+                    });
+                    let na_coef = if any_na_terms {
+                        union_cols
+                            .iter()
+                            .map(|&col| {
+                                arm_na_effect(&lm_t, col).unwrap_or(0.0)
+                                    - arm_na_effect(&lm_c, col).unwrap_or(0.0)
+                            })
+                            .collect()
+                    } else {
+                        Vec::new()
+                    };
+                    Some(LinearModel {
+                        cols: union_cols,
+                        coef: coef_diff,
+                        na_coef,
+                        feature_means: Vec::new(),
+                        intercept: lm_t.intercept - lm_c.intercept,
+                        summary: None,
                     })
-                    .collect();
-                let means_c: Vec<f64> = active
-                    .iter()
-                    .map(|&c| {
-                        let mut s = 0.0;
-                        let mut n = 0.0;
-                        for &r in &control_rows {
-                            if let Some(v) = cols[c][r] {
-                                s += v;
-                                n += 1.0;
-                            }
-                        }
-                        if n > 0.0 { s / n } else { 0.0 }
-                    })
-                    .collect();
-                let mut row_buf = vec![0.0; 1 + active.len()];
-                row_buf[0] = 1.0;
-                for &r in &treated_rows {
-                    for (k, &c) in active.iter().enumerate() {
-                        row_buf[1 + k] = cols[c][r].unwrap_or(means_t[k]);
-                    }
-                    g_t.add_row(&row_buf, y[r], w[r]);
                 }
-                for &r in &control_rows {
-                    for (k, &c) in active.iter().enumerate() {
-                        row_buf[1 + k] = cols[c][r].unwrap_or(means_c[k]);
-                    }
-                    g_c.add_row(&row_buf, y[r], w[r]);
-                }
-                let reg = control.l2.max(1e-2);
-                let lm_t = crate::node_stats::fit_linear(&g_t, active, false, &[], control.l1, reg);
-                let lm_c = crate::node_stats::fit_linear(&g_c, active, false, &[], control.l1, reg);
-                let coef_diff: Vec<f64> = lm_t.coef.iter().zip(&lm_c.coef).map(|(a, b)| a - b).collect();
-                let f_means: Vec<Option<f64>> = means_t
-                    .iter()
-                    .zip(&means_c)
-                    .map(|(a, b)| Some(0.5 * (a + b)))
-                    .collect();
-                Some(crate::node_stats::LinearModel {
-                    cols: active.to_vec(),
-                    coef: coef_diff,
-                    na_coef: Vec::new(),
-                    feature_means: f_means,
-                    intercept: lm_t.intercept - lm_c.intercept,
-                    summary: None,
-                })
-            } else {
-                None
+                _ => None,
             }
         } else {
             None

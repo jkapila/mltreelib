@@ -70,20 +70,20 @@ Historical baseline audit: [2026-11-29-spec-35-implementation-audit.md](2026-11-
 - **Required behavior:** Separate missing detection from numeric conversion; represent categorical values with category counts and mode/prototype; ensure complete categorical values have zero missing rate.
 - **Reproduction and observed failure:** Fitting `ClusterModel(kind="pct", ...)` on `[["a", 1.0], ["a", 1.2], ["b", 10.0], ["b", 10.2]] * 10` produced `missing_rate: [1.0, 0.0]`, `prototype: [None, ...]`, and `cat=NA` in `summary()`.
 - **Root cause and responsible layer:** `python/mltreelib/cluster.py` (`_compute_profiles` tried `float(v)` on every cell and incremented `n_miss` on `TypeError`/`ValueError`).
-- **Correction and commit hash:** Added `_is_missing_cell()` separating missingness (`None`, non-finite `numbers.Real`, `NAType`/`NaTType`) from numeric conversion; classified columns as `"categorical"` or `"numeric"` from `dtypes` or column values; computed deterministic mode (`(-count, key)`), `category_counts`, and `feature_kinds` for categorical columns; updated `summary()` to render categorical modes, counts, and `[miss=X%]` indicators. Committed in Task 4 commit (hash recorded in next ledger update).
+- **Correction and commit hash:** Added `_is_missing_cell()` separating missingness (`None`, non-finite `numbers.Real`, `NAType`/`NaTType`) from numeric conversion; classified columns as `"categorical"` or `"numeric"` from `dtypes` or column values; computed deterministic mode (`(-count, key)`), `category_counts`, and `feature_kinds` for categorical columns; updated `summary()` to render categorical modes, counts, and `[miss=X%]` indicators. Commit `542b634` (`542b63458e27cf8596d892c81623b0f54a580dd9`).
 - **Tests, numerical evidence, and documentation checked:** `tests/test_leaf_summaries_conformance.py::test_cluster_and_anomaly_reports_and_summaries` (mixed types, `dtypes=None` auto-detection, actual `None`/`NaN` missingness, lexicographic tie-breaking, all-missing cluster, numeric-coded categoricals); full `pytest tests/ -q`, `ruff check python/mltreelib/`, and `run_snippets.py --check`.
 - **Independent review result:** Reviewed by `research` subagent; findings (explicit numeric `dtypes` guard, `np.bool_` handling, partial missingness visibility in `summary()`, tie-break/all-missing/auto-detection tests) resolved and re-verified.
 - **Remaining limitations:** `summary()` still displays up to the first 4 features inline and `_cluster_profiles` is not yet embedded in `ModelReport` (addressed in Task 9 / F9 and Task 10 / F6).
 
 ### F8 — Causal linear leaves bypass configured design controls
-- **Status:** pending
-- **Required behavior:** Reuse shared design preparation for both treatment arms; honor `leaf_cols`, `leaf_na_policy`, constraints, weights, and explicit penalties; remove undocumented `0.01` `l2` floor.
-- **Reproduction and observed failure:** Pending.
-- **Root cause and responsible layer:** `crates/mltreelib-core/src/leaf.rs`
-- **Correction and commit hash:** Pending.
-- **Tests, numerical evidence, and documentation checked:** Pending.
-- **Independent review result:** Pending.
-- **Remaining limitations:** Pending.
+- **Status:** checked
+- **Required behavior:** Reuse `prepare_leaf_design` and `solve_leaf_problem` for both treatment arms; honor `leaf_cols`, `leaf_na_policy`, constraints, weights, and explicit penalties; remove the undocumented `0.01` `l2` floor; test known treatment effects, feature units, selected columns, missing policies, weights, and honest estimation.
+- **Reproduction and observed failure:** Root-only `ModelTree(gain="causal", leaf="linear", leaf_cols="path_used", l2=0.0, max_depth=0)` produced feature-dependent CATE `[-4.99977, -3.99982, ...]`, and scaling `x` by `1e-5` under `l2=0.0` shrunk CATE to `~1e-5` due to `control.l2.max(1e-2)`.
+- **Root cause and responsible layer:** `crates/mltreelib-core/src/leaf.rs` (`fit_leaf_model` causal linear block built `Gram` manually over all `active` columns, imputed arm means regardless of `leaf_na_policy`, passed empty monotone constraints, and enforced `reg = control.l2.max(1e-2)`) and `crates/mltreelib-core/src/node_stats.rs` (`predict_uplift_row` did not fall back to `c.tau` on `None` under `DropFallback`).
+- **Correction and commit hash:** Replaced custom causal `Gram` builder with `fit_causal_arm` calling `prepare_leaf_design` + `solve_leaf_problem` for each arm (with empty-arm guard returning `None`); combined arm models over `union_cols` with exact `na_coef` for `ImputeLocal`/`Indicator`; updated `predict_uplift_row` to fall back to `c.tau` on `None` when `na_coef` and `feature_means` are empty. Committed in Task 5 commit (hash recorded in next ledger update).
+- **Tests, numerical evidence, and documentation checked:** Rust `causal_linear_honors_design_controls_scale_and_honesty` in `crates/mltreelib-core/tests/model_tree.rs` (exact `tau(x)=2x+1`, `1e-5` scale invariance, `PathUsed` at depth 0 and depth 1, `l2`/`l1` shrinkage, `DropFallback`/`ImputeLocal`/`Indicator` + empty-arm fallback, sample weights with poisoned `x<0` rows, honest estimation); Python `test_causal_linear_honors_controls_units_and_na_policy` in `tests/test_causal_tree.py`; full `cargo test --locked`, `pytest tests/ -q`, `run_snippets.py --check`, and `ruff check python/mltreelib/`.
+- **Independent review result:** Reviewed by `research` subagent; findings (empty-arm `Indicator` guard, poisoned-row weights test, `ImputeLocal` value assertion, `Indicator` test, `PathUsed` depth-1 column exclusion test) resolved and re-verified.
+- **Remaining limitations:** `leaf_monotone` and `non_negative` constrain each outcome arm independently rather than the difference $\beta_t - \beta_c$ directly; pre-existing insufficient-support honesty fallback uses structure rows when estimation rows are below `min_rows`.
 
 ### F9 — Structured reports omit required profiles and queues
 - **Status:** pending

@@ -807,6 +807,13 @@ impl LeafModel {
     pub fn predict_uplift_row(&self, row: &[Option<f64>]) -> f64 {
         if let Some(c) = &self.causal {
             if let Some(lm) = &c.tau_linear {
+                let has_na = lm
+                    .cols
+                    .iter()
+                    .any(|&col| row.get(col).copied().flatten().is_none());
+                if has_na && lm.na_coef.is_empty() && lm.feature_means.is_empty() {
+                    return c.tau;
+                }
                 let mut val = lm.intercept;
                 for (k, &col) in lm.cols.iter().enumerate() {
                     if let Some(v) = row.get(col).and_then(|x| *x) {
