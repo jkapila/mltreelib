@@ -7,7 +7,7 @@ Demonstrates:
    - windowed_transform: trailing rolling window means
 2. Native missing value handling: initial rows with unobserved lags (None)
    route through ModelTree natively without manual imputation.
-3. Forward holdout forecasting: evaluation on out-of-time future dates.
+3. Rolling one-step forecasting: each test prediction uses observed prior outcomes.
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from mltreelib import (
-    Metrics,
     ModelTree,
     calendar_features,
     lag_by_days,
@@ -83,7 +82,8 @@ def main():
 
     dtypes = ["categorical", "numeric", "numeric", "numeric", "numeric", "numeric"]
 
-    # Temporal split: first 70 days (140 rows) for train, last 20 days (40 rows) for test
+    # Temporal split: first 70 days (140 rows) for train, last 20 days (40 rows) for test.
+    # This is rolling one-step scoring because each test row uses observed prior sales.
     split_idx = 140
     xtr, ytr = X[:split_idx], sales[:split_idx]
     xte, yte = X[split_idx:], sales[split_idx:]

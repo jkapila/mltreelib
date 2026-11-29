@@ -1,19 +1,28 @@
 """mltreelib Quickstart: Fit a ModelTree on real benchmark data in seconds.
 
-Demonstrates why piecewise linear model trees outperform standard CART
-step functions on continuous tabular dynamics (Yeh 1998 Concrete Compressive Strength).
+Demonstrates how piecewise linear leaves can reduce step-function error on one
+holdout split of the Yeh 1998 Concrete Compressive Strength data.
 
 Usage:
+    uv sync --group dev  # provides pyarrow and matplotlib for this example
     uv run python examples/quickstart.py
-    (optional: add `--with pygraphviz` after `uv run` to also render the tree as SVG; needs Graphviz)
+    (optional SVG: install pygraphviz and the system Graphviz `dot` command)
+
+The dataset loader downloads the registered benchmark into
+`~/.cache/mltreelib/datasets/` on the first run. Minimal installs can use
+`uv pip install -e '.[dataset,plotting]'` instead of the dev group.
 """
 
-import numpy as np
+from pathlib import Path
+from statistics import median
+
 from mltreelib import MetricsReport, ModelTree
 from mltreelib.data import Dataset
 
 
 def main():
+    asset_dir = Path(__file__).resolve().parents[1] / "docs" / "assets"
+
     # 1. Load standard real benchmark dataset (1,030 industrial concrete mixtures)
     ds = Dataset.load(
         "concrete_compressive_strength", target="ConcreteCompressiveStrength"
@@ -53,18 +62,20 @@ def main():
     dot_str = model_tree.to_dot()
     try:
         import pygraphviz as pgv
-        pgv.AGraph(string=dot_str).draw("docs/assets/quickstart_tree.svg", prog="dot")
-        print("Rendered tree graph to: docs/assets/quickstart_tree.svg")
+        tree_path = asset_dir / "quickstart_tree.svg"
+        pgv.AGraph(string=dot_str).draw(str(tree_path), prog="dot")
+        print(f"Rendered tree graph to: {tree_path.relative_to(asset_dir.parents[1])}")
     except ImportError:
-        with open("docs/assets/quickstart_tree.dot", "w") as f:
+        tree_path = asset_dir / "quickstart_tree.dot"
+        with tree_path.open("w") as f:
             f.write(dot_str)
-        print("Saved DOT representation to: docs/assets/quickstart_tree.dot")
+        print(f"Saved DOT representation to: {tree_path.relative_to(asset_dir.parents[1])}")
 
     # 7. Generate publication comparison plot (CART step function vs ModelTree piecewise linear)
     try:
         import matplotlib.pyplot as plt
 
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
+        _fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
 
         # Palette
         c_cart = "#f4511e"   # Deep Orange
@@ -86,10 +97,11 @@ def main():
         # Panel 2: Continuous Response Profile across Cement Content
         cement_idx = ds.names.index("Cement")
         cement_vals = [row[cement_idx] for row in train.x]
-        c_grid = np.linspace(min(cement_vals), max(cement_vals), 200)
+        lo, hi = min(cement_vals), max(cement_vals)
+        c_grid = [lo + (hi - lo) * i / 199 for i in range(200)]
 
         # Baseline median vector for other ingredients
-        medians = [float(np.median([row[j] for row in train.x])) for j in range(len(ds.names))]
+        medians = [float(median(row[j] for row in train.x)) for j in range(len(ds.names))]
         X_grid = []
         for c in c_grid:
             row = list(medians)
@@ -111,10 +123,10 @@ def main():
 
         plt.suptitle("mltreelib Quickstart: Piecewise Linear ModelTree vs CART", fontsize=15, fontweight="bold", color=c_ideal, y=0.98)
         plt.tight_layout()
-        out_path = "docs/assets/quickstart_tree_vs_flat.png"
-        plt.savefig(out_path, dpi=300)
+        out_path = asset_dir / "quickstart_tree_vs_flat.png"
+        plt.savefig(str(out_path), dpi=300)
         plt.close()
-        print(f"Generated comparison figure: {out_path}")
+        print(f"Generated comparison figure: {out_path.relative_to(asset_dir.parents[1])}")
     except ImportError:
         print("Note: matplotlib not found; install mltreelib[plotting] to generate comparison figure.")
 

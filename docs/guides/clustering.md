@@ -146,7 +146,7 @@ Model Report: Clustering Model
   Form:              min sum_{c} Var(X_c)
   Direction:         minimize
   Method:            Clustering Model (PCT)
-  Structure:         n_clusters=3, noise_rate=0.0000, size_balance=0.5172
+  Structure:         n_clusters=3, noise_rate=0.0000, silhouette=0.1737, size_balance=0.5172, stability_ari=0.5471
 
 2. DIAGNOSTICS
 ------------------------------------------------------------------------------
@@ -155,16 +155,17 @@ Model Report: Clustering Model
   Quality Metrics:
     - n_clusters          : 3.000000
     - noise_rate          : 0.000000
+    - silhouette          : 0.173743
     - size_balance        : 0.517241
-
-==============================================================================
-
+    - stability_ari       : 0.547116
 
 Cluster Profiles:
-  Cluster    Size    Share  Prototype (mean +/- std or mode)
-  0            29   48.3%  f0=0.185+/-0.860, f1=-0.688+/-0.549, f2=-0.004+/-1.028
-  1            15   25.0%  f0=-0.664+/-0.582, f1=0.650+/-0.409, f2=0.100+/-0.889
-  2            16   26.7%  f0=0.738+/-0.589, f1=0.727+/-0.536, f2=0.695+/-0.828
+  Cluster    Size    Share  Prototype (mean +/- std or mode, miss%)
+  0            29    48.3%  f0=0.185+/-0.860 [miss=0.0%], f1=-0.688+/-0.549 [miss=0.0%], f2=-0.004+/-1.028 [miss=0.0%]
+  1            15    25.0%  f0=-0.664+/-0.582 [miss=0.0%], f1=0.650+/-0.409 [miss=0.0%], f2=0.100+/-0.889 [miss=0.0%]
+  2            16    26.7%  f0=0.738+/-0.589 [miss=0.0%], f1=0.727+/-0.536 [miss=0.0%], f2=0.695+/-0.828 [miss=0.0%]
+
+==============================================================================
 ```
 
 For density and proximity methods, check scaling, distance choice and the meaning of an unassigned or noise label. For all kinds, test the actual new-row behavior and input schema that your workflow uses.

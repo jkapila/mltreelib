@@ -8,6 +8,45 @@ This ledger covers independent content repairs. The existing Spec 35 ledger
 continues to own algorithms, family summaries, shared report structure,
 persistence, survival policy selection, and its release gates.
 
+## Commit record
+
+The first content batch and seven refreshed business posts landed in commit
+`cd0ed4f` on 2026-11-30. The historical "not committed" statements below describe
+the earlier review snapshot, not the current Git state.
+
+## Quickstart, forecasting, and inspection repairs — 2026-11-30
+
+- **D01:** removed retrospective detrended outcomes from forecast features.
+  Corrected the benchmark rolling mean to exclude the current outcome.
+  Regenerated the figure and snippet output. The snippet now reports RMSE
+  15.13 for mean leaves and 8.85 for linear leaves. Both workflows describe
+  rolling one-step scoring, not a fixed-origin multi-step forecast.
+- **D07:** aligned quickstart code, page, metrics, tree text, and SVG at depth
+  three with eight linear leaves. Documented loader/plot prerequisites and cache
+  behavior. Removed the unconditional NumPy import and physical-law claims.
+- **D06:** inspection and model-building scripts use the registered Dataset
+  loader and native mixed inputs. Removed preprocessing fitted before splitting
+  and corrected `test.x[0]`. The mixed-input tour explicitly omits numeric-only
+  winnowing. An offline subprocess test executes both actual scripts with
+  categorical values, None, and NaN.
+- **D04 documentation:** corrected API names and Mermaid direction. Explained
+  representative rule scalars and showed a local linear equation with actual
+  row predictions. This does not change the product's rule-export representation
+  or establish inferential validity for rule confidence.
+- Refreshed generated clustering/anomaly report snapshots after the full
+  snippet check detected output drift from the separate Spec 35 report changes.
+  This is not the broader anomaly-workflow repair in D09.
+
+Checks: **843 passed, 4 skipped** in the full Python suite. Three focused
+example checks passed, including a behavioral forecast-leakage test. Scoped
+Ruff, navigation, benchmark metadata, and the site build passed. The full snippet
+sweep found only the two stale report snapshots above. After regeneration,
+their scoped checks and checks of all three repaired pages passed.
+
+No Rust/package implementation changed. New capability, tuning repairs, a
+dependency-free onboarding path, and the remaining content audit stay separate.
+Observer IDs: none logged because the configured home log is read-only.
+
 ## First parallel batch
 
 | Task | Owner/model | Owned files | Status |

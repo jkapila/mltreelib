@@ -1,30 +1,16 @@
 """Model building & predictions: every parameter and nuance the tree handles.
 
-One big, tedious dataset throughout: the bundled diamonds parquet (53,940
-rows, numeric + categorical columns, missing cells), with deeper trees than
-the quickstart. Fits run with NO regularization (l1=l2=0) so the tour is fast
-and the numbers are clean - regularization gets its own dedicated example.
+One big dataset runs throughout: the registered diamonds dataset (numeric and
+categorical columns with missing cells), with deeper trees than the quickstart.
+The tour includes one fit without regularization; other fits use defaults.
 
-    uv run --with pandas python examples/guides/model_building.py
+    uv run --with pyarrow python examples/guides/model_building.py
 """
 
-import pandas as pd
-from mltreelib import MetricsReport, ModelTree, OneHotEncoder, winnow
+from mltreelib import MetricsReport, ModelTree
 from mltreelib.data import Dataset
 
-df = pd.read_parquet("datasets/diamonds.parquet")
-y = df["price"].astype(float).tolist()
-x = df.drop(columns=["price"]).copy()
-for col in x.select_dtypes(include="category").columns:  # categoricals -> dummies
-    enc = OneHotEncoder()
-    enc.fit([None if v is None else str(v) for v in x[col].astype(object)])
-    dummies = enc.transform(
-        [None if v is None else str(v) for v in x[col].astype(object)]
-    )
-    x = x.drop(columns=[col])
-    for level, values in dummies.items():
-        x[f"{col}_{level}"] = values
-ds = Dataset(x.assign(price=y).to_dict("list"), target="price")  # missing cells stay missing (NaN)
+ds = Dataset.load("diamonds", target="price")
 names = ds.names
 print(f"diamonds: {ds.n_rows} rows x {len(names)} cols (deeper trees below)")
 
@@ -38,7 +24,7 @@ xtr, ytr, xte, yte = train.x, train.y, test.x, test.y
 
 
 def show(label, model, w=None):
-    model.fit(xtr, ytr, w)
+    model.fit(xtr, ytr, w, col_names=names, dtypes=ds.dtypes)
     pred = model.predict(xte)
     m = MetricsReport("regression", y_true=yte, y_pred=pred)
     print(
@@ -68,23 +54,13 @@ w = [
 ]
 show("row weights (2x carat<1)", ModelTree(max_depth=8, min_rows=50, leaf="mean"), w)
 
-# 4) winnowing: screen junk columns before the split search
-res = winnow(xtr, ytr, min_relevance=0.05)
-print(
-    f"winnow kept {len(res['kept'])}/{len(names)} columns "
-    f"(dropped: {sorted(set(range(len(names))) - set(res['kept']))})"
-)
-show(
-    "min_relevance=0.05 (winnowed fit)",
-    ModelTree(max_depth=8, min_rows=50, min_relevance=0.05),
-)
-
-# 5) monotone constraints - a domain fact: price never falls as carat rises
+# 4) monotone constraints - an imposed modeling assumption: price rises with carat.
+# The winnow helper is numeric-only, so this native mixed-input tour omits it.
 mono = [0] * len(names)
 mono[names.index("carat")] = 1
 show("monotone +1 on carat", ModelTree(max_depth=8, min_rows=50, monotone=mono))
 
-# 6) interaction groups: limit which columns may split along one path
+# 5) interaction groups: limit which columns may split along one path
 groups = [
     [names.index(c) for c in names if c.startswith("carat")],
     [names.index(c) for c in names if not c.startswith("carat")],
@@ -94,9 +70,9 @@ show(
     ModelTree(max_depth=8, min_rows=50, interaction_groups=groups),
 )
 
-# 7) missing values are first-class: None cells train and predict fine
+# 6) missing values are first-class: None cells train and predict fine
 m = ModelTree(max_depth=8, min_rows=50)
-m.fit(xtr, ytr)
+m.fit(xtr, ytr, col_names=names, dtypes=ds.dtypes)
 probe = [dict(zip(names, r)) for r in xte[:3]]
 sparse = [[r.get(n) for n in names] for r in probe]
 for r in sparse:
