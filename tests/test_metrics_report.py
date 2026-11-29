@@ -124,6 +124,41 @@ def test_classification_multiclass_one_vs_rest():
     assert any("binary probabilities only" in note for note in rep._notes)
 
 
+def test_classification_multiclass_string_labels_one_vs_rest():  # F5
+    rep = MetricsReport(
+        "classification",
+        y_true=["a", "b", "c"] * 4,
+        y_pred=["a", "b", "c"] * 4,
+        proba=[[0.9, 0.05, 0.05], [0.05, 0.9, 0.05], [0.05, 0.05, 0.9]] * 4,
+    )
+    rows = rep.tables["one_vs_rest"]
+    assert [r["class"] for r in rows] == ["a", "b", "c"]
+    for r in rows:
+        assert r["n_positive"] == 4
+        assert math.isclose(r["auc"], 1.0, rel_tol=1e-12)
+        assert math.isclose(r["average_precision"], 1.0, rel_tol=1e-12)
+        assert math.isclose(r["brier"], 0.005, rel_tol=1e-12)
+
+    # Missing y_true row is excluded from n_positive and scored cleanly
+    rep_na = MetricsReport(
+        "classification",
+        y_true=[None, "b", "c"] + ["a", "b", "c"] * 3,
+        y_pred=["a", "b", "c"] * 4,
+        proba=[[0.9, 0.05, 0.05], [0.05, 0.9, 0.05], [0.05, 0.05, 0.9]] * 4,
+    )
+    ovr_na = rep_na.tables["one_vs_rest"]
+    assert [r["n_positive"] for r in ovr_na] == [3, 4, 4]
+
+    # Binary string labels with 1D proba
+    rep_bin = MetricsReport(
+        "classification",
+        y_true=["neg", "pos", "neg", "pos"],
+        proba=[0.1, 0.9, 0.2, 0.8],
+    )
+    assert math.isclose(rep_bin.scalars["auc"], 1.0, rel_tol=1e-12)
+    assert [r["class"] for r in rep_bin.tables["per_class"]] == ["neg", "pos"]
+
+
 def test_time_series_overview_matches_metrics():
     y = [10.0, 12.0, 11.0, 13.0]
     p = [10.5, 11.5, 11.0, 12.5]

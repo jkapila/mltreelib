@@ -861,7 +861,7 @@ class MetricsReport:
         if binary:
             self._binary_curves(yt, pr)
         elif pr is not None:
-            self._one_vs_rest(yt, pr, c["classes"])
+            self._one_vs_rest(yt, pr, c["classes"], label_names=label_names)
         if c["groups"] is not None:
             g = self._run("classification_by_group", c["groups"], yt, yp)
             rows = [{"group": k, **_scalars(v)} for k, v in g.items()]
@@ -935,11 +935,16 @@ class MetricsReport:
         self._add("Ranking and calibration", scalars, tables)
 
     def _one_vs_rest(
-        self, yt: list[Any], pr: list[list[Any]], classes: list[Any]
+        self,
+        yt: list[Any],
+        pr: list[list[Any]],
+        classes: list[Any],
+        label_names: list[str] | None = None,
     ) -> None:
         rows = []
         for k, cls in enumerate(classes):
-            ind = [math.nan if _missing(t) else float(t == cls) for t in yt]
+            target_val = k if label_names is not None else cls
+            ind = [math.nan if _missing(t) else float(t == target_val) for t in yt]
             scores = [row[k] for row in pr]
             roc = self._optional("roc_curve", ind, scores)
             pr_c = self._optional("pr_curve", ind, scores)
@@ -947,7 +952,7 @@ class MetricsReport:
             rows.append(
                 {
                     "class": cls,
-                    "n_positive": sum(1 for t in yt if t == cls),
+                    "n_positive": sum(1 for t in yt if not _missing(t) and t == target_val),
                     "auc": roc["auc"] if roc else None,
                     "average_precision": pr_c["average_precision"] if pr_c else None,
                     "brier": brier,

@@ -13,6 +13,9 @@ returns the Axes, so charts compose into subplots.
 
 from __future__ import annotations
 
+import math
+import numbers
+
 try:
     import matplotlib.pyplot as plt
 except ImportError as e:  # pragma: no cover - environment guard
@@ -65,14 +68,44 @@ def _style_axis(ax, grid: bool = True):
         )
 
 
+def _is_missing_val(v) -> bool:
+    return v is None or (isinstance(v, numbers.Real) and math.isnan(float(v)))
+
+
+def _encode_binary_labels(y_true, pos_label=None):
+    """Encode string/categorical binary labels to 0.0/1.0, preserving missing values."""
+    vals = list(y_true)
+    if pos_label is not None:
+        non_missing = [v for v in vals if not _is_missing_val(v)]
+        if pos_label not in non_missing:
+            raise ValueError(f"pos_label {pos_label!r} not found in y_true")
+        return [
+            float("nan") if _is_missing_val(v) else (1.0 if v == pos_label else 0.0)
+            for v in vals
+        ]
+    if any(isinstance(v, str) for v in vals if not _is_missing_val(v)):
+        labels = sorted({str(v) for v in vals if not _is_missing_val(v)})
+        if len(labels) != 2:
+            raise ValueError(
+                f"Binary plot with string labels requires 2 distinct classes (or pass pos_label=...), got {labels}"
+            )
+        pos = labels[1]
+        return [
+            float("nan") if _is_missing_val(v) else (1.0 if str(v) == pos else 0.0)
+            for v in vals
+        ]
+    return [float("nan") if _is_missing_val(v) else float(v) for v in vals]
+
+
 # ---------------------------------------------------------------- ranking
 
 
-def plot_roc(y_true, scores, ax=None):
+def plot_roc(y_true, scores, ax=None, pos_label=None):
     """ROC curve + AUC annotation (Metrics().roc_curve)."""
     ax, own = _ax(ax)
     _style_axis(ax)
-    r = Metrics().roc_curve(y_true, scores)
+    yt = _encode_binary_labels(y_true, pos_label=pos_label)
+    r = Metrics().roc_curve(yt, scores)
     pts = r["points"]
     fpr = [p[0] for p in pts]
     tpr = [p[1] for p in pts]
@@ -104,15 +137,17 @@ def plot_roc(y_true, scores, ax=None):
         return ax
 
 
-def plot_pr(y_true, scores, ax=None):
+def plot_pr(y_true, scores, ax=None, pos_label=None):
     """Precision-recall curve + average precision annotation."""
     ax, own = _ax(ax)
     _style_axis(ax)
-    r = Metrics().pr_curve(y_true, scores)
+    yt = _encode_binary_labels(y_true, pos_label=pos_label)
+    r = Metrics().pr_curve(yt, scores)
     pts = r["points"]
     rec = [p[0] for p in pts]
     prec = [p[1] for p in pts]
-    prev = sum(1 for y in y_true if y > 0) / max(len(y_true), 1)
+    valid = [y for y in yt if y is not None and not (isinstance(y, float) and math.isnan(y))]
+    prev = sum(1 for y in valid if y > 0) / max(len(valid), 1)
     ax.plot(
         rec,
         prec,
@@ -140,11 +175,12 @@ def plot_pr(y_true, scores, ax=None):
         return ax
 
 
-def plot_cumulative_gain(y_true, scores, ax=None):
+def plot_cumulative_gain(y_true, scores, ax=None, pos_label=None):
     """Cumulative gains (modelplotpy/kds): capture vs population fraction."""
     ax, own = _ax(ax)
     _style_axis(ax)
-    pts = Metrics().gain_curve(y_true, scores)["points"]
+    yt = _encode_binary_labels(y_true, pos_label=pos_label)
+    pts = Metrics().gain_curve(yt, scores)["points"]
     pop = [p[0] for p in pts]
     cap = [p[1] for p in pts]
     ax.plot(pop, cap, color=PALETTE["primary"], lw=2.0, label="Model", zorder=3)
@@ -168,11 +204,12 @@ def plot_cumulative_gain(y_true, scores, ax=None):
         return ax
 
 
-def plot_lift(y_true, scores, ax=None):
+def plot_lift(y_true, scores, ax=None, pos_label=None):
     """Cumulative lift (kds/modelplotpy): capture / population fraction."""
     ax, own = _ax(ax)
     _style_axis(ax)
-    pts = Metrics().lift_curve(y_true, scores)["points"]
+    yt = _encode_binary_labels(y_true, pos_label=pos_label)
+    pts = Metrics().lift_curve(yt, scores)["points"]
     ax.plot(
         [p[0] for p in pts],
         [p[1] for p in pts],
@@ -199,12 +236,13 @@ def plot_lift(y_true, scores, ax=None):
         return ax
 
 
-def plot_ks(y_true, scores, ax=None):
+def plot_ks(y_true, scores, ax=None, pos_label=None):
     """KS statistic chart (kds/PerfScoreCard): TPR and FPR curves with the
     maximum gap marked."""
     ax, own = _ax(ax)
     _style_axis(ax)
-    r = Metrics().ks_statistic(y_true, scores)
+    yt = _encode_binary_labels(y_true, pos_label=pos_label)
+    r = Metrics().ks_statistic(yt, scores)
     pts = r["points"]
     sc = [p[2] for p in pts]
     tpr = [p[1] for p in pts]
@@ -236,11 +274,12 @@ def plot_ks(y_true, scores, ax=None):
         return ax
 
 
-def plot_decile(y_true, scores, n_buckets: int = 10, ax=None):
+def plot_decile(y_true, scores, n_buckets: int = 10, ax=None, pos_label=None):
     """Decile profile (kds/PerfScoreCard): event rate bars + cumulative capture line."""
     ax, own = _ax(ax)
     _style_axis(ax, grid=False)
-    rows = Metrics().decile_table(y_true, scores, n_buckets)
+    yt = _encode_binary_labels(y_true, pos_label=pos_label)
+    rows = Metrics().decile_table(yt, scores, n_buckets)
     d = [r["decile"] for r in rows]
     rates = [r["event_rate"] for r in rows]
     caps = [r["cum_capture"] for r in rows]
@@ -280,11 +319,12 @@ def plot_decile(y_true, scores, n_buckets: int = 10, ax=None):
         return ax
 
 
-def plot_calibration(y_true, scores, n_bins: int = 10, ax=None):
+def plot_calibration(y_true, scores, n_bins: int = 10, ax=None, pos_label=None):
     """Reliability diagram (calibration curve) vs the diagonal."""
     ax, own = _ax(ax)
     _style_axis(ax)
-    bins = Metrics().calibration(y_true, scores, n_bins)["bins"]
+    yt = _encode_binary_labels(y_true, pos_label=pos_label)
+    bins = Metrics().calibration(yt, scores, n_bins)["bins"]
     mean_scores = [b["mean_score"] for b in bins]
     observed = [b["observed"] for b in bins]
     ax.plot(
@@ -316,11 +356,12 @@ def plot_calibration(y_true, scores, n_bins: int = 10, ax=None):
         return ax
 
 
-def plot_response(y_true, scores, n_buckets: int = 10, ax=None):
+def plot_response(y_true, scores, n_buckets: int = 10, ax=None, pos_label=None):
     """Response + cumulative response (modelplotpy) from the decile profile."""
     ax, own = _ax(ax)
     _style_axis(ax)
-    rows = Metrics().decile_table(y_true, scores, n_buckets)
+    yt = _encode_binary_labels(y_true, pos_label=pos_label)
+    rows = Metrics().decile_table(yt, scores, n_buckets)
     d = [r["decile"] for r in rows]
     ax.plot(
         d,
@@ -364,11 +405,13 @@ def plot_double_lift(
     label_a: str = "Model A",
     label_b: str = "Model B",
     ax=None,
+    pos_label=None,
 ):
     """Double lift chart (CAS monograph): actual vs two models along A's ranking."""
     ax, own = _ax(ax)
     _style_axis(ax)
-    rows = Metrics().double_lift(y_true, scores_a, scores_b, n_buckets)
+    yt = _encode_binary_labels(y_true, pos_label=pos_label)
+    rows = Metrics().double_lift(yt, scores_a, scores_b, n_buckets)
     denom = 1.0
     if model_type == "ratio":
         denom = sum(r["actual"] * r["n"] for r in rows) / max(

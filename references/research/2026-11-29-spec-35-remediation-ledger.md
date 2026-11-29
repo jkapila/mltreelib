@@ -40,20 +40,20 @@ Historical baseline audit: [2026-11-29-spec-35-implementation-audit.md](2026-11-
 - **Required behavior:** Reset inferred fitted metadata between fits, preserve explicit constructor settings, and support default binary string classification probability path.
 - **Reproduction and observed failure:** Fitting `ModelTree(max_depth=0, min_rows=5, prune="none")` on `["a", "b"] * 45` then `["a", "b", "c"] * 30` produced `classes_ == ['a', 'b', 'c']` with 2-column probabilities; fresh default binary string-label fit kept `Gaussian` family and raised `ValueError` on `predict(kind="proba")`.
 - **Root cause and responsible layer:** `crates/mltreelib-py/src/lib.rs` (`PyModelTree::fit` mutated `self.params` and `self.vocabs` in place, leaving `n_classes` and `leaf_family` from previous fits, and only set `gain=Gini` without `leaf_family=Binomial` for binary string labels).
-- **Correction and commit hash:** Cloned `self.params` into local `fit_params` and reset `fit_vocabs` / `fit_dropped_indices` / `fit_dropped_names` per `fit()`, committing to `self` only on success; defaulted binary string classification (`labels.len() == 2 && LeafFamily::Gaussian`) to `LeafFamily::Binomial` + `GainFn::Gini`; updated `config()`, `retrain()`, and post-fit `coerce_rows` calls to read `t.params` without mutating constructor `self.params`. Committed in Task 2 commit (hash recorded in next ledger update).
+- **Correction and commit hash:** Cloned `self.params` into local `fit_params` and reset `fit_vocabs` / `fit_dropped_indices` / `fit_dropped_names` per `fit()`, committing to `self` only on success; defaulted binary string classification (`labels.len() == 2 && LeafFamily::Gaussian`) to `LeafFamily::Binomial` + `GainFn::Gini`; updated `config()`, `retrain()`, and post-fit `coerce_rows` calls to read `t.params` without mutating constructor `self.params`. Commit `abf9b06` (`abf9b066f8d74545c0c4e14a7ca03f8da974dce4`).
 - **Tests, numerical evidence, and documentation checked:** `tests/test_sanity_basics.py::test_string_class_labels_and_survival_policy` (`70 passed, 1 skipped` in `test_sanity_basics.py`; `835 passed` in full `pytest` prior to 1-line test key fix; `cargo test --locked` all passed; `run_snippets.py --check` passed; `ruff check python/mltreelib/` passed).
 - **Independent review result:** Reviewed by `research` subagent; findings (`retrain` reading `b.params` and overwriting `b.params = t.params`, exception-safety of `dropped_indices`, `config()` reading constructor `self.params`, and missing explicit-constructor/binary-persistence tests) resolved and re-verified.
 - **Remaining limitations:** `from_fitted_tree` initializes `self.params` from `tree.params.clone()`, so refitting a loaded model inherits the loaded model's fitted `params`; `dropped_indices`/`dropped_names` are not persisted in core `ModelTree`.
 
 ### F5 — Multiclass string probability metrics compare indices with names
-- **Status:** pending
+- **Status:** checked
 - **Required behavior:** Compare encoded targets with column indices in `_one_vs_rest` while displaying class names; complete label-aware plotting support.
-- **Reproduction and observed failure:** Pending.
-- **Root cause and responsible layer:** `python/mltreelib/metrics_report.py`
-- **Correction and commit hash:** Pending.
-- **Tests, numerical evidence, and documentation checked:** Pending.
-- **Independent review result:** Pending.
-- **Remaining limitations:** Pending.
+- **Reproduction and observed failure:** `MetricsReport("classification", y_true=["a", "b", "c"] * 4, y_pred=["a", "b", "c"] * 4, proba=[[0.9, 0.05, 0.05], [0.05, 0.9, 0.05], [0.05, 0.05, 0.9]] * 4)` reported `n_positive=0`, `auc=None`, `average_precision=None`, and `brier=0.2716667` for every class; direct binary plot functions failed on string `y_true`.
+- **Root cause and responsible layer:** `python/mltreelib/metrics_report.py` (`_one_vs_rest` compared integer-encoded `yt` against string display names `classes` via `t == cls`), and `python/mltreelib/plots.py` (ranking/calibration/lift plots passed raw string `y_true` to `Metrics()`).
+- **Correction and commit hash:** Passed `label_names` to `_one_vs_rest` and compared `yt` against `k` when `label_names is not None` while keeping `cls` as display name; added `_encode_binary_labels(y_true, pos_label=None)` with `numbers.Real` NaN handling and wired it into `plot_roc`, `plot_pr`, `plot_cumulative_gain`, `plot_lift`, `plot_ks`, `plot_decile`, `plot_calibration`, `plot_response`, and `plot_double_lift`. Committed in Task 3 commit (hash recorded in next ledger update).
+- **Tests, numerical evidence, and documentation checked:** `tests/test_metrics_report.py::test_classification_multiclass_string_labels_one_vs_rest` (`n_positive=4`, `auc=1.0`, `average_precision=1.0`, `brier=0.005` per class, plus missing `y_true` and binary 1D `proba`); `tests/test_explainer.py` (all 9 label-aware plot functions, `pos_label` flipping, missing string labels, and error cases); full `pytest tests/ -q` and `ruff check python/mltreelib/` passed.
+- **Independent review result:** Reviewed by `research` subagent; findings (`_encode_binary_labels` returning `y_true` instead of `vals`, `np.float32('nan')` handling, `plot_double_lift` support, and `pos_label`/missing/error tests) resolved and re-verified.
+- **Remaining limitations:** Pre-existing Rust `classification_report` sizes `per_class` to `max(label)+1` for non-0-based numeric labels; `plot_pr` prevalence baseline filters missing `y_true` without filtering missing `scores`.
 
 ### F6 — Save/load preserves scores but loses the new public behavior
 - **Status:** pending
