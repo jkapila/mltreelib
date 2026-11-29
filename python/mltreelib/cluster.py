@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+import numbers
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, overload
@@ -219,16 +221,55 @@ class ClusterModel(_UnsupervisedSnapshot):
             self._labels = self._inner.labels
 
         self._fitted = True
-        self._compute_profiles(x)
+        self._compute_profiles(x, dtypes=dtypes)
         return self
 
-    def _compute_profiles(self, rows: Sequence[Sequence[Any]]) -> None:
-        import math
+    @staticmethod
+    def _is_missing_cell(v: Any) -> bool:
+        if v is None:
+            return True
+        if isinstance(v, bool):
+            return False
+        if isinstance(v, numbers.Real):
+            return not math.isfinite(float(v))
+        return type(v).__name__ in ("NAType", "NaTType")
 
+    def _compute_profiles(
+        self,
+        rows: Sequence[Sequence[Any]],
+        dtypes: Sequence[str] | None = None,
+    ) -> None:
         labels = self._labels or []
         n = len(rows)
         d = len(rows[0]) if rows else 0
         names = self._feature_names or [f"x{j}" for j in range(d)]
+
+        # Determine feature kinds across the full training table so every cluster
+        # represents a column consistently.
+        col_kinds: list[str] = []
+        for j in range(d):
+            dt = dtypes[j].lower() if dtypes is not None and j < len(dtypes) else None
+            if dt in ("categorical", "cat", "level"):
+                col_kinds.append("categorical")
+                continue
+            if dt in ("float", "numeric", "integer", "int"):
+                col_kinds.append("numeric")
+                continue
+            is_cat = False
+            for row in rows:
+                v = row[j]
+                if self._is_missing_cell(v):
+                    continue
+                if isinstance(v, (str, bytes, bool)) or type(v).__name__ == "bool_":
+                    is_cat = True
+                    break
+                try:
+                    float(v)
+                except (TypeError, ValueError):
+                    is_cat = True
+                    break
+            col_kinds.append("categorical" if is_cat else "numeric")
+
         clusters: dict[int, list[int]] = {}
         n_noise = 0
         for i, lab in enumerate(labels):
@@ -242,42 +283,64 @@ class ClusterModel(_UnsupervisedSnapshot):
             idxs = clusters[cid]
             sz = len(idxs)
             sizes.append(sz)
-            proto: list[float | None] = []
+            proto: list[float | str | None] = []
             spread: list[float | None] = []
             miss_rates: list[float] = []
+            cat_counts_list: list[dict[str, int] | None] = []
             for j in range(d):
-                vals: list[float] = []
+                kind_j = col_kinds[j]
                 n_miss = 0
-                for i in idxs:
-                    v = rows[i][j]
-                    if v is None or (isinstance(v, float) and math.isnan(v)):
-                        n_miss += 1
+                if kind_j == "categorical":
+                    counts: dict[str, int] = {}
+                    for i in idxs:
+                        v = rows[i][j]
+                        if self._is_missing_cell(v):
+                            n_miss += 1
+                        else:
+                            key = str(v)
+                            counts[key] = counts.get(key, 0) + 1
+                    miss_rates.append(n_miss / sz if sz > 0 else 0.0)
+                    if counts:
+                        ordered = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+                        proto.append(ordered[0][0])
+                        spread.append(None)
+                        cat_counts_list.append(dict(ordered))
                     else:
-                        try:
+                        proto.append(None)
+                        spread.append(None)
+                        cat_counts_list.append({})
+                else:
+                    vals: list[float] = []
+                    for i in idxs:
+                        v = rows[i][j]
+                        if self._is_missing_cell(v):
+                            n_miss += 1
+                        else:
                             fv = float(v)
                             if math.isfinite(fv):
                                 vals.append(fv)
                             else:
                                 n_miss += 1
-                        except (TypeError, ValueError):
-                            n_miss += 1
-                miss_rates.append(n_miss / sz if sz > 0 else 0.0)
-                if vals:
-                    mu = sum(vals) / len(vals)
-                    var = sum((v - mu) ** 2 for v in vals) / len(vals)
-                    proto.append(mu)
-                    spread.append(math.sqrt(var))
-                else:
-                    proto.append(None)
-                    spread.append(None)
+                    miss_rates.append(n_miss / sz if sz > 0 else 0.0)
+                    cat_counts_list.append(None)
+                    if vals:
+                        mu = sum(vals) / len(vals)
+                        var = sum((v - mu) ** 2 for v in vals) / len(vals)
+                        proto.append(mu)
+                        spread.append(math.sqrt(var))
+                    else:
+                        proto.append(None)
+                        spread.append(None)
             profiles.append(
                 {
                     "cluster_id": cid,
                     "size": sz,
                     "share": sz / n if n > 0 else 0.0,
                     "features": names,
+                    "feature_kinds": col_kinds,
                     "prototype": proto,
                     "spread": spread,
+                    "category_counts": cat_counts_list,
                     "missing_rate": miss_rates,
                 }
             )
@@ -482,14 +545,32 @@ class ClusterModel(_UnsupervisedSnapshot):
         if not profiles:
             lines.append("  (no non-noise clusters discovered)")
         else:
-            lines.append(f"  {'Cluster':<8} {'Size':>6} {'Share':>8}  Prototype (mean +/- std)")
+            lines.append(f"  {'Cluster':<8} {'Size':>6} {'Share':>8}  Prototype (mean +/- std or mode)")
             for p in profiles:
                 parts = []
-                for fname, mu, sd in zip(p["features"][:4], p["prototype"][:4], p["spread"][:4]):
+                cat_counts = p.get("category_counts") or [None] * len(p["features"])
+                miss_rates = p.get("missing_rate") or [0.0] * len(p["features"])
+                for fname, mu, sd, ccounts, miss in zip(
+                    p["features"][:4],
+                    p["prototype"][:4],
+                    p["spread"][:4],
+                    cat_counts[:4],
+                    miss_rates[:4],
+                ):
                     if mu is None:
                         parts.append(f"{fname}=NA")
+                    elif isinstance(mu, str):
+                        n_obs = sum(ccounts.values()) if isinstance(ccounts, dict) else p["size"]
+                        cnt = ccounts.get(mu, 0) if isinstance(ccounts, dict) else p["size"]
+                        part = f"{fname}={mu} ({cnt}/{n_obs})"
+                        if miss > 0.0:
+                            part += f" [miss={miss:.0%}]"
+                        parts.append(part)
                     else:
-                        parts.append(f"{fname}={mu:.3f}+/-{(sd or 0.0):.3f}")
+                        part = f"{fname}={mu:.3f}+/-{(sd or 0.0):.3f}"
+                        if miss > 0.0:
+                            part += f" [miss={miss:.0%}]"
+                        parts.append(part)
                 lines.append(
                     f"  {p['cluster_id']:<8} {p['size']:>6} {p['share']:>7.1%}  " + ", ".join(parts)
                 )

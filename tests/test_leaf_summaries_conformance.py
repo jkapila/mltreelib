@@ -143,6 +143,63 @@ def test_cluster_and_anomaly_reports_and_summaries() -> None:  # issue #25
         assert "3. CONTROLLER" in cm.summary(full=True)
         assert cm.rules()  # non-empty for every engine
 
+    # Categorical and mixed cluster profiles (F7) with dtypes=None auto-detection
+    x_mix = [["a", 1.0], ["a", 1.2], ["b", 10.0], ["b", 10.2]] * 10
+    cm_mix = ClusterModel(kind="pct", n_clusters=2, max_depth=2, min_rows=5).fit(
+        x_mix, col_names=["cat", "num"]
+    )
+    profs = cm_mix._cluster_profiles
+    assert profs
+    assert all(p["missing_rate"][0] == 0.0 for p in profs)
+    assert all(p["prototype"][0] in ("a", "b") for p in profs)
+    assert all(isinstance(p["category_counts"][0], dict) and sum(p["category_counts"][0].values()) == p["size"] for p in profs)
+    s_mix = cm_mix.summary()
+    assert "cat=NA" not in s_mix
+    assert "cat=a (" in s_mix or "cat=b (" in s_mix
+
+    # Actual missing cells in mixed types (both categorical None and numeric NaN)
+    x_na = [
+        ["a", 1.0],
+        [None, 1.0],
+        ["a", float("nan")],
+        ["b", 10.0],
+        ["b", 10.0],
+        ["b", 10.0],
+    ] * 4
+    cm_na = ClusterModel(kind="pct", n_clusters=2, max_depth=1, min_rows=4).fit(
+        x_na, col_names=["cat", "num"], dtypes=["categorical", "float"]
+    )
+    profs_na = cm_na._cluster_profiles
+    total_cat_obs = sum(sum(p["category_counts"][0].values()) for p in profs_na)
+    assert total_cat_obs == 20  # 24 rows minus 4 None cells
+    total_cat_miss = sum(round(p["missing_rate"][0] * p["size"]) for p in profs_na)
+    assert total_cat_miss == 4
+    total_num_miss = sum(round(p["missing_rate"][1] * p["size"]) for p in profs_na)
+    assert total_num_miss == 4
+    assert "miss=" in cm_na.summary()
+
+    # Multi-level tie-breaking and all-missing cluster edge cases via _compute_profiles
+    cm_na._labels = [0, 0, 1, 1]
+    cm_na._feature_names = ["cat", "num"]
+    cm_na._compute_profiles(
+        [["z", 1.0], ["a", 3.0], [None, None], [None, float("nan")]],
+        dtypes=["categorical", "float"],
+    )
+    p0, p1 = cm_na._cluster_profiles
+    assert p0["prototype"] == ["a", 2.0]  # lexicographic tie-break 'a' < 'z'
+    assert p0["category_counts"][0] == {"a": 1, "z": 1}
+    assert p1["prototype"] == [None, None]
+    assert p1["missing_rate"] == [1.0, 1.0]
+    assert p1["category_counts"] == [{}, None]
+
+    # Numeric-coded categorical column with explicit dtypes=['categorical', 'float']
+    x_code = [[1, 1.0], [1, 1.2], [2, 10.0], [2, 10.2]] * 6
+    cm_code = ClusterModel(kind="pct", n_clusters=2, max_depth=1, min_rows=4).fit(
+        x_code, col_names=["code", "num"], dtypes=["categorical", "float"]
+    )
+    assert all(p["feature_kinds"][0] == "categorical" for p in cm_code._cluster_profiles)
+    assert all(p["prototype"][0] in ("1", "2") for p in cm_code._cluster_profiles)
+
     for kind in ("eif", "det", "hst", "rct", "active"):
         am = AnomalyModel(kind=kind, max_depth=4, min_rows=10, contamination=0.1).fit(x)
         s = am.summary()

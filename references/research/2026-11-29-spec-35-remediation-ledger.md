@@ -50,7 +50,7 @@ Historical baseline audit: [2026-11-29-spec-35-implementation-audit.md](2026-11-
 - **Required behavior:** Compare encoded targets with column indices in `_one_vs_rest` while displaying class names; complete label-aware plotting support.
 - **Reproduction and observed failure:** `MetricsReport("classification", y_true=["a", "b", "c"] * 4, y_pred=["a", "b", "c"] * 4, proba=[[0.9, 0.05, 0.05], [0.05, 0.9, 0.05], [0.05, 0.05, 0.9]] * 4)` reported `n_positive=0`, `auc=None`, `average_precision=None`, and `brier=0.2716667` for every class; direct binary plot functions failed on string `y_true`.
 - **Root cause and responsible layer:** `python/mltreelib/metrics_report.py` (`_one_vs_rest` compared integer-encoded `yt` against string display names `classes` via `t == cls`), and `python/mltreelib/plots.py` (ranking/calibration/lift plots passed raw string `y_true` to `Metrics()`).
-- **Correction and commit hash:** Passed `label_names` to `_one_vs_rest` and compared `yt` against `k` when `label_names is not None` while keeping `cls` as display name; added `_encode_binary_labels(y_true, pos_label=None)` with `numbers.Real` NaN handling and wired it into `plot_roc`, `plot_pr`, `plot_cumulative_gain`, `plot_lift`, `plot_ks`, `plot_decile`, `plot_calibration`, `plot_response`, and `plot_double_lift`. Committed in Task 3 commit (hash recorded in next ledger update).
+- **Correction and commit hash:** Passed `label_names` to `_one_vs_rest` and compared `yt` against `k` when `label_names is not None` while keeping `cls` as display name; added `_encode_binary_labels(y_true, pos_label=None)` with `numbers.Real` NaN handling and wired it into `plot_roc`, `plot_pr`, `plot_cumulative_gain`, `plot_lift`, `plot_ks`, `plot_decile`, `plot_calibration`, `plot_response`, and `plot_double_lift`. Commit `ad653f3` (`ad653f38bcd9d74cdff6d79b7a5afcfcc490becb`).
 - **Tests, numerical evidence, and documentation checked:** `tests/test_metrics_report.py::test_classification_multiclass_string_labels_one_vs_rest` (`n_positive=4`, `auc=1.0`, `average_precision=1.0`, `brier=0.005` per class, plus missing `y_true` and binary 1D `proba`); `tests/test_explainer.py` (all 9 label-aware plot functions, `pos_label` flipping, missing string labels, and error cases); full `pytest tests/ -q` and `ruff check python/mltreelib/` passed.
 - **Independent review result:** Reviewed by `research` subagent; findings (`_encode_binary_labels` returning `y_true` instead of `vals`, `np.float32('nan')` handling, `plot_double_lift` support, and `pos_label`/missing/error tests) resolved and re-verified.
 - **Remaining limitations:** Pre-existing Rust `classification_report` sizes `per_class` to `max(label)+1` for non-0-based numeric labels; `plot_pr` prevalence baseline filters missing `y_true` without filtering missing `scores`.
@@ -66,14 +66,14 @@ Historical baseline audit: [2026-11-29-spec-35-implementation-audit.md](2026-11-
 - **Remaining limitations:** Pending.
 
 ### F7 — Cluster profiles count valid categorical values as missing
-- **Status:** pending
-- **Required behavior:** Separate missing detection from numeric conversion; represent categorical values with category counts and mode/prototype.
-- **Reproduction and observed failure:** Pending.
-- **Root cause and responsible layer:** `python/mltreelib/cluster.py`
-- **Correction and commit hash:** Pending.
-- **Tests, numerical evidence, and documentation checked:** Pending.
-- **Independent review result:** Pending.
-- **Remaining limitations:** Pending.
+- **Status:** checked
+- **Required behavior:** Separate missing detection from numeric conversion; represent categorical values with category counts and mode/prototype; ensure complete categorical values have zero missing rate.
+- **Reproduction and observed failure:** Fitting `ClusterModel(kind="pct", ...)` on `[["a", 1.0], ["a", 1.2], ["b", 10.0], ["b", 10.2]] * 10` produced `missing_rate: [1.0, 0.0]`, `prototype: [None, ...]`, and `cat=NA` in `summary()`.
+- **Root cause and responsible layer:** `python/mltreelib/cluster.py` (`_compute_profiles` tried `float(v)` on every cell and incremented `n_miss` on `TypeError`/`ValueError`).
+- **Correction and commit hash:** Added `_is_missing_cell()` separating missingness (`None`, non-finite `numbers.Real`, `NAType`/`NaTType`) from numeric conversion; classified columns as `"categorical"` or `"numeric"` from `dtypes` or column values; computed deterministic mode (`(-count, key)`), `category_counts`, and `feature_kinds` for categorical columns; updated `summary()` to render categorical modes, counts, and `[miss=X%]` indicators. Committed in Task 4 commit (hash recorded in next ledger update).
+- **Tests, numerical evidence, and documentation checked:** `tests/test_leaf_summaries_conformance.py::test_cluster_and_anomaly_reports_and_summaries` (mixed types, `dtypes=None` auto-detection, actual `None`/`NaN` missingness, lexicographic tie-breaking, all-missing cluster, numeric-coded categoricals); full `pytest tests/ -q`, `ruff check python/mltreelib/`, and `run_snippets.py --check`.
+- **Independent review result:** Reviewed by `research` subagent; findings (explicit numeric `dtypes` guard, `np.bool_` handling, partial missingness visibility in `summary()`, tie-break/all-missing/auto-detection tests) resolved and re-verified.
+- **Remaining limitations:** `summary()` still displays up to the first 4 features inline and `_cluster_profiles` is not yet embedded in `ModelReport` (addressed in Task 9 / F9 and Task 10 / F6).
 
 ### F8 — Causal linear leaves bypass configured design controls
 - **Status:** pending

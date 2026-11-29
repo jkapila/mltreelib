@@ -161,7 +161,7 @@ Model Report: Clustering Model
 
 
 Cluster Profiles:
-  Cluster    Size    Share  Prototype (mean +/- std)
+  Cluster    Size    Share  Prototype (mean +/- std or mode)
   0            29   48.3%  f0=0.185+/-0.860, f1=-0.688+/-0.549, f2=-0.004+/-1.028
   1            15   25.0%  f0=-0.664+/-0.582, f1=0.650+/-0.409, f2=0.100+/-0.889
   2            16   26.7%  f0=0.738+/-0.589, f1=0.727+/-0.536, f2=0.695+/-0.828
