@@ -7981,6 +7981,21 @@ fn detect_quantile_crossings<'py>(
     Ok(dict)
 }
 
+#[pyfunction]
+fn adjusted_rand_index(labels_a: Vec<i64>, labels_b: Vec<i64>) -> PyResult<f64> {
+    mltreelib_core::metrics::adjusted_rand_index(&labels_a, &labels_b)
+        .map_err(PyValueError::new_err)
+}
+
+#[pyfunction]
+fn cluster_silhouette(
+    rows: Vec<Vec<Option<f64>>>,
+    is_categorical: Vec<bool>,
+    labels: Vec<i64>,
+) -> Option<f64> {
+    mltreelib_core::metrics::cluster_silhouette(&rows, &is_categorical, &labels)
+}
+
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     solvers::register(m)?;
@@ -8041,5 +8056,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(one_calibration, m)?)?;
     m.add_function(wrap_pyfunction!(competing_risks_calibration, m)?)?;
     m.add_function(wrap_pyfunction!(detect_quantile_crossings, m)?)?;
+    m.add_function(wrap_pyfunction!(adjusted_rand_index, m)?)?;
+    m.add_function(wrap_pyfunction!(cluster_silhouette, m)?)?;
     Ok(())
 }

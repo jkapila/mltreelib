@@ -582,10 +582,9 @@ class AnomalyModel(_UnsupervisedSnapshot):
         """Return structured ModelReport."""
         if not self._fitted:
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
-        if self.kind in ("pca", "nmf") and hasattr(self, "_component_model"):
-            return self._component_model.report
         thr, strict = self._effective_threshold()
         is_context = self.kind in ("context", "sequence")
+        is_component = self.kind in ("pca", "nmf") and hasattr(self, "_component_model")
         comp = ">" if strict else ">="
         diag_metrics: dict[str, float] = (
             {}
@@ -596,9 +595,51 @@ class AnomalyModel(_UnsupervisedSnapshot):
                 "flagged_rate": (self._n_flagged / self._n_train) if self._n_train > 0 else 0.0,
             }
         )
+        structure: dict[str, Any] = {"contamination": f"{self.contamination:.4f}"}
+        warnings: list[str] = []
+        converged: bool | None = True
+        nominal_complexity = self.min_rows
+        if is_component:
+            comp_rep = self._component_model.report.to_dict()
+            comp_struct = comp_rep.get("learner", {}).get("structure", {})
+            for k, v in comp_struct.items():
+                structure[f"component_{k}"] = v
+            comp_diag = comp_rep.get("diagnostics", {})
+            if comp_diag.get("converged") is not None:
+                converged = bool(comp_diag["converged"])
+            warnings.extend(comp_diag.get("warnings", []))
+            comp_nom = comp_rep.get("learner", {}).get("nominal_complexity")
+            if isinstance(comp_nom, int):
+                nominal_complexity = comp_nom
+        if is_context:
+            warnings.append(
+                "Threshold calibration and tabular review queue are unavailable for 'context' sequence models."
+            )
+            queue_payload: dict[str, Any] = {
+                "cases": [],
+                "note": "context sequence engine does not score tabular rows; use surprise_score(context, symbol) or conditional_prob(context, symbol).",
+            }
+        else:
+            cases = getattr(self, "_top_cases", [])
+            any_explained = any(
+                bool(c.get("standardized_deviations") or c.get("leading_features"))
+                for c in cases
+            )
+            if not cases:
+                q_note = None
+            elif any_explained:
+                q_note = "Standardized deviations rank marginal |x - mean| / std across numeric features, not engine attribution."
+            else:
+                q_note = "Marginal standardized deviations are unavailable for categorical-only or all-missing inputs."
+            queue_payload = {"cases": cases, "note": q_note}
+
         return build_report(
             "Anomaly Detection Model",
-            objective_name="Unsupervised Anomaly & Novelty Scoring",
+            objective_name=(
+                "Reconstruction Error Anomaly & Novelty Scoring"
+                if is_component
+                else "Unsupervised Anomaly & Novelty Scoring"
+            ),
             objective_direction="minimize",
             objective_form=(
                 "sequence surprise (bits)"
@@ -607,50 +648,33 @@ class AnomalyModel(_UnsupervisedSnapshot):
             ),
             learner_family="Anomaly Detection",
             learner_kind=f"Anomaly Model ({self.kind.upper()})",
-            learner_representation="Hierarchical isolation / density estimation anomaly scoring",
-            structure={"contamination": f"{self.contamination:.4f}"},
-            nominal_complexity=self.min_rows,
+            learner_representation=(
+                f"{self.kind.upper()} reconstruction-error anomaly scoring"
+                if is_component
+                else "Hierarchical isolation / density estimation anomaly scoring"
+            ),
+            structure=structure,
+            nominal_complexity=nominal_complexity,
             capabilities=["score_samples", "predict", "summary"],
             controller_kind="anomaly_model",
             config=self.config(),
-            converged=True,
-            stop_reason="Tree construction & threshold calibration completed",
+            missing_policy="error_on_missing" if is_component else "allow_native",
+            converged=converged,
+            stop_reason=(
+                "Component reconstruction & threshold calibration completed"
+                if is_component
+                else "Tree construction & threshold calibration completed"
+            ),
             metrics=diag_metrics,
+            warnings=warnings,
+            anomaly_queue=queue_payload,
         )
 
     def summary(self, *, full: bool = False) -> str:
         """Return a readable summary (Objective + Diagnostics + Top-Cases Review Queue; pass full=True for Learner & Controller)."""
         if not self._fitted:
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
-        lines = [self.report.to_text(full=full), "", "Top-Cases Review Queue:"]
-        cases = getattr(self, "_top_cases", [])
-        if not cases:
-            if self.kind in ("context", "sequence"):
-                lines.append("  (no ranked cases recorded; context sequence engine does not score tabular rows)")
-            else:
-                lines.append("  (no ranked cases recorded)")
-        else:
-            lines.append(f"  {'Rank':>4} {'Row':>6} {'Score':>10} {'Pct':>7}  Standardized Deviations (|z|)")
-            any_explained = False
-            for c in cases:
-                std_devs = c.get("standardized_deviations") or c.get("leading_features") or []
-                if std_devs:
-                    any_explained = True
-                    feats = ", ".join(std_devs)
-                else:
-                    feats = "(unavailable: categorical/missing)"
-                lines.append(
-                    f"  {c['rank']:>4} {c['row_id']:>6} {c['score']:>10.4f} {c['percentile']:>6.1f}%  {feats}"
-                )
-            if any_explained:
-                lines.append(
-                    "  Note: Standardized deviations rank marginal |x - mean| / std across numeric features, not engine attribution."
-                )
-            else:
-                lines.append(
-                    "  Note: Marginal standardized deviations are unavailable for categorical-only or all-missing inputs."
-                )
-        return "\n".join(lines)
+        return self.report.to_text(full=full)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(kind='{self.kind}', max_depth={self.max_depth}, min_rows={self.min_rows}, contamination={self.contamination})"

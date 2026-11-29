@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import numbers
+import random
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, overload
@@ -12,6 +13,8 @@ from mltreelib._core import HDBSCAN as _HDBSCAN
 from mltreelib._core import CLTree as _CLTree
 from mltreelib._core import PredictiveClusteringTree as _PCT
 from mltreelib._core import UnsupervisedRandomForest as _URF
+from mltreelib._core import adjusted_rand_index as _adjusted_rand_index
+from mltreelib._core import cluster_silhouette as _cluster_silhouette
 from mltreelib._model_inputs import _extract_unsupervised_x, _numeric_rows
 from mltreelib._unsupervised_snapshot import _UnsupervisedSnapshot
 from mltreelib.report import ModelReport, build_report
@@ -221,7 +224,15 @@ class ClusterModel(_UnsupervisedSnapshot):
             self._labels = self._inner.labels
 
         self._fitted = True
+        self._cluster_warnings: list[str] = []
         self._compute_profiles(x, dtypes=dtypes)
+        self._compute_validity_and_stability(
+            x,
+            y=y,
+            col_names=col_names,
+            dtypes=dtypes,
+            target_names=target_names,
+        )
         return self
 
     @staticmethod
@@ -352,6 +363,108 @@ class ClusterModel(_UnsupervisedSnapshot):
             "noise_rate": noise_rate,
             "size_balance": size_balance,
         }
+        self._col_kinds = col_kinds
+
+    def _compute_validity_and_stability(
+        self,
+        rows: Sequence[Sequence[Any]],
+        *,
+        y: Sequence[Sequence[float]] | None = None,
+        col_names: Sequence[str] | None = None,
+        dtypes: Sequence[str] | None = None,
+        target_names: Sequence[str] | None = None,
+    ) -> None:
+        if getattr(self, "_skip_stability", False):
+            return
+        labels = self._labels or []
+        n = len(rows)
+        d = len(rows[0]) if rows else 0
+        col_kinds = getattr(self, "_col_kinds", ["numeric"] * d)
+        is_cat = [ck == "categorical" for ck in col_kinds]
+        int_labels = [int(lab) if lab is not None else -1 for lab in labels]
+        warnings = list(getattr(self, "_cluster_warnings", []))
+
+        # Encode rows for Rust silhouette (categorical values mapped to deterministic codes)
+        encoded_rows: list[list[float | None]] = [[None] * d for _ in range(n)]
+        for j in range(d):
+            if is_cat[j]:
+                vocab: dict[str, float] = {}
+                for i in range(n):
+                    v = rows[i][j]
+                    if not self._is_missing_cell(v):
+                        key = str(v)
+                        if key not in vocab:
+                            vocab[key] = float(len(vocab))
+                        encoded_rows[i][j] = vocab[key]
+            else:
+                for i in range(n):
+                    v = rows[i][j]
+                    if not self._is_missing_cell(v):
+                        fv = float(v)
+                        if math.isfinite(fv):
+                            encoded_rows[i][j] = fv
+
+        sil = _cluster_silhouette(encoded_rows, is_cat, int_labels)
+        if sil is not None:
+            self._cluster_metrics["silhouette"] = float(sil)
+        else:
+            warnings.append(
+                "Cluster validity (silhouette) unavailable: fewer than 2 non-noise clusters with >=2 comparable observations."
+            )
+
+        # Subsample stability (mean Adjusted Rand Index over 3 deterministic 80% subsamples)
+        non_noise_clusters = {lab for lab in int_labels if lab >= 0}
+        if len(non_noise_clusters) < 2 or n < 10:
+            warnings.append(
+                "Cluster stability (ARI) unavailable: requires >=10 rows and >=2 non-noise clusters."
+            )
+        else:
+            base_seed = self.seed if self.seed is not None else 42
+            ari_scores: list[float] = []
+            sub_failures: list[str] = []
+            k_sub = max(5, round(0.8 * n))
+            cfg = self.params
+            for rep in range(3):
+                rng = random.Random(base_seed + rep + 1)
+                idxs = sorted(rng.sample(range(n), k_sub))
+                sub_x = [rows[i] for i in idxs]
+                sub_y = [y[i] for i in idxs] if y is not None else None
+                try:
+                    sub_model = type(self)(
+                        kind=self.kind,
+                        n_clusters=self.n_clusters,
+                        max_depth=self.max_depth,
+                        min_rows=self.min_rows,
+                        metric=self.metric,
+                        seed=base_seed + rep + 1,
+                        **cfg,
+                    )
+                    sub_model._skip_stability = True
+                    sub_model.fit(
+                        sub_x,
+                        y=sub_y,
+                        col_names=col_names,
+                        dtypes=dtypes,
+                        target_names=target_names,
+                    )
+                    ref_sub = [int_labels[i] for i in idxs]
+                    sub_lab = [int(l) if l is not None else -1 for l in (sub_model._labels or [])]
+                    if len(sub_lab) == len(ref_sub):
+                        ari_scores.append(_adjusted_rand_index(ref_sub, sub_lab))
+                except (ValueError, RuntimeError) as exc:
+                    sub_failures.append(str(exc))
+            if ari_scores:
+                self._cluster_metrics["stability_ari"] = sum(ari_scores) / len(ari_scores)
+            elif sub_failures:
+                warnings.append(
+                    f"Cluster stability (ARI) unavailable: subsample refits failed ({sub_failures[0]})."
+                )
+            else:
+                warnings.append(
+                    "Cluster stability (ARI) unavailable: subsample refits did not produce comparable partitions."
+                )
+
+        self._cluster_warnings = warnings
 
     def _snapshot_config(self) -> dict[str, Any]:
         return {
@@ -514,6 +627,16 @@ class ClusterModel(_UnsupervisedSnapshot):
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
         n_clusters = self.n_clusters_
         metrics = getattr(self, "_cluster_metrics", {}) or {"n_clusters": float(n_clusters)}
+        warnings = list(getattr(self, "_cluster_warnings", []))
+        structure: dict[str, Any] = {
+            "n_clusters": n_clusters,
+            "noise_rate": f"{metrics.get('noise_rate', 0.0):.4f}",
+            "size_balance": f"{metrics.get('size_balance', 0.0):.4f}",
+        }
+        if "silhouette" in metrics:
+            structure["silhouette"] = f"{metrics['silhouette']:.4f}"
+        if "stability_ari" in metrics:
+            structure["stability_ari"] = f"{metrics['stability_ari']:.4f}"
         return build_report(
             "Clustering Model",
             objective_name="Unsupervised Tree Partitioning & Density Clustering",
@@ -522,59 +645,24 @@ class ClusterModel(_UnsupervisedSnapshot):
             learner_family="Clustering",
             learner_kind=f"Clustering Model ({self.kind.upper()})",
             learner_representation="Hierarchical / Divisive tree cluster partitioning",
-            structure={
-                "n_clusters": n_clusters,
-                "noise_rate": f"{metrics.get('noise_rate', 0.0):.4f}",
-                "size_balance": f"{metrics.get('size_balance', 0.0):.4f}",
-            },
+            structure=structure,
             nominal_complexity=n_clusters,
             capabilities=["predict", "rules", "summary"],
             controller_kind="cluster_model",
             config=self.config(),
+            missing_policy="allow_native",
             converged=True,
             stop_reason="Clustering converged / partitioning completed",
             metrics=metrics,
+            warnings=warnings,
+            cluster_profiles=getattr(self, "_cluster_profiles", []),
         )
 
     def summary(self, *, full: bool = False) -> str:
         """Return a readable summary (Objective + Diagnostics + Cluster Profiles; pass full=True for Learner & Controller)."""
         if not self._fitted:
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
-        lines = [self.report.to_text(full=full), "", "Cluster Profiles:"]
-        profiles = getattr(self, "_cluster_profiles", [])
-        if not profiles:
-            lines.append("  (no non-noise clusters discovered)")
-        else:
-            lines.append(f"  {'Cluster':<8} {'Size':>6} {'Share':>8}  Prototype (mean +/- std or mode)")
-            for p in profiles:
-                parts = []
-                cat_counts = p.get("category_counts") or [None] * len(p["features"])
-                miss_rates = p.get("missing_rate") or [0.0] * len(p["features"])
-                for fname, mu, sd, ccounts, miss in zip(
-                    p["features"][:4],
-                    p["prototype"][:4],
-                    p["spread"][:4],
-                    cat_counts[:4],
-                    miss_rates[:4],
-                ):
-                    if mu is None:
-                        parts.append(f"{fname}=NA")
-                    elif isinstance(mu, str):
-                        n_obs = sum(ccounts.values()) if isinstance(ccounts, dict) else p["size"]
-                        cnt = ccounts.get(mu, 0) if isinstance(ccounts, dict) else p["size"]
-                        part = f"{fname}={mu} ({cnt}/{n_obs})"
-                        if miss > 0.0:
-                            part += f" [miss={miss:.0%}]"
-                        parts.append(part)
-                    else:
-                        part = f"{fname}={mu:.3f}+/-{(sd or 0.0):.3f}"
-                        if miss > 0.0:
-                            part += f" [miss={miss:.0%}]"
-                        parts.append(part)
-                lines.append(
-                    f"  {p['cluster_id']:<8} {p['size']:>6} {p['share']:>7.1%}  " + ", ".join(parts)
-                )
-        return "\n".join(lines)
+        return self.report.to_text(full=full)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(kind='{self.kind}', n_clusters={self.n_clusters}, max_depth={self.max_depth}, min_rows={self.min_rows})"

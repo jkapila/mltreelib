@@ -2388,3 +2388,224 @@ pub fn competing_risks_calibration(
         cause_brier,
     })
 }
+
+/// Adjusted Rand Index (ARI) between two integer clusterings.
+pub fn adjusted_rand_index(labels_a: &[i64], labels_b: &[i64]) -> Result<f64, String> {
+    if labels_a.len() != labels_b.len() {
+        return Err(format!(
+            "adjusted_rand_index: length mismatch ({} vs {})",
+            labels_a.len(),
+            labels_b.len()
+        ));
+    }
+    let n = labels_a.len();
+    if n < 2 {
+        return Ok(1.0);
+    }
+    let comb2 = |k: usize| -> f64 {
+        let kf = k as f64;
+        kf * (kf - 1.0) * 0.5
+    };
+    let mut contingency: std::collections::BTreeMap<(i64, i64), usize> = std::collections::BTreeMap::new();
+    let mut row_sums: std::collections::BTreeMap<i64, usize> = std::collections::BTreeMap::new();
+    let mut col_sums: std::collections::BTreeMap<i64, usize> = std::collections::BTreeMap::new();
+    for (&a, &b) in labels_a.iter().zip(labels_b.iter()) {
+        *contingency.entry((a, b)).or_insert(0) += 1;
+        *row_sums.entry(a).or_insert(0) += 1;
+        *col_sums.entry(b).or_insert(0) += 1;
+    }
+    let sum_ij: f64 = contingency.values().map(|&c| comb2(c)).sum();
+    let sum_a: f64 = row_sums.values().map(|&c| comb2(c)).sum();
+    let sum_b: f64 = col_sums.values().map(|&c| comb2(c)).sum();
+    let total_pairs = comb2(n);
+    if total_pairs <= 0.0 {
+        return Ok(1.0);
+    }
+    let expected = (sum_a * sum_b) / total_pairs;
+    let max_index = 0.5 * (sum_a + sum_b);
+    let denom: f64 = max_index - expected;
+    if denom.abs() < 1e-15 {
+        return Ok(if (sum_ij - max_index).abs() < 1e-15 {
+            1.0
+        } else {
+            0.0
+        });
+    }
+    Ok((sum_ij - expected) / denom)
+}
+
+/// Mean silhouette score over non-noise observations (`label >= 0`) using
+/// missing-aware Gower distance (numeric range-scaled + categorical mismatch).
+pub fn cluster_silhouette(
+    rows: &[Vec<Option<f64>>],
+    is_categorical: &[bool],
+    labels: &[i64],
+) -> Option<f64> {
+    if rows.len() != labels.len() || rows.is_empty() {
+        return None;
+    }
+    let d = rows[0].len();
+    if d == 0 || is_categorical.len() != d || rows.iter().any(|r| r.len() != d) {
+        return None;
+    }
+    let mut non_noise: Vec<usize> = labels
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &l)| if l >= 0 { Some(i) } else { None })
+        .collect();
+    if non_noise.len() < 3 {
+        return None;
+    }
+    if non_noise.len() > 1500 {
+        let step = non_noise.len() as f64 / 1500.0;
+        let mut sub = Vec::with_capacity(1500);
+        for k in 0..1500 {
+            let idx = ((k as f64) * step).floor() as usize;
+            sub.push(non_noise[idx.min(non_noise.len() - 1)]);
+        }
+        non_noise = sub;
+    }
+
+    let mut cluster_counts: std::collections::BTreeMap<i64, usize> = std::collections::BTreeMap::new();
+    for &i in &non_noise {
+        *cluster_counts.entry(labels[i]).or_insert(0) += 1;
+    }
+    if cluster_counts.len() < 2 || non_noise.len() <= cluster_counts.len() {
+        return None;
+    }
+
+    let mut half_ranges = vec![0.0f64; d];
+    let mut active = vec![false; d];
+    for j in 0..d {
+        if is_categorical[j] {
+            let mut first: Option<f64> = None;
+            for &i in &non_noise {
+                if let Some(v) = rows[i][j] {
+                    if v.is_finite() {
+                        match first {
+                            None => first = Some(v),
+                            Some(f) if (v - f).abs() >= 1e-12 => {
+                                active[j] = true;
+                                break;
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+        let mut mn = f64::INFINITY;
+        let mut mx = f64::NEG_INFINITY;
+        for &i in &non_noise {
+            if let Some(v) = rows[i][j] {
+                if v.is_finite() {
+                    if v < mn {
+                        mn = v;
+                    }
+                    if v > mx {
+                        mx = v;
+                    }
+                }
+            }
+        }
+        if mn.is_finite() && mx.is_finite() && mx > mn {
+            let hr = mx * 0.5 - mn * 0.5;
+            if hr.is_finite() && hr > 0.0 {
+                half_ranges[j] = hr;
+                active[j] = true;
+            }
+        }
+    }
+    if !active.iter().any(|&a| a) {
+        return None;
+    }
+
+    let pair_dist = |i: usize, j: usize| -> Option<f64> {
+        let mut sum = 0.0;
+        let mut cnt = 0usize;
+        for col in 0..d {
+            if !active[col] {
+                continue;
+            }
+            if let (Some(a), Some(b)) = (rows[i][col], rows[j][col]) {
+                if a.is_finite() && b.is_finite() {
+                    if is_categorical[col] {
+                        sum += if (a - b).abs() < 1e-12 { 0.0 } else { 1.0 };
+                    } else {
+                        sum += ((a * 0.5 - b * 0.5).abs() / half_ranges[col]).clamp(0.0, 1.0);
+                    }
+                    cnt += 1;
+                }
+            }
+        }
+        if cnt > 0 {
+            Some(sum / cnt as f64)
+        } else {
+            None
+        }
+    };
+
+    let m = non_noise.len();
+    let cluster_ids: Vec<i64> = cluster_counts.keys().copied().collect();
+    let mut s_sum = 0.0;
+    let mut s_cnt = 0usize;
+    for idx_a in 0..m {
+        let i = non_noise[idx_a];
+        let ci = labels[i];
+        let mut sum_by_c: std::collections::BTreeMap<i64, (f64, usize)> = std::collections::BTreeMap::new();
+        for idx_b in 0..m {
+            if idx_a == idx_b {
+                continue;
+            }
+            let j = non_noise[idx_b];
+            if let Some(dist) = pair_dist(i, j) {
+                let entry = sum_by_c.entry(labels[j]).or_insert((0.0, 0));
+                entry.0 += dist;
+                entry.1 += 1;
+            }
+        }
+        let own_size = cluster_counts[&ci];
+        let a_i = if own_size <= 1 {
+            Some(0.0)
+        } else {
+            sum_by_c
+                .get(&ci)
+                .and_then(|&(s, c)| if c > 0 { Some(s / c as f64) } else { None })
+        };
+        let mut b_i: Option<f64> = None;
+        for &cid in &cluster_ids {
+            if cid == ci {
+                continue;
+            }
+            if let Some(&(s, c)) = sum_by_c.get(&cid) {
+                if c > 0 {
+                    let mean_d = s / c as f64;
+                    b_i = Some(match b_i {
+                        Some(prev) => prev.min(mean_d),
+                        None => mean_d,
+                    });
+                }
+            }
+        }
+        if let (Some(a), Some(b)) = (a_i, b_i) {
+            let s = if own_size <= 1 {
+                0.0
+            } else {
+                let denom = a.max(b);
+                if denom > 0.0 {
+                    (b - a) / denom
+                } else {
+                    0.0
+                }
+            };
+            s_sum += s;
+            s_cnt += 1;
+        }
+    }
+    if s_cnt > 0 {
+        Some(s_sum / s_cnt as f64)
+    } else {
+        None
+    }
+}

@@ -244,6 +244,74 @@ def test_cluster_and_anomaly_reports_and_summaries() -> None:  # issue #25
     assert "context sequence engine" in am_ctx.summary().lower()
 
 
+def test_structured_reports_include_profiles_queues_validity_and_pca_nmf() -> None:  # F9
+    import json
+    from mltreelib import AnomalyModel, ClusterModel
+
+    # ClusterModel.report embeds all features (>4), missing rates, validity (silhouette), and stability (ARI)
+    x_cl = [
+        [0.0, 0.1, 1.0, 2.0, 3.0, "a"] if i < 20 else [10.0, 10.1, 11.0, 12.0, 13.0, "b"]
+        for i in range(40)
+    ]
+    x_cl[0][4] = None
+    cm = ClusterModel(kind="pct", n_clusters=2, max_depth=2, min_rows=5, seed=7).fit(
+        x_cl, col_names=["f0", "f1", "f2", "f3", "f4", "cat"]
+    )
+    rep_cl = cm.report
+    d_cl = rep_cl.to_dict()
+    assert "cluster_profiles" in d_cl and len(d_cl["cluster_profiles"]) == cm.n_clusters_
+    diag_m = d_cl["diagnostics"]["metrics"]
+    assert "silhouette" in diag_m and diag_m["silhouette"] > 0.7
+    assert "stability_ari" in diag_m and diag_m["stability_ari"] > 0.7
+    txt_cl = rep_cl.to_text(full=False)
+    md_cl = rep_cl.to_markdown()
+    assert cm.summary(full=False) == txt_cl
+    assert "f4=" in txt_cl and "cat=" in txt_cl and "[miss=" in txt_cl
+    assert "## Cluster Profiles" in md_cl and "f4=" in md_cl and "cat=" in md_cl
+    assert json.loads(rep_cl.to_json())["cluster_profiles"] == d_cl["cluster_profiles"]
+
+    # Single-cluster edge case reports unavailability warnings rather than invented validity/stability
+    cm_one = ClusterModel(kind="pct", n_clusters=1, max_depth=0, min_rows=5).fit(x_cl)
+    d_one = cm_one.report.to_dict()
+    assert "silhouette" not in d_one["diagnostics"]["metrics"]
+    assert "stability_ari" not in d_one["diagnostics"]["metrics"]
+    assert any("silhouette" in w.lower() for w in d_one["diagnostics"]["warnings"])
+
+    # AnomalyModel.report embeds anomaly_queue with per-case threshold in dict/JSON/text/Markdown
+    x_an = [[float(i % 4), float(i % 3)] for i in range(36)] + [[50.0, 50.0], [45.0, 45.0]]
+    for kind in ("eif", "det", "hst", "rct", "active", "pca", "nmf"):
+        x_in = [[abs(v) + 1.0 for v in row] for row in x_an] if kind == "nmf" else x_an
+        am = AnomalyModel(kind=kind, contamination=0.1, max_depth=3, min_rows=5, seed=7).fit(
+            x_in, col_names=["a", "b"]
+        )
+        rep_an = am.report
+        d_an = rep_an.to_dict()
+        assert d_an["learner"]["family"] == "Anomaly Detection"
+        assert "threshold" in d_an["diagnostics"]["metrics"]
+        assert "n_flagged" in d_an["diagnostics"]["metrics"]
+        assert "anomaly_queue" in d_an and len(d_an["anomaly_queue"]["cases"]) > 0
+        thr_val = d_an["anomaly_queue"]["cases"][0]["threshold"]
+        txt_an = rep_an.to_text(full=False)
+        md_an = rep_an.to_markdown()
+        assert am.summary(full=False) == txt_an
+        assert "Threshold" in txt_an and f"{thr_val:.4f}" in txt_an
+        assert "## Top-Cases Review Queue" in md_an and "| Threshold |" in md_an
+        assert json.loads(rep_an.to_json())["anomaly_queue"] == d_an["anomaly_queue"]
+
+    # Clustering engines (hdbscan with manhattan metric, cltree, urf) emit cluster_profiles & validity
+    x_num = [[0.0, 0.1] if i < 15 else [20.0, 20.1] for i in range(30)] + [[100.0, 100.0]]
+    for cl_kwargs in (
+        {"kind": "hdbscan", "metric": "manhattan", "min_rows": 4},
+        {"kind": "cltree", "min_rows": 4},
+        {"kind": "urf", "n_clusters": 2, "min_rows": 4, "seed": 7},
+    ):
+        cm_k = ClusterModel(**cl_kwargs).fit(x_num[:30] if cl_kwargs["kind"] != "hdbscan" else x_num, col_names=["x0", "x1"])
+        d_k = cm_k.report.to_dict()
+        assert "cluster_profiles" in d_k
+        assert cm_k.summary(full=False) == cm_k.report.to_text(full=False)
+        assert d_k["controller"]["missing_policy"] == "allow_native"
+
+
 def test_glm_inference_and_penalized_suppression() -> None:  # F1
     # Unpenalized parametric GLMs produce valid inference tables (not estimates-only)
     x_bin, y_bin = _bin_data(80)
