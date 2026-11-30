@@ -60,7 +60,7 @@ Historical baseline audit: [2026-11-29-spec-35-implementation-audit.md](2026-11-
 - **Required behavior:** Persist or reconstruct schema, feature names, profiles, queues, and diagnostics across file and JSON round trips; verify parity of predictions, report dicts, summaries, names, and invalid-input errors; include `context` anomaly in engine matrix.
 - **Reproduction and observed failure:** `ClusterModel._snapshot_state()` only persisted `{"labels": self.labels_}` (losing `_n_features`, `_feature_names`, `_cluster_profiles`, `_cluster_metrics`, `_cluster_warnings`, `_col_kinds`); `AnomalyModel._snapshot_state()` only persisted `threshold`/`strict`/`n_features` (losing `_feature_names`, `_top_cases`, `_n_train`, `_n_flagged`). Reloaded models accepted wrong-width queries and lost profiles/queues/flagged rates.
 - **Root cause and responsible layer:** `python/mltreelib/cluster.py` (`_snapshot_state` / `_restore_snapshot_state`), `python/mltreelib/anomaly.py` (`_snapshot_state` / `_restore_snapshot_state`).
-- **Correction and commit hash:** Persisted and validated `n_features`, `feature_names`, `col_kinds`, `cluster_profiles` (required keys), `cluster_metrics`, `cluster_warnings` in `ClusterModel` (also allowing `-1` noise labels in `_restore_snapshot_state`), and `feature_names`, `n_train`, `n_flagged` (`n_flagged <= n_train`), `top_cases` (required keys), and `state` dict/key guards in `AnomalyModel`, preserving backward compatibility with legacy v1 snapshots. (Commit hash recorded in next ledger update.)
+- **Correction and commit hash:** Persisted and validated `n_features`, `feature_names`, `col_kinds`, `cluster_profiles` (required keys), `cluster_metrics`, `cluster_warnings` in `ClusterModel` (also allowing `-1` noise labels in `_restore_snapshot_state`), and `feature_names`, `n_train`, `n_flagged` (`n_flagged <= n_train`), `top_cases` (required keys), and `state` dict/key guards in `AnomalyModel`, preserving backward compatibility with legacy v1 snapshots. Commit `df31ff4` (`df31ff4`).
 - **Tests, numerical evidence, and documentation checked:** `tests/test_leaf_summaries_conformance.py::test_unsupervised_save_load_preserves_schema_profiles_queues_and_errors` (all 4 `ClusterModel` engines + all 8 `AnomalyModel` engines including `context`, `pca`, `nmf` across `save`/`load` and `to_json`/`from_json`, wrong-width `ValueError`, corrupted state rejection, legacy v1 compatibility); full `pytest tests/ -q` (`844 passed, 4 skipped`) and `ruff check python/mltreelib/` passed.
 - **Independent review result:** Reviewed by `research` subagent (`pro` model, `1666259d`); 0 P1 findings; P2 guards (`state` dict/key check, `n_flagged <= n_train`, `len(col_kinds) == n_features`, required profile/case keys, legacy v1 tests) resolved and re-verified.
 - **Remaining limitations:** `pca`/`nmf` snapshot loading envelope check before dispatch is scoped to Task 12 (F12).
@@ -126,14 +126,14 @@ Historical baseline audit: [2026-11-29-spec-35-implementation-audit.md](2026-11-
 - **Remaining limitations:** Pending.
 
 ### F13 — The clinical comparison learns its imputer from test data
-- **Status:** pending
+- **Status:** checked
 - **Required behavior:** Split once, learn baseline medians/modes only from training rows, apply to test rows, use dataset loader API, rerun comparison and figures, and audit clinical field claims.
-- **Reproduction and observed failure:** Pending.
-- **Root cause and responsible layer:** `examples/guides/clinical_triage_missing_labs.py`, `docs/blog/`
-- **Correction and commit hash:** Pending.
-- **Tests, numerical evidence, and documentation checked:** Pending.
-- **Independent review result:** Pending.
-- **Remaining limitations:** Pending.
+- **Reproduction and observed failure:** Earlier `examples/guides/clinical_triage_missing_labs.py` computed medians/modes on the full `df` before splitting and used a repo-relative parquet path.
+- **Root cause and responsible layer:** `examples/guides/clinical_triage_missing_labs.py` (pre-split imputation and path handling) and `docs/blog/clinical-triage-rules-with-missing-labs.md`.
+- **Correction and commit hash:** Already remediated in maintainer's working tree: `examples/guides/clinical_triage_missing_labs.py` now loads via `dataset_path("Diabetes130US")`, splits once via `ds_raw.split(test_size=0.25, stratify=True, seed=42)`, learns medians/modes on `train_raw` only in `imputed_baseline(train_raw, test_raw)` (without mutating `train_raw`/`test_raw`), and regenerates `docs/assets/guides/blog-clinical-triage.svg` and `docs/assets/guides/blog-clinical-missingness.svg`. Held uncommitted in working tree per maintainer instruction ("working on blog post separately / do not commit documentation part").
+- **Tests, numerical evidence, and documentation checked:** Executed `uv run --offline python examples/guides/clinical_triage_missing_labs.py` (`Diabetes130US` 71,518 rows, 48 cols, 137,663 missing cells; train=53,638, test=17,880, test_events=1,573; Native AUC=0.6278, PR-AUC=0.1366, Brier=0.0783, LogLoss=0.2873 vs Imputed AUC=0.6284, PR-AUC=0.1367, Brier=0.0783, LogLoss=0.2871; top missing fields `weight` 96.01%, `medical_specialty` 48.21%, `payer_code` 43.41%, `race` 2.72%, `diag_3` 1.71%, `diag_2` 0.41%); `uv run --offline pytest tests/test_blog_real_data.py -q` (`3 passed`) and `ruff check` passed.
+- **Independent review result:** Verified directly by execution and unit tests; no separate subagent edit needed since blog/example files are maintainer-owned in working tree.
+- **Remaining limitations:** Blog post and example/asset changes remain uncommitted in the working tree per maintainer instruction.
 
 ### F14 — Documentation completion exceeds what the gates exercise
 - **Status:** pending
