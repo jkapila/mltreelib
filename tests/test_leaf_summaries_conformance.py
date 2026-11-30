@@ -370,7 +370,42 @@ def test_unsupervised_save_load_preserves_schema_profiles_queues_and_errors(tmp_
     assert am_ctx_loaded.summary() == am_ctx.summary()
     assert am_ctx_loaded._feature_names == ["t0", "t1", "t2", "t3", "t4"]
 
-    # 3. Corrupted snapshot state & legacy v1 compatibility
+    # 3. Corrupted snapshot state, envelope version checks (F12), & legacy v1 compatibility
+    am_pca = AnomalyModel(kind="pca", contamination=0.1, seed=7).fit(x_an, col_names=["a_x", "a_y"])
+    am_nmf = AnomalyModel(
+        kind="nmf", contamination=0.1, seed=7
+    ).fit([[abs(v) + 1.0 for v in row] for row in x_an], col_names=["a_x", "a_y"])
+    for comp_am in (am_pca, am_nmf):
+        bad_ver = json.loads(comp_am.to_json())
+        bad_ver["format_version"] = 999
+        with pytest.raises(ValueError, match="format version"):
+            AnomalyModel.from_json(json.dumps(bad_ver))
+
+        bad_cfg = json.loads(comp_am.to_json())
+        bad_cfg["configuration"] = {"kind": comp_am.kind, "unknown_param": 123}
+        with pytest.raises(ValueError, match="Invalid AnomalyModel snapshot"):
+            AnomalyModel.from_json(json.dumps(bad_cfg))
+
+        bad_state = json.loads(comp_am.to_json())
+        del bad_state["state"]
+        with pytest.raises(ValueError, match="Invalid AnomalyModel snapshot"):
+            AnomalyModel.from_json(json.dumps(bad_state))
+
+        bad_comp = json.loads(comp_am.to_json())
+        del bad_comp["component_json"]
+        with pytest.raises(ValueError, match="Invalid AnomalyModel snapshot"):
+            AnomalyModel.from_json(json.dumps(bad_comp))
+
+        bad_comp_ver = json.loads(comp_am.to_json())
+        bad_comp_ver["component_json"]["format_version"] = 999
+        with pytest.raises(ValueError, match="Invalid AnomalyModel snapshot"):
+            AnomalyModel.from_json(json.dumps(bad_comp_ver))
+
+        bad_comp_kind = json.loads(comp_am.to_json())
+        bad_comp_kind["component_json"]["configuration"]["kind"] = 123
+        with pytest.raises(ValueError, match="Invalid AnomalyModel snapshot"):
+            AnomalyModel.from_json(json.dumps(bad_comp_kind))
+
     bad_an = json.loads(am.to_json())
     bad_an["state"]["n_flagged"] = 9999
     with pytest.raises(ValueError, match="sample count"):

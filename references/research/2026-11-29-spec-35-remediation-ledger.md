@@ -110,20 +110,20 @@ Historical baseline audit: [2026-11-29-spec-35-implementation-audit.md](2026-11-
 - **Required behavior:** Share survival argument validation; reject invalid horizons, negative durations, non-binary event codes, and infeasible `min_flagged`; define threshold-selection objective and censoring treatment precisely; reuse/extend Rust survival primitives.
 - **Reproduction and observed failure:** `survival_threshold([1.0, 2.0], [1, 0], [0.8, 0.2])` with default `min_flagged=5` returned `0.2` despite zero eligible candidates; `horizon=-1` and non-binary events were accepted; KM/Greenwood policy calculations lived in Python.
 - **Root cause and responsible layer:** `python/mltreelib/metrics_report.py` (`_survival_policy_row` and `survival_threshold` duplicated validation loosely in Python without checking `found`, `horizon > 0`, or binary events).
-- **Correction and commit hash:** Implemented `survival_policy_km` and `survival_threshold_opt` in `crates/mltreelib-core/src/metrics.rs` + PyO3 bindings in `crates/mltreelib-py/src/lib.rs` (rejecting `horizon <= 0`, negative `durations`, non-binary `events`, negative `cost`, `min_flagged < 1`, and infeasible `min_flagged`); updated `python/mltreelib/metrics_report.py` so `_survival_policy_row` delegates to `survival_policy_km` and `survival_threshold` shares `_prep_survival` validation (plus all-missing `times` guard in `_build_survival`) and delegates to `survival_threshold_opt`; documented objective and right-censoring treatment. (Commit hash recorded in next ledger update.)
+- **Correction and commit hash:** Implemented `survival_policy_km` and `survival_threshold_opt` in `crates/mltreelib-core/src/metrics.rs` + PyO3 bindings in `crates/mltreelib-py/src/lib.rs` (rejecting `horizon <= 0`, negative `durations`, non-binary `events`, negative `cost`, `min_flagged < 1`, and infeasible `min_flagged`); updated `python/mltreelib/metrics_report.py` so `_survival_policy_row` delegates to `survival_policy_km` and `survival_threshold` shares `_prep_survival` validation (plus all-missing `times` guard in `_build_survival`) and delegates to `survival_threshold_opt`; documented objective and right-censoring treatment. Commit `5ff8e5d` (`5ff8e5d`).
 - **Tests, numerical evidence, and documentation checked:** Rust `survival_policy_km_and_threshold_opt_match_hand_checks` in `crates/mltreelib-core/tests/metrics.rs` (`23/23` passed: hand-checked KM `event_prob=0.625`, Greenwood SE `0.375*sqrt(7/12)`, cost `40.0`/`20.0`, `thr=0.7` vs `thr=0.8` with `cost=0.6`, and boundary errors); Python `test_survival_policy_and_threshold_validation_and_math` in `tests/test_metrics_report.py` (`845 passed, 4 skipped` in `pytest tests/ -q`); `ruff check python/mltreelib/` passed.
 - **Independent review result:** Reviewed by `research` subagent (`pro`, `5a37976f`); 0 P1 findings; P2s (`horizon <= 0`, negative `durations`, non-binary `events` in `survival_policy_km`, `horizon=None` non-positive inference guard, all-missing `times` guard in `_build_survival`, and censoring/CI/cost tests) resolved and re-verified.
 - **Remaining limitations:** None.
 
 ### F12 — PCA/NMF snapshot loading bypasses envelope version checks
-- **Status:** pending
-- **Required behavior:** Apply common envelope/version checks before engine dispatch; include context anomaly in engine matrix.
-- **Reproduction and observed failure:** Pending.
-- **Root cause and responsible layer:** `python/mltreelib/anomaly.py`
-- **Correction and commit hash:** Pending.
-- **Tests, numerical evidence, and documentation checked:** Pending.
-- **Independent review result:** Pending.
-- **Remaining limitations:** Pending.
+- **Status:** checked
+- **Required behavior:** Apply common envelope/version checks before engine dispatch; reject unknown versions and malformed configuration/state/component payloads on the public load surface; include `context` anomaly in engine matrix.
+- **Reproduction and observed failure:** `AnomalyModel.from_json` checked `cfg.get("kind") in ("pca", "nmf") and "component_json" in snapshot` before calling `super().from_json(data)`, allowing `format_version=999` or malformed config/component payloads to bypass `_UnsupervisedSnapshot.from_json` envelope checks.
+- **Root cause and responsible layer:** `python/mltreelib/_unsupervised_snapshot.py` (inline envelope parsing in `from_json`) and `python/mltreelib/anomaly.py` (`AnomalyModel.from_json`).
+- **Correction and commit hash:** Extracted `_UnsupervisedSnapshot._parse_snapshot_envelope(data)` validating JSON, `format`, `format_version == 1`, `configuration` dict, and string `kind` against `_snapshot_engines` before dispatch; updated `AnomalyModel.from_json` to call `_parse_snapshot_envelope(data)` first, validate `component_json` dict + `format_version == 1` + matching `kind`, and wrap `(KeyError, TypeError, OverflowError, AttributeError)` into `ValueError`. (Commit hash recorded in next ledger update.)
+- **Tests, numerical evidence, and documentation checked:** `tests/test_leaf_summaries_conformance.py::test_unsupervised_save_load_preserves_schema_profiles_queues_and_errors` (`format_version=999`, unknown config param, missing `state`, missing `component_json`, bad `component_json.format_version`, non-string `component_json.configuration.kind` on both `pca` and `nmf`, plus `context` in engine matrix); `pytest tests/ -q` (`845 passed, 4 skipped`) and `ruff check python/mltreelib/` passed.
+- **Independent review result:** Reviewed by `research` subagent (`pro`, `180372c5`); 0 P1 findings; P2s (`AttributeError` guard on non-string inner `component_json` fields, `component_json.format_version == 1` check, `model._component_model.kind == kind` check, and malformed `component_json` tests) resolved and re-verified.
+- **Remaining limitations:** Standalone `ComponentModel.from_json` outside `AnomalyModel` still does not enforce `format_version == 1` directly (kept minimal to Task 12 scope).
 
 ### F13 — The clinical comparison learns its imputer from test data
 - **Status:** checked
@@ -148,17 +148,21 @@ Historical baseline audit: [2026-11-29-spec-35-implementation-audit.md](2026-11-
 ## Standards Findings (T1–T4)
 
 ### T1 — Rust owns algorithms; new core capability needs Rust tests
-- **Status:** pending
+- **Status:** checked
 - **Required behavior:** Add Rust core tests in `crates/mltreelib-core/tests/` alongside public Python tests for new/fixed core capabilities.
+- **Verification:** Covered in `crates/mltreelib-core/tests/model_tree.rs` (F1, F2, F3, F8) and `crates/mltreelib-core/tests/metrics.rs` (F9, F11).
 
 ### T2 — Python is a thin shell
-- **Status:** pending
+- **Status:** checked
 - **Required behavior:** Reuse existing core survival primitives or extend Rust layer for KM/Greenwood policy calculations and threshold optimization.
+- **Verification:** `adjusted_rand_index`, `cluster_silhouette` (F9), `survival_policy_km`, and `survival_threshold_opt` (F11) implemented in `crates/mltreelib-core/src/metrics.rs` and exposed via `mltreelib._core`.
 
 ### T3 — Definition of done rules 4–6: generated output, real data, gates
-- **Status:** pending
+- **Status:** in progress
 - **Required behavior:** Use loaders and generated `<!-- run -->` output; rerun clinical comparison and pass all doc gates.
+- **Verification:** `clinical_triage_missing_labs.py` uses `dataset_path("Diabetes130US")` and passes real-data tests (F13); guide snippets (`regression.md`, `survival.md`, `anomaly.md`, `classification.md`) refreshed via `run_snippets.py`. Remaining blog/CI doc-gate work (`stamp_dates.py`, spec status tables) belongs to F14 (Task 14).
 
 ### T4 — Testing Decisions and contributing/testing.md
-- **Status:** pending
+- **Status:** checked
 - **Required behavior:** Assert numerical fields, controls, loaded errors, input preservation, and deterministic reports.
+- **Verification:** Numerical assertions, boundary/error checks, save/load parity, and input preservation verified across `tests/test_leaf_summaries_conformance.py`, `tests/test_metrics_report.py`, `tests/test_causal_tree.py`, `tests/test_explainer.py`, `tests/test_sanity_basics.py`, and `tests/test_blog_real_data.py`.

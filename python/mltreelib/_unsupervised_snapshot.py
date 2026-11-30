@@ -66,9 +66,14 @@ class _UnsupervisedSnapshot(ABC):
         return cls.from_json(data)
 
     @classmethod
-    def from_json(cls: type[_SnapshotT], data: str) -> _SnapshotT:
-        """Restore a fitted model from a versioned JSON string."""
-        snapshot = json.loads(data)
+    def _parse_snapshot_envelope(
+        cls: type[_SnapshotT], data: str
+    ) -> tuple[dict[str, Any], dict[str, Any], str]:
+        """Validate common snapshot envelope, version, and engine before dispatch."""
+        try:
+            snapshot = json.loads(data)
+        except json.JSONDecodeError as error:
+            raise ValueError(f"Invalid {cls.__name__} snapshot.") from error
         if (
             not isinstance(snapshot, dict)
             or snapshot.get("format") != cls._snapshot_format
@@ -77,9 +82,18 @@ class _UnsupervisedSnapshot(ABC):
         version = snapshot.get("format_version")
         if type(version) is not int or version != 1:
             raise ValueError(f"Unsupported {cls.__name__} format version {version}.")
+        configuration = snapshot.get("configuration")
+        if type(configuration) is not dict or type(configuration.get("kind")) is not str:
+            raise ValueError(f"Invalid {cls.__name__} snapshot.")
+        kind = configuration["kind"]
+        cls._check_snapshot_engine(kind)
+        return snapshot, configuration, kind
+
+    @classmethod
+    def from_json(cls: type[_SnapshotT], data: str) -> _SnapshotT:
+        """Restore a fitted model from a versioned JSON string."""
+        snapshot, configuration, _ = cls._parse_snapshot_envelope(data)
         try:
-            configuration = snapshot["configuration"]
-            cls._check_snapshot_engine(configuration["kind"])
             model = cls(**configuration)
             model._inner = model._inner._from_snapshot(
                 json.dumps(snapshot["native"], allow_nan=False),

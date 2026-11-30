@@ -454,19 +454,25 @@ class AnomalyModel(_UnsupervisedSnapshot):
         """Restore a fitted model from a versioned JSON string."""
         import json
 
-        snapshot = json.loads(data)
-        if (
-            not isinstance(snapshot, dict)
-            or snapshot.get("format") != cls._snapshot_format
-        ):
-            raise ValueError(f"Expected a {cls.__name__} snapshot.")
-        cfg = snapshot.get("configuration", {})
-        if cfg.get("kind") in ("pca", "nmf") and "component_json" in snapshot:
-            model = cls(**cfg)
-            model._component_model = ComponentModel.from_json(
-                json.dumps(snapshot["component_json"], allow_nan=False)
-            )
-            model._restore_snapshot_state(snapshot["state"])
+        snapshot, cfg, kind = cls._parse_snapshot_envelope(data)
+        if kind in ("pca", "nmf"):
+            comp_json = snapshot.get("component_json")
+            if (
+                not isinstance(comp_json, dict)
+                or type(comp_json.get("format_version")) is not int
+                or comp_json.get("format_version") != 1
+            ):
+                raise ValueError(f"Invalid {cls.__name__} snapshot.")
+            try:
+                model = cls(**cfg)
+                model._component_model = ComponentModel.from_json(
+                    json.dumps(comp_json, allow_nan=False)
+                )
+                if model._component_model.kind != kind:
+                    raise ValueError(f"Invalid {cls.__name__} snapshot.")
+                model._restore_snapshot_state(snapshot["state"])
+            except (KeyError, TypeError, OverflowError, AttributeError) as error:
+                raise ValueError(f"Invalid {cls.__name__} snapshot.") from error
             model._fitted = True
             return model
         return super().from_json(data)
