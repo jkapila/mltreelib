@@ -15,7 +15,7 @@ Confirmed acceptance seams: existing public model/report interfaces and benchmar
 - T1 [S1,S3] delegated, checked: Spec 20/27 coverage matrices are in Spec 36, with source/test references and runtime evidence limits.
 - T2 [S1-S4] delegated, checked: Spec 36 has eight required work packages, deferred/gated committee work, acceptance seams and exclusions.
 - T3 [S1,S3] delegated, checked: source specs/index cross-reference Spec 36; Spec 35 remaining scope is superseded, not marked implemented.
-- T4 [S1-S4] inline, in progress: parent readback/source spot check and structural checks passed; local documentation commit pending.
+- T4 [S1-S4] inline, complete: parent readback/source spot check and structural checks passed. Specification work committed in db588e1; native assessment medium, review_due=false (under_budget).
 
 ## Log
 L1. Original user request: "Let's create a spectator 6 with the leftover of spect 35 add spec 34 spec 33 the works and a bounded spec 28 work that is the measure of the job and then let's validate spec 20 to see if everything is rightly covered or not and what is left is back 27 to be precise so basically we are closing with the updated version and then moving the rest of the stuff to spec 36 with a closed thing which gives a lot of boost to the package"
@@ -28,3 +28,4 @@ L7. User confirmed existing public-interface/benchmark acceptance seams: "yes. W
 L8. Writer api_gap_check used to-spec and the confirmed seams. Parent correction batch added explicit story benefits, implemented-behavior exit criteria, full Spec 20 coverage, actual snapshot engine lists, precise Spec 28 phase mapping, Spec 17/27 panel ownership caveat, and the established floating-point reproducibility contract.
 L9. Checks: scoped whitespace passed; all required spec sections are ordered, 25 stories contain actor/want/benefit, Implementation Decisions contain no paths/code, and 39 local Markdown links resolve. No code, dataset, version, build, or runtime changes. No meaningful RED/GREEN applies to passive specifications.
 L10. Risk: none. Requested specification/status reconciliation changes no consumed public API, credentials, persistence formats, concurrency behavior, dependencies, or delivery configuration. Runtime coverage is not claimed freshly verified. The package release remains a separate decision.
+L11. Commit db588e1 records all specification work. Hooks passed (Ruff, ty, Clippy with one pre-existing clone warning). Native assessment: medium/executable_change for the existing operational spec, review_due=false/under_budget; no review started and no approval claimed. No runtime suites were rerun for this documentation-only change. User-owned edits remain untouched. No version bump or publishing occurred.
