@@ -1,6 +1,6 @@
 # Spec 33: API Consistency, Tuned Defaults and the Docs Contract
 
-Status: proposed
+Status: proposed. Spec 36 owns the next-delivery defaults, pruning, and documentation evidence slice; this specification remains authoritative for the complete API consistency contract.
 
 Scope boundary: this spec owns the public `ModelTree` parameter surface (the split, grow, prune and leaf knob model), the single source of truth for defaults, the data-driven choice of better defaults, and the contract that keeps reference documentation equal to the code. It does not add new model families (Specs 28 to 32) and does not change the Elo protocol (separate spec).
 

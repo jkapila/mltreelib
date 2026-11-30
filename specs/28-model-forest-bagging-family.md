@@ -1,6 +1,6 @@
 # Spec 28: `ModelForest` — The Bagging Family
 
-Status: proposed
+Status: proposed. Spec 36 selects a bounded, regression-first delivery slice and its evidence gates; this specification remains authoritative for the wider bagging family.
 
 Family: bagging. Members are grown on resampled training data and combined by averaging or voting.
 

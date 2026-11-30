@@ -1,6 +1,6 @@
 # Spec 20: Modular Control Architecture (GrowthControl & LeafControl), Leaf/Solver Decoupling, Native Serialization & Agent Skill
 
-Status: implemented for ModelTree and the default unsupervised engines. Native snapshots for other unsupervised engines remain open.
+Status: implemented for ModelTree and the statically listed and tested unsupervised snapshot engines. Unsupported kinds fail through the shared snapshot guard. Selected reliability and coverage reconciliation is transferred to [Spec 36](36-reliability-evidence-and-bounded-model-forest.md); this status does not claim untested aliases have fresh runtime proof.
 
 ## Problem Statement
 

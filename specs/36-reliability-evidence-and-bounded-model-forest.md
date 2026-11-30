@@ -1,0 +1,228 @@
+# Spec 36: Reliability, Evaluation Evidence, and Bounded ModelForest
+
+Status: Proposed
+
+## Scope boundary
+
+This specification is the finite closure package after Spec 35. It transfers
+only the remaining reliability, evidence, documentation, and bounded forest
+work from Specs 20, 27, 28, 33, 34, and 35. The source specifications remain
+the technical contracts. Spec 36 owns the delivery order and traceability.
+
+This specification does not claim that version `0.4.20` shipped. It does not
+authorize a version bump, release, publication, or implementation by itself.
+
+## Problem Statement
+
+The package has working public model, report, Dataset, component, survival, and
+regression surfaces. Existing source and test evidence is strong but uneven.
+Some controls are parsed but not forwarded. Some reports discard convergence
+or weighted-loss information. API reference allowlists and annotations omit
+exported symbols. The roadmap still mixes historical limitations with current
+work.
+
+Spec 35 is therefore not fully implemented. Its delivered summaries, reports,
+Dataset input boundary, causal leaf, persistence, and survival work remain
+valid. The remaining closure work needs one bounded package rather than a new
+roadmap branch.
+
+The next measured product opportunity is a reusable ModelForest. It must reuse
+ModelTree members and existing missing, categorical, report, and persistence
+contracts. It must first clear the binned regression split prerequisite from
+Spec 27. It must produce evidence, not an accuracy promise.
+
+## Solution
+
+Deliver the work IDs below in dependency order. Each work ID has one acceptance
+seam, one evidence record, and one finite exit condition. Use existing datasets
+first. Add a dataset only for a named missing regime, with public licence,
+pinned acquisition and checksum, documented schema and roles, and preserved
+missing values. Add no runtime dependency and never add scikit-learn.
+
+## User Stories
+
+1. As a ModelTree user, I want every accepted GrowthControl and LeafControl
+   option to reach the Rust fit path or fail clearly before fitting, so that
+   configuration errors are detected before model training.
+2. As a report user, I want solver convergence, fallback, and weighted-loss
+   semantics to be explicit, so that I can interpret fitted coefficients safely.
+3. As a quantile or robust-regression user, I want non-convergence and minimum
+   support in the report contract, so that failed fits are not mistaken for success.
+4. As a weighted-fit user, I want fitted loss and deviance to use documented
+   weights, so that evaluation matches the requested objective.
+5. As a classification user, I want numeric labels mapped to observed classes,
+   so that non-zero-based labels do not create empty classes.
+6. As a plotting user, I want missing truth and score rows masked together,
+   so that prevalence and curves use the same observations.
+7. As a component user, I want unsupported snapshot versions rejected early,
+   so that native state is never read under an unknown schema.
+8. As an API reader, I want every exported metric, model, report, and estimator
+   on generated reference pages, so that public symbols are discoverable.
+9. As an API reader, I want report and summary docstrings to state parameters,
+   returns, and needed citations, so that calls and statistics are unambiguous.
+10. As a maintainer, I want issue and ledger status to distinguish shipped,
+    partial, historical, and transferred work, so that planning reflects reality.
+11. As a defaults user, I want Spec 33 pruning and defaults checked on held-out
+    data, so that documented choices have reproducible evidence.
+12. As a survival user, I want reproducible survival and competing-risk results
+    with censoring and uncertainty reported, so that conclusions include failure cases.
+13. As an uplift user, I want reproducible treatment-role and time/group splits,
+    so that evidence is not inflated by leakage or accuracy promises.
+14. As a benchmark reader, I want failed and incomplete runs beside aggregate
+    results, so that missing evidence is visible.
+15. As a Spec 20 maintainer, I want native snapshot coverage and the component
+    envelope gap tested publicly, so that persistence support has a clear boundary.
+16. As a Spec 27 maintainer, I want each regression phase mapped to source and
+    Rust/Python evidence, so that unfinished phases remain visible.
+17. As a forest user, I want deterministic member seeds persisted, so that a fit
+    can be reproduced from its recorded configuration.
+18. As a forest user, I want bootstrap multiplicity and OOB membership preserved,
+    so that OOB diagnostics match the actual sample draws.
+19. As a forest user, I want OOB predictions to exclude their current row and
+    flag never-OOB rows as missing, so that leakage is not hidden.
+20. As a forest user, I want reusable ModelTree members with standalone rules,
+    summaries, and reports, so that forest members remain explainable.
+21. As a forest user, I want regression-first bagging and random-forest modes,
+    so that the measured ensemble gap is addressed before wider families.
+22. As a forest user, I want persistence to round-trip seeds, indices,
+    configuration, and predictions, so that saved forests behave like fitted ones.
+23. As a maintainer, I want one multi-core fit at a time and deterministic
+    worker-count results, so that resource use and reproducibility remain controlled.
+24. As a benchmark reader, I want matched tuning and compute budgets against the
+    single tree, so that comparisons do not imply an unsupported gain.
+25. As a release maintainer, I want closure evidence separated from compatibility
+    and version decisions, so that planning cannot be mistaken for a release.
+
+## Implementation Decisions
+
+1. **Proposed work order.** Complete reliability and API closure before forest
+   benchmarking. Land the binned split prerequisite before forest fitting.
+2. **Public seams first.** Use existing model, report, Dataset, snapshot, and
+   Rust-core test seams. Do not create parallel report or persistence formats.
+3. **Status semantics.** Record `implemented`, `partial`, `pending`, and
+   `historical resolved` separately. A transferred requirement is not complete.
+4. **Controls.** Preserve the two-control architecture. Every supported option
+   must have one owner, one forwarding path, and one public test.
+5. **Convergence.** Reports must distinguish converged, iteration-limited,
+   fallback, and hard-failure states. A coefficient alone is not a status.
+6. **Weights.** Preserve the fit interface's weight semantics through training
+   memory, fitted loss, report output, and persistence.
+7. **ModelForest scope.** Proposed initial scope is deterministic regression
+   bagging and random forest over reusable ModelTree members. Committee support
+   remains a later gated phase unless its prerequisite evidence is complete.
+8. **Sampling.** Store member seeds and full bootstrap multiplicities. Derive
+   OOB membership from those stored counts. Never infer OOB rows from a set.
+9. **Parallelism.** Parallel member fits must be reproducible and must not run
+   concurrently with another multi-core job.
+10. **Evidence.** Match tuning budgets, use time or group splits where needed,
+    preserve missingness, report failures and uncertainty, and make no accuracy
+    guarantee.
+11. **Compatibility.** Prefer additive, compatible changes. Treat any public
+    signature, snapshot, or default change as a separate decision under release
+    policy. No version change is part of this specification.
+
+## Testing Decisions
+
+- Add focused Rust tests for forwarding, convergence states, weighted loss,
+  class allocation, missing-score masks, snapshot version rejection, member
+  seeds, multiplicity, OOB membership, aggregation, and persistence parity.
+- Add Python tests through public ModelTree, report, Dataset, component, and
+  ModelForest interfaces. Do not test private vector layout.
+- Check API generation structurally against the export allowlist and `.pyi`
+  declarations. Check docstrings and citation placement.
+- Run benchmark commands only after the deterministic smoke seam passes. Record
+  output schema, fit failures, incomplete runs, intervals, and compute budget.
+- Compare same-platform numeric output to the project target of about twelve
+  significant digits. Require exact seeds, membership, and schemas where those
+  are discrete contract fields. Serialize multi-core jobs.
+- Passive specification edits have no meaningful RED/GREEN test. Structural
+  readback and scoped `git diff --check` are the applicable checks.
+
+## Out of Scope
+
+- Release `0.4.20`, version bumps, tags, publishing, or GitHub issue changes.
+- Full Boost, Meta, Bayes, GRF, survival forest, causal forest, forecasting
+  forest, conformal intervals, or the wider Phase 5 bagging family.
+- New leaf families, panel work parked in Spec 17, or interactive/reels tools.
+- New runtime dependencies or any scikit-learn dependency.
+- A claim that a forest improves accuracy before the matched benchmark exists.
+- Rewriting the original specifications or erasing deferred requirements.
+
+## Further Notes
+
+### Work package and gates
+
+| ID | Provenance | Status | Acceptance seam | Dependency / exclusion |
+|---|---|---|---|---|
+| S36-01 | Spec 35 F2/F3/F4/F5/F8/F12 | Proposed | Control-forwarding, convergence, weighted-loss, class-mask, and component-envelope tests | Existing Rust/Python seams; do not carry stale F7/F9/F10 limitations |
+| S36-02 | Spec 35 T3 and API-doc audit | Proposed | Generated pages, exports, `.pyi`, docstrings, citations, status table reconcile | Docs-only; issue 23 is typing/status reconciliation, not missing Dataset runtime support |
+| S36-03 | Spec 33 pruning/default contract | Proposed | Held-out defaults and pruning protocol with reproducible report | No new model family or Elo protocol |
+| S36-04 | Spec 34 results contract | Proposed | Survival, competing-risk, and uplift evidence pages with uncertainty and failure rows | Existing datasets first; licensed additions only |
+| S36-05 | Spec 20 native snapshot scope | Proposed | Public round-trips and explicit unsupported-engine inventory | Component format version is the confirmed follow-up |
+| S36-06 | Spec 27 phases 0/1 and delivered regression phases | Proposed | Coverage matrix, binned parity, and remaining phase gates | Panel work remains outside Spec36 under the existing Spec17 intent; ownership mismatch is recorded below |
+| S36-07 | Spec 28 Phase 0 | Proposed | Deterministic ensemble skeleton, sampler, aggregation, OOB, report, facade | Requires Spec 27 Phase 1 |
+| S36-08 | Spec 28 Phase 1 | Proposed | Regression bagging/RF, feature subset, exact OOB, missing/categorical reuse | No committee or wider family yet |
+| S36-09 | Spec 28 Phase 2 | Deferred/gated | Committee only after explicit maintainer selection and matched member-relabel tests | Not required to close S36-01..08 |
+
+### Spec 20 coverage matrix
+
+| Requirement / phase | Current status | Source and test evidence | Runtime-proof caveat |
+|---|---|---|---|
+| Typed, dict, and flat two-control ingestion, precedence, and errors | Implemented, with forwarding follow-up | `python/mltreelib/_controls.py:112-181`; `tests/test_spec27_binned_splits.py:7-23` | Existing tests cover routing, not every accepted leaf field or all duplicate/unknown-key paths |
+| Leaf/solver separation and compatibility validation | Partial | Rust solver seam in `crates/mltreelib-core/src/solver/`; `crates/mltreelib-core/tests/solver.rs:63-233` | F2 convergence status and all incompatible-pair errors need public assertions |
+| Unsupervised Dataset input | Implemented | `python/mltreelib/_model_inputs.py:17-29`; `python/mltreelib/cluster.py:194`; `python/mltreelib/anomaly.py:198` | Earlier Spec35 caveat is stale typing/status text |
+| Facade modules and API pages | Implemented, docs partial | `python/mltreelib/cluster.py:38-86`; `python/mltreelib/anomaly.py:40-84`; `tests/test_leaf_summaries_conformance.py:320-370` | Generated API allowlists and docstrings need closure |
+| Canonical `predict(..., kind=...)` and legacy aliases | Implemented, conformance partial | `python/mltreelib/cluster.py:587`; `python/mltreelib/anomaly.py:487`; `tests/test_sanity_basics.py:320-364` | Full kind/alias table still needs an explicit public matrix |
+| Versioned JSON text/bytes/files and pickle | Implemented for snapshot engines | `python/mltreelib/_unsupervised_snapshot.py:39-145`; `tests/test_leaf_summaries_conformance.py:330-370`; `tests/test_sanity_basics.py:434-463` | Same-platform numeric parity was observed historically, not rerun here |
+| Snapshot engine inventory | Static support lists cover Cluster `pct,cltree,hdbscan,urf` and Anomaly `eif,det,hst,rct,active,context,sequence,pca,nmf` | `python/mltreelib/cluster.py:85-86`; `python/mltreelib/anomaly.py:83-84`; `tests/test_leaf_summaries_conformance.py:320-370` | Lists include aliases; unsupported behavior outside these lists remains an explicit error boundary, not a blanket unresolved claim |
+| Agent skill, recipes, and conformance | Implemented, evidence reconciliation pending | Spec20 Decision 6; repository skill files and historical checks | Static presence is not a fresh runtime proof |
+| Component snapshot envelope | Partial | `python/mltreelib/components.py:307-330`; `tests/test_components.py:66-75` | `format_version` rejection needs a focused test |
+
+### Spec 27 coverage matrix
+
+| Phase / requirement | Current status | Source and test evidence | Runtime-proof caveat |
+|---|---|---|---|
+| Phase 0 group metadata | Partial | `crates/mltreelib-core/tests/regression.rs:89-196`; `tests/test_spec27_phase6_11.py:59-116` | Full design-view and panel acceptance remains pending |
+| Phase 1 binned regression scan | Implemented, gate evidence needed | `crates/mltreelib-core/tests/regression.rs:229-323`; `tests/test_spec27_binned_splits.py:26-75` | No fresh full-suite run belongs to this doc task |
+| Phase 2 quantile | Partial | `tests/test_spec27_quantile.py:7-84`; `crates/mltreelib-core/tests/model_tree.rs:4009-4020` | L-BFGS convergence is not surfaced in the report |
+| Phase 3 Huber | Partial | `tests/test_spec27_huber.py:7-127`; `tests/test_leaf_summaries_conformance.py:568-572` | Robust scale and failure status need closure evidence |
+| Phase 4 expectile / Phase 5 NNLS | Partial | `tests/test_spec27_phases_4_5_7.py:6-116` | Control forwarding for `expectile_tau` and non-negative flags is incomplete |
+| Phase 6 group lasso | Partial | `crates/mltreelib-core/tests/regression.rs:165-196`; `tests/test_spec27_phase6_11.py:59-116` | Group fit/report coverage is narrower than the spec |
+| Phase 7 NB/Beta | Partial | `tests/test_spec27_phases_4_5_7.py:118-154`; `tests/test_leaf_summaries_conformance.py:475-478` | `nb_alpha` and `beta_phi` forwarding remains to be checked |
+| Phase 8 panel entity grouping | Pending | `specs/27-regression-model-expansion.md:568-577` | Panel work is parked under Spec17 intent and stays outside Spec36 |
+| Phase 9 panel fixed-effects leaf | Pending | `specs/27-regression-model-expansion.md:578-588` | Panel work is parked under Spec17 intent and stays outside Spec36 |
+| Phase 10 hierarchical partial pooling | Pending | `specs/27-regression-model-expansion.md:589-598` | Panel ownership differs between roadmap intent and Spec27 history; no transfer is made |
+| Phase 11 conditional GAM | Partially implemented | `tests/test_spec27_phase6_11.py:1-56`; `tests/test_leaf_summaries_conformance.py:645-649` | Smoke tests do not close the full phase contract |
+
+### Transfer and stale-record rules
+
+- Spec 35 is administratively superseded for remaining closure scope by this
+  specification. Delivered A/B work and F1-F14 evidence remain retained. F7,
+  F9, and F10 limitations are historical where later F6/F9/F12 fixes resolved
+  them. Issue 23's runtime Dataset caveat is false; only its annotations and
+  status text need reconciliation.
+- Spec 20 remains implemented for the statically listed and tested engines.
+  Unsupported kinds fail through `_check_snapshot_engine`; the matrix records
+  the current lists rather than repeating the old blanket caveat. Spec 27 remains proposed. Specs 28, 33, and
+  34 remain proposed or partly landed. This transfer does not mark them done.
+- Spec 28 Phase 0 is the shared skeleton, Phase 1 is bagging and random forest,
+  and Phase 2 is Cubist Committee. S36-07 and S36-08 therefore map to those
+  exact headings. Committee is S36-09 and remains deferred/gated. The initial
+  slice must not include full Boost, Meta, Bayes, later coverage, or a speculative
+  Spec36 architecture.
+- Spec27 still contains panel phases 8-10, while project roadmap intent parks
+  panel work in Spec17. Spec36 records that ownership mismatch and transfers no
+  panel work. GAM Phase 11 is separately marked partial.
+- Historical checks `856 Python / 4 skipped / 377 Rust / full snippet + site`
+  are recorded evidence, not fresh per-contract validation.
+
+### Exit criteria
+
+Spec 36 can close only when S36-01 through S36-08 implement their accepted
+behavior, their focused tests pass, the required docs and examples agree with
+actual output, no unresolved blocker remains, and explicit scope decisions are
+recorded. Merely specifying tests or updating status rows cannot close a work
+ID. S36-09 is explicitly deferred/gated and is not required for closure. Closure
+does not imply release readiness. A release decision still requires the
+repository release policy, compatibility review, version synchronization, and
+explicit maintainer approval.

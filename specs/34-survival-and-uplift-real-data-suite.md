@@ -1,6 +1,6 @@
 # Spec 34: Survival and Uplift Real-Data Suite
 
-Status: proposed
+Status: proposed. Spec 36 selects the next reproducible evidence package; this specification remains authoritative for the complete survival and uplift data-suite contract.
 
 Scope boundary: this spec owns the set of real survival, competing-risks and uplift datasets used in the documentation and benchmarks, how they are fetched on demand, and the elaborated, reproducible results pages built on them. It does not change the regression and classification arena (separate spec) and does not add model families.
 

@@ -1,6 +1,6 @@
 # Spec 35: Simple Object Interfaces and Per-Family Summaries
 
-Status: partly landed (parts A and B shipped; C, D and the policy table open)
+Status: Superseded (delivered scope retained; remaining closure scope by [Spec 36](36-reliability-evidence-and-bounded-model-forest.md)). Parts A and B and the input-boundary fixes shipped. C and D remain historical requirements and are not falsely marked fully implemented.
 
 Scope boundary: this spec owns the class-first surface for data (`Dataset`), evaluation (`MetricsReport`), model hand-off (`fit` and `predict` accepting a dataset), and the printed summaries every model family should produce. It does not change split criteria or leaf mathematics, except for the one gap named in part D. It builds on Spec 25 (model surface and reports) and Spec 34 (data helpers), and finishes items those specs promised.
 
