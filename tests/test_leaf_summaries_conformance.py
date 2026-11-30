@@ -312,6 +312,99 @@ def test_structured_reports_include_profiles_queues_validity_and_pca_nmf() -> No
         assert d_k["controller"]["missing_policy"] == "allow_native"
 
 
+def test_unsupervised_save_load_preserves_schema_profiles_queues_and_errors(tmp_path: Any) -> None:  # F6
+    import json
+    import pytest
+    from mltreelib import AnomalyModel, ClusterModel
+
+    # 1. ClusterModel across all engines: schema width check, names, profiles, metrics, predictions
+    x_cl = [[0.0, 0.1] if i < 15 else [20.0, 20.1] for i in range(30)]
+    for idx, cl_kwargs in enumerate((
+        {"kind": "pct", "n_clusters": 2, "max_depth": 2, "min_rows": 5, "seed": 7},
+        {"kind": "cltree", "min_rows": 5},
+        {"kind": "hdbscan", "min_rows": 4},
+        {"kind": "urf", "n_clusters": 2, "min_rows": 5, "seed": 7},
+    )):
+        cm = ClusterModel(**cl_kwargs).fit(x_cl, col_names=["c_a", "c_b"])
+        p = tmp_path / f"cluster_{idx}.json"
+        cm.save(p)
+        cm_loaded = ClusterModel.load(p)
+        cm_json = ClusterModel.from_json(cm.to_json())
+        for restored in (cm_loaded, cm_json):
+            assert restored.predict(x_cl) == cm.predict(x_cl)
+            assert restored.report.to_dict() == cm.report.to_dict()
+            assert restored.summary() == cm.summary()
+            assert restored._feature_names == ["c_a", "c_b"]
+            with pytest.raises(ValueError, match="Expected 2 feature columns"):
+                restored.predict([[1.0, 2.0, 3.0]])
+
+    # 2. AnomalyModel across all engines including context, pca, nmf
+    x_an = [[float(i % 4), float(i % 3)] for i in range(32)] + [[50.0, 50.0]]
+    for idx, kind in enumerate(("eif", "det", "hst", "rct", "active", "pca", "nmf")):
+        x_in = [[abs(v) + 1.0 for v in row] for row in x_an] if kind == "nmf" else x_an
+        am = AnomalyModel(kind=kind, contamination=0.1, max_depth=3, min_rows=5, seed=7).fit(
+            x_in, col_names=["a_x", "a_y"]
+        )
+        p = tmp_path / f"anom_{idx}.json"
+        am.save(p)
+        am_loaded = AnomalyModel.load(p)
+        am_json = AnomalyModel.from_json(am.to_json())
+        for restored in (am_loaded, am_json):
+            assert restored.score_samples(x_in) == am.score_samples(x_in)
+            assert restored.predict(x_in) == am.predict(x_in)
+            assert restored.report.to_dict() == am.report.to_dict()
+            assert restored.summary() == am.summary()
+            assert restored._feature_names == ["a_x", "a_y"]
+            with pytest.raises(ValueError, match="Expected 2 feature columns"):
+                restored.score_samples([[1.0, 2.0, 3.0]])
+
+    # Context sequence anomaly engine in the engine matrix
+    am_ctx = AnomalyModel(kind="context", max_depth=3, min_rows=2).fit(
+        [[1, 2, 1, 2, 3]] * 6, col_names=["t0", "t1", "t2", "t3", "t4"]
+    )
+    p_ctx = tmp_path / "anom_ctx.json"
+    am_ctx.save(p_ctx)
+    am_ctx_loaded = AnomalyModel.load(p_ctx)
+    assert am_ctx_loaded.surprise_score([1, 2], 1) == am_ctx.surprise_score([1, 2], 1)
+    assert am_ctx_loaded.report.to_dict() == am_ctx.report.to_dict()
+    assert am_ctx_loaded.summary() == am_ctx.summary()
+    assert am_ctx_loaded._feature_names == ["t0", "t1", "t2", "t3", "t4"]
+
+    # 3. Corrupted snapshot state & legacy v1 compatibility
+    bad_an = json.loads(am.to_json())
+    bad_an["state"]["n_flagged"] = 9999
+    with pytest.raises(ValueError, match="sample count"):
+        AnomalyModel.from_json(json.dumps(bad_an))
+
+    bad_an2 = json.loads(am.to_json())
+    del bad_an2["state"]["threshold"]
+    with pytest.raises(ValueError, match="threshold"):
+        AnomalyModel.from_json(json.dumps(bad_an2))
+
+    bad_cl = json.loads(cm.to_json())
+    bad_cl["state"]["feature_names"] = ["only_one"]
+    with pytest.raises(ValueError, match="feature_names"):
+        ClusterModel.from_json(json.dumps(bad_cl))
+
+    bad_cl2 = json.loads(cm.to_json())
+    bad_cl2["state"]["cluster_profiles"] = [{}]
+    with pytest.raises(ValueError, match="cluster_profiles"):
+        ClusterModel.from_json(json.dumps(bad_cl2))
+
+    # Legacy v1 snapshot without new state keys still loads cleanly
+    leg_cl = json.loads(cm.to_json())
+    leg_cl["state"] = {"labels": leg_cl["state"]["labels"]}
+    assert ClusterModel.from_json(json.dumps(leg_cl)).predict(x_cl) == cm.predict(x_cl)
+
+    leg_an = json.loads(am.to_json())
+    leg_an["state"] = {
+        "threshold": leg_an["state"]["threshold"],
+        "strict": leg_an["state"]["strict"],
+        "n_features": leg_an["state"]["n_features"],
+    }
+    assert AnomalyModel.from_json(json.dumps(leg_an)).score_samples(x_in) == am.score_samples(x_in)
+
+
 def test_glm_inference_and_penalized_suppression() -> None:  # F1
     # Unpenalized parametric GLMs produce valid inference tables (not estimates-only)
     x_bin, y_bin = _bin_data(80)

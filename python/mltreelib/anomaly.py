@@ -361,11 +361,18 @@ class AnomalyModel(_UnsupervisedSnapshot):
             "threshold": self._threshold,
             "strict": self._threshold_strict,
             "n_features": self._n_features,
+            "feature_names": self._feature_names,
+            "n_train": self._n_train,
+            "n_flagged": self._n_flagged,
+            "top_cases": getattr(self, "_top_cases", []),
         }
 
     def _restore_snapshot_state(self, state: dict[str, Any]) -> None:
+        if not isinstance(state, dict) or "threshold" not in state or "strict" not in state:
+            raise ValueError("Invalid anomaly threshold state.")
         threshold = state["threshold"]
         strict = state["strict"]
+        n_features = state.get("n_features")
         if (
             type(strict) is not bool
             or (
@@ -377,11 +384,49 @@ class AnomalyModel(_UnsupervisedSnapshot):
                 )
             )
             or (strict and threshold is None)
+            or (n_features is not None and (type(n_features) is not int or n_features <= 0))
         ):
             raise ValueError("Invalid anomaly threshold state.")
+
+        feature_names = state.get("feature_names")
+        if feature_names is not None:
+            if not isinstance(feature_names, list) or any(
+                not isinstance(name, str) for name in feature_names
+            ):
+                raise ValueError("Invalid anomaly feature_names state.")
+            if (
+                n_features is not None
+                and self.kind not in ("context", "sequence")
+                and len(feature_names) != n_features
+            ):
+                raise ValueError("Anomaly feature_names length does not match n_features.")
+
+        n_train = state.get("n_train", 0)
+        n_flagged = state.get("n_flagged", 0)
+        if (
+            type(n_train) is not int
+            or n_train < 0
+            or type(n_flagged) is not int
+            or n_flagged < 0
+            or n_flagged > n_train
+        ):
+            raise ValueError("Invalid anomaly sample count state.")
+
+        top_cases = state.get("top_cases", [])
+        req_case_keys = {"rank", "row_id", "score", "threshold", "percentile"}
+        if not isinstance(top_cases, list) or any(
+            not isinstance(c, dict) or not req_case_keys.issubset(c)
+            for c in top_cases
+        ):
+            raise ValueError("Invalid anomaly top_cases state.")
+
         self._threshold = threshold
         self._threshold_strict = strict
-        self._n_features = state.get("n_features")
+        self._n_features = n_features
+        self._feature_names = feature_names
+        self._n_train = n_train
+        self._n_flagged = n_flagged
+        self._top_cases = top_cases
 
     def to_json(self) -> str:
         """Return the fitted model as a versioned JSON string."""

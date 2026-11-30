@@ -478,7 +478,15 @@ class ClusterModel(_UnsupervisedSnapshot):
         }
 
     def _snapshot_state(self) -> dict[str, Any]:
-        return {"labels": self.labels_}
+        return {
+            "labels": self.labels_,
+            "n_features": self._n_features,
+            "feature_names": self._feature_names,
+            "col_kinds": getattr(self, "_col_kinds", None),
+            "cluster_profiles": getattr(self, "_cluster_profiles", []),
+            "cluster_metrics": getattr(self, "_cluster_metrics", {}),
+            "cluster_warnings": getattr(self, "_cluster_warnings", []),
+        }
 
     def _restore_snapshot_state(self, state: dict[str, Any]) -> None:
         labels = state["labels"]
@@ -487,12 +495,73 @@ class ClusterModel(_UnsupervisedSnapshot):
             not isinstance(labels, list)
             or len(labels) != self._inner._snapshot_rows
             or any(
-                (label is not None and (type(label) is not int or not 0 <= label < n_clusters))
+                (
+                    label is not None
+                    and (type(label) is not int or (label != -1 and not 0 <= label < n_clusters))
+                )
                 for label in labels
             )
         ):
             raise ValueError("Invalid predictive clustering labels.")
+
+        n_features = state.get("n_features")
+        if n_features is not None and (type(n_features) is not int or n_features <= 0):
+            raise ValueError("Invalid cluster n_features state.")
+
+        feature_names = state.get("feature_names")
+        if feature_names is not None:
+            if not isinstance(feature_names, list) or any(
+                not isinstance(name, str) for name in feature_names
+            ):
+                raise ValueError("Invalid cluster feature_names state.")
+            if n_features is not None and len(feature_names) != n_features:
+                raise ValueError("Cluster feature_names length does not match n_features.")
+
+        col_kinds = state.get("col_kinds")
+        if col_kinds is not None and (
+            not isinstance(col_kinds, list)
+            or any(k not in ("numeric", "categorical") for k in col_kinds)
+            or (n_features is not None and len(col_kinds) != n_features)
+        ):
+            raise ValueError("Invalid cluster col_kinds state.")
+
+        profiles = state.get("cluster_profiles", [])
+        req_profile_keys = {
+            "cluster_id",
+            "size",
+            "share",
+            "features",
+            "prototype",
+            "spread",
+            "missing_rate",
+        }
+        if not isinstance(profiles, list) or any(
+            not isinstance(p, dict) or not req_profile_keys.issubset(p)
+            for p in profiles
+        ):
+            raise ValueError("Invalid cluster_profiles state.")
+
+        metrics = state.get("cluster_metrics", {})
+        if not isinstance(metrics, dict) or any(
+            not isinstance(k, str)
+            or type(v) not in (int, float)
+            or not math.isfinite(float(v))
+            for k, v in metrics.items()
+        ):
+            raise ValueError("Invalid cluster_metrics state.")
+
+        warnings = state.get("cluster_warnings", [])
+        if not isinstance(warnings, list) or any(not isinstance(w, str) for w in warnings):
+            raise ValueError("Invalid cluster_warnings state.")
+
         self._labels = labels
+        self._n_features = n_features
+        self._feature_names = feature_names
+        if col_kinds is not None:
+            self._col_kinds = col_kinds
+        self._cluster_profiles = profiles
+        self._cluster_metrics = {k: float(v) for k, v in metrics.items()}
+        self._cluster_warnings = warnings
 
     @overload
     def predict(
