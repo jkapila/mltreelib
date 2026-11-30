@@ -1012,8 +1012,9 @@ class MetricsReport:
             ]
             horizon = c["horizon"]
             if horizon is None:
-                if c["times"]:
-                    horizon = max(float(t) for t in c["times"] if not _missing(t))
+                obs_times = [float(t) for t in (c["times"] or []) if not _missing(t)]
+                if obs_times:
+                    horizon = max(obs_times)
                 else:
                     horizon = max((d for d, _, _ in obs), default=1.0)
             n_total = len(obs)
@@ -1386,59 +1387,12 @@ def _survival_policy_row(
     horizon: float,
     cost: float,
 ) -> dict[str, Any]:
-    n = len(cohort)
-    share = (n / n_total) if n_total > 0 else 0.0
-    if n == 0:
-        row: dict[str, Any] = {
-            "policy": name,
-            "n": 0,
-            "share_flagged": 0.0,
-            "event_prob": 0.0,
-            "ci_low": 0.0,
-            "ci_high": 0.0,
-            "events_captured": 0,
-        }
-        if cost > 0.0:
-            row["cost"] = 0.0
-            row["cost_per_event"] = None
-        return row
-    # Kaplan-Meier S(horizon) and Greenwood variance
-    by_time: dict[float, list[float]] = {}
-    for d, e in cohort:
-        by_time.setdefault(d, []).append(e)
-    surv = 1.0
-    greenwood_sum = 0.0
-    at_risk = n
-    events_captured = 0
-    for t in sorted(by_time):
-        if t > horizon:
-            break
-        evs = by_time[t]
-        d_t = sum(1 for e in evs if e > 0.5)
-        events_captured += d_t
-        if d_t > 0 and at_risk > 0:
-            surv *= 1.0 - d_t / at_risk
-            if at_risk > d_t:
-                greenwood_sum += d_t / (at_risk * (at_risk - d_t))
-        at_risk -= len(evs)
-    event_prob = 1.0 - surv
-    se = surv * math.sqrt(greenwood_sum) if greenwood_sum > 0.0 else 0.0
-    ci_low = max(0.0, event_prob - 1.96 * se)
-    ci_high = min(1.0, event_prob + 1.96 * se)
-    row = {
-        "policy": name,
-        "n": n,
-        "share_flagged": share,
-        "event_prob": event_prob,
-        "ci_low": ci_low,
-        "ci_high": ci_high,
-        "events_captured": events_captured,
-    }
-    if cost > 0.0:
-        total_cost = n * cost
-        row["cost"] = total_cost
-        row["cost_per_event"] = (total_cost / events_captured) if events_captured > 0 else None
-    return row
+    from mltreelib._core import survival_policy_km as _survival_policy_km
+
+    durs = [d for d, _ in cohort]
+    evs = [e for _, e in cohort]
+    row = _survival_policy_km(durs, evs, horizon, n_total, cost)
+    return {"policy": name, **row}
 
 
 def survival_threshold(
@@ -1450,40 +1404,41 @@ def survival_threshold(
     cost: float = 0.0,
     min_flagged: int = 5,
 ) -> float:
-    """Choose a risk-score threshold maximizing net event capture over baseline at ``horizon``."""
+    """Choose a risk-score threshold maximizing net event capture over baseline at ``horizon``.
+
+    Selection objective:
+        ``n_flagged * (KM_event_prob(flagged, horizon) - KM_event_prob(all, horizon)) - cost * n_flagged``
+    subject to ``n_flagged >= min_flagged``, where ``KM_event_prob = 1 - S(horizon)``
+    uses Kaplan-Meier estimation accounting for right-censoring (``event == 0``).
+    Raises ``ValueError`` if no candidate threshold flags at least ``min_flagged`` rows.
+    """
+    from mltreelib._core import survival_threshold_opt as _survival_threshold_opt
+
     if isinstance(min_flagged, bool) or not isinstance(min_flagged, numbers.Integral) or min_flagged < 1:
         raise ValueError(f"min_flagged must be a positive integer, got {min_flagged!r}")
-    c = _finite_real("cost", cost)
-    if c < 0.0:
-        raise ValueError(f"cost must be non-negative, got {c!r}")
-    dur = _arg("survival", "durations", durations)
-    ev = _arg("survival", "events", events)
-    rk = _arg("survival", "risk", risk)
-    _length("events", ev, len(dur), "durations")
-    _length("risk", rk, len(dur), "durations")
-    obs = [
-        (float(d), float(e), float(r))
-        for d, e, r in zip(dur, ev, rk)
-        if not (_missing(d) or _missing(e) or _missing(r))
-    ]
-    if not obs:
-        raise ValueError("survival_threshold: no observed rows")
-    h = max(d for d, _, _ in obs) if horizon is None else _finite_real("horizon", horizon)
-    base_rate = _survival_policy_row("everyone", [(d, e) for d, e, _ in obs], len(obs), h, c)["event_prob"]
-    scores = sorted({r for _, _, r in obs})
-    best_thr = scores[0]
-    best_obj = -math.inf
-    for thr in scores:
-        cohort = [(d, e) for d, e, r in obs if r >= thr]
-        if len(cohort) < min_flagged:
-            continue
-        row = _survival_policy_row("cand", cohort, len(obs), h, c)
-        # Net excess events above baseline rate minus cost-adjusted burden
-        obj = row["n"] * (row["event_prob"] - base_rate) - c * row["n"]
-        if obj > best_obj:
-            best_obj = obj
-            best_thr = thr
-    return best_thr
+    prep = _prep_survival(
+        {
+            "durations": durations,
+            "events": events,
+            "risk": risk,
+            "surv_curves": None,
+            "times": None,
+            "horizon": horizon,
+            "threshold": None,
+            "cost": cost,
+        }
+    )
+    dur = [math.nan if _missing(v) else float(v) for v in prep["durations"]]
+    ev = [math.nan if _missing(v) else float(v) for v in prep["events"]]
+    rk = [math.nan if _missing(v) else float(v) for v in prep["risk"]]
+    return _survival_threshold_opt(
+        dur,
+        ev,
+        rk,
+        horizon=prep["horizon"],
+        cost=prep["cost"],
+        min_flagged=int(min_flagged),
+    )
 
 
 def metrics_report(

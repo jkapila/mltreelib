@@ -566,3 +566,41 @@ fn cluster_validity_ari_silhouette_and_report_tables() {
     let rep2 = ModelReport::from_json(&json).unwrap();
     assert_eq!(rep, rep2);
 }
+
+#[test]
+fn survival_policy_km_and_threshold_opt_match_hand_checks() {
+    use mltreelib_core::metrics::{survival_policy_km, survival_threshold_opt};
+
+    // Hand-checkable KM + Greenwood + cost:
+    // t=1 (event, n=4 -> S=0.75, gw=1/12), t=2 (censor, n=3), t=3 (event, n=2 -> S=0.375, gw=1/12+1/2=7/12)
+    let row = survival_policy_km(&[1.0, 2.0, 3.0, 4.0], &[1.0, 0.0, 1.0, 0.0], 3.0, 4, 10.0).unwrap();
+    assert_eq!(row.n, 4);
+    assert_eq!(row.events_captured, 2);
+    assert!((row.event_prob - 0.625).abs() < 1e-12);
+    let expected_se = 0.375 * (7.0_f64 / 12.0).sqrt();
+    assert!((row.ci_low - (0.625 - 1.96 * expected_se).max(0.0)).abs() < 1e-12);
+    assert!((row.ci_high - (0.625 + 1.96 * expected_se).min(1.0)).abs() < 1e-12);
+    assert_eq!(row.cost, Some(40.0));
+    assert_eq!(row.cost_per_event, Some(20.0));
+
+    // Hand-checkable threshold selection:
+    let d = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+    let e = [1.0, 1.0, 1.0, 0.0, 0.0, 0.0];
+    let r = [0.9, 0.8, 0.7, 0.2, 0.1, 0.1];
+    let thr = survival_threshold_opt(&d, &e, &r, Some(4.0), 0.0, 2).unwrap();
+    assert!((thr - 0.7).abs() < 1e-12, "expected 0.7, got {thr}");
+
+    // Cost > 0 shifts threshold to smaller cohort when extra flagged rows add cost > excess capture
+    let thr_cost = survival_threshold_opt(&d, &e, &r, Some(4.0), 0.6, 2).unwrap();
+    assert!((thr_cost - 0.8).abs() < 1e-12, "expected 0.8 with cost=0.6, got {thr_cost}");
+
+    // Infeasible min_flagged, invalid horizon, negative duration, invalid event code, all-NaN
+    assert!(survival_policy_km(&[1.0], &[1.0], -1.0, 1, 0.0).is_err());
+    assert!(survival_policy_km(&[-1.0], &[1.0], 1.0, 1, 0.0).is_err());
+    assert!(survival_threshold_opt(&[1.0, 2.0], &[1.0, 0.0], &[0.8, 0.2], Some(2.0), 0.0, 5).is_err());
+    assert!(survival_threshold_opt(&d, &e, &r, Some(-1.0), 0.0, 2).is_err());
+    assert!(survival_threshold_opt(&d, &e, &r, Some(0.0), 0.0, 2).is_err());
+    assert!(survival_threshold_opt(&[0.0, 0.0], &[1.0, 0.0], &[0.8, 0.2], None, 0.0, 1).is_err());
+    assert!(survival_threshold_opt(&[1.0, 2.0], &[2.0, 0.0], &[0.8, 0.2], Some(2.0), 0.0, 1).is_err());
+    assert!(survival_threshold_opt(&[f64::NAN], &[1.0], &[0.5], Some(1.0), 0.0, 1).is_err());
+}

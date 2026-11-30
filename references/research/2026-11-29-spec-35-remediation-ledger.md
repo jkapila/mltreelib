@@ -106,14 +106,14 @@ Historical baseline audit: [2026-11-29-spec-35-implementation-audit.md](2026-11-
 - **Remaining limitations:** `pca`/`nmf` `AnomalyModel.report` still delegates to `ComponentModel.report` (addressed in Task 9 / F9); `_top_cases` is not yet embedded in `ModelReport` (Tasks 9–10).
 
 ### F11 — survival_threshold returns invalid or infeasible selections
-- **Status:** pending
-- **Required behavior:** Share argument validation; reject invalid horizons, event codes, and infeasible `min_flagged`; define threshold-selection objective precisely; reuse/extend Rust survival primitives.
-- **Reproduction and observed failure:** Pending.
-- **Root cause and responsible layer:** `python/mltreelib/metrics_report.py`, `crates/mltreelib-core/`
-- **Correction and commit hash:** Pending.
-- **Tests, numerical evidence, and documentation checked:** Pending.
-- **Independent review result:** Pending.
-- **Remaining limitations:** Pending.
+- **Status:** checked
+- **Required behavior:** Share survival argument validation; reject invalid horizons, negative durations, non-binary event codes, and infeasible `min_flagged`; define threshold-selection objective and censoring treatment precisely; reuse/extend Rust survival primitives.
+- **Reproduction and observed failure:** `survival_threshold([1.0, 2.0], [1, 0], [0.8, 0.2])` with default `min_flagged=5` returned `0.2` despite zero eligible candidates; `horizon=-1` and non-binary events were accepted; KM/Greenwood policy calculations lived in Python.
+- **Root cause and responsible layer:** `python/mltreelib/metrics_report.py` (`_survival_policy_row` and `survival_threshold` duplicated validation loosely in Python without checking `found`, `horizon > 0`, or binary events).
+- **Correction and commit hash:** Implemented `survival_policy_km` and `survival_threshold_opt` in `crates/mltreelib-core/src/metrics.rs` + PyO3 bindings in `crates/mltreelib-py/src/lib.rs` (rejecting `horizon <= 0`, negative `durations`, non-binary `events`, negative `cost`, `min_flagged < 1`, and infeasible `min_flagged`); updated `python/mltreelib/metrics_report.py` so `_survival_policy_row` delegates to `survival_policy_km` and `survival_threshold` shares `_prep_survival` validation (plus all-missing `times` guard in `_build_survival`) and delegates to `survival_threshold_opt`; documented objective and right-censoring treatment. (Commit hash recorded in next ledger update.)
+- **Tests, numerical evidence, and documentation checked:** Rust `survival_policy_km_and_threshold_opt_match_hand_checks` in `crates/mltreelib-core/tests/metrics.rs` (`23/23` passed: hand-checked KM `event_prob=0.625`, Greenwood SE `0.375*sqrt(7/12)`, cost `40.0`/`20.0`, `thr=0.7` vs `thr=0.8` with `cost=0.6`, and boundary errors); Python `test_survival_policy_and_threshold_validation_and_math` in `tests/test_metrics_report.py` (`845 passed, 4 skipped` in `pytest tests/ -q`); `ruff check python/mltreelib/` passed.
+- **Independent review result:** Reviewed by `research` subagent (`pro`, `5a37976f`); 0 P1 findings; P2s (`horizon <= 0`, negative `durations`, non-binary `events` in `survival_policy_km`, `horizon=None` non-positive inference guard, all-missing `times` guard in `_build_survival`, and censoring/CI/cost tests) resolved and re-verified.
+- **Remaining limitations:** None.
 
 ### F12 — PCA/NMF snapshot loading bypasses envelope version checks
 - **Status:** pending

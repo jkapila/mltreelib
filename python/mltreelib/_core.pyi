@@ -324,6 +324,21 @@ def cluster_silhouette(
     is_categorical: Sequence[bool],
     labels: Sequence[int],
 ) -> float | None: ...
+def survival_policy_km(
+    durations: Sequence[float],
+    events: Sequence[float],
+    horizon: float,
+    n_total: int,
+    cost: float,
+) -> dict[str, Any]: ...
+def survival_threshold_opt(
+    durations: Sequence[float],
+    events: Sequence[float],
+    risk: Sequence[float],
+    horizon: float | None = None,
+    cost: float = 0.0,
+    min_flagged: int = 5,
+) -> float: ...
 
 class ComponentModel:
     @staticmethod

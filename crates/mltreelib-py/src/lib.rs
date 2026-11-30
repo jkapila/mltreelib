@@ -7996,6 +7996,52 @@ fn cluster_silhouette(
     mltreelib_core::metrics::cluster_silhouette(&rows, &is_categorical, &labels)
 }
 
+#[pyfunction]
+fn survival_policy_km<'py>(
+    py: Python<'py>,
+    durations: Vec<f64>,
+    events: Vec<f64>,
+    horizon: f64,
+    n_total: usize,
+    cost: f64,
+) -> PyResult<Bound<'py, PyDict>> {
+    let row = mltreelib_core::metrics::survival_policy_km(&durations, &events, horizon, n_total, cost)
+        .map_err(PyValueError::new_err)?;
+    let dict = PyDict::new(py);
+    dict.set_item("n", row.n)?;
+    dict.set_item("share_flagged", row.share_flagged)?;
+    dict.set_item("event_prob", row.event_prob)?;
+    dict.set_item("ci_low", row.ci_low)?;
+    dict.set_item("ci_high", row.ci_high)?;
+    dict.set_item("events_captured", row.events_captured)?;
+    if let Some(c) = row.cost {
+        dict.set_item("cost", c)?;
+        dict.set_item("cost_per_event", row.cost_per_event)?;
+    }
+    Ok(dict)
+}
+
+#[pyfunction]
+#[pyo3(signature = (durations, events, risk, horizon=None, cost=0.0, min_flagged=5))]
+fn survival_threshold_opt(
+    durations: Vec<f64>,
+    events: Vec<f64>,
+    risk: Vec<f64>,
+    horizon: Option<f64>,
+    cost: f64,
+    min_flagged: usize,
+) -> PyResult<f64> {
+    mltreelib_core::metrics::survival_threshold_opt(
+        &durations,
+        &events,
+        &risk,
+        horizon,
+        cost,
+        min_flagged,
+    )
+    .map_err(PyValueError::new_err)
+}
+
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     solvers::register(m)?;
@@ -8058,5 +8104,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(detect_quantile_crossings, m)?)?;
     m.add_function(wrap_pyfunction!(adjusted_rand_index, m)?)?;
     m.add_function(wrap_pyfunction!(cluster_silhouette, m)?)?;
+    m.add_function(wrap_pyfunction!(survival_policy_km, m)?)?;
+    m.add_function(wrap_pyfunction!(survival_threshold_opt, m)?)?;
     Ok(())
 }

@@ -2609,3 +2609,218 @@ pub fn cluster_silhouette(
         None
     }
 }
+
+/// Summary row for a survival screening/triage policy at a time horizon.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SurvivalPolicyRow {
+    pub n: usize,
+    pub share_flagged: f64,
+    pub event_prob: f64,
+    pub ci_low: f64,
+    pub ci_high: f64,
+    pub events_captured: usize,
+    pub cost: Option<f64>,
+    pub cost_per_event: Option<f64>,
+}
+
+/// Kaplan-Meier event probability `1 - S(horizon)` and Greenwood 95% CI for a cohort.
+pub fn survival_policy_km(
+    durations: &[f64],
+    events: &[f64],
+    horizon: f64,
+    n_total: usize,
+    cost: f64,
+) -> Result<SurvivalPolicyRow, String> {
+    if durations.len() != events.len() {
+        return Err("survival_policy_km: durations and events must have the same length".to_string());
+    }
+    if !horizon.is_finite() || horizon <= 0.0 {
+        return Err(format!("horizon must be positive and finite, got {horizon}"));
+    }
+    if !cost.is_finite() || cost < 0.0 {
+        return Err(format!("cost must be finite and non-negative, got {cost}"));
+    }
+    for (&d, &e) in durations.iter().zip(events.iter()) {
+        if !d.is_finite() || d < 0.0 {
+            return Err(format!("survival_policy_km: durations must be finite and non-negative, got {d}"));
+        }
+        if !e.is_finite() || ((e - 0.0).abs() > 1e-12 && (e - 1.0).abs() > 1e-12) {
+            return Err(format!("survival_policy_km: events must be 0 or 1, got {e}"));
+        }
+    }
+    let n = durations.len();
+    let share_flagged = if n_total > 0 {
+        n as f64 / n_total as f64
+    } else {
+        0.0
+    };
+    if n == 0 {
+        return Ok(SurvivalPolicyRow {
+            n: 0,
+            share_flagged: 0.0,
+            event_prob: 0.0,
+            ci_low: 0.0,
+            ci_high: 0.0,
+            events_captured: 0,
+            cost: if cost > 0.0 { Some(0.0) } else { None },
+            cost_per_event: None,
+        });
+    }
+
+    let mut by_time: std::collections::BTreeMap<u64, (f64, Vec<f64>)> =
+        std::collections::BTreeMap::new();
+    for (&d, &e) in durations.iter().zip(events.iter()) {
+        if !d.is_finite() || !e.is_finite() {
+            return Err("survival_policy_km: durations and events must be finite".to_string());
+        }
+        let norm = if d == 0.0 { 0.0 } else { d };
+        let entry = by_time.entry(norm.to_bits()).or_insert((norm, Vec::new()));
+        entry.1.push(e);
+    }
+
+    let mut surv = 1.0_f64;
+    let mut greenwood_sum = 0.0_f64;
+    let mut at_risk = n;
+    let mut events_captured = 0usize;
+    for (_, (t, evs)) in by_time {
+        if t > horizon {
+            break;
+        }
+        let d_t = evs.iter().filter(|&&e| e > 0.5).count();
+        events_captured += d_t;
+        if d_t > 0 && at_risk > 0 {
+            surv *= 1.0 - (d_t as f64 / at_risk as f64);
+            if at_risk > d_t {
+                greenwood_sum += (d_t as f64) / ((at_risk as f64) * ((at_risk - d_t) as f64));
+            }
+        }
+        at_risk -= evs.len();
+    }
+
+    let event_prob = 1.0 - surv;
+    let se = if greenwood_sum > 0.0 {
+        surv * greenwood_sum.sqrt()
+    } else {
+        0.0
+    };
+    let ci_low = (event_prob - 1.96 * se).max(0.0);
+    let ci_high = (event_prob + 1.96 * se).min(1.0);
+    let total_cost = if cost > 0.0 {
+        Some((n as f64) * cost)
+    } else {
+        None
+    };
+    let cost_per_event = if cost > 0.0 {
+        if events_captured > 0 {
+            Some(((n as f64) * cost) / (events_captured as f64))
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    Ok(SurvivalPolicyRow {
+        n,
+        share_flagged,
+        event_prob,
+        ci_low,
+        ci_high,
+        events_captured,
+        cost: total_cost,
+        cost_per_event,
+    })
+}
+
+/// Select risk threshold maximizing `n_flagged * (KM_event_prob(flagged, h) - KM_event_prob(all, h)) - cost * n_flagged`
+/// subject to `n_flagged >= min_flagged`.
+pub fn survival_threshold_opt(
+    durations: &[f64],
+    events: &[f64],
+    risk: &[f64],
+    horizon: Option<f64>,
+    cost: f64,
+    min_flagged: usize,
+) -> Result<f64, String> {
+    if min_flagged < 1 {
+        return Err(format!("min_flagged must be a positive integer, got {min_flagged}"));
+    }
+    if !cost.is_finite() || cost < 0.0 {
+        return Err(format!("cost must be finite and non-negative, got {cost}"));
+    }
+    if durations.is_empty() || events.len() != durations.len() || risk.len() != durations.len() {
+        return Err("durations, events, and risk must have the same non-zero length".to_string());
+    }
+    if let Some(h) = horizon {
+        if !h.is_finite() || h <= 0.0 {
+            return Err(format!("horizon must be positive and finite, got {h}"));
+        }
+    }
+
+    let mut obs_d = Vec::with_capacity(durations.len());
+    let mut obs_e = Vec::with_capacity(durations.len());
+    let mut obs_r = Vec::with_capacity(durations.len());
+    for ((&d, &e), &r) in durations.iter().zip(events.iter()).zip(risk.iter()) {
+        if d.is_nan() || e.is_nan() || r.is_nan() {
+            continue;
+        }
+        if !d.is_finite() || d < 0.0 || !e.is_finite() || !r.is_finite() {
+            return Err("survival_threshold: observed values must be finite and durations non-negative".to_string());
+        }
+        if (e - 0.0).abs() > 1e-12 && (e - 1.0).abs() > 1e-12 {
+            return Err(format!(
+                "survival_threshold: events must be 0 or 1, got {e}"
+            ));
+        }
+        obs_d.push(d);
+        obs_e.push(e);
+        obs_r.push(r);
+    }
+    if obs_d.is_empty() {
+        return Err("survival_threshold: no observed rows".to_string());
+    }
+    let n_total = obs_d.len();
+    let h = match horizon {
+        Some(hv) => hv,
+        None => obs_d
+            .iter()
+            .copied()
+            .fold(f64::NEG_INFINITY, f64::max),
+    };
+    if !h.is_finite() || h <= 0.0 {
+        return Err(format!("horizon must be positive and finite, got {h}"));
+    }
+    let base_rate = survival_policy_km(&obs_d, &obs_e, h, n_total, cost)?.event_prob;
+
+    let mut scores: Vec<f64> = obs_r.clone();
+    scores.sort_by(|a, b| a.total_cmp(b));
+    scores.dedup_by(|a, b| *a == *b);
+
+    let mut best_thr: Option<f64> = None;
+    let mut best_obj = f64::NEG_INFINITY;
+    for thr in scores {
+        let mut coh_d = Vec::new();
+        let mut coh_e = Vec::new();
+        for i in 0..n_total {
+            if obs_r[i] >= thr {
+                coh_d.push(obs_d[i]);
+                coh_e.push(obs_e[i]);
+            }
+        }
+        if coh_d.len() < min_flagged {
+            continue;
+        }
+        let row = survival_policy_km(&coh_d, &coh_e, h, n_total, cost)?;
+        let obj = (row.n as f64) * (row.event_prob - base_rate) - cost * (row.n as f64);
+        if obj > best_obj {
+            best_obj = obj;
+            best_thr = Some(thr);
+        }
+    }
+
+    best_thr.ok_or_else(|| {
+        format!(
+            "survival_threshold: no threshold flags at least min_flagged={min_flagged} rows (observed={n_total})"
+        )
+    })
+}
