@@ -7,6 +7,9 @@ keywords:
   - two stage survival tree
   - Kaplan Meier tree stratification
   - model tree retrain
+date: "2026-11-19"
+updated: "2026-11-29"
+version: "0.4.16"
 ---
 
 # Customer Churn: Readable Segments First, Survival Curves Second

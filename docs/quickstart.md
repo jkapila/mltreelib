@@ -1,3 +1,9 @@
+---
+date: "2026-10-28"
+updated: "2026-11-29"
+version: "0.4.16"
+---
+
 # Quickstart
 
 Fit a model tree on real tabular data in seconds, inspect its transparent decision paths, and evaluate how piecewise linear leaves can reduce step-function error on one holdout split.

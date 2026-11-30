@@ -9,6 +9,9 @@ keywords:
   - industrial cost matrix
   - surrogate splits
   - telemetry missingness
+date: "2026-11-16"
+updated: "2026-11-29"
+version: "0.4.16"
 ---
 
 # Zero-Imputation Predictive Maintenance: Native Missing-Value Decision Trees on 76,000 Scania Trucks

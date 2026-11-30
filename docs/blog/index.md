@@ -9,6 +9,9 @@ keywords:
   - model trees vs GBDT
   - distributional decision trees
   - two stage survival trees
+date: "2026-11-16"
+updated: "2026-11-29"
+version: "0.4.16"
 ---
 
 # Technical Articles & Case Studies

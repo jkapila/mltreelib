@@ -149,7 +149,8 @@ Order of work: 30, 31a, 31b, 32a, 32b (together, one boundary-validation change 
 | 40 | String class labels: accept as categories, map to indices internally, return the labels | open (decided 2026-11-26) |
 | 41 | Survival policy table: `threshold` and `cost` in `MetricsReport` (default none and 0) | open (decided 2026-11-26) |
 | 42 | Save and load for `ClusterModel`, `AnomalyModel`, `ComponentModel`, `RuleModel` | open (decided 2026-11-26) |
-| 43 | Two blog posts from the package keywords (cubist and c50; rust) | open (topics to confirm) |
+| 43 | Seven business posts: five enrichments and two new real-data case studies | implemented (`cd0ed4f`; clinical triage and review queues replace the tentative topics) |
+| 44 | Visible publication/update dates, docs-build version, Git stamper and CI check | implemented; local checks passed, commit and native review assessment pending (F14 ledger) |
 
 **Open work (updated 2026-11-26, after PR 38 merged; items 1 to 4 of the old list are done):**
 

@@ -9,6 +9,9 @@ keywords:
   - honest causal trees
   - Hillstrom email benchmark
   - CATE estimation
+date: "2026-11-16"
+updated: "2026-11-29"
+version: "0.4.16"
 ---
 
 # Uplift Modeling: Which Customers Does the Email Actually Help?

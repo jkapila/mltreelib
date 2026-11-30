@@ -1,15 +1,15 @@
 ---
 title: "A Review Queue Instead of a Score: Anomaly Detection at a Fixed Reviewer Budget"
 description: "A real-data, held-out seismic-bumps case study: compare detectors by precision and recall at review capacity, inspect their limits, and separate unusual records from harmful events."
-date: "2026-11-28"
-updated: "2026-11-29"
-version: "0.4.16"
 keywords:
   - anomaly detection
   - fraud detection workflow
   - review queue
   - precision at k
   - seismic-bumps
+date: "2026-11-28"
+updated: "2026-11-29"
+version: "0.4.16"
 ---
 
 # A Review Queue Instead of a Score: Anomaly Detection at a Fixed Reviewer Budget

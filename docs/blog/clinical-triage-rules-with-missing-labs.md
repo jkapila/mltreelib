@@ -1,15 +1,15 @@
 ---
 title: "Clinical Triage with Missing Lab Values: What a Readmission Tree Can Actually Tell You"
 description: "A real-data readmission case study on 71,518 Diabetes130US encounters: training-only imputation comparison, missingness profiles, readable rules, and limits before clinical use."
-date: "2026-11-28"
-updated: "2026-11-29"
-version: "0.4.16"
 keywords:
   - clinical decision support
   - missing lab values
   - Diabetes130US
   - native missing value routing
   - readmission risk
+date: "2026-11-28"
+updated: "2026-11-29"
+version: "0.4.16"
 ---
 
 # Clinical Triage with Missing Lab Values: What a Readmission Tree Can Actually Tell You

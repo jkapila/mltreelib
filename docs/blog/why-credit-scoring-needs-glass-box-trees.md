@@ -9,6 +9,9 @@ keywords:
   - adverse action notice machine learning
   - Give Me Some Credit benchmark
   - credit risk probability calibration
+date: "2026-11-16"
+updated: "2026-11-29"
+version: "0.4.16"
 ---
 
 # Why Credit Scoring Needs Glass-Box Trees: Asymmetric Cost Minimization and Monotonic Rules

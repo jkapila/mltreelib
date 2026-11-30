@@ -1,9 +1,6 @@
 ---
 title: "Inventory Replenishment with Model Trees: A Real-Sales Replay Under Shared Constraints"
 description: "A chronological UCI Online Retail case study connecting sales forecasts, asymmetric inventory costs, and shared purchasing limits, with explicit assumptions and measured policy tradeoffs."
-date: "2026-11-29"
-updated: "2026-11-29"
-version: "0.4.16"
 keywords:
   - prescriptive analytics
   - inventory replenishment
@@ -12,6 +9,9 @@ keywords:
   - sales forecasting
   - constrained optimization
   - retail supply chain
+date: "2026-11-29"
+updated: "2026-11-29"
+version: "0.4.16"
 ---
 
 # Inventory Replenishment with Model Trees: A Real-Sales Replay Under Shared Constraints
