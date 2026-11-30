@@ -1,0 +1,101 @@
+/* Mermaid viewer controls and dialog. The compact inline diagram stays unchanged. */
+.mermaid-zoom-trigger {
+  display: block;
+  margin: 0.5rem auto 0;
+  color: var(--md-primary-fg-color, #00695c);
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  padding: 0.3rem 0.65rem;
+  cursor: pointer;
+}
+
+.mermaid-zoom-trigger:focus-visible,
+.mermaid-zoom-controls button:focus-visible,
+.mermaid-zoom-viewport:focus-visible {
+  outline: 0.15rem solid var(--md-accent-fg-color, #ff6d00);
+  outline-offset: 0.15rem;
+}
+
+.mermaid-zoom-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(96vw, 90rem);
+  height: min(92vh, 60rem);
+  padding: 0;
+  color: var(--md-default-fg-color, #111);
+  background: var(--md-default-bg-color, #fff);
+  border: 1px solid var(--md-default-fg-color--light, #bbb);
+  border-radius: 0.4rem;
+}
+
+.mermaid-zoom-dialog:not([open]) {
+  display: none;
+}
+
+.mermaid-zoom-dialog::backdrop {
+  background: rgb(0 0 0 / 75%);
+}
+
+.mermaid-zoom-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid var(--md-default-fg-color--light, #bbb);
+}
+
+.mermaid-zoom-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.mermaid-zoom-controls button {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.55rem;
+  color: inherit;
+  background: var(--md-code-bg-color, transparent);
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mermaid-zoom-viewport {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.mermaid-zoom-viewport svg {
+  max-width: none !important;
+  max-height: none !important;
+  transform-origin: 0 0;
+  cursor: grab;
+}
+
+.mermaid-zoom-viewport svg.mermaid-zoom-panning {
+  cursor: grabbing;
+}
+
+@media (max-width: 40rem) {
+  .mermaid-zoom-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mermaid-zoom-dialog,
+  .mermaid-zoom-dialog * {
+    scroll-behavior: auto;
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -136,13 +136,13 @@ Historical baseline audit: [2026-11-29-spec-35-implementation-audit.md](2026-11-
 - **Remaining limitations:** Blog post and example/asset changes remain uncommitted in the working tree per maintainer instruction.
 
 ### F14 — Documentation completion exceeds what the gates exercise
-- **Status:** locally checked; commit and native review assessment pending (2026-11-30).
+- **Status:** checked locally; commit `6b2bfe9`; native review consent declined for this candidate only (2026-11-30).
 - **Required behavior:** Enrich five agreed older posts, connect new examples/claims to generated output, implement `scripts/docs/stamp_dates.py` and CI check, finish date/version metadata, and update spec status/issue tables.
 - **Reproduction and observed failure:** Seven-post enrichment already landed in `cd0ed4f`, but four older articles and the main pages lacked date/version metadata. The stamper and CI check were absent. Five initial CLI tests failed because the script did not exist.
 - **Root cause and responsible layer:** Missing publication automation in `scripts/docs/` and workflow checks, rather than missing article enrichment.
-- **Correction and commit hash:** Added standard-library `scripts/docs/stamp_dates.py` and non-mutating `--check`. Stamped 14 blog/main pages. Preserve explicit publication dates, otherwise use first Git record. Use UTC content-change dates, ignoring metadata-only commits and renames. Read version from `Cargo.toml`. Add full-history CI checks in test/deploy workflows and contributor instructions. Commit pending.
+- **Correction and commit hash:** Added standard-library `scripts/docs/stamp_dates.py` and non-mutating `--check`. Stamped 14 blog/main pages. Preserve explicit publication dates, otherwise use first Git record. Use UTC content-change dates, ignoring metadata-only commits and renames. Read version from `Cargo.toml`. Add full-history CI checks in test/deploy workflows and contributor instructions. Commit `6b2bfe9`.
 - **Tests, numerical evidence, and documentation checked:** Eight CLI regressions passed, including two independent probes. Metadata check: 14 pages, zero stale. Final Python suite: 853 passed, 4 skipped, 9 warnings. Rust workspace: 377 passed. Full executable snippets, navigation, benchmark metadata (35 entries, 2 published), and site build passed. Scoped Ruff and whitespace checks passed. Article bodies match HEAD exactly after excluding metadata.
-- **Independent review result:** `f14_verify` found no blocker after isolated CLI probes and structural CI inspection. S1/S2 met within local verification scope. Native review remains separate and pending assessment.
+- **Independent review result:** `f14_verify` found no blocker after isolated CLI probes and structural CI inspection. S1/S2 met within local verification scope. Native review consent was declined for this candidate, so no native approval or review record exists; future reviews remain enabled.
 - **Remaining limitations:** GitHub Actions was not executed remotely. First Git dates are repository-history proxies, not proof of public publication. Current docs-build version does not establish minimum supported API versions. Older multi-seed comparisons and reels remain separately scoped. Concurrent clinical SVG edits and general guide work are excluded.
 
 ## Standards Findings (T1–T4)
