@@ -24,9 +24,9 @@ class ModelReport:
         """Report title."""
         return self._inner.title
 
-    def to_text(self) -> str:
+    def to_text(self, *, full: bool = True) -> str:
         """Render report as R/statsmodels-style aligned console text."""
-        return self._inner.to_text()
+        return self._inner.to_text(full=full)
 
     def to_markdown(self) -> str:
         """Render report as GitHub-flavored Markdown."""
@@ -49,7 +49,7 @@ class ModelReport:
     def from_dict(cls, data: dict[str, Any]) -> ModelReport:
         """Create ModelReport from dictionary structure."""
         import json
-        return cls.from_json(json.dumps(data))
+        return cls.from_json(json.dumps(data, allow_nan=False))
 
     def __str__(self) -> str:
         return self.to_text()
@@ -86,11 +86,13 @@ def build_report(
     eval_count: int | None = None,
     metrics: dict[str, float] | None = None,
     warnings: list[str] | None = None,
+    cluster_profiles: list[dict[str, Any]] | None = None,
+    anomaly_queue: dict[str, Any] | None = None,
 ) -> ModelReport:
     """Helper to construct a compliant 4-section ModelReport from Python models."""
     struct_map = {k: str(v) for k, v in (structure or {}).items()}
     cfg_map = {k: str(v) for k, v in (config or {}).items()}
-    payload = {
+    payload: dict[str, Any] = {
         "title": title,
         "version": 1,
         "objective": {
@@ -129,4 +131,8 @@ def build_report(
         },
         "inference": None,
     }
+    if cluster_profiles is not None:
+        payload["cluster_profiles"] = cluster_profiles
+    if anomaly_queue is not None:
+        payload["anomaly_queue"] = anomaly_queue
     return ModelReport.from_dict(payload)

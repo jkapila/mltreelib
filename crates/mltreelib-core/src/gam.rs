@@ -209,6 +209,91 @@ impl GamModel {
     pub fn n_terms(&self) -> usize {
         1 + self.coefs.len() * self.params.n_knots
     }
+
+    /// Formats a faithful summary of the standalone penalized B-spline GAM:
+    /// support, basis/knots, smoothing settings, centering convention, and per-feature additive shapes.
+    pub fn summary(&self, col_names: Option<&[String]>) -> String {
+        let mut out = String::new();
+        let bar = "======================================================================";
+        out.push_str(&format!("{bar}\n"));
+        out.push_str("Standalone Penalized B-Spline GAM Summary\n");
+        out.push_str("----------------------------------------------------------------------\n");
+        out.push_str(&format!(
+            "Support: n_train={}, n_features={}\n",
+            self.n_train, self.n_features
+        ));
+        out.push_str(&format!(
+            "Basis: B-spline degree={}, n_knots={} per feature, total_terms={}\n",
+            self.params.degree,
+            self.params.n_knots,
+            self.n_terms()
+        ));
+        let smooth_line = if self.params.lambda.is_none() {
+            format!(
+                "Smoothing: lambda={:.6} (auto_lambda=true, n_grid={}, range=[{:.1e}, {:.1e}]), edf={:.4}, gcv={:.4}\n",
+                self.lambda, self.params.n_grid, self.params.lambda_min, self.params.lambda_max, self.edf, self.gcv
+            )
+        } else {
+            format!(
+                "Smoothing: lambda={:.6} (auto_lambda=false), edf={:.4}, gcv={:.4}\n",
+                self.lambda, self.edf, self.gcv
+            )
+        };
+        out.push_str(&smooth_line);
+        out.push_str(&format!(
+            "Centering convention: intercept={:.4}; each smooth f_j(x_j) = sum_b coef_jb * (B_jb(x_j) - mean(B_jb))\n\n",
+            self.intercept
+        ));
+        out.push_str(&format!(
+            "{:<18} {:>8} {:>18} {:>22} {:>12}\n",
+            "Feature", "Knots", "Domain [min, max]", "Shape f_j [min, max]", "Coef L2"
+        ));
+        for j in 0..self.coefs.len() {
+            let fname = col_names
+                .and_then(|ns| ns.get(j))
+                .cloned()
+                .unwrap_or_else(|| format!("x{j}"));
+            let knots = self.feature_knots.get(j);
+            let k_min = knots.and_then(|kv| kv.first()).copied().unwrap_or(0.0);
+            let k_max = knots.and_then(|kv| kv.last()).copied().unwrap_or(0.0);
+            let k_count = knots.map_or(0, |kv| kv.len());
+            let mut f_min = f64::INFINITY;
+            let mut f_max = f64::NEG_INFINITY;
+            if let (Some(kv), Some(means)) = (knots, self.feature_means.get(j)) {
+                let n_eval = 11usize;
+                for g in 0..n_eval {
+                    let frac = g as f64 / (n_eval - 1) as f64;
+                    let x_val = k_min + frac * (k_max - k_min);
+                    let basis = eval_bspline_basis(x_val, kv, self.params.n_knots, self.params.degree);
+                    let mut f_val = 0.0;
+                    for b in 0..self.params.n_knots.min(basis.len()).min(self.coefs[j].len()) {
+                        f_val += self.coefs[j][b] * (basis[b] - means.get(b).copied().unwrap_or(0.0));
+                    }
+                    f_min = f_min.min(f_val);
+                    f_max = f_max.max(f_val);
+                }
+            }
+            let shape_str = if f_min.is_finite() && f_max.is_finite() {
+                format!("[{:.3}, {:.3}]", f_min, f_max)
+            } else {
+                "N/A".to_string()
+            };
+            let coef_l2 = self.coefs[j].iter().map(|c| c * c).sum::<f64>().sqrt();
+            out.push_str(&format!(
+                "{:<18} {:>8} {:>18} {:>22} {:>12.4}\n",
+                fname,
+                k_count,
+                format!("[{:.3}, {:.3}]", k_min, k_max),
+                shape_str,
+                coef_l2
+            ));
+        }
+        out.push_str(
+            "\nNote: Standalone additive model (no bivariate interactions and no ModelTree leaf wiring).\n",
+        );
+        out.push_str(bar);
+        out
+    }
 }
 
 /// Standalone Penalized B-Spline GAM Regressor.

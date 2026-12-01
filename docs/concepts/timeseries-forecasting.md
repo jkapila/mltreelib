@@ -3,7 +3,7 @@ In enterprise demand planning and energy load forecasting, models face secular g
 
 Standard flat decision trees fail out-of-sample on trending series because constant-leaf partitions cannot extrapolate beyond the maximum target value seen during training.
 
-`mltreelib` implements a zero-allocation, pure Rust feature engineering engine—providing ISO calendar extraction, entity-grouped calendar day lags, windowed rolling statistics, and additive trend decomposition—coupled with piecewise-linear model trees that extrapolate trends out-of-time.
+`mltreelib` implements a pure Rust feature engineering engine—providing ISO calendar extraction, entity-grouped calendar day lags, windowed rolling statistics, and additive trend decomposition—coupled with piecewise-linear model trees that can extrapolate trends out-of-time.
 
 Script: [`benchmarks/suites/timeseries_additive_forecasting.py`](https://github.com/jkapila/mltreelib/blob/main/benchmarks/suites/timeseries_additive_forecasting.py) (`uv run python benchmarks/suites/timeseries_additive_forecasting.py`).
 
@@ -83,11 +83,28 @@ Because time $t$ enters as an explicit continuous predictor with non-zero slope 
 
 **Next:** run these transforms on a simulated panel and compare a linear-leaf tree with a mean-leaf baseline, because the formulas show that a trend term exists but not that it extrapolates out of time.
 
-## 3. Benchmark Study: Multi-Store Retail Demand Panel
+## 3. Forecast-Origin Availability
+
+Retrospective decomposition helps explain a completed series. It does not create a feature for a future forecast. The centered trend uses observations on both sides of each timestamp, so `detrended` is unavailable at the forecast origin.
+
+The comparison below uses only calendar fields and trailing or lagged outcomes. It scores a rolling one-step forecast: each test row can use the actual outcomes observed before that row. A fixed-origin multi-step forecast must instead use its own earlier predictions after the first step.
+
+```mermaid
+flowchart LR
+    Hist["Observed history through origin t"] --> Feat["Calendar fields + lagged outcomes\nknown at t"]
+    Feat --> Pred["Predict y(t+1)"]
+    Pred --> Actual["Observe y(t+1)"]
+    Actual --> Next["Use actual y(t+1)\nfor the next one-step row"]
+    Future["Centered decomposition\nuses future y values"] -. "unavailable at t" .-> Feat
+```
+
+**Next:** run the comparison with only features available at each forecast origin, then interpret its rolling one-step error.
+
+### Benchmark Study: Multi-Store Retail Demand Panel
 
 We evaluate on a simulated multi-store retail panel (240 records across 2 stores over 120 days from 2025-01-01 to 2025-04-30) exhibiting weekly seasonality and strong upward secular growth.
 - **Training Period**: First 90 days (2025-01-01 to 2025-03-31, 180 records).
-- **Out-of-Time Test Period**: Final 30 days (2025-04-01 to 2025-04-30, 60 records).
+- **Rolling One-Step Test Period**: Final 30 days (2025-04-01 to 2025-04-30, 60 records).
 
 <!-- run -->
 ```python
@@ -112,11 +129,13 @@ cal = calendar_features(dates)
 lag_1 = lag_by_days(keys=stores, dates=dates, values=sales, lag_days=1)
 lag_7 = lag_by_days(keys=stores, dates=dates, values=sales, lag_days=7)
 win_7 = windowed_transform(keys=stores, dates=dates, values=sales, window_days=7, kind="mean", include_current=False)
-# Note: the decomposition uses the whole panel, so it is not a strictly out-of-time feature.
+# This is a retrospective diagnostic. Its centered trend uses later observations.
+# Keep it separate from features used for the forecast comparison.
 decomp = decomposed_transform(keys=stores, dates=dates, values=sales, season_granularity="weekday", trend_window=7)
 
-# 2. Build feature matrix and split out-of-time (first 180 rows = first 90 days)
-X = [list(row) for row in zip(cal["weekday"], cal["month"], lag_1, lag_7, win_7, decomp["detrended"])]
+# 2. Build feature matrix and split the rolling one-step test period (first 180 rows = first 90 days)
+# Every feature is available before the row's outcome is observed.
+X = [list(row) for row in zip(cal["weekday"], cal["month"], lag_1, lag_7, win_7)]
 X_train, y_train = X[:180], sales[:180]
 X_test, y_test = X[180:], sales[180:]
 
@@ -131,38 +150,37 @@ tree_linear.fit(X_train, y_train)
 pred_linear = tree_linear.predict(X_test)
 
 rmse = lambda pred: (sum((p - t) ** 2 for p, t in zip(pred, y_test)) / len(y_test)) ** 0.5
-print(f"Out-of-time RMSE  CART: {rmse(pred_cart):.2f}  linear leaves: {rmse(pred_linear):.2f}")
+print(f"Rolling one-step RMSE  CART: {rmse(pred_cart):.2f}  linear leaves: {rmse(pred_linear):.2f}")
 print(f"Test sales range: {min(y_test):.1f} to {max(y_test):.1f}")
 ```
 
 <!-- output -->
 ```text
-Out-of-time RMSE  CART: 15.13  linear leaves: 2.66
+Rolling one-step RMSE  CART: 15.13  linear leaves: 8.85
 Test sales range: 171.1 to 225.2
 ```
 
 ---
 
-**Next:** read the RMSE output and its scope, because the run above is one simulated panel with one seed, and the page notes it is not a general forecasting benchmark.
+**Next:** read the RMSE output and its scope, because the run above is one simulated panel with one seed.
 
 ## 4. Empirical Benchmark Output & Quantitative Findings
 
-The block in section 3 builds the features on the seeded panel, trains a CART-style baseline (`leaf="mean"`) and a linear-leaf tree on the first 180 rows, and scores the last 60 rows. It prints:
+The block in section 3 builds the available features on the seeded panel, trains a CART-style baseline (`leaf="mean"`) and a linear-leaf tree on the first 180 rows, and scores the last 60 rows. It prints the regenerated RMSE values for the leakage-free feature set.
 
-- Out-of-time RMSE 15.13 for the mean-leaf baseline.
-- Out-of-time RMSE 2.66 for the linear-leaf tree.
+On this synthetic panel the linear leaves can give lower error because they model local slopes. Mean leaves predict piecewise-constant values. These results cover one simulated panel with one seed, not a general forecasting benchmark. The decomposition remains a retrospective diagnostic and does not affect either model.
 
-On this synthetic panel the linear leaves give the lower error. Mean leaves predict piecewise-constant values, so they cannot follow the upward trend beyond the training range. These are results for one simulated panel with one seed, not a general forecasting benchmark. The decomposed feature uses the whole panel, so this example is not a strictly out-of-time feature set.
+The figure below comes from the separate benchmark suite, which uses a deterministic panel and different model settings. Its plotted metrics are not the snippet output above.
 
-![Time Series Additive Decomposition and Out-of-Time Forecasting](../assets/timeseries_decomposition.png)
+![Time Series Additive Decomposition and Rolling One-Step Forecasting](../assets/timeseries_decomposition.png)
 
 ---
 
 ## Domain Limitations & Operational Boundaries
 
 1. **Multi-Step Recursive Error Compounding**:
-   In multi-step autoregressive rollouts, errors in $\hat{y}_{t+1}$ feed into lagged inputs for $\hat{y}_{t+2}$. For horizons exceeding 30 days, direct forecasting or periodic re-anchoring is required.
+   In multi-step autoregressive rollouts, errors in $\hat{y}_{t+1}$ feed into lagged inputs for $\hat{y}_{t+2}$. Compare recursive forecasts with direct or periodically re-anchored forecasts for the intended horizon.
 2. **Trend Over-Extrapolation Risk**:
-   Linear leaves fit unconstrained local slopes. If historical growth was parabolic or transient, linear extrapolation will over-predict over long horizons. Setting `l2 >= 1.0` or clipping leaf slopes bounds long-term drift.
+   Linear leaves fit local slopes. If historical growth was parabolic or transient, linear extrapolation can over-predict over longer horizons. Test regularization and horizon-specific error before deployment.
 3. **Irregular Calendar Gaps**:
    When telemetry ceases for extended periods (e.g., store shutdown for 3 months), all day-lags up to $\Delta d = 90$ become missing, routing records through the missing path.

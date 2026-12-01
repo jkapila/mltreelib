@@ -1,6 +1,6 @@
 # Spec 27: Regression Model Expansion, Group Behavior, Panel Foundation, and Binned Split Evaluation
 
-Status: proposed
+Status: proposed. Spec 36 owns the next-delivery coverage audit and selected reliability gates; this specification remains the authoritative contract for all regression phases.
 
 ## Problem Statement
 

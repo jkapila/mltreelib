@@ -1,6 +1,6 @@
 # Spec 35: Simple Object Interfaces and Per-Family Summaries
 
-Status: partly landed (parts A and B shipped; C, D and the policy table open)
+Status: Superseded (delivered scope retained; remaining closure scope by [Spec 36](36-reliability-evidence-and-bounded-model-forest.md)). Parts A and B and the input-boundary fixes shipped. C and D remain historical requirements and are not falsely marked fully implemented.
 
 Scope boundary: this spec owns the class-first surface for data (`Dataset`), evaluation (`MetricsReport`), model hand-off (`fit` and `predict` accepting a dataset), and the printed summaries every model family should produce. It does not change split criteria or leaf mathematics, except for the one gap named in part D. It builds on Spec 25 (model surface and reports) and Spec 34 (data helpers), and finishes items those specs promised.
 
@@ -145,13 +145,52 @@ Order of work: 30, 31a, 31b, 32a, 32b (together, one boundary-validation change 
 | 35 | `group_col` not validated (unknown name, bad index, no names) | fixed (unconditional `resolve_col` for `group_col`, `id_col`, `protected_attribute` + bounds check on `protected_col`) |
 | 36 | Small findings: flchain cache alias, string-dtype hint, `leaf_samples` id without names, two doc mismatches, one-shot `Metrics()` left, ruff scope | fixed ((a)–(f) resolved: `flchain` alias + cache SHA-256 check, `dtypes=` hint, `leaf_samples` guard, doc/snippet fixes; (g) ruff stays scoped to `python/mltreelib/`) |
 
-**Open work in order:**
-1. Uplift policy table (selected group, everyone, no one, each with a confidence interval) and a library helper that chooses the threshold on validation data, inside `MetricsReport`; uplift-by-decile table.
-2. Rework the regression guide (depth 4, where linear leaves lower the error by about five percent; print `summary()` and one `leaf_summary`) and the uplift guide (use `Dataset`, `MetricsReport`, the policy table; explain each snippet in plain words; state that a causal leaf is a difference of means whatever the leaf setting).
-3. Move the remaining docs pages and example scripts (about 40 files, 124 lines) from the helper functions to `Dataset` and `MetricsReport`.
-4. Fix `Metrics` missing-value handling (issue 27), then remove the `MetricsReport` refusals.
-5. Parts C and D (issues 24 to 26), ending with demonstrations in the guides.
-6. Let `ClusterModel`, `AnomalyModel` and the other facades accept a dataset.
+| 39 | Agent skill is stale (3 dead links, alias names, no new API) and untested | open (see scope below) |
+| 40 | String class labels: accept as categories, map to indices internally, return the labels | open (decided 2026-11-26) |
+| 41 | Survival policy table: `threshold` and `cost` in `MetricsReport` (default none and 0) | open (decided 2026-11-26) |
+| 42 | Save and load for `ClusterModel`, `AnomalyModel`, `ComponentModel`, `RuleModel` | open (decided 2026-11-26) |
+| 43 | Seven business posts: five enrichments and two new real-data case studies | implemented (`cd0ed4f`; clinical triage and review queues replace the tentative topics) |
+| 44 | Visible publication/update dates, docs-build version, Git stamper and CI check | implemented in `6b2bfe9`; local checks passed; native review consent declined for this candidate only (F14 ledger) |
+
+**Open work (updated 2026-11-26, after PR 38 merged; items 1 to 4 of the old list are done):**
+
+Core of the next PR, as planned:
+1. Per-family summaries, `ModelTree.report()` and the conformance test (issue 24).
+2. `ClusterModel` and `AnomalyModel` report and summary (issue 25).
+3. Causal linear leaf (issue 26).
+4. `Dataset` accepted by `ClusterModel`, `AnomalyModel`, `ComponentModel`, carrying the input-boundary guarantees of issues 30 to 35 (column counts, polars and Arrow tables, id and group columns).
+
+Additions (each lean; see "Scope of the next PR" below):
+5. Agent skill refresh and its test (issue 39).
+6. Leftovers of issue 36 and the registers: `leaf_samples` id without names, `protected_col` by name, stale components note, one-shot `Metrics()` in the docs, unknown keywords accepted by `**params`.
+7. Missing values in unsupervised models: check every engine; route natively or raise.
+8. Housekeeping: spec status lines, ruff outside the package, an online run of the loaders.
+9. String class labels (issue 40): labels are categories; `fit` keeps the sorted list `classes_`, trains on indices, `predict(kind="class")` returns the labels, `proba` columns follow `classes_`, saved models keep the map, `MetricsReport` and plots accept the labels. Integer labels behave as today, so the numeric path has no overhead.
+10. Survival policy table (issue 41): `MetricsReport("survival", ..., horizon=, threshold=None, cost=0.0)`. A subject is flagged when its risk score reaches the threshold (an alarm); the table compares flagged, everyone and no one at the horizon (n, share flagged, Kaplan-Meier event probability with a 95% interval, events captured); with `cost > 0` it adds cost and cost per captured event (useful for attribution work). No threshold: no table, output unchanged. A helper picks the threshold on validation data. No new guide examples.
+11. Save and load (issue 42) for the four unsupervised and rule classes, same surface as `ModelTree` (`save`, `load`, `to_json`, `from_json`); round trip per engine; engines that cannot be saved name themselves in the error.
+12. Blog set (issue 43, with 44): enrich all five existing posts (credit scoring with a scorecard section on `mltreelib.data`; predictive maintenance with the Germany and UAE angle and its p = 0.061 caveat; churn and survival retitled around customer churn; uplift keeping its honest negative result; inventory moved from synthetic to real data) and write two new posts now: (a) clinical triage rules with missing lab values (clinical decision support, 1,900 a month in the US; `Diabetes130US` and `maternal_health_risk`; plain "not clinically validated" limit), (b) a review queue instead of a score (fraud detection 590, anomaly detection 390; `website_phishing`, `seismic-bumps`; precision at a fixed reviewer budget with GritBot case notes). Keep three more ideas queued: heterogeneous treatment effects on a randomised trial (after issue 26), explainable credit on HELOC, the price of explainability (after the Elo upgrade). Evidence base: `references/research/2026-11-16-*`, `2026-11-18-real-evaluation-and-blog-review.md`. Volumes are dated US estimates. Every claim keeps its evidence.
+13. Visible dates and version (issue 44): `date`, `updated`, `version` front matter on blog posts and main pages, rendered by the `overrides/main.html` content block (prototype built and checked with `zensical build`), `scripts/docs/stamp_dates.py` sets `updated` from git and `version` from `Cargo.toml`, a CI check, JSON-LD `datePublished` and `dateModified`.
+
+### Scope of the next PR (proposed 2026-11-26)
+
+| Tier | Item | Size | Why here |
+|---|---|---|---|
+| Core | 24 summaries, `report()`, conformance test | large | the "no leaf family without a summary" rule |
+| Core | 25 cluster and anomaly report | medium | same shape as 24 |
+| Core | 26 causal linear leaf | medium | the uplift guide states a limitation until then |
+| Core | `Dataset` on the unsupervised facades | small | finishes issue 23 |
+| Add | 39 skill refresh plus `tests/test_skill.py` | small | the skill is the first thing an agent reads; it has dead links and aliases today |
+| Add | issue 36 leftovers, unknown-keyword audit | small | each is a silent-wrong or misleading result found by the sanity pass |
+| Add | missing values in unsupervised models | small to medium | the README notes some engines coerce `None` to 0.0 |
+| Add | spec status lines, ruff baseline, online loader run | small | housekeeping before the next release |
+| Add | 40 string class labels | small to medium | decided: categories in, labels out, indices inside |
+| Add | 41 survival policy table (threshold, cost) | small | decided: defaults none and 0 |
+| Add | 42 save and load on the four other umbrella classes | medium | decided; leaner than planned |
+| Add | 43 enrich five posts and write two new (clinical triage, review queue) | large | decided: business angle, no library-centric topics |
+| Add | 44 visible dates and version on pages | small | prototype built; helps readers match a page to a release |
+| Later | model card; calibration, fairness and compare tasks; drift task | medium each | after this PR; listed in `specs/README.md` |
+
+Work in this order inside the PR: skill and leftovers first (they are small and unblock honest docs), then missing-value audit, then `Dataset` on the facades, then 24, 25, 26 with guide demonstrations. Each item carries a regression test and the existing docs it touches; extend `tests/test_sanity_basics.py` with each bug found.
 
 ## Out of Scope
 

@@ -241,6 +241,54 @@ Split columns: ['age']
 Leaf samples: {0: ['p2', 'p4', 'p6', 'p8'], 1: ['p1', 'p3', 'p5', 'p7']}
 ```
 
+## Inspecting leaf survival curves (`summary()` and `report()`)
+
+Call `tree.leaf_summary(id)` or `tree.summary()` to inspect each terminal node's Kaplan-Meier survival curve (`Time`, `AtRisk`, `Events`, `Survival`, `95% CI (Greenwood)`, `CumHazard`) and median survival time, and `tree.report()` for the four-section model audit.
+
+<!-- run -->
+```python
+import random
+from mltreelib import ModelTree
+
+rng = random.Random(42)
+x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(60)]
+dur = [max(1.0, 10.0 + 3.0 * r[0] + rng.uniform(0.0, 5.0)) for r in x]
+ev = [1.0 if i % 3 != 0 else 0.0 for i in range(60)]
+
+tree = ModelTree(family="survival", max_depth=1, min_rows=15, prune="none")
+tree.fit(x, (dur, ev), col_names=["f0", "f1", "f2"])
+print(tree.leaf_summary(0))
+```
+
+<!-- output -->
+```text
+======================================================================
+Leaf Node 0 (Leaf ID 0) [n=24]
+----------------------------------------------------------------------
+Survival leaf model (n=24, events=16, median_time=10.8875)
+
+      Time   AtRisk   Events   Survival  95% CI (Greenwood)  CumHazard
+    6.8826     23.0      1.0     0.9565    [0.8732, 1.0000]     0.0435
+    8.5740     22.0      1.0     0.9130    [0.7979, 1.0000]     0.0889
+    8.6525     21.0      1.0     0.8696    [0.7319, 1.0000]     0.1366
+    9.2670     19.0      1.0     0.8238    [0.6669, 0.9807]     0.1892
+    9.5721     17.0      1.0     0.7753    [0.6013, 0.9494]     0.2480
+    9.7115     15.0      1.0     0.7237    [0.5340, 0.9133]     0.3147
+    9.8301     14.0      1.0     0.6720    [0.4706, 0.8733]     0.3861
+   10.1917     13.0      1.0     0.6203    [0.4104, 0.8301]     0.4630
+   10.8707     12.0      1.0     0.5686    [0.3532, 0.7840]     0.5464
+   10.8743     11.0      1.0     0.5169    [0.2985, 0.7353]     0.6373
+   10.8875     10.0      1.0     0.4652    [0.2464, 0.6840]     0.7373
+   11.6097      8.0      1.0     0.4071    [0.1879, 0.6262]     0.8623
+   11.7944      7.0      1.0     0.3489    [0.1335, 0.5643]     1.0051
+   11.9423      6.0      1.0     0.2908    [0.0833, 0.4982]     1.1718
+   13.2378      2.0      1.0     0.1454    [0.0000, 0.3720]     1.6718
+   13.6175      1.0      1.0     0.0000         unavailable     2.6718
+
+Assumptions: non-informative censoring, independent observations, Greenwood asymptotic 95% CI.
+======================================================================
+```
+
 ## Next steps and references
 
 [Survival trees](../concepts/survival-trees.md) · [Kaplan and Meier (1958)](https://doi.org/10.1080/01621459.1958.10501452) · [Aalen (1978)](https://doi.org/10.1214/aos/1176344247) · [Gray (1988)](https://doi.org/10.1214/aos/1176350951)

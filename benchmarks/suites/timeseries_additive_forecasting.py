@@ -5,14 +5,14 @@ Demonstrates:
 2. Entity-grouped calendar day lags (lag_by_days) with native missing routing.
 3. Trailing window rolling aggregations (windowed_transform).
 4. Additive trend & seasonal decomposition (decomposed_transform).
-5. Out-of-time multi-horizon forecasting with regularized linear model trees.
+5. Rolling one-step forecasting with regularized linear model trees.
 
 Usage:
     uv run python benchmarks/suites/timeseries_additive_forecasting.py
 """
 
-from datetime import date, timedelta
 import math
+from datetime import date, timedelta
 
 from mltreelib import (
     Metrics,
@@ -22,6 +22,24 @@ from mltreelib import (
     lag_by_days,
     windowed_transform,
 )
+
+
+def build_forecast_features(keys, dates, sales):
+    """Build forecast-time features and keep decomposition as a retrospective diagnostic."""
+    cal = calendar_features(dates, hemisphere="north")
+    lag1 = lag_by_days(keys, dates, sales, 1)
+    lag7 = lag_by_days(keys, dates, sales, 7)
+    win7_mean = windowed_transform(
+        keys, dates, sales, window_days=7, kind="mean", include_current=False
+    )
+    decomp = decomposed_transform(
+        keys, dates, sales, season_granularity="weekday", trend_window=7
+    )
+    X = [
+        [cal["weekday"][i], cal["weekend"][i], lag1[i], lag7[i], win7_mean[i]]
+        for i in range(len(sales))
+    ]
+    return cal, lag7, win7_mean, decomp, X
 
 
 def main():
@@ -55,49 +73,34 @@ def main():
     # Part 1: Pure Rust Feature Engineering Pipeline
     # =========================================================================
     print("=== 1. Pure Rust Time Feature Transforms ===")
-    cal = calendar_features(dates, hemisphere="north")
-    lag1 = lag_by_days(keys, dates, sales, 1)
-    lag7 = lag_by_days(keys, dates, sales, 7)
-    win7_mean = windowed_transform(keys, dates, sales, window_days=7, kind="mean")
-    decomp = decomposed_transform(keys, dates, sales, season_granularity="weekday", trend_window=7)
+    cal, lag7, win7_mean, decomp, X = build_forecast_features(keys, dates, sales)
 
     print("Engineered features in pure Rust (mltreelib-core):")
-    print(f"  - calendar_features : weekday, weekend, month, day_of_year")
+    print("  - calendar_features : weekday, weekend, month, day_of_year")
     print(f"  - lag_by_days       : 1-day lag, 7-day lag (initial {sum(1 for v in lag7 if v is None)} rows None)")
-    print(f"  - windowed_transform: 7-day trailing mean")
-    print(f"  - decomposed        : detrended, deseasonalized, residual\n")
+    print("  - windowed_transform: 7-day trailing mean")
+    print("  - decomposed        : detrended, deseasonalized, residual\n")
 
     # Assemble feature matrix (use stationary autoregressive features and calendar cycles)
     feature_names = ["weekday", "weekend", "lag1", "lag7", "win7_mean"]
-    X = [
-        [
-            cal["weekday"][i],
-            cal["weekend"][i],
-            lag1[i],
-            lag7[i],
-            win7_mean[i],
-        ]
-        for i in range(n_rows)
-    ]
     y = sales
 
     # =========================================================================
-    # Part 2: Out-of-Time Train / Test Split (First 90 days train, Last 30 days test)
+    # Part 2: Rolling one-step train/test split (First 90 days train, Last 30 days test)
     # =========================================================================
     split_idx = 180  # 90 days * 2 stores
     X_train, y_train = X[:split_idx], y[:split_idx]
     X_test, y_test = X[split_idx:], y[split_idx:]
-    dates_test = dates[split_idx:]
     keys_test = keys[split_idx:]
 
-    print(f"Out-of-time evaluation split:")
+    print("Rolling one-step evaluation split:")
     print(f"  Train: {split_idx} rows ({dates[0]} to {dates[split_idx - 1]})")
     print(f"  Test : {n_rows - split_idx} rows ({dates[split_idx]} to {dates[-1]})\n")
 
     # =========================================================================
-    # Part 3: ModelTree Out-of-Time Forecasting
+    # Part 3: ModelTree rolling one-step forecasting
     # =========================================================================
-    print("=== 2. ModelTree Out-of-Time Forecasting vs CART Step Function ===")
+    print("=== 2. ModelTree Rolling One-Step Forecasting vs CART Step Function ===")
     cart = ModelTree(leaf="mean", max_depth=3, min_rows=15)
     cart.fit(X_train, y_train, col_names=feature_names)
     p_cart = cart.predict(X_test)
@@ -114,7 +117,7 @@ def main():
     print(f"Standard CART (Mean) : Test RMSE = {m_cart['rmse']:.2f}, R2 = {m_cart['r2']:.3f}, MAE = {m_cart['mae']:.2f}")
     print(f"ModelTree (Linear)   : Test RMSE = {m_mt['rmse']:.2f}, R2 = {m_mt['r2']:.3f}, MAE = {m_mt['mae']:.2f}")
     err_reduction = (1.0 - m_mt["rmse"] / m_cart["rmse"]) * 100.0
-    print(f"--> Out-of-time forecast error reduction: {err_reduction:.1f}%\n")
+    print(f"--> Rolling one-step forecast error reduction: {err_reduction:.1f}%\n")
 
     # =========================================================================
     # Part 4: Generate Publication Multi-Panel Figure
@@ -122,7 +125,7 @@ def main():
     try:
         import matplotlib.pyplot as plt
 
-        fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(14, 10))
+        _fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(14, 10))
 
         c_teal = "#00897b"
         c_orange = "#f4511e"
@@ -131,7 +134,6 @@ def main():
 
         # Panel 1: Store Sales Trajectory & 7-Day Window
         nyc_indices = [i for i, k in enumerate(keys) if k == "store_nyc"]
-        nyc_dates = [dates[i] for i in nyc_indices]
         nyc_sales = [sales[i] for i in nyc_indices]
         nyc_win = [win7_mean[i] for i in nyc_indices]
 
@@ -162,7 +164,7 @@ def main():
         ax3.set_ylabel("Frequency", fontsize=10, color=c_dark)
         ax3.grid(True, linestyle=":", alpha=0.6)
 
-        # Panel 4: Out-of-Time Forecast Horizon (Days 90-120)
+        # Panel 4: Rolling one-step test period (Days 90-120)
         test_nyc_idx = [i for i, k in enumerate(keys_test) if k == "store_nyc"]
         y_test_nyc = [y_test[i] for i in test_nyc_idx]
         p_cart_nyc = [p_cart[i] for i in test_nyc_idx]
@@ -172,7 +174,7 @@ def main():
         ax4.plot(days_horizon, y_test_nyc, marker="o", color=c_dark, linewidth=1.5, label="Actual Observed Demand")
         ax4.step(days_horizon, p_cart_nyc, where="post", color=c_orange, linewidth=2.0, alpha=0.8, label=f"CART Step (RMSE: {m_cart['rmse']:.2f})")
         ax4.plot(days_horizon, p_mt_nyc, marker="s", color=c_teal, linewidth=2.2, label=f"ModelTree Linear (RMSE: {m_mt['rmse']:.2f})")
-        ax4.set_title("Out-of-Time Forecast Horizon (Store NYC, 30 Days)", fontsize=12, fontweight="bold", color=c_dark, pad=10)
+        ax4.set_title("Rolling One-Step Test Period (Store NYC, 30 Days)", fontsize=12, fontweight="bold", color=c_dark, pad=10)
         ax4.set_xlabel("Forecast Day", fontsize=10, color=c_dark)
         ax4.set_ylabel("Units Sold", fontsize=10, color=c_dark)
         ax4.grid(True, linestyle=":", alpha=0.6)

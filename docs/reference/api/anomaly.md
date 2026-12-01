@@ -7,7 +7,7 @@ Unified anomaly detection: AnomalyModel (tree-based and PCA/NMF reconstruction e
 ## AnomalyModel
 
 ```python
-class AnomalyModel(kind: 'str' = 'eif', max_depth: 'int | None' = 10, min_rows: 'int' = 20, contamination: 'float' = 0.05, seed: 'int' = 42, *, extension_level: 'int | None' = None, subsample_size: 'int | None' = None, min_samples_split: 'int | None' = None, alpha: 'float' = 0.0, min_density_gain: 'float' = 0.0, window_size: 'int' = 250, initial_mass: 'float' = 0.0, sample_size: 'int' = 256, eta: 'float' = 0.1, prior_weight: 'float' = 1.0, alphabet_size: 'int' = 256, smoothing_discount: 'float' = 0.5, **params: 'Any')
+class AnomalyModel(kind: 'str' = 'eif', max_depth: 'int | None' = 10, min_rows: 'int' = 20, contamination: 'float' = 0.05, seed: 'int' = 42, *, extension_level: 'int | None' = None, subsample_size: 'int | None' = None, min_samples_split: 'int | None' = None, alpha: 'float' = 0.0, min_density_gain: 'float' = 0.0, window_size: 'int' = 250, initial_mass: 'float' = 0.0, sample_size: 'int' = 256, eta: 'float' = 0.1, prior_weight: 'float' = 1.0, alphabet_size: 'int' = 256, smoothing_discount: 'float' = 0.5, n_components: 'int | None' = None)
 ```
 
 Unified Tree and Component-Based Anomaly Detector.
@@ -100,7 +100,7 @@ Restore a fitted model from UTF-8 JSON bytes.
 ### AnomalyModel.from_json
 
 ```python
-from_json(data: str) -> ~_SnapshotT
+from_json(data: 'str') -> 'AnomalyModel'
 ```
 
 Restore a fitted model from a versioned JSON string.
@@ -166,6 +166,14 @@ snapshot(self) -> str
 
 Return the fitted model as a JSON snapshot string.
 
+### AnomalyModel.summary
+
+```python
+summary(self, *, full: 'bool' = False) -> 'str'
+```
+
+Return a readable summary (Objective + Diagnostics + Top-Cases Review Queue; pass full=True for Learner & Controller).
+
 ### AnomalyModel.surprise_score
 
 ```python
@@ -185,7 +193,7 @@ Return the fitted model as UTF-8 JSON bytes.
 ### AnomalyModel.to_json
 
 ```python
-to_json(self) -> str
+to_json(self) -> 'str'
 ```
 
 Return the fitted model as a versioned JSON string.

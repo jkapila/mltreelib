@@ -11,27 +11,27 @@ keywords:
 
 # Model Inspection, Quinlan Rules & Explainable Stumps
 
-In regulated lending, healthcare, and safety-critical engineering, deploying black-box models is prohibited or legally risky. Stakeholders must be able to verify every decision path, trace boundary conditions, and provide adverse action explanations.
+In regulated lending, healthcare, and safety-critical engineering, stakeholders often need inspectable model behavior. This guide shows how to trace decision paths, boundary conditions, and local predictions. Inspection does not by itself prove regulatory compliance or causal explanations.
 
-`mltreelib` is built from the ground up as a **white-box auditable machine learning toolkit**:
+`mltreelib` provides a **white-box inspection surface**:
 - **Graphviz DOT Serialization**: Visualizes full tree topologies with sample counts, impurity gains, and leaf equations.
 - **Quinlan Rule Extraction**: Converts recursive binary trees into flat, disjunctive IF-THEN rulesets.
-- **Explainable Decision Stumps**: Fits ultra-interpretable depth-1 or depth-2 trees with dynamically retrained multivariate leaves.
-- **k-Nearest Neighbor (k-NN) Leaf Adjustments**: Blends global rule boundaries with local neighborhood smoothing.
+- **Explainable Decision Stumps**: Fits depth-1 or depth-2 trees with locally retrained leaves.
+- **k-Nearest Neighbor (k-NN) Leaf Adjustments**: Adds local neighbor adjustment to tree predictions.
 
 ```mermaid
-flowchart TD
+flowchart LR
     A["Fitted ModelTree Object"] --> B["Inspection & Export Surface"]
 
     B --> C["Graphviz DOT Export\ntree.to_dot()"]
-    B --> D["Quinlan Rule Extraction\ntree.rules()"]
+    B --> D["Quinlan Rule Extraction\ntree.extract_rules()"]
     B --> E["Explainable Stumps\nSingle Split + High-Capacity Leaf"]
-    B --> F["Local k-NN Adjustments\ntree.predict_knn_blend(k=5)"]
+    B --> F["Local k-NN Adjustments\ntree.predict_adjusted(X)"]
 
     C --> G["Auditable SVG Diagram\nExact Node Thresholds & Fallbacks"]
-    D --> H["Production Scorecard Rules\nIF Age > 28 THEN y = β*x"]
-    E --> I["Maximum Transparency\nZero Black-Box Ensembling"]
-    F --> J["Continuous Interpolation\nEliminates Step Artifacts"]
+    D --> H["Inspectable IF-THEN paths\nwith representative predictions"]
+    E --> I["Inspectable split and leaf behavior"]
+    F --> J["Neighbor-adjusted predictions\nfor local comparison"]
 
     classDef blueBox fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#ffffff;
     classDef greenBox fill:#14532d,stroke:#22c55e,stroke-width:2px,color:#ffffff;
@@ -54,7 +54,7 @@ import numpy as np
 from pathlib import Path
 from mltreelib import ModelTree
 
-# 1. Generate realistic industrial concrete mixture data
+# 1. Generate seeded synthetic concrete-like inputs for inspection
 rng = np.random.default_rng(2026)
 n_batches = 600
 
@@ -62,7 +62,7 @@ cement = rng.uniform(200.0, 500.0, n_batches)
 water = rng.uniform(140.0, 220.0, n_batches)
 age = rng.choice([7, 14, 28, 90], size=n_batches)
 
-# Compressive strength with physical non-linear interaction
+# Known linear response plus noise, not measured industrial outcomes
 y = 0.08 * cement - 0.15 * water + 0.35 * age + rng.normal(0, 3.0, n_batches)
 
 X = np.column_stack([cement, water, age])
@@ -77,14 +77,24 @@ dot_str = tree.to_dot()
 Path("concrete_tree.dot").write_text(dot_str)
 print("Exported Graphviz DOT string (length:", len(dot_str), "chars)")
 
-# 4. Extract Quinlan-style IF-THEN rules
-ruleset = tree.extract_rules()
+# 4. Extract Quinlan-style IF-THEN rules.
+# For linear leaves, this scalar is a representative rule value, not a full
+# prediction equation. Use leaves() and predict() to inspect the local model.
+ruleset = tree.extract_rules(X.tolist(), y.tolist())
 print(f"\nExtracted {len(ruleset.rules)} Global Decision Rules:")
 for r in ruleset.rules:
     conditions_str = " AND ".join(r.conditions)
-    print(f"  RULE #{r.id} (Cover: {r.cover} samples, Confidence: {r.confidence:.2f}):")
+    print(f"  RULE #{r.id} (Cover: {r.cover} samples):")
     print(f"    IF {conditions_str}")
-    print(f"    THEN Leaf #{r.leaf_id} prediction = {r.prediction:.2f}")
+    print(f"    THEN Leaf #{r.leaf_id} representative prediction = {r.prediction:.2f}")
+
+leaf = tree.leaves()[0]
+equation = " + ".join(
+    [f"({coef:.4f} * {name})" for name, coef in zip(leaf["cols"], leaf["coef"])]
+)
+print(f"\nLeaf #{leaf['id']} local linear model: {leaf['intercept']:.4f} + {equation}")
+leaf_rows = [i for i, leaf_id in enumerate(tree.apply(X)) if leaf_id == leaf["id"]][:2]
+print("Local predictions:", [round(v, 2) for v in tree.predict(X[leaf_rows])])
 ```
 
 <!-- output -->
@@ -92,19 +102,29 @@ for r in ruleset.rules:
 Exported Graphviz DOT string (length: 817 chars)
 
 Extracted 4 Global Decision Rules:
-  RULE #1 (Cover: 243 samples, Confidence: 0.95):
-    IF Cement > 341.9010 AND Age <= 28.0000
-    THEN Leaf #1 prediction = 11.64
-  RULE #2 (Cover: 202 samples, Confidence: 0.95):
-    IF Cement <= 341.9010 AND Age <= 28.0000
-    THEN Leaf #0 prediction = 0.09
-  RULE #3 (Cover: 93 samples, Confidence: 0.95):
-    IF Cement <= 369.0130 AND Age > 28.0000
-    THEN Leaf #2 prediction = 26.86
-  RULE #4 (Cover: 62 samples, Confidence: 0.95):
+  RULE #1 (Cover: 63 samples):
     IF Cement > 369.0130 AND Age > 28.0000
-    THEN Leaf #3 prediction = 39.23
+    THEN Leaf #3 representative prediction = 39.23
+  RULE #2 (Cover: 92 samples):
+    IF Cement <= 369.0130 AND Age > 28.0000
+    THEN Leaf #2 representative prediction = 26.86
+  RULE #3 (Cover: 244 samples):
+    IF Cement > 341.9010 AND Age <= 28.0000
+    THEN Leaf #1 representative prediction = 11.64
+  RULE #4 (Cover: 201 samples):
+    IF Cement <= 341.9010 AND Age <= 28.0000
+    THEN Leaf #0 representative prediction = 0.09
+
+Leaf #0 local linear model: -3.4443 + (0.0872 * Cement) + (-0.1427 * Water) + (0.3417 * Age)
+Local predictions: [5.22, 3.83]
 ```
+
+The rule extractor reports one scalar per path. For a linear leaf, the fitted
+local equation lives in `tree.leaves()` as `intercept`, `cols`, and `coef`.
+Evaluate that equation through `tree.predict()` for actual rows. If you
+request rule confidence with training rows, it is an empirical
+extraction score, not a calibrated prediction interval or a guarantee of
+statistical certainty.
 
 ### Production Deployment Checklist
 1. **Inputs Contract**: Record exact column names, data types, and unit scales.
@@ -120,7 +140,7 @@ Extracted 4 Global Decision Rules:
 
 Can a single split (a depth-1 decision stump) deliver competitive accuracy when paired with high-capacity leaves?
 
-On industrial sensor benchmarks, fitting a single split on the primary operational regime (e.g. Idle vs Load) and dynamically retraining regularized linear leaves within each partition cuts test RMSE significantly while remaining 100% human-explainable:
+The following seeded example fits one split and inspects its boundary. It does not measure held-out accuracy. The linked figures show separate stump comparisons, rather than results from this synthetic inspection fixture.
 
 ![Explainable Decision Stumps with Leaf Retraining](../assets/stump_leaf_retrain.png)
 

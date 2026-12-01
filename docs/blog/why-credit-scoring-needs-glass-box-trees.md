@@ -1,6 +1,6 @@
 ---
 title: "Why Credit Scoring Needs Glass-Box Trees: Asymmetric Cost Minimization and Monotonic Rules"
-description: "Train a glass-box decision tree on 150,000 credit applicants under a 5:1 asymmetric misclassification loss. Learn how monotone constraints and native leaf rules cut losses by 32.7% while satisfying regulatory audits."
+description: "Build an auditable credit review policy under a 5:1 error-cost assumption. Compare tree rules, scorecard diagnostics and validation-selected thresholds without leaking test outcomes."
 keywords:
   - credit scoring decision tree
   - glass box credit model
@@ -9,23 +9,22 @@ keywords:
   - adverse action notice machine learning
   - Give Me Some Credit benchmark
   - credit risk probability calibration
+date: "2026-11-16"
+updated: "2026-11-29"
+version: "0.4.16"
 ---
 
 # Why Credit Scoring Needs Glass-Box Trees: Asymmetric Cost Minimization and Monotonic Rules
 
-A credit underwriter needs answers to two questions before deploying any automated score:
-1. **What exact boundary rejected this applicant?** (Required by ECOA / FCRA adverse action rules).
-2. **How much does a false alarm cost compared to a missed default?**
+A borrower crosses a utilization threshold and moves into a higher-risk cohort. The underwriter can inspect that boundary, but still needs to decide whether it justifies a review.
 
-Standard credit scorecards force manual weight-of-evidence binning, while opaque gradient boosting ensembles obscure split reasoning behind thousands of non-monotonic trees. 
+That distinction matters. A probability estimates distress. A review policy combines that estimate with the costs of missed distress and unnecessary checks. Neither automatically supplies a compliant denial reason.
 
-By formulating credit triage directly as an **asymmetric misclassification loss minimization** problem, a shallow glass-box decision tree (`max_depth=3` to `4`) provides transparent auditable decision rules, handles missing income natively, enforces domain monotonicity, and cuts expected underwriter losses by **32.7%** over industry baselines.
+Here, a shallow tree learns risk cohorts, then a validation set selects the review cutoff under an illustrative **5:1 error-cost ratio**. The reported multi-seed tree result improves on a constant-risk baseline, while logistic regression and boosting remain stronger comparators. The business question is whether a small, inspectable rule set earns its accuracy trade-off.
 
-The complete reproducible benchmark script lives at [`examples/guides/credit_scoring.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/credit_scoring.py):
+The source script for the recorded benchmark lives at [`examples/guides/credit_scoring.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/credit_scoring.py):
 
-```bash
-uv run python examples/guides/credit_scoring.py
-```
+The historical script still imports an external baseline that violates the repository's current dependency rule. Its baseline needs migration before that benchmark becomes a supported reproduction path. The runnable package-native snippets below provide the current evidence.
 
 ---
 
@@ -35,32 +34,23 @@ Credit defaults are rare and expensive. In consumer credit, approving a borrower
 
 ```mermaid
 flowchart LR
-    A["Raw Applicant Telemetry\n(150,000 Borrowers)"] --> B["Glass-Box Model Tree\nP(Distress | X) via Deviance Gain"]
-    B --> C["Validation Cutoff Optimizer\nargmin 5*FN(τ) + 1*FP(τ)"]
-    C --> D{"Score >= τ* ?"}
-    D -- "Yes (11.3% Queue)" --> E["Manual Underwriter Review Queue\nOperational Cost: $1 / case"]
-    D -- "No (88.7% Pass)" --> F["Automated Instant Approval\nZero Review Friction"]
-    F --> G{"Applicant Defaults?"}
-    G -- "Yes" --> H["Severe Default Loss: $5 / case"]
-    G -- "No" --> I["Clean Portfolio Margin: $0"]
-
-    classDef blueBox fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#ffffff;
-    classDef redBox fill:#881337,stroke:#9f1239,stroke-width:2px,color:#ffffff;
-    classDef greenBox fill:#14532d,stroke:#22c55e,stroke-width:2px,color:#ffffff;
-    classDef grayBox fill:#334155,stroke:#64748b,stroke-width:2px,color:#ffffff;
-
-    class A,B grayBox;
-    class C,D blueBox;
-    class E,H redBox;
-    class F,I greenBox;
+    A["Borrower records"] --> B["Training: learn risk cohorts"]
+    A --> C["Validation: choose review cutoff"]
+    A --> D["Test: untouched until policy is fixed"]
+    B --> C
+    C --> E["Freeze tree and cutoff"]
+    E --> D
+    D --> F["Report missed distress, false alerts and queue size"]
 ```
 
-Let $y_i \in \{0, 1\}$ represent two-year financial distress, and $\hat{p}_i = P(y_i = 1 \mid \mathbf{x}_i)$ represent the model's calibrated probability of distress. For a decision threshold $\tau$, an applicant is flagged for manual review if $\hat{p}_i \ge \tau$.
+Let $y_i \in \{0, 1\}$ represent two-year financial distress, and $\hat{p}_i$ represent its estimated probability. Calibration means that predicted probabilities agree with observed event rates on new borrowers; it needs checking. An applicant enters the review queue if $\hat{p}_i \ge \tau$.
 
 Under an illustrative **5:1 cost matrix**:
 - **Cost of False Negative ($C_{\text{FN}} = \$5$)**: A distressed borrower is approved without review, resulting in loan default and capital charge-offs.
 - **Cost of False Positive ($C_{\text{FP}} = \$1$)**: A solvent borrower is flagged, requiring underwriter document verification.
 - **Cost of True Positive / True Negative ($C_{\text{TP}} = C_{\text{TN}} = \$0$)**: Correct automated routing.
+
+These are loss units written as dollars for comparison, not measured loan losses. The formula charges for false reviews, not every reviewed application. A production budget must also include successful reviews, loan exposure, recoveries and reviewer capacity. Flagging a borrower is a triage decision, not evidence that review prevents default.
 
 The theoretical optimal Bayes decision cutoff satisfies:
 
@@ -79,7 +69,9 @@ We evaluate on the full 150,000 labeled borrower records from [Give Me Some Cred
 - **Predictors**: 10 financial attributes including revolving credit line utilization, borrower age, delinquency frequency across aging buckets (30–59 days, 60–89 days, 90+ days past due), debt ratio, monthly income, and dependent count.
 - **Missing Data**: 29,731 applicants (19.82%) have unrecorded monthly income, and 3,924 applicants (2.62%) have missing dependent counts.
 
-Traditional credit risk models discard incomplete cases or inject heuristic median imputations that distort non-linear relationships. `mltreelib.ModelTree` evaluates surrogate split directions directly in pure Rust: missing values follow the optimal deviance-reducing branch, maintaining exact population representation.
+`mltreelib.ModelTree` learns a direction for missing values at each split. It does not require filling missing income with a median. This example uses that learned direction, not an auxiliary surrogate model. Missing income can reflect a collection process rather than financial distress, so its meaning needs checking before deployment.
+
+The split happens **before fitting**. Only the training applicants teach the tree; validation and test applicants stay outside the fit.
 
 <!-- run -->
 ```python
@@ -92,6 +84,7 @@ target = "FinancialDistressNextTwoYears"
 cols = df.to_dict("list")
 cols[target] = [1 if v == "Yes" else 0 for v in cols[target]]
 ds = Dataset(cols, target=target)
+train, validation, test = ds.split(val_size=25000, test_size=25000, seed=42)
 
 # Define domain monotonicity:
 # Utilization (+1), Age (-1), 30-59 DPD (+1), DebtRatio (+1), Income (-1),
@@ -107,14 +100,14 @@ tree = ModelTree(
     prune="none",
     monotone=monotone_vec,
 )
-tree.fit(ds)
+tree.fit(train)
 ```
 
 ---
 
 ## 3. White-Box Rule Extraction
 
-Fitting `ModelTree` with `max_depth=3` partitions the 150,000 borrowers into exactly 8 auditable risk cohorts. Calling `tree.extract_rules()` exposes every split condition verbatim:
+The depth limit allows up to eight risk cohorts. The following rules describe the **training** population, not held-out outcomes. Read each leaf's support alongside its distress estimate: a small cohort needs more caution than a large one.
 
 <!-- run -->
 ```python
@@ -125,72 +118,76 @@ for r in rules.rules:
 
 <!-- output -->
 ```text
-Leaf 0 (n=95265): IF RevolvingUtilizationOfUnsecuredLines <= 0.4930 AND NumberOfTime30-59DaysPastDueNotWorse <= 0.0000 AND NumberOfTimes90DaysLate <= 0.0000 -> P(Distress) = 0.0161
-Leaf 2 (n=26764): IF RevolvingUtilizationOfUnsecuredLines > 0.4930 AND NumberOfTime30-59DaysPastDueNotWorse <= 0.0000 AND NumberOfTimes90DaysLate <= 0.0000 -> P(Distress) = 0.0815
-Leaf 1 (n=10925): IF RevolvingUtilizationOfUnsecuredLines <= 0.4930 AND NumberOfTime30-59DaysPastDueNotWorse > 0.0000 AND NumberOfTimes90DaysLate <= 0.0000 -> P(Distress) = 0.0794
-Leaf 3 (n=8708): IF RevolvingUtilizationOfUnsecuredLines > 0.4930 AND NumberOfTime30-59DaysPastDueNotWorse > 0.0000 AND NumberOfTimes90DaysLate <= 0.0000 -> P(Distress) = 0.2262
-Leaf 5 (n=3566): IF RevolvingUtilizationOfUnsecuredLines > 0.4950 AND NumberOfTimes90DaysLate > 0.0000 AND NumberOfTimes90DaysLate <= 1.0000 -> P(Distress) = 0.3974
-Leaf 7 (n=1881): IF NumberOfTime30-59DaysPastDueNotWorse > 0.0000 AND NumberOfTimes90DaysLate > 1.0000 -> P(Distress) = 0.6007
-Leaf 4 (n=1677): IF RevolvingUtilizationOfUnsecuredLines <= 0.4950 AND NumberOfTimes90DaysLate > 0.0000 AND NumberOfTimes90DaysLate <= 1.0000 -> P(Distress) = 0.2075
-Leaf 6 (n=1214): IF NumberOfTime30-59DaysPastDueNotWorse <= 0.0000 AND NumberOfTimes90DaysLate > 1.0000 -> P(Distress) = 0.4753
+Leaf 0 (n=63832): IF RevolvingUtilizationOfUnsecuredLines <= 0.5000 AND NumberOfTime30-59DaysPastDueNotWorse <= 0.0000 AND NumberOfTimes90DaysLate <= 0.0000 -> P(Distress) = 0.0163
+Leaf 2 (n=17547): IF RevolvingUtilizationOfUnsecuredLines > 0.5000 AND NumberOfTime30-59DaysPastDueNotWorse <= 0.0000 AND NumberOfTimes90DaysLate <= 0.0000 -> P(Distress) = 0.0816
+Leaf 1 (n=7341): IF RevolvingUtilizationOfUnsecuredLines <= 0.5000 AND NumberOfTime30-59DaysPastDueNotWorse > 0.0000 AND NumberOfTimes90DaysLate <= 0.0000 -> P(Distress) = 0.0800
+Leaf 3 (n=5781): IF RevolvingUtilizationOfUnsecuredLines > 0.5000 AND NumberOfTime30-59DaysPastDueNotWorse > 0.0000 AND NumberOfTimes90DaysLate <= 0.0000 -> P(Distress) = 0.2235
+Leaf 5 (n=2358): IF RevolvingUtilizationOfUnsecuredLines > 0.5120 AND NumberOfTimes90DaysLate > 0.0000 AND NumberOfTimes90DaysLate <= 1.0000 -> P(Distress) = 0.4054
+Leaf 4 (n=1094): IF RevolvingUtilizationOfUnsecuredLines <= 0.5120 AND NumberOfTimes90DaysLate > 0.0000 AND NumberOfTimes90DaysLate <= 1.0000 -> P(Distress) = 0.2002
+Leaf 6 (n=1057): IF NumberOfTimes90DaysLate > 1.0000 AND NumberOfTime60-89DaysPastDueNotWorse <= 0.0000 -> P(Distress) = 0.4910
+Leaf 7 (n=990): IF NumberOfTimes90DaysLate > 1.0000 AND NumberOfTime60-89DaysPastDueNotWorse > 0.0000 -> P(Distress) = 0.6253
 ```
 
-```
-RuleSet (8 rules, default prediction = 0.0000, default confidence = 50.0%):
+![Archived credit tree illustration with named splits and leaf probabilities](../assets/credit_scoring_tree.svg)
 
-Leaf 0 (n=63,517):
-  IF RevolvingUtilizationOfUnsecuredLines <= 0.4940
-     AND NumberOfTime30-59DaysPastDueNotWorse <= 0.0000
-     AND NumberOfTimes90DaysLate <= 0.0000
-  THEN P(Distress) = 0.0162 (1.6% Default Rate)
+The figure is an earlier structural illustration from the standalone study. Its leaf counts and thresholds are not the output of the runnable snippet above. Use the generated rule table for the current fit.
 
-Leaf 2 (n=17,837):
-  IF RevolvingUtilizationOfUnsecuredLines > 0.4940
-     AND NumberOfTime30-59DaysPastDueNotWorse <= 0.0000
-     AND NumberOfTimes90DaysLate <= 0.0000
-  THEN P(Distress) = 0.0827 (8.3% Default Rate)
+### What an underwriter can learn from a path
 
-Leaf 1 (n= 7,273):
-  IF RevolvingUtilizationOfUnsecuredLines <= 0.4940
-     AND NumberOfTime30-59DaysPastDueNotWorse > 0.0000
-     AND NumberOfTimes90DaysLate <= 0.0000
-  THEN P(Distress) = 0.0796 (8.0% Default Rate)
+A utilization split asks a different question from a delinquency split. Utilization describes current credit pressure; delinquency records past payment behavior. A tree can combine them, so the same utilization can imply different risk within different delinquency cohorts. That interaction is the reason to inspect the whole path rather than turn one threshold into a universal lending rule.
 
-Leaf 3 (n= 5,786):
-  IF RevolvingUtilizationOfUnsecuredLines > 0.4940
-     AND NumberOfTime30-59DaysPastDueNotWorse > 0.0000
-     AND NumberOfTimes90DaysLate <= 0.0000
-  THEN P(Distress) = 0.2242 (22.4% Default Rate)
+A leaf probability is a cohort average. It does not prove why one borrower will default. Nor does the absence of age or income from a particular path prove that those fields lack predictive value elsewhere.
 
-Leaf 4 (n= 1,119):
-  IF RevolvingUtilizationOfUnsecuredLines <= 0.5000
-     AND NumberOfTimes90DaysLate > 0.0000
-     AND NumberOfTimes90DaysLate <= 1.0000
-  THEN P(Distress) = 0.2029 (20.3% Default Rate)
+### Where a scorecard still helps: WOE and information value
 
-Leaf 5 (n= 2,389):
-  IF RevolvingUtilizationOfUnsecuredLines > 0.5000
-     AND NumberOfTimes90DaysLate > 0.0000
-     AND NumberOfTimes90DaysLate <= 1.0000
-  THEN P(Distress) = 0.3993 (39.9% Default Rate)
+A traditional scorecard groups each variable into bands, assigns each band evidence about distress, and combines those contributions in a fitted model. The tree groups borrowers jointly across variables instead. Both approaches need support counts, stable definitions and an honest evaluation split.
 
-Leaf 6 (n=   825):
-  IF NumberOfTime30-59DaysPastDueNotWorse <= 0.0000
-     AND NumberOfTimes90DaysLate > 1.0000
-  THEN P(Distress) = 0.4848 (48.5% Default Rate)
+**Weight of evidence (WOE)** compares a band's share of distress events with its share of non-events. Here the convention is `log(event share / non-event share)`: positive WOE means the band contains relatively more distress. Some scorecard implementations reverse that sign, so copying coefficients across conventions is unsafe.
 
-Leaf 7 (n= 1,254):
-  IF NumberOfTime30-59DaysPastDueNotWorse > 0.0000
-     AND NumberOfTimes90DaysLate > 1.0000
-  THEN P(Distress) = 0.6053 (60.5% Default Rate)
+**Information value (IV)** adds the bands' separation contributions for one feature. It is a training diagnostic, not a measure of causal importance or held-out model quality. Correlated delinquency variables can each show strong IV without adding independent information to a model. A suspiciously high value also deserves a leakage check.
+
+This diagnostic uses training rows only. `iv_bins` reports monthly income bands and a separate missing bin; it does not fill income values or change `train`.
+
+<!-- run -->
+```python
+from mltreelib.data import iv_bins
+
+income = iv_bins(train.columns["MonthlyIncome"], train.y, n_bins=5)
+print("Monthly income: training-only diagnostic")
+print("Band | Applicants | Distress rate | WOE")
+for band in income["bins"]:
+    print(f"({band['lo']:.0f}, {band['hi']:.0f}] | {band['n']} | {band['event_rate']:.4f} | {band['woe']:.4f}")
+missing = income["missing_bin"]
+print(f"Missing income | {missing['n']} | {missing['event_rate']:.4f} | {missing['woe']:.4f}")
+print(f"Income IV, including missing: {income['iv']:.4f}")
 ```
 
-![Fitted Glass-Box Credit Decision Tree with Named Splits and Leaf Probabilities](../assets/credit_scoring_tree.svg)
+<!-- output -->
+```text
+Monthly income: training-only diagnostic
+Band | Applicants | Distress rate | WOE
+(-inf, 3000] | 16767 | 0.0914 | 0.3428
+(3000, 4533] | 15360 | 0.0863 | 0.2806
+(4533, 6300] | 16120 | 0.0692 | 0.0404
+(6300, 9095] | 16000 | 0.0534 | -0.2342
+(9095, inf] | 16062 | 0.0443 | -0.4320
+Missing income | 19691 | 0.0570 | -0.1664
+Income IV, including missing: 0.0748
+```
 
-### Key Structural Findings:
-1. **The Prime Cohort (Leaf 0)**: 63,517 borrowers (63.5% of sample) possess revolving utilization under 49.4% and zero delinquencies. Observed default rate is only **1.62%**.
-2. **The High-Utilization Boundary (Leaf 3)**: Crossing 49.4% utilization while having a single 30-day delinquency nearly triples risk from 7.96% to **22.42%**.
-3. **Severe Delinquency Dominance (Leaves 6 & 7)**: Borrowers with more than one 90-day late payment suffer default rates between **48.48%** and **60.53%**, completely decoupling from revolving utilization.
+Look for populated bands with different distress rates, then inspect the missing group separately. Smoothing keeps WOE finite when a cell has no events. A monotone trend can be requested for domain review, but it does not establish fairness or make a variable safe to use.
+
+```mermaid
+flowchart LR
+    A["Training income and distress labels"] --> B["Observed-income bands"]
+    A --> C["Separate missing-income group"]
+    B --> D["Counts, event rates and WOE"]
+    C --> D
+    D --> E["Review support and leakage"]
+    E --> F["Freeze approved bands before later evaluation"]
+```
+
+The diagram shows a scorecard preparation step, not a fitted points-based scorecard. This article does not convert WOE into points or compare a WOE model against the tree. The logistic benchmark below uses clipped, standardized inputs instead.
 
 ---
 
@@ -206,8 +203,8 @@ def evaluate_cost(y_true, y_prob, threshold, c_fp=1.0, c_fn=5.0):
     return (c_fp * fp + c_fn * fn) / len(y_true)
 
 # Split 150k borrowers: 100k train, 25k validation, 25k test (Seed 42)
-X_val, y_val = ds.x[100000:125000], ds.y[100000:125000]
-X_te, y_te = ds.x[125000:], ds.y[125000:]
+X_val, y_val = validation.x, validation.y
+X_te, y_te = test.x, test.y
 p_val = tree.predict_proba(X_val)
 p_te = tree.predict_proba(X_te)
 
@@ -220,34 +217,31 @@ print(f"Optimal validation cutoff: {best_cutoff:.3f} | Test expected cost: ${tes
 
 <!-- output -->
 ```text
-Optimal validation cutoff: 0.090 | Test expected cost: $0.2326 / applicant
+Optimal validation cutoff: 0.090 | Test expected cost: $0.2233 / applicant
 ```
 
-The validation optimizer selects **$\tau^* = 0.090$**:
-- **Expected Cost**: **$0.2203** per applicant.
-- **Review Queue**: **11.2%** (2,809 of 25,000 test applicants routed to manual review).
-- **Default Capture Rate**: Catches **55.9%** of actual distress events (723 missed defaults out of 1,638).
-- **False Alarm Burden**: Flags only **8.1%** of solvent applicants (1,892 false alarms out of 23,362).
-- **Ranking and Probability Accuracy**: AUROC is **0.8220**, Average Precision is **0.3034**, and Brier score is **0.0505**.
+The printed test cost comes from applicants that did not teach the tree or select its cutoff. It is an **error-cost estimate**, not an observed change in loan profitability. The grid is deliberately explicit: the best candidate is not necessarily the exact optimum over every possible cutoff.
 
-![Misclassification Cost, Queue Volume, and Probability Calibration](../assets/credit_scoring_calibration_queue.png)
+![Archived misclassification cost, queue volume, and probability calibration](../assets/credit_scoring_calibration_queue.png)
 
-Panel A illustrates the steep penalty of choosing arbitrary cutoffs: moving from the optimal cutoff ($\tau^* = 0.090$) to the conventional cutoff ($\tau = 0.50$) increases expected costs from $0.22 to over $0.32 per applicant because expensive defaults bypass the review queue. Panel B confirms that leaf probabilities closely track empirical event rates across all deciles without requiring secondary Platt scaling.
+This diagnostic figure belongs to the earlier standalone study, with its own tree settings and cutoff grid. Its cost curve and queue curve show why a lower cutoff can capture more distress while consuming more review capacity. The calibration panel is a visual check, not proof that recalibration is unnecessary. Its plotted x-coordinates use band midpoints rather than each band's actual mean prediction, so do not read it as a precise calibration estimate.
+
+For an operating decision, report the queue size next to the loss. If a cheaper threshold overwhelms reviewers, the nominal loss improvement is not deliverable. Choose capacity and cost assumptions on validation data, then evaluate the fixed policy once on test data.
 
 ---
 
 ## 5. Multi-Seed Rigorous Benchmark (20 Seeds)
 
-To guarantee that performance gains are not an artifact of a lucky split, we execute a 20-seed benchmark. Each seed draws an independent partition of 100,000 training, 25,000 validation, and 25,000 test applicants.
+The following recorded study evaluates sensitivity to 20 seeded splits. These splits reuse borrowers, so they are not independent replications of lending performance. Each seed draws a partition of 100,000 training, 25,000 validation, and 25,000 test applicants.
 
 We compare five distinct architectures:
 1. **Constant Rate Baseline**: Predicts training prevalence rate $\bar{y}_{\text{train}} \approx 0.0668$. Under the 5:1 loss and optimal Bayes threshold $\tau^* = 0.1667$, no applicants are flagged ($\text{Queue} = 0\%$), incurring full default losses ($0.3349 / applicant).
-2. **Standardized Clipped Logistic Regression**: Industry standard linear scorecard (`sklearn.linear_model.LogisticRegression`) with median imputation for missing values, 1st/99th percentile clipping on ratio outliers, and standard scaling.
+2. **Standardized Clipped Logistic Regression**: A linear logistic comparator with median imputation for missing values, 1st/99th percentile clipping on ratio outliers, and standard scaling.
 3. **Unconstrained Glass-Box Tree (Depth 4)**: Pure piecewise-constant decision tree with up to 16 terminal leaves and deviance split gains.
 4. **Monotone Glass-Box Tree (Depth 4)**: Enforces domain-specified directional constraints (`monotone=[1, -1, 1, 1, -1, 0, 1, 0, 1, 0]`) to ensure risk never decreases when debt or delinquencies rise.
 5. **LightGBM GBDT (50 Trees, Depth 4)**: Unconstrained gradient-boosted decision tree ensemble for comparison.
 
-### Benchmark Results across 20 Seeds ($N_{\text{test}} = 25,000$):
+### Recorded benchmark results across 20 seeds ($N_{\text{test}} = 25,000$):
 
 | Architecture | Expected Cost ($ / app) | Review Queue (%) | Brier Score | AUROC | Avg Precision |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -257,10 +251,12 @@ We compare five distinct architectures:
 | **Monotone Glass-Box Tree (Depth 4)** | $0.2255 ± $0.0051 | 12.4% ± 0.4% | 0.0509 ± 0.0010 | 0.8370 ± 0.0052 | 0.3318 ± 0.0121 |
 | **LightGBM GBDT (50 Trees)** | **$0.2155 ± $0.0049** | **10.5% ± 0.5%** | **0.0493 ± 0.0010** | **0.8636 ± 0.0048** | **0.3999 ± 0.0128** |
 
-### Head-to-Head & Paired Difference Findings:
-- **Same-Depth Monotone vs Unconstrained (Depth 4)**: Comparing the monotone tree against the unconstrained tree at the *same* depth across all 20 seeds reveals **0 wins, 20 ties, and 0 losses** on expected cost ($0.000000 difference) and an AUROC difference of $+0.000000 ± 0.000001$ ($t=1.00, p=0.33$). Greedy deviance splits on this credit portfolio naturally align with domain monotonicity (increasing utilization and delinquency counts always increase default risk), so the constraint produces virtually identical split partitions. Prior claims of cost advantages attributed to monotonicity were actually driven by comparing depth 4 against depth 3.
+The reported ± values are standard deviations across seeds, not confidence intervals. This table is retained from the earlier study; the snippets above do not rerun its external comparators.
+
+### Head-to-head interpretation:
+- **Same-Depth Monotone vs Unconstrained (Depth 4)**: Comparing the monotone tree against the unconstrained tree at the *same* depth across all 20 seeds reveals **0 wins, 20 ties, and 0 losses** on expected cost ($0.000000 difference) and an AUROC difference of $+0.000000 ± 0.000001$ ($t=1.00, p=0.33$). These runs produce virtually identical partitions. That is evidence about this comparison, not proof that utilization and delinquency always increase risk in every population. Prior claims of cost advantages attributed to monotonicity were actually driven by comparing depth 4 against depth 3.
 - **Glass-Box Tree vs Linear Scorecard**: The 16-leaf glass-box tree ($0.2255) is competitive with standardized logistic regression ($0.2241), trading a slight cost difference of $0.0014 / applicant for native non-linear interaction rules and zero reliance on offline median imputation or percentile clipping pipelines.
-- **Glass-Box Tree vs Gradient Boosting (GBDT)**: The LightGBM ensemble achieves lower cost ($0.2155 vs $0.2255) and higher ranking power (AUROC 0.8636 vs 0.8370). The shallow glass-box tree deliberately accepts this 0.0266 AUROC performance gap in exchange for 16 exact, inspectable IF-THEN rules and instant adverse-action reason generation.
+- **Glass-Box Tree vs Gradient Boosting (GBDT)**: The LightGBM ensemble achieves lower cost ($0.2155 vs $0.2255) and higher ranking power (AUROC 0.8636 vs 0.8370). The shallow glass-box tree deliberately accepts this 0.0266 AUROC performance gap in exchange for 16 exact, inspectable IF-THEN rules and a short path to inspect. A compliant adverse-action explanation still needs review and reason mapping.
 
 ---
 
@@ -269,7 +265,7 @@ We compare five distinct architectures:
 While shallow model trees offer transparent credit decisions, real-world deployment requires addressing specific compliance boundaries:
 
 1. **Adverse Action Reason Codes (FCRA / ECOA)**:
-   Under U.S. Regulation B, lenders must provide adverse action notices stating the top four principal reasons for credit denial. While an IF-THEN tree path explains the exact boundary crossed (e.g., `RevolvingUtilization > 0.4940`), translating tree thresholds into standardized regulatory reason codes (e.g., Code 14: "Proportion of revolving balances to credit limits too high") requires an auxiliary code mapping layer.
+   A tree path gives an inspectable decision boundary. It does not by itself establish the legally sufficient principal reasons for a denial. Map model explanations to the lender's actual decision process and review the notice requirements for the relevant jurisdiction before using them in adverse-action communications.
 2. **Reject Inference and Survivor Selection Bias**:
    The Give Me Some Credit dataset consists of historical loan performance records. Rejected loan applicants whose repayment performance was unobserved are not tracked in the dataset. Fitting models on observed loan accounts can create survivor bias, which credit risk teams mitigate in production using parceling or reject inference adjustments.
 3. **Macroeconomic Shocks and Threshold Drift**:
@@ -277,12 +273,8 @@ While shallow model trees offer transparent credit decisions, real-world deploym
 
 ---
 
-## Reproduce the Full Pipeline
+## Reproduce the package-native examples
 
-Run the standalone executable script from the repository root:
+The marked snippets on this page load the dataset, split before fitting, print the fitted rules, inspect income WOE/IV, and evaluate the validation-selected cutoff. They do not rerun the archived multi-seed comparison.
 
-```bash
-uv run python examples/guides/credit_scoring.py
-```
-
-The script trains models on the 150,000-row Give Me Some Credit dataset, logs all single-seed rules and diagnostics, executes the 20-seed benchmark, and compiles high-resolution SVGs to `docs/assets/`.
+The [historical comparator script](https://github.com/jkapila/mltreelib/blob/main/examples/guides/credit_scoring.py) records the original comparison design and figure generation. It is not a dependency-free reproduction path: its external baseline requires migration before the benchmark becomes supported under the current repository rules. A fresh supported run is needed before claiming exact reproduction on a later package version.

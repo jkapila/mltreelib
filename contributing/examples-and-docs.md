@@ -46,6 +46,26 @@ The docs workflow does the same. The test workflow does not need Graphviz.
 
 ## Gates
 
+### Publication metadata
+
+Blog posts and top-level documentation pages show `date`, `updated`, and `version`.
+After committing content changes, run the stamper and commit the resulting metadata:
+
+```sh
+uv run python scripts/docs/stamp_dates.py
+uv run python scripts/docs/stamp_dates.py --check
+```
+
+The script preserves explicit publication dates. Missing dates use the first Git
+record, which is a repository-history proxy, not proof of public publication.
+Updated dates use the latest content change, excluding date/version-only commits.
+Both dates use UTC. The version comes from `Cargo.toml` and identifies the docs
+build, not the minimum version of every illustrated API. Label unreleased APIs
+separately. The script requires full Git history and rejects untracked pages.
+CI checks metadata without writing files. Use `fetch-depth: 0` in CI checkouts.
+
+### Content checks
+
 ```sh
 uv run python scripts/docs/run_snippets.py --check
 uv run python scripts/docs/check_nav.py

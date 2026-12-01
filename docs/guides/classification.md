@@ -104,4 +104,100 @@ Average precision measures how well the scores rank the positive cases. Compare 
 
 Use `tree.splits()` to see the original feature names and `tree.leaves()` to check support. Evaluate calibration, decision cost and review volume on realistic future records. This random historical split demonstrates a workflow. An underwriting decision needs time-based validation, group analysis, documented data provenance and governance.
 
+## String class labels, `summary()` and `report()`
+
+`ModelTree` accepts string class labels directly (`classes_` stores the sorted label list), and `summary()` / `report()` expose per-leaf models alongside the four-section model report.
+
+<!-- run -->
+```python
+import random
+from mltreelib import ModelTree
+
+rng = random.Random(42)
+x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(60)]
+y = ["high" if r[0] + 0.5 * r[1] > 0 else "low" for r in x]
+
+tree = ModelTree(gain="gini", leaf="linear", family="binomial", max_depth=2, min_rows=15)
+tree.fit(x, y, col_names=["f0", "f1", "f2"])
+print("Classes:", tree.classes_)
+print("Sample predictions:", tree.predict(x[:4], kind="class"))
+print(tree.report())
+```
+
+<!-- output -->
+```text
+Classes: ['high', 'low']
+Sample predictions: ['low', 'high', 'high', 'high']
+==============================================================================
+Model Report: ModelTree Report
+==============================================================================
+1. OBJECTIVE
+------------------------------------------------------------------------------
+  Target Goal:       Gini split + Linear Binomial leaf
+  Direction:         minimize
+  Final Loss/Value:  19.563560 deviance
+
+2. LEARNER
+------------------------------------------------------------------------------
+  Family:            ModelTree
+  Method:            ModelTree(leaf=Linear, family=Binomial)
+  Representation:    Decision tree with parametric or nonparametric leaves
+  Nominal Complexity: 1
+  Structure:
+    - active_features: 3
+    - max_depth: 2
+    - n_leaves: 1
+    - n_nodes: 5
+  Capabilities:      predict, summary, leaf_summary, extract_rules, to_json
+
+3. CONTROLLER
+------------------------------------------------------------------------------
+  Selected Kind:     Lbfgs
+  Random Seed:       42
+  Missing Policy:    native_routing
+  Knobs:
+    - alpha: 0
+    - bonferroni: false
+    - cat_order: FrequencyDesc
+    - cat_search: Cumulative
+    - cp_alpha: 5
+    - ebm_fast: false
+    - extratrees: false
+    - family: Binomial
+    - gain: Gini
+    - honesty: false
+    - imbalance_penalty: 0
+    - l1: 0
+    - l2: 0.5
+    - leaf: Linear
+    - leaf_cols: All
+    - leaf_na_policy: DropFallback
+    - leaf_solver: Lbfgs
+    - max_depth: 2
+    - maxsurrogate: 0
+    - min_gain: 0.000000001
+    - min_rows: 15
+    - minprob: 0.02
+    - non_negative: false
+    - non_negative_intercept: false
+    - prune: Cp
+    - shrinkage: 0
+    - split_alpha: 0.05
+    - split_eval: Fast
+    - split_precision: 0.001
+    - split_test: None
+
+4. DIAGNOSTICS
+------------------------------------------------------------------------------
+  Stop Reason:       Tree growth and leaf fitting completed
+  Quality Metrics:
+    - n_leaves            : 1.000000
+    - n_nodes             : 5.000000
+    - n_train_rows        : 60.000000
+
+==============================================================================
+```
+
+## Next
+
 Read the [credit article](../blog/why-credit-scoring-needs-glass-box-trees.md) for a deeper walkthrough of explanation and threshold choice. Use the [evaluation guide](evaluation.md) for the differences between probability, ranking and decision metrics.

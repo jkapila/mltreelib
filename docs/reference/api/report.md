@@ -58,7 +58,7 @@ Render report as GitHub-flavored Markdown.
 ### ModelReport.to_text
 
 ```python
-to_text(self) -> 'str'
+to_text(self, *, full: 'bool' = True) -> 'str'
 ```
 
 Render report as R/statsmodels-style aligned console text.

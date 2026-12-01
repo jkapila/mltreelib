@@ -124,6 +124,41 @@ def test_classification_multiclass_one_vs_rest():
     assert any("binary probabilities only" in note for note in rep._notes)
 
 
+def test_classification_multiclass_string_labels_one_vs_rest():  # F5
+    rep = MetricsReport(
+        "classification",
+        y_true=["a", "b", "c"] * 4,
+        y_pred=["a", "b", "c"] * 4,
+        proba=[[0.9, 0.05, 0.05], [0.05, 0.9, 0.05], [0.05, 0.05, 0.9]] * 4,
+    )
+    rows = rep.tables["one_vs_rest"]
+    assert [r["class"] for r in rows] == ["a", "b", "c"]
+    for r in rows:
+        assert r["n_positive"] == 4
+        assert math.isclose(r["auc"], 1.0, rel_tol=1e-12)
+        assert math.isclose(r["average_precision"], 1.0, rel_tol=1e-12)
+        assert math.isclose(r["brier"], 0.005, rel_tol=1e-12)
+
+    # Missing y_true row is excluded from n_positive and scored cleanly
+    rep_na = MetricsReport(
+        "classification",
+        y_true=[None, "b", "c"] + ["a", "b", "c"] * 3,
+        y_pred=["a", "b", "c"] * 4,
+        proba=[[0.9, 0.05, 0.05], [0.05, 0.9, 0.05], [0.05, 0.05, 0.9]] * 4,
+    )
+    ovr_na = rep_na.tables["one_vs_rest"]
+    assert [r["n_positive"] for r in ovr_na] == [3, 4, 4]
+
+    # Binary string labels with 1D proba
+    rep_bin = MetricsReport(
+        "classification",
+        y_true=["neg", "pos", "neg", "pos"],
+        proba=[0.1, 0.9, 0.2, 0.8],
+    )
+    assert math.isclose(rep_bin.scalars["auc"], 1.0, rel_tol=1e-12)
+    assert [r["class"] for r in rep_bin.tables["per_class"]] == ["neg", "pos"]
+
+
 def test_time_series_overview_matches_metrics():
     y = [10.0, 12.0, 11.0, 13.0]
     p = [10.5, 11.5, 11.0, 12.5]
@@ -530,3 +565,58 @@ def test_report_is_deterministic():
         "classification", y_true=CLS_TRUE, y_pred=CLS_PRED, proba=CLS_PROBA
     )
     assert first.to_text() == second.to_text()
+
+
+def test_survival_policy_and_threshold_validation_and_math():
+    from mltreelib.metrics_report import survival_threshold
+
+    d = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    e = [1.0, 1.0, 1.0, 0.0, 0.0, 0.0]
+    r = [0.9, 0.8, 0.7, 0.2, 0.1, 0.1]
+
+    thr = survival_threshold(d, e, r, horizon=4.0, cost=0.0, min_flagged=2)
+    assert math.isclose(thr, 0.7, rel_tol=1e-12)
+
+    rep = MetricsReport("survival", durations=d, events=e, risk=r, horizon=4.0, threshold=thr, cost=10.0)
+    policy = {row["policy"]: row for row in rep.tables["policy"]}
+    assert policy["flagged"]["n"] == 3
+    assert math.isclose(policy["flagged"]["event_prob"], 1.0, rel_tol=1e-12)
+    assert policy["flagged"]["cost"] == 30.0
+    assert policy["flagged"]["cost_per_event"] == 10.0
+    assert math.isclose(policy["everyone"]["event_prob"], 0.5, rel_tol=1e-12)
+    # Greenwood CI check on a cohort with early censoring before an event
+    rep_c = MetricsReport(
+        "survival",
+        durations=[1.0, 2.0, 3.0, 4.0],
+        events=[1.0, 0.0, 1.0, 0.0],
+        risk=[0.9, 0.8, 0.7, 0.6],
+        horizon=3.0,
+        threshold=0.5,
+    )
+    fl_c = {row["policy"]: row for row in rep_c.tables["policy"]}["flagged"]
+    assert math.isclose(fl_c["event_prob"], 0.625, rel_tol=1e-12)
+    se_c = 0.375 * math.sqrt(7.0 / 12.0)
+    assert math.isclose(fl_c["ci_low"], max(0.0, 0.625 - 1.96 * se_c), rel_tol=1e-12)
+    assert math.isclose(fl_c["ci_high"], min(1.0, 0.625 + 1.96 * se_c), rel_tol=1e-12)
+
+    # Cost shifts threshold & missing rows are dropped without mutating caller inputs
+    thr_cost = survival_threshold(d, e, r, horizon=4.0, cost=0.6, min_flagged=2)
+    assert math.isclose(thr_cost, 0.8, rel_tol=1e-12)
+    d_na = [None, 1.0, 2.0, 3.0, 4.0]
+    d_na_copy = list(d_na)
+    assert math.isfinite(survival_threshold(d_na, [1, 1, 0, 1, 0], [0.5, 0.9, 0.8, 0.7, 0.1], min_flagged=2))
+    assert d_na == d_na_copy
+
+    # Boundary & shared survival validation errors (F11)
+    with pytest.raises(ValueError, match="min_flagged"):
+        survival_threshold([1.0, 2.0], [1.0, 0.0], [0.8, 0.2])  # default min_flagged=5 > 2
+    with pytest.raises(ValueError, match="horizon must be positive"):
+        survival_threshold(d, e, r, horizon=-1.0, min_flagged=2)
+    with pytest.raises(ValueError, match="horizon must be positive"):
+        survival_threshold(d, e, r, horizon=0.0, min_flagged=2)
+    with pytest.raises(ValueError, match="events"):
+        survival_threshold([1.0, 2.0, 3.0], [1, 2, 0], [0.9, 0.5, 0.1], min_flagged=1)
+    with pytest.raises(ValueError, match="cost must be non-negative"):
+        survival_threshold(d, e, r, cost=-1.0, min_flagged=2)
+    with pytest.raises(ValueError, match="min_flagged"):
+        survival_threshold(d, e, r, min_flagged=True)

@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 from typing import Any
 
 from mltreelib._core import ComponentModel as _CoreComponentModel
-from mltreelib._model_inputs import _numeric_rows
+from mltreelib._model_inputs import _extract_unsupervised_x, _numeric_rows
 from mltreelib.report import ModelReport
 
 __all__ = ["ComponentModel", "ComponentResult"]
@@ -130,10 +130,15 @@ class ComponentModel:
 
         self._fitted = False
         self._inner: _CoreComponentModel | None = None
+        self._n_features: int | None = None
+        self._feature_names: list[str] | None = None
 
     def fit(self, x: Sequence[Sequence[Any]]) -> ComponentModel:
         """Fit the component analysis model on input rows."""
-        dense = _clean_dense_rows(x)
+        rows, names, _ = _extract_unsupervised_x(x)
+        dense = _clean_dense_rows(rows)
+        self._n_features = len(dense[0]) if dense else 0
+        self._feature_names = names
         self._inner = _CoreComponentModel.fit(
             data=dense,
             kind=self.kind,
@@ -157,7 +162,8 @@ class ComponentModel:
         """Project input rows into component coordinates."""
         if not self._fitted or self._inner is None:
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
-        dense = _clean_dense_rows(x)
+        rows, _, _ = _extract_unsupervised_x(x, expected_cols=self._n_features)
+        dense = _clean_dense_rows(rows)
         return self._inner.transform(dense)
 
     def fit_transform(self, x: Sequence[Sequence[Any]]) -> list[list[float]]:
@@ -175,14 +181,16 @@ class ComponentModel:
         """Reconstruct observations by projecting into component space and back."""
         if not self._fitted or self._inner is None:
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
-        dense = _clean_dense_rows(x)
+        rows, _, _ = _extract_unsupervised_x(x, expected_cols=self._n_features)
+        dense = _clean_dense_rows(rows)
         return self._inner.reconstruct(dense)
 
     def score_samples(self, x: Sequence[Sequence[Any]]) -> list[float]:
         """Compute row-wise squared reconstruction error ||x - x_hat||^2."""
         if not self._fitted or self._inner is None:
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
-        dense = _clean_dense_rows(x)
+        rows, _, _ = _extract_unsupervised_x(x, expected_cols=self._n_features)
+        dense = _clean_dense_rows(rows)
         return self._inner.score_samples(dense)
 
     @property

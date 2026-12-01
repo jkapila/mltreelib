@@ -1,6 +1,6 @@
 ---
-title: "Causal Uplift Modeling with Decision Trees: Targeting Incremental Conversions over Baseline Visits"
-description: "How honest causal trees isolate treatment effect heterogeneity on 42,693 randomized customers from the Hillstrom trial. Compare honest vs adaptive trees and T-learners across a 20-seed Qini benchmark."
+title: "Uplift Modeling: Which Customers Does the Email Actually Help?"
+description: "A Hillstrom randomized email case study: honest causal trees, held-out ranking, budget-specific targeting, and the limits of a twenty-split comparison."
 keywords:
   - causal trees
   - uplift modeling
@@ -8,90 +8,92 @@ keywords:
   - treatment effect heterogeneity
   - honest causal trees
   - Hillstrom email benchmark
-  - Athey and Imbens
   - CATE estimation
+date: "2026-11-16"
+updated: "2026-11-29"
+version: "0.4.16"
 ---
 
-# Causal Uplift Modeling with Decision Trees: Targeting Incremental Conversions over Baseline Visits
+# Uplift Modeling: Which Customers Does the Email Actually Help?
 
-A customer who visits your store after receiving a promotional email is not necessarily a marketing win. Many customers would have visited anyway.
+An email recipient visits the store. Marketing records a response. The awkward question is whether the customer would have visited without the message.
 
-Standard predictive models estimate response probability $\mathbb{E}[Y \mid \mathbf{X}]$. They misallocate spend by sending offers to customers who already intend to buy. 
+That difference matters even when sending email is cheap. Attention, discounts, unsubscribe risk, and the team's capacity all have a cost. A response model can rank enthusiastic customers beautifully while telling us little about the value of contacting them.
 
-An uplift model isolates the **Conditional Average Treatment Effect (CATE)**:
+This case study compares causal trees and a two-model baseline on the Hillstrom randomized email trial. The honest tree ranks well in the recorded twenty-split comparison, but the business conclusion depends on the budget. Its average Qini score exceeds the alternatives, while the two-model baseline records higher uplift in the top fifth. Honesty does not deliver a clear win over the adaptive tree. Those limits are the useful part of the result.
 
-$$\tau(\mathbf{x}) = \mathbb{E}[Y(1) - Y(0) \mid \mathbf{X} = \mathbf{x}]$$
+## 1. The quantity a campaign needs
 
-By using honest causal decision trees in pure Rust, we discover natural behavioral segments whose incremental visit rate exceeds 8.8%, while avoiding wasted spend on unpersuadable cohorts.
+For customer features $x$, the conditional average treatment effect is
 
-The full reproducible script lives at [`examples/guides/causal_uplift.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/causal_uplift.py):
+$$
+\tau(x)=\mathbb E[Y(1)-Y(0)\mid X=x].
+$$
 
-```bash
-uv run python examples/guides/causal_uplift.py
-```
+$Y(1)$ is the outcome under treatment and $Y(0)$ is the outcome without it. The word *average* does work here: we never observe both outcomes for the same person in this trial. Randomization lets us compare groups, not label an individual customer as definitely persuadable.
 
----
+The familiar four archetypes describe possible binary potential outcomes:
 
-## 1. The Four Customer Archetypes in Campaign Economics
+| Archetype | Without email | With email | Increment |
+| :--- | :---: | :---: | :---: |
+| Persuadable | 0 | 1 | +1 |
+| Sure thing | 1 | 1 | 0 |
+| Non-responder | 0 | 0 | 0 |
+| Harmed by contact | 1 | 0 | −1 |
 
-Intervention modeling categorizes every recipient into one of four causal personas based on potential outcomes $(Y_i(0), Y_i(1))$:
+These are explanatory categories, not observed customer labels. A positive estimated leaf effect can contain customers from several categories. Calling everyone in that leaf “persuadable” overstates what the data reveal.
 
 ```mermaid
 flowchart LR
-    subgraph Matrix["Causal Archetypes Matrix"]
-        A["Persuadables\nY(0)=0, Y(1)=1\nPositive Uplift (+)\nTarget Aggressively"]
-        B["Sure Things\nY(0)=1, Y(1)=1\nZero Uplift (0)\nDo Not Spend Budget"]
-        C["Lost Causes\nY(0)=0, Y(1)=0\nZero Uplift (0)\nIgnore"]
-        D["Sleeping Dogs\nY(0)=1, Y(1)=0\nNegative Uplift (-)\nDo Not Contact"]
-    end
-
-    classDef greenBox fill:#14532d,stroke:#22c55e,stroke-width:2px,color:#ffffff;
-    classDef blueBox fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#ffffff;
-    classDef grayBox fill:#334155,stroke:#64748b,stroke-width:2px,color:#ffffff;
-    classDef redBox fill:#881337,stroke:#9f1239,stroke-width:2px,color:#ffffff;
-
-    class A greenBox;
-    class B blueBox;
-    class C grayBox;
-    class D redBox;
+    A["Customer features before the campaign"] --> B["Response question: who visits?"]
+    A --> C["Uplift question: whose visit probability changes?"]
+    B --> D["High response can include customers who visit anyway"]
+    C --> E["Compare randomized treatment and control outcomes"]
+    E --> F["Estimate average incremental response by segment"]
+    F --> G["Choose a contact rule using value and cost"]
 ```
 
-- **Persuadables**: Customers who convert only when contacted ($\tau_i > 0$). These drive campaign return on investment.
-- **Sure Things**: Loyal customers who buy regardless ($\tau_i = 0$). Standard response models target them heavily, wasting marketing capital.
-- **Lost Causes**: Inactive customers who will not buy under any circumstance ($\tau_i = 0$).
-- **Sleeping Dogs**: Customers alienated or prompted to unsubscribe by marketing emails ($\tau_i < 0$).
+If each incremental outcome is worth $v$ and contact costs $c$, a simple expected-value rule contacts customers when $v\widehat\tau(x)>c$. That expression is an assumption about economics, not a result of the benchmark. Visits are not necessarily purchases, and purchases are not necessarily margin.
 
-Targeting everyone dilutes campaign margin with contact costs. Targeting by predicted uplift ranks customers so budget is spent only where $\hat{\tau}(\mathbf{x}) \cdot \text{Margin} > \text{Cost}$.
+## 2. Why split selection and effect estimation need separation
 
----
+A causal tree searches for boundaries where treated and control outcomes differ. Using the same observations to search many boundaries and estimate the winning leaf effects can exaggerate those effects. The algorithm selected boundaries partly because their sampled differences looked large.
 
-## 2. Why Honest Splitting Eliminates Adaptive Bias
+Honest estimation separates those jobs. One training subset selects the tree structure. A disjoint estimation subset supplies the terminal-leaf treatment and control averages. The leaf estimate for a mean causal leaf is
 
-A naive decision tree selects splits that maximize empirical treatment difference:
+$$
+\widehat\tau_k=
+\frac{\sum_{i\in k,\,W_i=1}Y_i}{n_{k1}}
+-
+\frac{\sum_{i\in k,\,W_i=0}Y_i}{n_{k0}}.
+$$
 
-$$\Delta_{\text{split}} = \frac{N_L N_R}{N} (\hat{\tau}_L - \hat{\tau}_R)^2$$
+This design follows the reasoning in [Athey and Imbens (2016)](https://www.pnas.org/doi/10.1073/pnas.1510489113). It reduces the reuse of outcome noise between split selection and estimation. It also leaves fewer observations for each job, so finite-sample prediction can improve or worsen.
 
-When split selection and leaf effect estimation use the same training sample, the tree overfits random noise between treatment and control records. Observed leaf effects become severely exaggerated.
+```mermaid
+flowchart TD
+    A["Randomized trial records"] --> B["Training partition"]
+    A --> C["Validation partition: choose contact rule"]
+    A --> D["Test partition: final evaluation"]
+    B --> E["Structure sample"]
+    B --> F["Estimation sample"]
+    E --> G["Choose feature boundaries"]
+    G --> H["Freeze the tree"]
+    F --> I["Estimate treated minus control within leaves"]
+    H --> I
+    I --> C
+    C --> D
+```
 
-Following [Athey and Imbens (2016)](https://www.pnas.org/doi/10.1073/pnas.1510489113), `mltreelib` implements **Honest Causal Splitting**:
-1. The training partition splits into two disjoint subsets: structure sample $S^{\text{tr}}$ and estimation sample $S^{\text{est}}$.
-2. $S^{\text{tr}}$ discovers candidate split boundaries.
-3. $S^{\text{est}}$ calculates terminal leaf uplift:
+Honesty is not a general certificate of unbiased inference. Adequate leaf support, treatment overlap, identification assumptions, and the conditions behind an interval still matter. Repeatedly inspecting test results and changing the model also leaks information, even if each fitted tree uses an honest internal split.
 
-$$\hat{\tau}_{\text{leaf}} = \frac{1}{|S^{\text{est}}_1|} \sum_{i \in S^{\text{est}}_1} Y_i - \frac{1}{|S^{\text{est}}_0|} \sum_{i \in S^{\text{est}}_0} Y_i$$
+## 3. What the Hillstrom experiment actually measures
 
-Honest trees provide asymptotically Gaussian, centered, and unbiased treatment effect estimates out of the box.
+The analysis keeps the Women's E-Mail and No E-Mail arms of the original 64,000-customer Hillstrom trial. That leaves 42,693 records: 21,387 treated customers and 21,306 controls. The outcome is a site visit within two weeks. The overall recorded visit-rate difference is +4.52 percentage points, approximately 15.1% versus 10.6%.
 
----
+Seven predictors describe customer history: recency, historical spend, prior mens and womens purchases, newcomer status, zip-code category, and shopping channel. These variables precede the campaign. The comparison excludes the Men's E-Mail arm, so its conclusions concern this specific message versus no message.
 
-## 3. The Kevin Hillstrom Randomized Trial Dataset
-
-We evaluate on 42,693 customer records from the Kevin Hillstrom email marketing trial (filtered from the original 64,000-customer trial to compare Women's E-Mail recipients against the No E-Mail control arm; Mens E-Mail recipients are excluded):
-- **Treatment Arm**: Women's E-Mail campaign (21,387 customers).
-- **Control Arm**: No email contact (21,306 customers).
-- **Outcome**: Binary visit indicator within two weeks (`visit`).
-- **Predictors**: 7 customer history metrics including recency, historical spend (`history`), past mens/womens merchandise purchases, newbie indicator, zip code tier, and shopping channel.
-- **Population ATE**: Sending the Women's E-Mail increases overall visit rate from 10.6% to 15.1% (+4.52 percentage points).
+The following block loads the trial, defines the treatment and outcome roles, and fits a depth-two honest tree. `min_rows=250` limits small leaves, while `prune="none"` keeps the requested tree structure available for inspection. These fixed choices illustrate a small segmentation, not a claim of optimal tuning.
 
 <!-- run -->
 ```python
@@ -128,11 +130,13 @@ tree = ModelTree(
 tree.fit(train)
 ```
 
----
+The validation partition is deliberately unused in this fitting block. It becomes useful when choosing a targeting threshold or budget. Selecting that rule on test outcomes would make the later evaluation optimistic.
 
-## 4. Single-Seed Causal Diagnostics (Seed 42)
+The supporting [causal uplift script](https://github.com/jkapila/mltreelib/blob/main/examples/guides/causal_uplift.py) supplies the existing figures and repeated-split table. Its explicit integer split sizes differ slightly from this page's fraction-based split. The page's displayed single-seed output uses 8,539 test customers; the benchmark script allocates 8,540. Do not join their rows as though they were one identical run.
 
-On a held-out test split of 8,539 customers (60% train, 20% validation, 20% test; Seed 42), the honest causal tree reveals strong treatment effect heterogeneity:
+## 4. Inspect the segments before deciding whom to contact
+
+Print the root split to see which baseline feature separates the fitted effect groups:
 
 <!-- run -->
 ```python
@@ -144,11 +148,11 @@ print(f"Root split: {tree.root_split()['col']} <= {tree.root_split()['threshold'
 Root split: womens <= 0.00; leaves: 4
 ```
 
-![Fitted Honest Causal Tree Diagram](../assets/causal_uplift_tree.svg)
+Here the first boundary uses prior womens purchases. That is plausible for a Women's E-Mail campaign, but plausibility is not independent confirmation. The held-out estimates determine whether the selected groups generalize.
 
-### Structural Subgroup Findings:
-1. **Highest predicted uplift**: the honest tree assigns **+7.69% incremental visits** to 3,440 test customers and **+6.40%** to 1,156 more (see the block below).
-2. **Lowest predicted uplift**: **+1.48%** for 3,745 test customers, and **-0.54%** for 198 customers, for whom the tree predicts the email reduces visits.
+![Existing fitted honest causal tree](../assets/causal_uplift_tree.svg)
+
+Next, score the held-out records and inspect both the ranking metrics and the repeated leaf predictions:
 
 <!-- run -->
 ```python
@@ -170,56 +174,59 @@ Predicted uplift +6.40% for 1156 test customers
 Predicted uplift +7.69% for 3440 test customers
 ```
 
-![Qini Curve and Incremental Visit Rates by Model Decile](../assets/causal_uplift_qini_curve.png)
+The four repeated predictions come from four leaves, not thousands of distinct effect estimates. The model assigns +7.69 percentage points to 3,440 customers, +6.40 to 1,156, +1.48 to 3,745, and −0.54 to 198. These are fitted predictions. They do not mean those exact increments were independently observed in each test subgroup.
 
-Panel A plots the Qini curve (cumulative incremental site visits against targeted customer share). The honest causal tree gives an early gain: the printed Qini coefficient and AUUC above summarize that curve. Panel B shows predicted uplift by decile. The figure is produced by a separate script and was not regenerated by this page's block, so read its numbers against the block output above.
+The printed top-quintile uplift, 8.58%, is an empirical treated-minus-control comparison among the highest-ranked test records. It is a different quantity from the +7.69% prediction. Sampling variation and subgroup composition can make the observed rate exceed the predicted rate without creating a contradiction.
 
----
+Ties also matter. A four-leaf tree can assign the same score to more customers than the contact budget permits. The order within that group contains no additional learned ranking information. A production policy needs a reproducible tie rule, and evaluation needs to disclose its effect on the selected customers.
 
-## 5. Multi-Seed Rigorous Benchmark (20 Seeds)
+![Existing Qini curve and empirical decile uplift figure](../assets/causal_uplift_qini_curve.png)
 
-To compare causal modeling approaches systematically, we execute a 20-seed benchmark. Each seed draws an independent partition of 25,615 training, 8,539 validation, and 8,539 test records.
+The left panel shows cumulative incremental visit gains as more customers enter the ranked list. The right panel shows empirical treated-minus-control visit rates by ranked decile; it is not a graph of predicted effects. The figure comes from the separate script, not this page's runnable blocks, so its exact values need not equal the block output.
 
-We benchmark four targeting policies:
-1. **Uniform Treat All (Random Baseline)**: Targets customers uniformly regardless of features. Yields a straight diagonal Qini baseline with zero ranking power ($\text{Qini} = 0$).
-2. **Adaptive Causal Tree (`honesty=False`)**: Standard greedy causal tree that uses the same sample for split selection and effect estimation.
-3. **Two-Model T-Learner**: Fits two independent model trees ($\hat{\mu}_1(\mathbf{x})$ on treated customers, $\hat{\mu}_0(\mathbf{x})$ on control customers) and computes difference $\hat{\tau}(\mathbf{x}) = \hat{\mu}_1 - \hat{\mu}_0$.
-4. **Honest Causal Tree (`honesty=True`)**: Enforces sample splitting between tree topology discovery and leaf effect estimation.
+## 5. Twenty splits reveal a budget-dependent result
 
-### Benchmark Results across 20 Seeds ($N_{\text{test}} = 8,540$):
+The supporting script compares an honest tree, an adaptive tree, and a T-learner. The T-learner fits separate outcome models in treated and control records and subtracts their predictions. That simple approach can spend model capacity on baseline response patterns, but it remains a useful competitor.
 
-| Architecture | Qini Score | AUUC | Top Quintile Uplift | Top Decile Uplift |
+The table retains the recorded results. Each ± reports the standard deviation across twenty shuffled partitions of the same experiment. These are not confidence intervals or twenty new randomized trials.
+
+| Method | Qini score | AUUC | Top-fifth uplift | Top-tenth uplift |
 | :--- | :---: | :---: | :---: | :---: |
-| **Uniform Treat All (Random)** | 0.00 ± 0.00 | 183.67 ± 32.51 | 3.96% ± 1.71% | 4.17% ± 2.06% |
-| **Two-Model T-Learner** | 26.79 ± 9.74 | 237.87 ± 33.18 | **7.47% ± 1.58%** | **7.55% ± 2.67%** |
-| **Adaptive Causal Tree (No Honesty)** | 33.60 ± 10.02 | 251.06 ± 34.22 | 7.12% ± 1.58% | 5.93% ± 2.15% |
-| **Honest Causal Tree (Athey & Imbens)** | **34.51 ± 10.55** | **253.06 ± 35.94** | 6.92% ± 1.72% | 6.59% ± 1.98% |
+| Constant-score reference | 0.00 ± 0.00 | 183.67 ± 32.51 | 3.96% ± 1.71% | 4.17% ± 2.06% |
+| T-learner | 26.79 ± 9.74 | 237.87 ± 33.18 | **7.47% ± 1.58%** | **7.55% ± 2.67%** |
+| Adaptive causal tree | 33.60 ± 10.02 | 251.06 ± 34.22 | 7.12% ± 1.58% | 5.93% ± 2.15% |
+| Honest causal tree | **34.51 ± 10.55** | **253.06 ± 35.94** | 6.92% ± 1.72% | 6.59% ± 1.98% |
 
-### Head-to-Head & Significance Findings:
-- **Honest Causal Trees vs T-Learner**: The Honest Causal Tree outperforms the two-model T-learner in **15 of 20 seeds** on Qini score (34.51 vs 26.79, a 28.8% advantage). T-learners optimize marginal outcomes $\mathbb{E}[Y \mid W=1]$ and $\mathbb{E}[Y \mid W=0]$ independently, wasting split capacity on baseline outcome variance rather than treatment effect heterogeneity.
-- **Honest Causal Trees vs Adaptive Trees**: Enforcing honesty yields a directional gain in mean Qini from 33.60 to 34.51 (paired difference $+0.91 ± 3.82$, $t=1.07$, $p=0.30$) and AUUC from 251.06 to 253.06, achieving higher Qini in **12 of 20 seeds**. Because this difference is not statistically significant ($p = 0.30$), honesty should not be viewed as an automatic empirical metric booster on finite datasets; rather, its primary value is theoretical asymptotic unbiasedness (Athey & Imbens, 2016), eliminating overfitting bias in causal effect estimates.
+Qini summarizes ranking gains relative to a no-ranking reference. AUUC summarizes area under an uplift curve. Their numerical scales depend on the implementation, sample size, and outcome; a Qini score of 34.51 is not a 34.51% conversion improvement.
 
----
+The constant-score row deserves a qualification. The script explicitly inserts zero for its Qini score. It obtains its other metrics from equal predicted scores, whose tie order supplies an arbitrary ranking. That is a reference for no learned targeting, not a separately tested treat-all profit policy.
 
-## 6. Methodological and Operational Limitations
+The honest tree exceeds the T-learner on Qini in 15 of twenty splits. Yet the T-learner has higher mean top-fifth and top-tenth uplift. A team able to contact only one fifth of customers cannot choose the honest tree solely because its whole-curve ranking score is larger. The operational cut matters.
 
-When deploying causal uplift models to enterprise marketing pipelines, several domain boundaries must be maintained:
+Against the adaptive tree, the honest tree's mean Qini advantage is only 0.91, with wins in 12 of twenty splits. The supplied script does not calculate a paired significance test, and reused customers make split-level comparisons dependent. These results support no strong claim that honesty improves finite-sample ranking here. Its methodological purpose and its empirical ranking performance are separate questions.
 
-1. **SUTVA and Interference Violations**:
-   The Stable Unit Treatment Value Assumption requires that treating one customer does not alter another customer's outcome. In retail promotions with viral referral codes or inventory stockouts, marketing to one group affects non-targeted users, distorting leaf effect estimates.
-2. **Observational Confounding**:
-   The Hillstrom trial was randomized ($P(W=1 \mid \mathbf{X}) = 0.50$). In observational campaign logs, treatment assignment is confounded by prior customer activity. Causal trees applied to unrandomized data require inverse propensity weighting to prevent confounding bias.
-3. **Short-Term Attribution vs Unsubscribe Attrition**:
-   The trial outcome measures site visits within two weeks. It does not measure long-term customer attrition, spam complaints, or unsubscribes. A complete uplift pipeline should model multi-task outcomes (incremental conversion minus expected churn penalty).
+## 6. Turn a ranking into a policy, then test that policy
 
----
+A ranking says who enters a queue first. A policy states who receives treatment. Moving between them requires a budget or value threshold, a tie rule, and an outcome worth buying.
 
-## Reproduce the Full Pipeline
-
-Run the standalone executable script from the repository root:
-
-```bash
-uv run python examples/guides/causal_uplift.py
+```mermaid
+flowchart LR
+    A["Fit uplift model on training data"] --> B["Rank validation customers"]
+    B --> C["Choose budget or value threshold"]
+    C --> D["Freeze policy and tie rule"]
+    D --> E["Evaluate on untouched randomized test data"]
+    E --> F["Compare selected policy with everyone and no one"]
+    F --> G["Pilot with a continuing randomized holdout"]
 ```
 
-The script trains models on the 42,693 customer records from the Hillstrom trial, logs all single-seed rules and diagnostics, executes the 20-seed benchmark, and compiles high-resolution SVGs to `docs/assets/`.
+For an email campaign, compare the selected policy with contacting everyone and contacting nobody under the same economic assumptions. Report the selected share, incremental outcome estimate, uncertainty, and costs. `MetricsReport("uplift", ...)` supports a policy table, but the table still needs defensible value inputs and evaluation data.
+
+Do not translate the reported visit uplift directly into revenue. The experiment measures a short observation window and one response event. Purchase margin, discount use, future visits, unsubscribe behavior, and contact fatigue can change the best decision. If those outcomes matter, measure them in the pilot rather than inventing a multiplier.
+
+## Assumptions that the tree cannot repair
+
+Randomization supports treatment comparisons in this trial, subject to its execution and outcome recording. In observational campaign logs, contacted customers often differ systematically from controls. Treatment weighting or adjustment requires overlap and a defensible no-unmeasured-confounding assumption; adding weights alone does not establish causality.
+
+The stable unit treatment value assumption also matters. One customer's email can affect a household member, a referral recipient, or inventory available to controls. Such interference changes what a treatment contrast means. Different versions of an offer can create the same problem if they share one treatment flag.
+
+An honest tree remains a useful candidate here: readable segments, explicit effect estimates, and competitive recorded ranking. The next campaign decision is narrower. Choose the contact budget on validation data, measure the frozen policy against randomized alternatives, and keep enough untreated customers to learn whether the email still helps.

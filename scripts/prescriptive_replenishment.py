@@ -1,497 +1,288 @@
+"""Replay constrained replenishment on real UCI Online Retail sales.
+
+Usage: RAYON_NUM_THREADS=1 uv run --with openpyxl python scripts/prescriptive_replenishment.py
+Downloads a checksum-pinned UCI archive to the temporary cache on first use.
+Prices are observed. Costs, space weights, and resource caps are assumptions.
+Recorded sales do not identify unconstrained demand or a deployable stock policy.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
 import os
-import time
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path
+
 import numpy as np
-
-# Set headless matplotlib backend and writable cache dir
-os.environ["MPLCONFIGDIR"] = "/tmp/matplotlib"
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-
+import pandas as pd
 from mltreelib import ModelTree
 
-def get_sku_profiles(n_skus=50):
-    np.random.seed(42)
-    sku_profiles = []
-    for k in range(n_skus):
-        if k < 10:
-            category = "Fast Mover"
-            base_demand = np.random.uniform(90, 140)
-            price = np.random.uniform(20, 35)
-            cost = price * np.random.uniform(0.60, 0.75)
-            volume = np.random.uniform(1.5, 3.0)  # cu.ft per unit
-            stockout_mult = 1.2
-        elif k < 35:
-            category = "Medium Mover"
-            base_demand = np.random.uniform(30, 65)
-            price = np.random.uniform(50, 90)
-            cost = price * np.random.uniform(0.50, 0.65)
-            volume = np.random.uniform(0.8, 1.8)
-            stockout_mult = 1.8
-        else:
-            category = "High-Margin Specialty"
-            base_demand = np.random.uniform(8, 22)
-            price = np.random.uniform(180, 320)
-            cost = price * np.random.uniform(0.35, 0.50)
-            volume = np.random.uniform(0.3, 0.9)
-            stockout_mult = 3.0  # high goodwill loss
+SOURCE = "https://archive.ics.uci.edu/static/public/352/online+retail.zip"
+SHA256 = "f5385cbb54bbebf7196389109c6b0621faab0c304e3702548165e71c84aede8b"
+CUTOFF = pd.Timestamp("2011-11-11")
+END = pd.Timestamp("2011-12-08")
+POLICIES = ("Mean + scale", "Fractile + scale", "Dual + repair")
+COLORS = ("#78909c", "#f4511e", "#00897b")
 
-        holding_cost = 0.25 * cost / 365.0  # daily holding cost per unit
-        stockout_cost = stockout_mult * (price - cost)  # margin + goodwill
 
-        sku_profiles.append({
-            "sku_id": k,
-            "category": category,
-            "base_demand": base_demand,
-            "price": price,
-            "cost": cost,
-            "volume": volume,
-            "holding_cost": holding_cost,
-            "stockout_cost": stockout_cost,
-        })
-    return sku_profiles
+def load_sales(archive: Path) -> pd.DataFrame:
+    """Check the official archive and read positive UK merchandise sales."""
+    if not archive.exists():
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(SOURCE, timeout=90) as response:
+            payload = response.read()
+        if hashlib.sha256(payload).hexdigest() != SHA256:
+            raise ValueError("UCI Online Retail download checksum mismatch")
+        archive.write_bytes(payload)
+    payload = archive.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != SHA256:
+        raise ValueError("UCI Online Retail archive checksum mismatch")
+    archive.with_suffix(".provenance.json").write_text(json.dumps({
+        "source": SOURCE, "sha256": SHA256, "license": "CC BY 4.0",
+        "citation": "Chen, D. (2015). Online Retail. UCI. doi:10.24432/C5BW33",
+    }, indent=2) + "\n")
+    with zipfile.ZipFile(io.BytesIO(payload)) as source:
+        frame = pd.read_excel(source.open("Online Retail.xlsx"), engine="openpyxl")
+    frame["StockCode"] = frame["StockCode"].astype(str)
+    keep = (
+        (frame["Country"] == "United Kingdom")
+        & (frame["Quantity"] > 0) & (frame["UnitPrice"] > 0)
+        & ~frame["InvoiceNo"].astype(str).str.upper().str.startswith("C")
+        & frame["StockCode"].str.fullmatch(r"\d{5}[A-Z]?")
+    )
+    sales = frame.loc[keep].copy()
+    sales["day"] = sales["InvoiceDate"].dt.normalize()
+    return sales.loc[sales["day"] <= END]
 
-def generate_synthetic_data(seed, sku_profiles, n_train_days=120, n_test_days=30):
-    np.random.seed(seed)
-    n_total_days = n_train_days + n_test_days
-    n_skus = len(sku_profiles)
 
-    daily_features = []
-    daily_demands = np.zeros((n_total_days, n_skus))
+def prepare_panel(sales: pd.DataFrame, n_skus: int = 12):
+    """Choose merchandise and prices using only dates before the holdout."""
+    train = sales.loc[sales["day"] < CUTOFF]
+    ranking = train.groupby("StockCode")["Quantity"].sum().sort_values(
+        ascending=False, kind="stable"
+    )
+    skus = list(ranking.head(n_skus).index)
+    if len(skus) != n_skus:
+        raise ValueError(f"Need {n_skus} training SKUs, found {len(skus)}")
+    days = pd.date_range("2010-12-01", END, freq="D")
+    selected = sales.loc[sales["StockCode"].isin(skus)]
+    daily = selected.groupby(["day", "StockCode"])["Quantity"].sum().unstack()
+    # An absent invoice group means zero recorded positive sales, not missing demand.
+    quantities = daily.reindex(index=days, columns=skus).fillna(0).to_numpy(float)
+    prices = train.groupby("StockCode")["UnitPrice"].median().reindex(skus).to_numpy(float)
+    descriptions = train.groupby("StockCode")["Description"].first().reindex(skus).tolist()
+    features = [[float(d.day_of_week), float(d.month), float(d.day)] for d in days]
+    split = int((days < CUTOFF).sum())
+    return days, skus, descriptions, quantities, prices, features, split
 
-    for t in range(n_total_days):
-        dow = t % 7
-        is_weekend = 1.0 if dow in [5, 6] else 0.0
-        promo = 1.0 if np.random.rand() < 0.20 else 0.0
-        discount = np.random.uniform(0.05, 0.25) if promo else 0.0
-        lead_time = np.random.uniform(2.0, 6.0)
 
-        daily_features.append([float(dow), is_weekend, promo, discount, lead_time])
+def feasible_orders(orders, volumes, costs, volume_cap, budget_cap):
+    """Uniformly repair a continuous allocation to respect both resource caps."""
+    q = np.maximum(0.0, np.asarray(orders, dtype=float))
+    factors = [1.0]
+    for resource, cap in ((volumes, volume_cap), (costs, budget_cap)):
+        total = float(np.dot(resource, q))
+        if total > 0:
+            factors.append(max(0.0, cap) / total)
+    return q * min(factors)
 
-        for k in range(n_skus):
-            prof = sku_profiles[k]
-            mean_d = prof["base_demand"] * (1.0 + 0.3 * is_weekend + 0.6 * promo + 1.2 * discount)
-            actual_d = max(0.0, np.random.normal(mean_d, 0.22 * mean_d))
-            daily_demands[t, k] = actual_d
-
-    X_train = daily_features[:n_train_days]
-    X_test = daily_features[n_train_days:]
-    return X_train, X_test, daily_demands
 
 def solve_joint_dual(s_vec, h_vec, vol_vec, cost_vec, V_max, B_max, models, x_test_t):
+    """Search dual prices, then repair the approximate empirical allocation.
+
+    Leaf quantiles are approximate and discontinuous. Feasibility is checked,
+    but coordinate search does not certify a global optimum.
     """
-    Solve joint replenishment problem via Lagrangian multiplier dual search.
-    The stationary fractile condition for each SKU is:
-      F_k(q_k) = (s_k - lam * vol_k - mu * cost_k) / (s_k + h_k)
-    """
-    n_skus = len(s_vec)
+    def allocation(lam, mu):
+        q = np.zeros(len(models))
+        for k, model in enumerate(models):
+            numerator = s_vec[k] - lam * vol_vec[k] - mu * cost_vec[k]
+            if numerator > 0:
+                tau = min(0.999, numerator / (s_vec[k] + h_vec[k]))
+                q[k] = max(0.0, model.quantile(x_test_t, tau)[0])
+        return q
 
-    def get_q_k(k, tau):
-        if tau <= 0.0001:
-            return 0.0
-        # Retrieve empirical conditional quantile directly from leaf t-digest
-        return max(0.0, models[k].quantile(x_test_t, min(0.999, tau))[0])
-
-    def eval_mult(lam, mu):
-        q = np.zeros(n_skus)
-        for k in range(n_skus):
-            num = s_vec[k] - lam * vol_vec[k] - mu * cost_vec[k]
-            if num > 0:
-                tau = num / (s_vec[k] + h_vec[k])
-                q[k] = get_q_k(k, tau)
+    q = allocation(0, 0)
+    if np.dot(vol_vec, q) <= V_max and np.dot(cost_vec, q) <= B_max:
+        return q, 0.0, 0.0
+    lam = mu = 0.0
+    for _ in range(8):
+        lo, hi = 0.0, float(np.max(s_vec / vol_vec))
+        for _ in range(24):
+            mid = (lo + hi) / 2
+            if np.dot(vol_vec, allocation(mid, mu)) > V_max:
+                lo = mid
             else:
-                q[k] = 0.0
-        return q, np.sum(vol_vec * q), np.sum(cost_vec * q)
-
-    # 1. Check unconstrained (lam=0, mu=0)
-    q0, v0, c0 = eval_mult(0.0, 0.0)
-    if v0 <= V_max and c0 <= B_max:
-        return q0, 0.0, 0.0
-
-    # 2. Check if volume constraint alone suffices (mu = 0)
-    lo_l, hi_l = 0.0, 100.0
-    for _ in range(25):
-        mid_l = 0.5 * (lo_l + hi_l)
-        _, v_cur, _ = eval_mult(mid_l, 0.0)
-        if v_cur > V_max:
-            lo_l = mid_l
-        else:
-            hi_l = mid_l
-    lam_v = hi_l
-    q_v, v_v, c_v = eval_mult(lam_v, 0.0)
-    if c_v <= B_max:
-        return q_v, lam_v, 0.0
-
-    # 3. Check if budget constraint alone suffices (lam = 0)
-    lo_m, hi_m = 0.0, 10.0
-    for _ in range(25):
-        mid_m = 0.5 * (lo_m + hi_m)
-        _, _, c_cur = eval_mult(0.0, mid_m)
-        if c_cur > B_max:
-            lo_m = mid_m
-        else:
-            hi_m = mid_m
-    mu_b = hi_m
-    q_b, v_b, c_b = eval_mult(0.0, mu_b)
-    if v_b <= V_max:
-        return q_b, 0.0, mu_b
-
-    # 4. Both constraints bind: alternating bisection
-    lam, mu = lam_v, 0.0
-    for _ in range(15):
-        lo_l, hi_l = 0.0, 100.0
-        for _ in range(15):
-            mid_l = 0.5 * (lo_l + hi_l)
-            _, v_cur, _ = eval_mult(mid_l, mu)
-            if v_cur > V_max:
-                lo_l = mid_l
+                hi = mid
+        lam = hi
+        lo, hi = 0.0, float(np.max(s_vec / cost_vec))
+        for _ in range(24):
+            mid = (lo + hi) / 2
+            if np.dot(cost_vec, allocation(lam, mid)) > B_max:
+                lo = mid
             else:
-                hi_l = mid_l
-        lam = 0.5 * (lo_l + hi_l)
+                hi = mid
+        mu = hi
+    q = feasible_orders(allocation(lam, mu), vol_vec, cost_vec, V_max, B_max)
+    return q, lam, mu
 
-        lo_m, hi_m = 0.0, 10.0
-        for _ in range(15):
-            mid_m = 0.5 * (lo_m + hi_m)
-            _, _, c_cur = eval_mult(lam, mid_m)
-            if c_cur > B_max:
-                lo_m = mid_m
-            else:
-                hi_m = mid_m
-        mu = 0.5 * (lo_m + hi_m)
 
-    q_opt, _, _ = eval_mult(lam, mu)
-    return q_opt, lam, mu
-
-def run_simulation(n_seeds=20, output_dir="docs/assets"):
-    os.makedirs(output_dir, exist_ok=True)
-    n_skus = 50
-    n_train_days = 120
-    n_test_days = 30
-    sku_profiles = get_sku_profiles(n_skus)
-
-    vol_vec = np.array([p["volume"] for p in sku_profiles])
-    cost_vec = np.array([p["cost"] for p in sku_profiles])
-    h_vec = np.array([p["holding_cost"] for p in sku_profiles])
-    s_vec = np.array([p["stockout_cost"] for p in sku_profiles])
-    p_vec = np.array([p["price"] for p in sku_profiles])
-
-    avg_total_volume = sum(sku_profiles[k]["volume"] * sku_profiles[k]["base_demand"] for k in range(n_skus))
-    avg_total_cost = sum(sku_profiles[k]["cost"] * sku_profiles[k]["base_demand"] for k in range(n_skus))
-    warehouse_capacity = 0.92 * avg_total_volume  # 92% of baseline volume
-    working_capital_budget = 0.95 * avg_total_cost  # 95% of baseline capital
-
-    print(f"Running 50-SKU replenishment benchmark across {n_seeds} seeds...")
-    print(f"Capacity: Volume <= {warehouse_capacity:,.1f} cu.ft | Budget <= ${working_capital_budget:,.1f}")
-
-    metrics = {
-        "Policy A (Mean)": {"cost": [], "unit_fill": [], "dollar_fill": [], "profit": []},
-        "Policy B (Fractile + Scale)": {"cost": [], "unit_fill": [], "dollar_fill": [], "profit": []},
-        "Policy C (Joint Dual)": {"cost": [], "unit_fill": [], "dollar_fill": [], "profit": []},
+def run_replay(archive: Path, output_dir: Path, n_skus: int = 12):
+    sales = load_sales(archive)
+    days, skus, descriptions, actual, prices, features, split = prepare_panel(sales, n_skus)
+    costs = 0.60 * prices
+    shortage = prices - costs
+    overage = 0.05 * prices
+    volumes = 1.0 + 0.25 * (np.arange(n_skus) % 4)
+    train_mean = actual[:split].mean(axis=0)
+    volume_cap = 0.85 * float(np.dot(volumes, train_mean))
+    budget_cap = 0.75 * float(np.dot(costs, train_mean))
+    models = []
+    for k in range(n_skus):
+        model = ModelTree(leaf="mean", max_depth=3, min_rows=20, prune="none", seed=42)
+        model.fit(features[:split], actual[:split, k].tolist(),
+                  col_names=["day_of_week", "month", "day_of_month"])
+        models.append(model)
+    observed = actual[split:]
+    forecasts = np.zeros_like(observed)
+    low = np.zeros_like(observed)
+    high = np.zeros_like(observed)
+    allocations = {name: np.zeros_like(observed) for name in POLICIES}
+    for t, row in enumerate(features[split:]):
+        x = [row]
+        mean = np.array([max(0, m.predict(x)[0]) for m in models])
+        fractile = np.array([
+            max(0, m.quantile(x, float(s / (s + h)))[0])
+            for m, s, h in zip(models, shortage, overage)
+        ])
+        forecasts[t] = mean
+        low[t] = [max(0, m.quantile(x, 0.05)[0]) for m in models]
+        high[t] = [max(0, m.quantile(x, 0.95)[0]) for m in models]
+        allocations[POLICIES[0]][t] = feasible_orders(mean, volumes, costs, volume_cap, budget_cap)
+        allocations[POLICIES[1]][t] = feasible_orders(fractile, volumes, costs, volume_cap, budget_cap)
+        allocations[POLICIES[2]][t], _, _ = solve_joint_dual(
+            shortage, overage, volumes, costs, volume_cap, budget_cap, models, x
+        )
+    results = {}
+    for name, orders in allocations.items():
+        used_volume = orders @ volumes
+        used_budget = orders @ costs
+        assert np.all(used_volume <= volume_cap + 1e-8), name
+        assert np.all(used_budget <= budget_cap + 1e-8), name
+        fulfilled = np.minimum(orders, observed)
+        penalty = float(np.sum(overage * np.maximum(orders-observed, 0)
+                               + shortage * np.maximum(observed-orders, 0)))
+        results[name] = {
+            "penalty_gbp": round(penalty, 2),
+            "unit_fill_pct": round(100*float(fulfilled.sum()/observed.sum()), 2),
+            "value_fill_pct": round(100*float((fulfilled*prices).sum()/(observed*prices).sum()), 2),
+            "max_volume_pct": round(100*float(used_volume.max()/volume_cap), 2),
+            "max_budget_pct": round(100*float(used_budget.max()/budget_cap), 2),
+        }
+    summary = {
+        "source_sha256": SHA256, "training_days": split, "holdout_days": len(observed),
+        "training_end": str(days[split-1].date()), "holdout_start": str(days[split].date()),
+        "holdout_end": str(days[-1].date()), "skus": skus,
+        "holdout_recorded_units": int(observed.sum()),
+        "daily_space_cap": round(volume_cap, 3), "daily_budget_gbp": round(budget_cap, 3),
+        "results": results,
     }
+    print(json.dumps(summary, indent=2))
+    print("Assumed cost/space/caps; single-period recorded-sales replay; no observed profit or demand claim.")
+    render_figures(output_dir, days[split:], skus, descriptions, observed, forecasts,
+                   low, high, allocations, results)
+    return summary
 
-    c_beats_b_count = 0
-    single_run_data = None  # To save plots from seed 0
 
-    total_solve_time = 0.0
-    total_days_solved = 0
+def render_figures(output_dir, dates, skus, descriptions, observed, forecasts, low, high, allocations, results):
+    os.environ.setdefault("MPLCONFIGDIR", str(Path(tempfile.gettempdir()) / "matplotlib"))
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    output_dir.mkdir(parents=True, exist_ok=True)
+    plt.rcParams.update({"font.size": 10, "svg.hashsalt": "online-retail-replay"})
+    def save(fig, name):
+        fig.tight_layout()
+        fig.savefig(output_dir / name, metadata={"Date": None})
+        plt.close(fig)
+    fig, axes = plt.subplots(2, 2, figsize=(12, 7))
+    for k, ax in enumerate(axes.flat):
+        ax.fill_between(dates, low[:, k], high[:, k], color=COLORS[2], alpha=.15,
+                        label="Training-leaf 5–95% sales quantiles")
+        ax.plot(dates, observed[:, k], color="#263238", marker=".", label="Recorded held-out sales")
+        ax.plot(dates, forecasts[:, k], color=COLORS[2], ls="--", label="Mean forecast")
+        ax.set_title(f"{skus[k]}: {str(descriptions[k])[:32]}", fontsize=10)
+        ax.set_ylabel("Recorded units / day")
+        ax.tick_params(axis="x", rotation=30)
+        ax.grid(alpha=.2)
+    axes.flat[0].legend(fontsize=7)
+    fig.suptitle("UCI Online Retail: first four training-selected products, 28 held-out days")
+    save(fig, "replenishment_prediction_intervals.svg")
+    fig, ax = plt.subplots(figsize=(12, 4.5))
+    positions = np.arange(len(skus))
+    for i, (name, orders) in enumerate(allocations.items()):
+        ax.bar(positions+(i-1)*.25, orders.mean(axis=0), width=.25, color=COLORS[i], label=name)
+    ax.set_xticks(positions, skus, rotation=45)
+    ax.set_ylabel("Mean proposed units / day")
+    ax.set_title("Same sales models and caps; allocation differs by decision rule")
+    ax.legend()
+    ax.grid(axis="y", alpha=.2)
+    save(fig, "replenishment_allocation_shift.svg")
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4.3))
+    for i, metric in enumerate(("penalty_gbp", "unit_fill_pct", "value_fill_pct")):
+        vals = [results[name][metric] for name in POLICIES]
+        axes[i].bar(POLICIES, vals, color=COLORS)
+        axes[i].tick_params(axis="x", rotation=25)
+        axes[i].set_title({"penalty_gbp":"Assumption-based penalty (GBP)", "unit_fill_pct":"Recorded-unit fill (%)", "value_fill_pct":"Training-price-weighted fill (%)"}[metric])
+        for j, v in enumerate(vals):
+            axes[i].text(j, v, f"{v:,.2f}", ha="center", va="bottom", fontsize=9)
+        axes[i].set_ylim(0, max(vals)*1.18)
+        axes[i].grid(axis="y", alpha=.2)
+    fig.suptitle("One chronological replay; these are not deployed business savings")
+    save(fig, "replenishment_financial_comparison.svg")
 
-    for seed in range(n_seeds):
-        X_train, X_test, daily_demands = generate_synthetic_data(seed, sku_profiles, n_train_days, n_test_days)
 
-        # Fit ModelTrees
-        models = []
-        for k in range(n_skus):
-            tree = ModelTree(leaf="linear", max_depth=3, min_rows=8)
-            tree.fit(X_train, daily_demands[:n_train_days, k].tolist())
-            models.append(tree)
+def update_blog_results(summary, path):
+    """Replace only the explicitly generated result block in the existing post."""
+    start = "<!-- replenishment-results:start -->"
+    end = "<!-- replenishment-results:end -->"
+    text = path.read_text()
+    if text.count(start) != 1 or text.count(end) != 1:
+        raise ValueError("Inventory post needs exactly one result block")
+    before, remaining = text.split(start)
+    _, after = remaining.split(end)
+    lines = [
+        (f"Training: **{summary['training_days']} days**, ending **{summary['training_end']}**. "
+        f"Evaluation: **{summary['holdout_days']} days**, **{summary['holdout_start']}** to "
+        f"**{summary['holdout_end']}**, with **{summary['holdout_recorded_units']:,} recorded units**."),
+        "", (f"Daily assumed caps: **{summary['daily_space_cap']:,.3f} normalized space units** "
+        f"and **£{summary['daily_budget_gbp']:,.3f} procurement budget**."), "",
+        "| Policy | Assumed penalty (£) | Unit fill | Price-weighted fill | Peak space use | Peak budget use |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for name, row in summary["results"].items():
+        lines.append(f"| {name} | {row['penalty_gbp']:,.2f} | {row['unit_fill_pct']:.2f}% | "
+                     f"{row['value_fill_pct']:.2f}% | {row['max_volume_pct']:.2f}% | "
+                     f"{row['max_budget_pct']:.2f}% |")
+    lines += ["", "Training-selected stock codes: " + ", ".join(summary["skus"]) + "."]
+    path.write_text(before + start + "\n" + "\n".join(lines) + "\n" + end + after)
 
-        res_a = {"holding": 0.0, "stockout": 0.0, "dem": 0.0, "ful": 0.0, "rev_dem": 0.0, "rev_ful": 0.0, "cogs": 0.0}
-        res_b = {"holding": 0.0, "stockout": 0.0, "dem": 0.0, "ful": 0.0, "rev_dem": 0.0, "rev_ful": 0.0, "cogs": 0.0}
-        res_c = {"holding": 0.0, "stockout": 0.0, "dem": 0.0, "ful": 0.0, "rev_dem": 0.0, "rev_ful": 0.0, "cogs": 0.0}
 
-        alloc_a_seed = np.zeros(n_skus)
-        alloc_b_seed = np.zeros(n_skus)
-        alloc_c_seed = np.zeros(n_skus)
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--archive", type=Path, default=Path(tempfile.gettempdir()) / "online-retail.zip")
+    parser.add_argument("--output-dir", type=Path, default=Path(__file__).resolve().parents[1] / "docs/assets")
+    parser.add_argument("--update-docs", action="store_true", help="Refresh the post's generated result table")
+    args = parser.parse_args()
+    summary = run_replay(args.archive, args.output_dir)
+    if args.update_docs:
+        update_blog_results(summary, Path(__file__).resolve().parents[1] / "docs/blog/prescriptive-inventory-replenishment.md")
 
-        seed_point_preds = np.zeros((n_test_days, n_skus))
-        seed_lo_preds = np.zeros((n_test_days, n_skus))
-        seed_hi_preds = np.zeros((n_test_days, n_skus))
-
-        for t in range(n_test_days):
-            x_test_t = X_test[t:t+1]
-            actual_d = daily_demands[n_train_days + t]
-
-            # 1. Predictions
-            mean_preds = np.array([max(0.0, models[k].predict(x_test_t)[0]) for k in range(n_skus)])
-            tau_unconstrained = s_vec / (s_vec + h_vec)
-            fractile_preds = np.array([max(0.0, models[k].quantile(x_test_t, min(0.999, tau_unconstrained[k]))[0]) for k in range(n_skus)])
-
-            if seed == 0:
-                seed_point_preds[t] = mean_preds
-                for k in range(n_skus):
-                    seed_lo_preds[t, k] = max(0.0, models[k].quantile(x_test_t, 0.05)[0])
-                    seed_hi_preds[t, k] = max(0.0, models[k].quantile(x_test_t, 0.95)[0])
-
-            # Policy A: Order Mean + Uniform Downscaling
-            scale_a = min(1.0, warehouse_capacity / max(1e-5, np.sum(vol_vec * mean_preds)), working_capital_budget / max(1e-5, np.sum(cost_vec * mean_preds)))
-            q_a = mean_preds * scale_a
-
-            # Policy B: Unconstrained Fractile + Uniform Downscaling
-            scale_b = min(1.0, warehouse_capacity / max(1e-5, np.sum(vol_vec * fractile_preds)), working_capital_budget / max(1e-5, np.sum(cost_vec * fractile_preds)))
-            q_b = fractile_preds * scale_b
-
-            # Policy C: Joint Dual Solve
-            t_start = time.perf_counter()
-            q_c, _, _ = solve_joint_dual(s_vec, h_vec, vol_vec, cost_vec, warehouse_capacity, working_capital_budget, models, x_test_t)
-            total_solve_time += (time.perf_counter() - t_start)
-            total_days_solved += 1
-
-            alloc_a_seed += q_a
-            alloc_b_seed += q_b
-            alloc_c_seed += q_c
-
-            for pol, q_vec in [(res_a, q_a), (res_b, q_b), (res_c, q_c)]:
-                pol["holding"] += float(np.sum(h_vec * np.maximum(0.0, q_vec - actual_d)))
-                pol["stockout"] += float(np.sum(s_vec * np.maximum(0.0, actual_d - q_vec)))
-                pol["dem"] += float(np.sum(actual_d))
-                pol["ful"] += float(np.sum(np.minimum(q_vec, actual_d)))
-                pol["rev_dem"] += float(np.sum(p_vec * actual_d))
-                pol["rev_ful"] += float(np.sum(p_vec * np.minimum(q_vec, actual_d)))
-                pol["cogs"] += float(np.sum(cost_vec * q_vec))
-
-        alloc_a_seed /= n_test_days
-        alloc_b_seed /= n_test_days
-        alloc_c_seed /= n_test_days
-
-        cost_a = res_a["holding"] + res_a["stockout"]
-        cost_b = res_b["holding"] + res_b["stockout"]
-        cost_c = res_c["holding"] + res_c["stockout"]
-
-        metrics["Policy A (Mean)"]["cost"].append(cost_a)
-        metrics["Policy A (Mean)"]["unit_fill"].append(100.0 * res_a["ful"] / res_a["dem"])
-        metrics["Policy A (Mean)"]["dollar_fill"].append(100.0 * res_a["rev_ful"] / res_a["rev_dem"])
-        metrics["Policy A (Mean)"]["profit"].append(res_a["rev_ful"] - res_a["cogs"] - res_a["holding"])
-
-        metrics["Policy B (Fractile + Scale)"]["cost"].append(cost_b)
-        metrics["Policy B (Fractile + Scale)"]["unit_fill"].append(100.0 * res_b["ful"] / res_b["dem"])
-        metrics["Policy B (Fractile + Scale)"]["dollar_fill"].append(100.0 * res_b["rev_ful"] / res_b["rev_dem"])
-        metrics["Policy B (Fractile + Scale)"]["profit"].append(res_b["rev_ful"] - res_b["cogs"] - res_b["holding"])
-
-        metrics["Policy C (Joint Dual)"]["cost"].append(cost_c)
-        metrics["Policy C (Joint Dual)"]["unit_fill"].append(100.0 * res_c["ful"] / res_c["dem"])
-        metrics["Policy C (Joint Dual)"]["dollar_fill"].append(100.0 * res_c["rev_ful"] / res_c["rev_dem"])
-        metrics["Policy C (Joint Dual)"]["profit"].append(res_c["rev_ful"] - res_c["cogs"] - res_c["holding"])
-
-        if cost_c < cost_b:
-            c_beats_b_count += 1
-
-        if seed == 0:
-            single_run_data = {
-                "daily_demands": daily_demands,
-                "seed_point_preds": seed_point_preds,
-                "seed_lo_preds": seed_lo_preds,
-                "seed_hi_preds": seed_hi_preds,
-                "alloc_a": alloc_a_seed,
-                "alloc_b": alloc_b_seed,
-                "alloc_c": alloc_c_seed,
-                "models": models,
-                "X_test": X_test,
-                "res_a": res_a,
-                "res_b": res_b,
-                "res_c": res_c,
-            }
-
-    avg_time_ms = 1000.0 * total_solve_time / total_days_solved
-    print(f"\nAverage dual solve time per daily allocation: {avg_time_ms:.2f} ms across {total_days_solved} days.")
-    print(f"Policy C achieved lower penalty cost than Policy B in {c_beats_b_count}/{n_seeds} seeds.\n")
-
-    # Print Markdown Benchmark Table
-    print("=" * 80)
-    print("BENCHMARK RESULTS (20 Seeds, 50 SKUs, 30 Evaluation Days)")
-    print("=" * 80)
-    print("| Policy | Penalty Cost ($) | Unit Fill Rate (%) | Dollar Fill Rate (%) | Realized Profit ($) |")
-    print("| :--- | :--- | :--- | :--- | :--- |")
-    for name in ["Policy A (Mean)", "Policy B (Fractile + Scale)", "Policy C (Joint Dual)"]:
-        m = metrics[name]
-        c_m, c_s = np.mean(m["cost"]), np.std(m["cost"])
-        uf_m, uf_s = np.mean(m["unit_fill"]), np.std(m["unit_fill"])
-        df_m, df_s = np.mean(m["dollar_fill"]), np.std(m["dollar_fill"])
-        p_m, p_s = np.mean(m["profit"]), np.std(m["profit"])
-        print(f"| {name} | ${c_m:,.0f} ± ${c_s:,.0f} | {uf_m:.2f}% ± {uf_s:.2f}% | {df_m:.2f}% ± {df_s:.2f}% | ${p_m:,.0f} ± ${p_s:,.0f} |")
-    print("=" * 80)
-
-    # Generate Publication Figures (Seed 0)
-    print(f"\nGenerating plots in {output_dir}...")
-    demands = single_run_data["daily_demands"]
-    pt_preds = single_run_data["seed_point_preds"]
-    lo_preds = single_run_data["seed_lo_preds"]
-    hi_preds = single_run_data["seed_hi_preds"]
-
-    # Chart 1: Forecast vs Leaf Quantile Intervals
-    fig, axes = plt.subplots(2, 2, figsize=(14, 8))
-    fig.suptitle("ModelTree Linear Demand Forecasts with 90% Leaf-Digest Prediction Intervals", fontsize=14, weight="bold")
-    selected_skus = [2, 18, 38, 48]
-    test_days = np.arange(1, n_test_days + 1)
-
-    for idx, sku in enumerate(selected_skus):
-        ax = axes[idx // 2, idx % 2]
-        prof = sku_profiles[sku]
-        actual = demands[n_train_days:, sku]
-        pt = pt_preds[:, sku]
-        lo = lo_preds[:, sku]
-        hi = hi_preds[:, sku]
-
-        ax.fill_between(test_days, lo, hi, color="#3b82f6", alpha=0.25, label="90% Leaf Prediction Interval")
-        ax.plot(test_days, actual, "k.-", label="Synthetic Actual Demand", alpha=0.8, linewidth=1.2)
-        ax.plot(test_days, pt, color="#2563eb", linestyle="--", label="ModelTree Linear Mean", linewidth=2.0)
-        ax.set_title(f"SKU {sku} ({prof['category']}) - Price: ${prof['price']:.1f}, Vol: {prof['volume']:.1f} cu.ft", fontsize=11)
-        ax.set_xlabel("Test Day")
-        ax.set_ylabel("Demand (Units)")
-        ax.grid(True, linestyle=":", alpha=0.6)
-        if idx == 0:
-            ax.legend(loc="upper left", fontsize=9)
-
-    plt.tight_layout()
-    plt.savefig(os.path.join(output_dir, "replenishment_prediction_intervals.png"), dpi=180)
-    plt.savefig(os.path.join(output_dir, "replenishment_prediction_intervals.svg"))
-    plt.close()
-
-    # Chart 2: Inventory Allocation Shift across Categories
-    cat_allocations = {"Fast Mover": {}, "Medium Mover": {}, "High-Margin Specialty": {}}
-    for cat in cat_allocations:
-        skus_in_cat = [k for k, p in enumerate(sku_profiles) if p["category"] == cat]
-        cat_allocations[cat]["Policy A (Mean)"] = np.mean(single_run_data["alloc_a"][skus_in_cat])
-        cat_allocations[cat]["Policy B (Fractile + Scale)"] = np.mean(single_run_data["alloc_b"][skus_in_cat])
-        cat_allocations[cat]["Policy C (Joint Dual)"] = np.mean(single_run_data["alloc_c"][skus_in_cat])
-
-    categories = list(cat_allocations.keys())
-    x_indices = np.arange(len(categories))
-    width = 0.25
-
-    fig, ax = plt.subplots(figsize=(10, 6))
-    ax.bar(x_indices - width, [cat_allocations[c]["Policy A (Mean)"] for c in categories], width, label="Policy A (Mean + Scale)", color="#94a3b8")
-    ax.bar(x_indices, [cat_allocations[c]["Policy B (Fractile + Scale)"] for c in categories], width, label="Policy B (Fractile + Scale)", color="#f59e0b")
-    ax.bar(x_indices + width, [cat_allocations[c]["Policy C (Joint Dual)"] for c in categories], width, label="Policy C (Joint Dual Solve)", color="#10b981")
-
-    ax.set_title("Prescriptive Inventory Rebalancing Across Categories Under Capacity Constraints", fontsize=13, weight="bold")
-    ax.set_ylabel("Average Order Quantity per SKU (Units)", fontsize=11)
-    ax.set_xticks(x_indices)
-    ax.set_xticklabels(categories, fontsize=11, weight="bold")
-    ax.legend(fontsize=10)
-    ax.grid(axis="y", linestyle=":", alpha=0.6)
-
-    plt.tight_layout()
-    plt.savefig(os.path.join(output_dir, "replenishment_allocation_shift.png"), dpi=180)
-    plt.savefig(os.path.join(output_dir, "replenishment_allocation_shift.svg"))
-    plt.close()
-
-    # Chart 3: Financial & Fill Rate Comparison (Seed 0 realization)
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(16, 5))
-    policies = ["Policy A (Mean)", "Policy B (Fractile)", "Policy C (Dual)"]
-    r_list = [single_run_data["res_a"], single_run_data["res_b"], single_run_data["res_c"]]
-    colors = ["#94a3b8", "#f59e0b", "#10b981"]
-
-    holding_vals = [r["holding"] for r in r_list]
-    stockout_vals = [r["stockout"] for r in r_list]
-    total_vals = [r["holding"] + r["stockout"] for r in r_list]
-    profit_vals = [(r["rev_ful"] - r["cogs"] - r["holding"]) / 1000.0 for r in r_list]
-    unit_fills = [100.0 * r["ful"] / r["dem"] for r in r_list]
-    dollar_fills = [100.0 * r["rev_ful"] / r["rev_dem"] for r in r_list]
-
-    x_bar = np.arange(len(policies))
-    ax1.bar(x_bar, holding_vals, label="Holding Cost", color="#38bdf8", alpha=0.85)
-    ax1.bar(x_bar, stockout_vals, bottom=holding_vals, label="Stockout Penalty", color="#f43f5e", alpha=0.85)
-    ax1.set_title("Total 30-Day Penalty Cost ($)", fontsize=11, weight="bold")
-    ax1.set_ylabel("Total Cost ($)", fontsize=10)
-    ax1.set_xticks(x_bar)
-    ax1.set_xticklabels(policies, fontsize=9, weight="bold", rotation=10)
-    ax1.legend(fontsize=9)
-    ax1.grid(axis="y", linestyle=":", alpha=0.6)
-
-    for i, tot in enumerate(total_vals):
-        ax1.text(i, tot * 1.02, f"${tot/1000:,.0f}k", ha="center", weight="bold", fontsize=9)
-
-    bars_prof = ax2.bar(x_bar, profit_vals, color=colors, width=0.55)
-    ax2.set_title("Net Realized Gross Profit ($k)", fontsize=11, weight="bold")
-    ax2.set_ylabel("Gross Profit ($k)", fontsize=10)
-    ax2.set_xticks(x_bar)
-    ax2.set_xticklabels(policies, fontsize=9, weight="bold", rotation=10)
-    ax2.grid(axis="y", linestyle=":", alpha=0.6)
-    for bar in bars_prof:
-        h = bar.get_height()
-        ax2.text(bar.get_x() + bar.get_width() / 2.0, h * 0.92, f"${h:,.0f}k", ha="center", weight="bold", color="white", fontsize=10)
-
-    w_fill = 0.35
-    ax3.bar(x_bar - w_fill/2, unit_fills, width=w_fill, label="Unit Fill Rate", color="#60a5fa")
-    ax3.bar(x_bar + w_fill/2, dollar_fills, width=w_fill, label="Dollar Fill Rate", color="#34d399")
-    ax3.set_title("Customer Service Level (%)", fontsize=11, weight="bold")
-    ax3.set_ylabel("Fill Rate (%)", fontsize=10)
-    ax3.set_ylim(min(unit_fills) * 0.85, 100.0)
-    ax3.set_xticks(x_bar)
-    ax3.set_xticklabels(policies, fontsize=9, weight="bold", rotation=10)
-    ax3.legend(fontsize=9)
-    ax3.grid(axis="y", linestyle=":", alpha=0.6)
-
-    plt.tight_layout()
-    plt.savefig(os.path.join(output_dir, "replenishment_financial_comparison.png"), dpi=180)
-    plt.savefig(os.path.join(output_dir, "replenishment_financial_comparison.svg"))
-    plt.close()
-
-    # Chart 4: Working Capital vs Dollar Fill Rate Pareto Curve with Algorithmically Computed Knee
-    print("Generating Pareto Frontier sweep across capital budgets...")
-    budget_multipliers = np.linspace(0.65, 1.25, 13)
-    budget_vals = []
-    fill_rate_curve = []
-    models_0 = single_run_data["models"]
-    X_test_0 = single_run_data["X_test"]
-
-    for b_mult in budget_multipliers:
-        sweep_budget = b_mult * working_capital_budget
-        tot_dem = 0.0
-        tot_ful = 0.0
-
-        for t in range(min(15, n_test_days)):
-            x_test_t = X_test_0[t:t+1]
-            actual_d = demands[n_train_days + t]
-            q_sweep, _, _ = solve_joint_dual(s_vec, h_vec, vol_vec, cost_vec, warehouse_capacity, sweep_budget, models_0, x_test_t)
-            tot_dem += np.sum(p_vec * actual_d)
-            tot_ful += np.sum(p_vec * np.minimum(q_sweep, actual_d))
-
-        budget_vals.append(sweep_budget)
-        fill_rate_curve.append(100.0 * tot_ful / tot_dem)
-
-    b_arr = np.array(budget_vals)
-    f_arr = np.array(fill_rate_curve)
-
-    # Compute knee via maximum perpendicular distance to the chord connecting endpoints
-    b_norm = (b_arr - b_arr[0]) / (b_arr[-1] - b_arr[0])
-    f_norm = (f_arr - f_arr[0]) / (f_arr[-1] - f_arr[0])
-    # Perpendicular distance to line y = x in normalized coordinates
-    distances = np.abs(b_norm - f_norm) / np.sqrt(2.0)
-    knee_idx = int(np.argmax(distances))
-
-    fig, ax = plt.subplots(figsize=(9, 5))
-    ax.plot(b_arr / 1000.0, f_arr, "o-", color="#6366f1", linewidth=2.5, markersize=7)
-    ax.set_title("Working Capital vs Dollar Service Level Efficient Frontier", fontsize=13, weight="bold")
-    ax.set_xlabel("Working Capital Budget ($k)", fontsize=11)
-    ax.set_ylabel("Dollar Fill Rate (%)", fontsize=11)
-    ax.grid(True, linestyle=":", alpha=0.6)
-
-    ax.plot(b_arr[knee_idx] / 1000.0, f_arr[knee_idx], "ro", markersize=10, label="Algorithmic Knee Point")
-    ax.annotate(f"Computed Knee: ${b_arr[knee_idx]/1000:.0f}k\n({f_arr[knee_idx]:.1f}% Dollar Fill)",
-                xy=(b_arr[knee_idx] / 1000.0, f_arr[knee_idx]),
-                xytext=(b_arr[knee_idx] / 1000.0 - 20, f_arr[knee_idx] - 3.0),
-                arrowprops=dict(facecolor="black", shrink=0.08, width=1.5, headwidth=6),
-                fontsize=10, weight="bold")
-    ax.legend(fontsize=10)
-
-    plt.tight_layout()
-    plt.savefig(os.path.join(output_dir, "replenishment_pareto_frontier.png"), dpi=180)
-    plt.savefig(os.path.join(output_dir, "replenishment_pareto_frontier.svg"))
-    plt.close()
-
-    print(f"\nAll 4 charts (PNG + SVG) successfully generated in {output_dir}/")
-    return metrics
 
 if __name__ == "__main__":
-    run_simulation(n_seeds=20)
+    main()

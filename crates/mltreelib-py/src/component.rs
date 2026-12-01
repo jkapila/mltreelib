@@ -19,8 +19,9 @@ impl PyModelReport {
         self.inner.title.clone()
     }
 
-    fn to_text(&self) -> String {
-        self.inner.to_text()
+    #[pyo3(signature = (full = true))]
+    fn to_text(&self, full: bool) -> String {
+        self.inner.to_summary_text(full)
     }
 
     fn to_markdown(&self) -> String {

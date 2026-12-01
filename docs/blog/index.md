@@ -1,6 +1,6 @@
 ---
 title: "Technical Articles & Case Studies"
-description: "In-depth case studies on decision trees: credit risk auditing, predictive maintenance, causal uplift modeling, modernizing Quinlan classics, distributional trees, and two-stage survival analysis."
+description: "Real-data business case studies: credit review, predictive maintenance, causal uplift, customer churn, clinical missingness, anomaly queues, and constrained retail replenishment."
 keywords:
   - decision tree case studies
   - glass box credit scoring
@@ -9,11 +9,14 @@ keywords:
   - model trees vs GBDT
   - distributional decision trees
   - two stage survival trees
+date: "2026-11-16"
+updated: "2026-11-29"
+version: "0.4.16"
 ---
 
 # Technical Articles & Case Studies
 
-In-depth investigations into tree architecture, regulatory compliance, industrial IoT, econometrics, and survival analysis. Each study is grounded in real benchmark data with reproducible code, empirical holdout metrics, and publication figures.
+Seven business questions, with real records, runnable examples, and visual explanations. Each case separates the model's output from the action a team takes. Read the evaluation design and limitations alongside the results: historical benchmark evidence, surrogate outcomes, and assumed business costs are identified where they appear.
 
 ---
 
@@ -25,17 +28,17 @@ In-depth investigations into tree architecture, regulatory compliance, industria
 
     ---
 
-    Supply chain optimization: predict-then-optimize replenishment with ModelTree per-leaf quantile curves and dual search under warehouse capacity and working capital caps.
+    Observed retail sales, training-only SKU selection, chronological evaluation, and approximate allocation under explicitly assumed resource limits.
 
-    **Application**: Synthetic 50-SKU Retail Supply Chain Simulation under Joint Capacity Constraints
+    **Dataset**: UCI Online Retail; 12 products and 28 held-out days
 
     [:octicons-arrow-right-24: Read Case Study](prescriptive-inventory-replenishment.md)
 
--   :lucide-users: __Segregate First, Model Later: Two-Stage Survival Trees__
+-   :lucide-users: __Customer Churn: Readable Segments First, Survival Curves Second__
 
     ---
 
-    Actuarial & retention analytics: decoupling ID-level tree cohort discovery from leaf-level Kaplan-Meier curves to eliminate right-censoring bias and non-proportional hazard violations.
+    Learn readable customer segments and refit leaf curves. Understand why tenure plus a churn flag is a surrogate survival exercise, not verified follow-up.
 
     **Dataset**: Bank Customer Churn (10,000 customers)
 
@@ -45,7 +48,7 @@ In-depth investigations into tree architecture, regulatory compliance, industria
 
     ---
 
-    Regulatory compliance, path-level auditing, and probability calibration under fair lending constraints.
+    Training-only scorecard diagnostics, inspectable rules, validation-selected cutoffs, and the limits of interpreting a path as a lending reason.
 
     **Dataset**: Give Me Some Credit (150,000 borrowers)
 
@@ -55,7 +58,7 @@ In-depth investigations into tree architecture, regulatory compliance, industria
 
     ---
 
-    Commercial decision optimization: honest sample-splitting ($S^{\text{tr}}$ vs $S^{\text{est}}$) to identify persuadable customers without sleeping-dog harm.
+    Separate response propensity from incremental effect. Read Qini alongside policy value, uncertainty, and an honest negative result.
 
     **Dataset**: Hillstrom Randomized Trial (42,693 analyzed after Women's E-Mail vs No E-Mail filter; 64,000 raw)
 
@@ -71,6 +74,26 @@ In-depth investigations into tree architecture, regulatory compliance, industria
 
     [:octicons-arrow-right-24: Read Case Study](zero-imputation-predictive-maintenance.md)
 
+-   :lucide-stethoscope: __Clinical Triage Rules with Missing Lab Values__
+
+    ---
+
+    A training-only imputation comparison on real readmission records, with measured missingness and discharge-time limitations. Not clinically validated.
+
+    **Dataset**: Diabetes130US; 71,518 encounters
+
+    [:octicons-arrow-right-24: Read Case Study](clinical-triage-rules-with-missing-labs.md)
+
+-   :lucide-list-ordered: __A Review Queue Instead of a Score__
+
+    ---
+
+    Compare held-out queue yield and missed hazards at a fixed capacity. Distinguish standardized deviations from model attribution.
+
+    **Dataset**: seismic-bumps; 646 held-out shifts
+
+    [:octicons-arrow-right-24: Read Case Study](review-queue-instead-of-a-score.md)
+
 </div>
 
 ---
@@ -79,11 +102,13 @@ In-depth investigations into tree architecture, regulatory compliance, industria
 
 | Business & Modeling Question | Case Study | Benchmark Dataset |
 | :--- | :--- | :--- |
-| How do I prescribe inventory replenishment under warehouse and budget limits? | [Prescriptive inventory replenishment](prescriptive-inventory-replenishment.md) | Synthetic 50-SKU Retail Simulation |
-| How do I model longitudinal customer churn without right-censoring bias? | [Two-stage hierarchical survival trees](segregate-first-two-stage-survival-trees.md) | Bank Customer Churn |
+| How do forecasts translate into feasible orders under assumed resource limits? | [Prescriptive inventory replenishment](prescriptive-inventory-replenishment.md) | UCI Online Retail |
+| What can churn labels and tenure tell me about retention timing? | [Customer churn and two-stage trees](segregate-first-two-stage-survival-trees.md) | Bank Customer Churn; surrogate survival exercise |
 | How do I audit a classifier and choose an operating threshold? | [Decision trees for credit scoring](why-credit-scoring-needs-glass-box-trees.md) | Give Me Some Credit |
 | Does an uplift model improve targeting without waking sleeping dogs? | [Causal trees for uplift modeling](uplift-modeling-with-causal-trees.md) | Hillstrom randomized trial (42,693 analyzed; 64,000 raw) |
 | Can a tree score industrial telemetry with missing sensor values without imputation? | [Decision trees and missing sensor data](zero-imputation-predictive-maintenance.md) | Scania APS Failure |
+| How can I compare native missing routing with training-only imputation? | [Readmission and missing clinical fields](clinical-triage-rules-with-missing-labs.md) | Diabetes130US |
+| Which detector finds more hazards within my review capacity? | [A review queue instead of a score](review-queue-instead-of-a-score.md) | seismic-bumps |
 | How do Quinlan's M5 and Cubist rule sets translate to high-speed Rust? | [Cubist-style model trees](../concepts/piecewise-linear-and-cubist.md) | UCI concrete strength |
 | What changes when I use Tweedie and Tobit distributional split criteria? | [Distributional tree splits](../concepts/distributional-leaves.md) | Miami home sales |
 | When do piecewise linear leaves outperform gradient boosted trees? | [Regression trees with linear leaves](../concepts/piecewise-linear-and-cubist.md) | Diamonds |

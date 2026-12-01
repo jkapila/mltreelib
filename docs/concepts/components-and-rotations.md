@@ -213,10 +213,10 @@ Out-of-subspace anomalies project poorly onto low-rank basis components, produci
 $$\mathcal{L}_{\text{anom}}(x) = \|x - \hat{x}\|_2^2 = \|x - W h(x)\|_2^2$$
 
 > [!NOTE]
-> **API gap (not yet runnable):** subspace reconstruction error as an anomaly score is not yet exposed on `AnomalyModel` (its kinds are `eif`, `det`, `hst`, `rct`, `active`, `context`) and `ComponentModel` does not yet expose `inverse_transform`. The block below illustrates the intended formula only; output values are illustrative.
+> `AnomalyModel(kind="pca", n_components=3)` exposes PCA subspace reconstruction error as an anomaly score (`ComponentModel.inverse_transform` is still not exposed directly).
 ```python
 # Detect anomalies via subspace reconstruction error
-detector = AnomalyModel(method="pca", n_components=3)
+detector = AnomalyModel(kind="pca", n_components=3)
 detector.fit(X)
 
 inlier_loss = detector.score_samples([X[0]])[0]

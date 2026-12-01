@@ -1,5 +1,5 @@
 [project]
-site_name = "mltreelib v0.4.16"
+site_name = "mltreelib v0.4.20"
 site_url = "https://jkapila.github.io/mltreelib/"
 site_description = "Tree-based machine learning with a Rust core"
 repo_url = "https://github.com/jkapila/mltreelib"
@@ -45,10 +45,12 @@ nav = [
   { "Blog" = [
     { "Overview" = "blog/index.md" },
     { "Prescriptive Replenishment" = "blog/prescriptive-inventory-replenishment.md" },
-    { "Two-Stage Survival Trees" = "blog/segregate-first-two-stage-survival-trees.md" },
+    { "Customer Churn & Survival" = "blog/segregate-first-two-stage-survival-trees.md" },
     { "Credit Scoring and Trees" = "blog/why-credit-scoring-needs-glass-box-trees.md" },
     { "Causal Uplift Modeling" = "blog/uplift-modeling-with-causal-trees.md" },
     { "Zero-Imputation Maintenance" = "blog/zero-imputation-predictive-maintenance.md" },
+    { "Clinical Triage Rules" = "blog/clinical-triage-rules-with-missing-labs.md" },
+    { "Review Queue Triage" = "blog/review-queue-instead-of-a-score.md" },
   ] },
   { "Guides" = [
     { "Overview" = "guides/index.md" },

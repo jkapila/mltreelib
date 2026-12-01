@@ -566,6 +566,9 @@ pub struct ModelTree {
     pub col_names: Vec<String>,
     /// Optional string-to-code vocabulary attached by the language bindings.
     pub category_levels: Vec<Option<std::collections::BTreeMap<String, f64>>>,
+    /// Optional sorted string class labels when fitted on string targets.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class_labels: Option<Vec<String>>,
     pub params: ModelTreeParams,
     /// Columns that survived pre-selection (original indices).
     pub active_cols: Vec<usize>,
@@ -784,6 +787,7 @@ impl ModelTree {
         let mut cols: Vec<Vec<Option<f64>>> = vec![Vec::with_capacity(n_all); d];
         let mut yv: Vec<f64> = Vec::with_capacity(n_all);
         let mut wv: Vec<f64> = Vec::with_capacity(n_all);
+        let mut kept_rows: Vec<usize> = Vec::with_capacity(n_all);
         for (r, row) in x.iter().enumerate() {
             if w[r] < 0.0 {
                 return Err("weights must be non-negative".to_string());
@@ -833,9 +837,36 @@ impl ModelTree {
             }
             yv.push(t);
             wv.push(w[r]);
+            kept_rows.push(r);
         }
         if yv.is_empty() {
             return Err("no rows with an observed target and positive weight".to_string());
+        }
+        if kept_rows.len() < n_all {
+            if let Some(ref tr) = params.treatments {
+                params.treatments = Some(
+                    kept_rows
+                        .iter()
+                        .filter_map(|&r| tr.get(r).copied())
+                        .collect(),
+                );
+            }
+            if let Some(ref ev) = params.events {
+                params.events = Some(
+                    kept_rows
+                        .iter()
+                        .filter_map(|&r| ev.get(r).copied())
+                        .collect(),
+                );
+            }
+            if let Some(ref tv) = params.target_vectors {
+                params.target_vectors = Some(
+                    kept_rows
+                        .iter()
+                        .filter_map(|&r| tv.get(r).cloned())
+                        .collect(),
+                );
+            }
         }
 
         if params.leaf_family == LeafFamily::Softmax && params.n_classes.is_none() {
@@ -1095,6 +1126,7 @@ impl ModelTree {
         let mut tree = Self {
             col_names,
             category_levels: Vec::new(),
+            class_labels: None,
             params,
             active_cols,
             nodes,
@@ -1456,6 +1488,44 @@ impl ModelTree {
         self.params.n_classes = control.n_classes.or(self.params.n_classes);
         self.params.apply_leaf_control(control);
 
+        let d_new = data_col_names.len();
+        let n_new = yv.len();
+        let mut col_stds = vec![1.0; d_new];
+        for j in 0..d_new {
+            let mut sum = 0.0;
+            let mut sum_sq = 0.0;
+            let mut count = 0.0;
+            for &val_opt in &cols[j] {
+                if let Some(v) = val_opt {
+                    if v.is_finite() {
+                        sum += v;
+                        sum_sq += v * v;
+                        count += 1.0;
+                    }
+                }
+            }
+            if count > 1.0 {
+                let mean = sum / count;
+                let var = (sum_sq - count * mean * mean) / (count - 1.0);
+                if var > 1e-12 {
+                    col_stds[j] = var.sqrt();
+                }
+            }
+        }
+        let mut train_rows = vec![vec![None; d_new]; n_new];
+        for j in 0..d_new {
+            for i in 0..n_new {
+                train_rows[i][j] = cols[j][i];
+            }
+        }
+        let base_preds = self.predict(&train_rows);
+        self.training_memory = Some(TrainingMemory {
+            x: train_rows,
+            y: yv,
+            base_preds,
+            col_stds,
+        });
+
         Ok(())
     }
 
@@ -1756,7 +1826,7 @@ impl ModelTree {
                 node.leaf
                     .as_ref()
                     .expect("tree invariant: leaf holds a model")
-                    .predict_uplift()
+                    .predict_uplift_row(row)
             })
             .collect())
     }
@@ -2593,39 +2663,871 @@ impl ModelTree {
         adjusted
     }
 
-    /// Format a leaf's regression model as an R `summary(lm)` / Python `statsmodels` table.
+    /// Format a leaf's model as an R `summary(lm)` / Python `statsmodels`-style table.
     pub fn leaf_summary(&self, leaf_id: usize) -> Result<String, String> {
         let entries = self.leaf_entries();
         for (leaf_model, n_rows, id, node_idx) in entries {
             if id == leaf_id {
                 let title = format!("Leaf Node {} (Leaf ID {}) [n={}]", node_idx, id, n_rows);
-                if let Some(lm) = &leaf_model.linear {
-                    if let Some(s) = &lm.summary {
-                        return Ok(s.to_r_format(&title, &self.col_names));
-                    } else {
-                        return Ok(format!(
-                            "{}\nLinear model: intercept={:.4}, {} coefficients (summary covariance not computed).",
-                            title, lm.intercept, lm.coef.len()
-                        ));
+                let bar = "======================================================================";
+                let sub = "----------------------------------------------------------------------";
+                let col_label = |idx: usize| -> String {
+                    self.col_names
+                        .get(idx)
+                        .cloned()
+                        .unwrap_or_else(|| format!("x{}", idx))
+                };
+
+                if let Some(mars) = &leaf_model.mars {
+                    let max_degree = mars.basis.iter().map(|b| b.factors.len()).max().unwrap_or(0);
+                    let interaction_terms = mars.basis.iter().filter(|b| b.factors.len() > 1).count();
+                    let additive_terms = mars.basis.iter().filter(|b| b.factors.len() == 1).count();
+                    let mut out = format!(
+                        "{bar}\n{title}\n{sub}\nMARS leaf model (n={}, rss={:.4}, gcv={:.4}, max_degree={}, additive_terms={}, interaction_terms={})\n\n",
+                        mars.n_train, mars.rss, mars.gcv, max_degree, additive_terms, interaction_terms
+                    );
+                    out.push_str(&format!("{:<6} {:<6} {:<32} {:>12}\n", "Term", "Order", "Basis", "Coefficient"));
+                    for (i, bf) in mars.basis.iter().enumerate() {
+                        let coef = mars.coef.get(i).copied().unwrap_or(0.0);
+                        let order = bf.factors.len();
+                        let desc = if bf.factors.is_empty() {
+                            "(Intercept)".to_string()
+                        } else {
+                            bf.factors
+                                .iter()
+                                .map(|f| {
+                                    let orig_col = leaf_model
+                                        .mars_cols
+                                        .as_ref()
+                                        .and_then(|cols| cols.get(f.feature).copied())
+                                        .unwrap_or(f.feature);
+                                    let fname = col_label(orig_col);
+                                    if f.is_linear {
+                                        fname
+                                    } else if f.is_forward {
+                                        format!("max(0, {} - {:.4})", fname, f.knot)
+                                    } else {
+                                        format!("max(0, {:.4} - {})", f.knot, fname)
+                                    }
+                                })
+                                .collect::<Vec<_>>()
+                                .join(" * ")
+                        };
+                        out.push_str(&format!("{:<6} {:<6} {:<32} {:>12.4}\n", i, order, desc, coef));
                     }
-                } else {
-                    let mean = leaf_model.center.unwrap_or(leaf_model.stats.mean);
+                    out.push_str("\nInference unavailable: knot locations and basis terms are selected from data; naive OLS standard errors/p-values are invalid without post-selection adjustment.\n");
+                    out.push_str(bar);
+                    return Ok(out);
+                }
+
+                if let Some(knn) = &leaf_model.knn {
+                    let feats: Vec<String> = knn.chosen_cols.iter().map(|&c| col_label(c)).collect();
+                    let gamma_str = match knn.gamma {
+                        Some(g) => format!("{:.4}", g),
+                        None => "auto (inverse median distance)".to_string(),
+                    };
                     return Ok(format!(
-                        "======================================================================\n\
-                         {}\n\
-                         ----------------------------------------------------------------------\n\
-                         Mean leaf model: {:.4} (n={}, std={:.4})\n\
-                         ======================================================================",
-                        title, mean, n_rows, leaf_model.stats.std
+                        "{bar}\n{title}\n{sub}\nk-NN leaf model (k={}, variant={}, metric={:?}, p={:.3}, gamma={}, k_validity={})\nRetained support: samples={}, features=[{}]\nTarget stats: mean={:.4}, std={:.4}, median={:.4}, range=[{:.4}, {:.4}]\nQuery explanation: call explain_knn(row) or leaf_summary(leaf_id, query=row) for neighbor IDs, distances, weights, and aggregation.\n{bar}",
+                        knn.k,
+                        knn.variant.as_str(),
+                        knn.metric,
+                        knn.p,
+                        gamma_str,
+                        knn.k_validity,
+                        knn.samples.len(),
+                        feats.join(", "),
+                        leaf_model.stats.mean,
+                        leaf_model.stats.std,
+                        leaf_model.stats.median,
+                        leaf_model.stats.min,
+                        leaf_model.stats.max,
                     ));
                 }
+
+                if let Some(aft) = &leaf_model.aft {
+                    let mut out = format!(
+                        "{bar}\n{title}\n{sub}\nAFT Survival leaf model (dist={:?}, scale={:.4}, n={})\n\n{:<18} {:>12}\n{:<18} {:>12.4}\n",
+                        aft.dist, aft.scale, n_rows, "", "Estimate", "(Intercept)", aft.intercept
+                    );
+                    for (&c_idx, &b) in aft.cols.iter().zip(&aft.coef) {
+                        out.push_str(&format!("{:<18} {:>12.4}\n", col_label(c_idx), b));
+                    }
+                    out.push_str(bar);
+                    return Ok(out);
+                }
+
+                if let Some(cure) = &leaf_model.cure {
+                    let mut out = format!(
+                        "{bar}\n{title}\n{sub}\nMixture Cure Survival leaf model (cure_rate={:.4}, n={})\n",
+                        cure.cure_rate, n_rows
+                    );
+                    if let Some(aft) = &cure.aft {
+                        out.push_str(&format!("Uncured AFT: dist={:?}, scale={:.4}, intercept={:.4}\n", aft.dist, aft.scale, aft.intercept));
+                    } else if let Some(surv) = &cure.survival {
+                        let med = if surv.median_reached || surv.survival.iter().any(|&s| s <= 0.5) {
+                            format!("{:.4}", surv.median_time)
+                        } else {
+                            "not reached".to_string()
+                        };
+                        out.push_str(&format!("Uncured KM median_time={}, timepoints={}\n", med, surv.times.len()));
+                    }
+                    out.push_str(bar);
+                    return Ok(out);
+                }
+
+                if let Some(sp) = &leaf_model.spline {
+                    let mut out = format!(
+                        "{bar}\n{title}\n{sub}\nSpline Survival leaf model (knots={}, n={})\n",
+                        sp.knots.len(), n_rows
+                    );
+                    for (i, &g) in sp.gamma.iter().enumerate() {
+                        out.push_str(&format!("  gamma_{}: {:.4}\n", i, g));
+                    }
+                    for (&c_idx, &b) in sp.cols.iter().zip(&sp.coef) {
+                        out.push_str(&format!("  {:<16} {:>12.4}\n", col_label(c_idx), b));
+                    }
+                    out.push_str(bar);
+                    return Ok(out);
+                }
+
+                if let Some(surv) = &leaf_model.survival {
+                    let n_fit = if leaf_model.stats.n > 0 { leaf_model.stats.n } else { n_rows };
+                    let total_events: usize = surv.event_counts.iter().sum();
+                    let median_str = if surv.median_reached || surv.survival.iter().any(|&s| s <= 0.5) {
+                        format!("{:.4}", surv.median_time)
+                    } else {
+                        let s_min = surv.survival.last().copied().unwrap_or(1.0);
+                        format!("not reached (S_min={:.4} > 0.5)", s_min)
+                    };
+                    let mut out = format!(
+                        "{bar}\n{title}\n{sub}\nSurvival leaf model (n={}, events={}, median_time={})\n\n",
+                        n_fit, total_events, median_str
+                    );
+                    out.push_str(&format!(
+                        "{:>10} {:>8} {:>8} {:>10} {:>19} {:>10}\n",
+                        "Time", "AtRisk", "Events", "Survival", "95% CI (Greenwood)", "CumHazard"
+                    ));
+                    let m = surv.times.len();
+                    let step = (m / 12).max(1);
+                    let format_surv_row = |i: usize| -> String {
+                        let ar_str = surv
+                            .at_risk
+                            .get(i)
+                            .copied()
+                            .filter(|v| v.is_finite())
+                            .map_or_else(|| "N/A".to_string(), |v| format!("{v:.1}"));
+                        let ev_str = surv
+                            .events_at_time
+                            .get(i)
+                            .copied()
+                            .filter(|v| v.is_finite())
+                            .map_or_else(|| "N/A".to_string(), |v| format!("{v:.1}"));
+                        let s = surv.survival[i];
+                        let se = surv.survival_se.get(i).copied().unwrap_or(f64::NAN);
+                        let ci_str = if se.is_finite() {
+                            let lo = (s - 1.96 * se).clamp(0.0, 1.0);
+                            let hi = (s + 1.96 * se).clamp(0.0, 1.0);
+                            format!("[{:.4}, {:.4}]", lo, hi)
+                        } else {
+                            "unavailable".to_string()
+                        };
+                        format!(
+                            "{:>10.4} {:>8} {:>8} {:>10.4} {:>19} {:>10.4}\n",
+                            surv.times[i], ar_str, ev_str, s, ci_str, surv.cum_hazard[i]
+                        )
+                    };
+                    for i in (0..m).step_by(step) {
+                        out.push_str(&format_surv_row(i));
+                    }
+                    if m > 1 && (m - 1) % step != 0 {
+                        out.push_str(&format_surv_row(m - 1));
+                    }
+                    out.push_str("\nAssumptions: non-informative censoring, independent observations, Greenwood asymptotic 95% CI.\n");
+                    out.push_str(bar);
+                    return Ok(out);
+                }
+
+                if let Some(sm) = &leaf_model.softmax {
+                    let mut out = format!(
+                        "{bar}\n{title}\n{sub}\nSoftmax leaf model (n={}, classes={})\nParameterization: over-parameterized K-class logits normalized via p_c = exp(eta_c) / sum_j exp(eta_j)\n\n{:<14} {:>12}\n",
+                        n_rows, sm.n_classes, "Class", "Prob"
+                    );
+                    let class_name = |c_idx: usize| -> String {
+                        self.class_labels
+                            .as_ref()
+                            .and_then(|l| l.get(c_idx))
+                            .cloned()
+                            .unwrap_or_else(|| c_idx.to_string())
+                    };
+                    for (c_idx, &p) in sm.probs.iter().enumerate() {
+                        out.push_str(&format!("{:<14} {:>12.4}\n", class_name(c_idx), p));
+                    }
+                    if let Some(lms) = &sm.linear_models {
+                        out.push_str("\nPer-class linear logits (link=logit/softmax; estimates only):\n");
+                        for (c_idx, lm) in lms.iter().enumerate() {
+                            out.push_str(&format!(
+                                "Class {}:\n  {:<18} {:>12.4}\n",
+                                class_name(c_idx),
+                                "(Intercept)",
+                                lm.intercept
+                            ));
+                            for (&col_idx, &b) in lm.cols.iter().zip(&lm.coef) {
+                                out.push_str(&format!("  {:<18} {:>12.4}\n", col_label(col_idx), b));
+                            }
+                        }
+                    }
+                    out.push_str(bar);
+                    return Ok(out);
+                }
+
+                if let Some(het) = &leaf_model.heteroscedastic {
+                    let mut out = format!(
+                        "{bar}\n{title}\n{sub}\nHeteroscedastic location-scale leaf model (n={}, residual_scale={:.4})\n",
+                        n_rows, het.scale
+                    );
+                    out.push_str("\nLocation function (link=identity, mu(x) = beta_0 + X * beta):\n");
+                    if let Some(lm) = &leaf_model.linear {
+                        out.push_str(&format!("  {:<18} {:>12.4}\n", "(Intercept)", lm.intercept));
+                        for (&c_idx, &b) in lm.cols.iter().zip(&lm.coef) {
+                            out.push_str(&format!("  {:<18} {:>12.4}\n", col_label(c_idx), b));
+                        }
+                    } else {
+                        out.push_str(&format!(
+                            "  {:<18} {:>12.4}\n",
+                            "(Constant)",
+                            leaf_model.center.unwrap_or(leaf_model.stats.mean)
+                        ));
+                    }
+                    out.push_str("\nScale function (link=log-scale Harvey 1976, sigma(x) = exp(0.5 * (gamma_0 + X * gamma))):\n");
+                    if let Some(slm) = &het.scale_linear {
+                        out.push_str(&format!("  {:<18} {:>12.4}\n", "(Intercept)", slm.intercept));
+                        for (&c_idx, &b) in slm.cols.iter().zip(&slm.coef) {
+                            out.push_str(&format!("  {:<18} {:>12.4}\n", col_label(c_idx), b));
+                        }
+                    } else {
+                        out.push_str(&format!("  {:<18} {:>12.4}\n", "(Constant scale)", het.scale));
+                    }
+                    out.push_str("\nNote: Interval coverage is not evaluated automatically; validate calibration on held-out data.\n");
+                    out.push_str(bar);
+                    return Ok(out);
+                }
+
+                if let Some(c) = &leaf_model.causal {
+                    let n_est = c.n_treated + c.n_control;
+                    let estimation_mode = if self.params.honesty {
+                        format!(
+                            "honest estimation sample (honesty_fraction={:.2}, structure_n={}, est_n={}; falls back to structure sample if estimation leaf has < min_rows={})",
+                            self.params.honesty_fraction, n_rows, n_est, self.params.min_rows
+                        )
+                    } else {
+                        "adaptive (same sample used for splitting and estimation)".to_string()
+                    };
+                    let se_line = if let Some(se) = c.tau_se {
+                        let lo = c.tau - 1.96 * se;
+                        let hi = c.tau + 1.96 * se;
+                        format!("tau_se={:.4} (Neyman weighted 95% CI [{:.4}, {:.4}])", se, lo, hi)
+                    } else {
+                        "tau_se=unavailable (requires >= 2 treated and >= 2 control observations)".to_string()
+                    };
+                    let mut out = format!(
+                        "{bar}\n{title}\n{sub}\nCausal leaf model (n_est={}, n_treated={}, n_control={}, w_treated={:.2}, w_control={:.2})\nEstimation: {}\nMarginal (unadjusted) ATE: mean_treated={:.4}, mean_control={:.4}, tau={:.4}, {}\n",
+                        n_est, c.n_treated, c.n_control, c.w_treated, c.w_control, estimation_mode, c.mean_treated, c.mean_control, c.tau, se_line
+                    );
+                    if let Some(lm) = &c.tau_linear {
+                        out.push_str(&format!("\nCATE linear model tau(x) = {:.4} + X * gamma (per-term SEs omitted for two-arm difference):\n", lm.intercept));
+                        for (&c_idx, &b) in lm.cols.iter().zip(&lm.coef) {
+                            out.push_str(&format!("  {:<18} {:>12.4}\n", col_label(c_idx), b));
+                        }
+                        for (&c_idx, &b) in lm.cols.iter().zip(&lm.na_coef) {
+                            out.push_str(&format!("  {:<18} {:>12.4}\n", format!("is_na({})", col_label(c_idx)), b));
+                        }
+                    } else if let Some(lm) = &leaf_model.linear {
+                        out.push_str(&format!("\nOutcome linear model (intercept={:.4}):\n", lm.intercept));
+                        for (&c_idx, &b) in lm.cols.iter().zip(&lm.coef) {
+                            out.push_str(&format!("  {:<18} {:>12.4}\n", col_label(c_idx), b));
+                        }
+                        for (&c_idx, &b) in lm.cols.iter().zip(&lm.na_coef) {
+                            out.push_str(&format!("  {:<18} {:>12.4}\n", format!("is_na({})", col_label(c_idx)), b));
+                        }
+                    }
+                    out.push_str(bar);
+                    return Ok(out);
+                }
+
+                if let Some(lm) = &leaf_model.linear {
+                    let n_fit = if leaf_model.stats.n > 0 { leaf_model.stats.n } else { n_rows };
+                    let (link_name, resp_scale) = match leaf_model.family {
+                        LeafFamily::Gaussian => ("identity", "mean response"),
+                        LeafFamily::Binomial => ("logit", "probability P(Y=1|X)"),
+                        LeafFamily::Probit => ("probit", "probability P(Y=1|X)"),
+                        LeafFamily::Poisson | LeafFamily::NegativeBinomial => ("log", "expected count E[Y|X]"),
+                        LeafFamily::Gamma | LeafFamily::Tweedie => ("log", "expected positive response E[Y|X]"),
+                        LeafFamily::Tobit => ("identity (censored)", "latent / censored expectation"),
+                        LeafFamily::Beta => ("logit", "bounded mean in (0, 1)"),
+                        LeafFamily::Quantile => ("identity", "conditional quantile Q_tau(Y|X)"),
+                        LeafFamily::Huber => ("identity", "robust location E_Huber[Y|X]"),
+                        LeafFamily::Expectile => ("identity", "conditional expectile E_tau[Y|X]"),
+                        _ => ("family-specific", "response scale"),
+                    };
+                    let is_penalized = self.params.l1 > 0.0
+                        || self.params.l2 > 0.0
+                        || self.params.group_l2 > 0.0
+                        || self.params.shrinkage > 0.0;
+                    let is_constrained = self
+                        .params
+                        .leaf_monotone
+                        .iter()
+                        .chain(&self.params.monotone)
+                        .any(|&m| m != 0)
+                        || self.params.non_negative
+                        || self.params.non_negative_intercept;
+                    let is_supported_solver = matches!(
+                        self.params.leaf_solver,
+                        crate::leaf::LeafSolver::Irls | crate::leaf::LeafSolver::Lbfgs
+                    );
+
+                    if let Some(qi) = &lm.quantile_info {
+                        let has_valid_q_inf = !is_penalized && !is_constrained && is_supported_solver;
+                        let mut out = format!(
+                            "{bar}\n{title} [Quantile tau={:.3}]\n{sub}\nFamily: Quantile (link={link_name}, response_scale={resp_scale}, n={n_fit})\nPinball diagnostics: pinball_loss={:.4}, null_pinball_loss={:.4}, pseudo_R1={:.4}\n",
+                            qi.tau, qi.pinball_loss, qi.null_pinball_loss, qi.pseudo_r1
+                        );
+                        if has_valid_q_inf {
+                            if let Some(s) = &lm.summary {
+                                if let Some(method) = &qi.uncertainty_method {
+                                    out.push_str(&format!("Uncertainty method: {method}\n"));
+                                }
+                                out.push_str(&format!(
+                                    "\nCoefficients:\n{:<18} {:>12} {:>12} {:>10} {:>12}\n",
+                                    "", "Estimate", "Std. Error", "t value", "Pr(>|t|)"
+                                ));
+                                for c in &s.coefficients {
+                                    let cname = match c.col_idx {
+                                        None => "(Intercept)".to_string(),
+                                        Some(idx) => col_label(idx),
+                                    };
+                                    let p_str = if c.p_value < 2e-16 {
+                                        "< 2e-16".to_string()
+                                    } else if c.p_value < 0.001 {
+                                        format!("{:.3e}", c.p_value)
+                                    } else {
+                                        format!("{:.4}", c.p_value)
+                                    };
+                                    out.push_str(&format!(
+                                        "{:<18} {:>12.4} {:>12.4} {:>10.3} {:>12}\n",
+                                        cname, c.estimate, c.std_err, c.t_value, p_str
+                                    ));
+                                }
+                                out.push_str(bar);
+                                return Ok(out);
+                            }
+                        }
+                        out.push_str(&format!("\n{:<18} {:>12}\n{:<18} {:>12.4}\n", "", "Estimate", "(Intercept)", lm.intercept));
+                        for (&c_idx, &b) in lm.cols.iter().zip(&lm.coef) {
+                            out.push_str(&format!("{:<18} {:>12.4}\n", col_label(c_idx), b));
+                        }
+                        for (&c_idx, &b) in lm.cols.iter().zip(&lm.na_coef) {
+                            out.push_str(&format!("{:<18} {:>12.4}\n", format!("is_na({})", col_label(c_idx)), b));
+                        }
+                        let reason = if is_penalized {
+                            "penalized or shrunk fit (l1/l2/shrinkage > 0)".to_string()
+                        } else if is_constrained {
+                            "constrained or bounded fit".to_string()
+                        } else if !is_supported_solver {
+                            "non-IRLS/non-LBFGS solver".to_string()
+                        } else if let Some(m) = &qi.uncertainty_method {
+                            m.clone()
+                        } else {
+                            "missing-value indicators or singular density matrix".to_string()
+                        };
+                        out.push_str(&format!("\nInference unavailable: {reason}; estimates only.\n"));
+                        out.push_str(bar);
+                        return Ok(out);
+                    }
+
+                    if let Some(hi) = &lm.huber_info {
+                        let mut out = format!(
+                            "{bar}\n{title}\n{sub}\nHuber robust linear leaf model (link={link_name}, response_scale={resp_scale}, n={n_fit})\nDiagnostics: delta={:.3}, robust_scale={:.4}, huber_loss={:.4}, converged={}, iter={}\n\n{:<18} {:>12}\n{:<18} {:>12.4}\n",
+                            hi.delta, hi.scale, hi.huber_loss, hi.converged, hi.n_iter, "", "Estimate", "(Intercept)", lm.intercept
+                        );
+                        for (&c_idx, &b) in lm.cols.iter().zip(&lm.coef) {
+                            out.push_str(&format!("{:<18} {:>12.4}\n", col_label(c_idx), b));
+                        }
+                        for (&c_idx, &b) in lm.cols.iter().zip(&lm.na_coef) {
+                            out.push_str(&format!("{:<18} {:>12.4}\n", format!("is_na({})", col_label(c_idx)), b));
+                        }
+                        out.push_str("\nInference unavailable: Huber M-estimator asymptotic covariance is not emitted; estimates and robust scale/loss diagnostics only.\n");
+                        out.push_str(bar);
+                        return Ok(out);
+                    }
+
+                    let has_valid_inference = !is_penalized
+                        && !is_constrained
+                        && is_supported_solver
+                        && !matches!(
+                            leaf_model.family,
+                            LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::Expectile
+                        );
+                    if has_valid_inference {
+                        if let Some(s) = &lm.summary {
+                            return Ok(s.to_r_format(
+                                &format!("{title} [{:?}, link={link_name}, scale={resp_scale}]", leaf_model.family),
+                                &self.col_names,
+                            ));
+                        }
+                    }
+                    let extra_note = match self.params.leaf {
+                        LeafKind::Quantile(tau) => format!(", tau={:.3}", tau),
+                        LeafKind::Expectile(tau) => format!(", tau={:.3}", tau),
+                        _ => String::new(),
+                    };
+                    let mut out = format!(
+                        "{bar}\n{title}\n{sub}\n{:?} {:?} leaf model (link={link_name}, response_scale={resp_scale}, n={n_fit}{})\n\n{:<18} {:>12}\n{:<18} {:>12.4}\n",
+                        leaf_model.family, self.params.leaf, extra_note, "", "Estimate", "(Intercept)", lm.intercept
+                    );
+                    for (&c_idx, &b) in lm.cols.iter().zip(&lm.coef) {
+                        out.push_str(&format!("{:<18} {:>12.4}\n", col_label(c_idx), b));
+                    }
+                    for (&c_idx, &b) in lm.cols.iter().zip(&lm.na_coef) {
+                        out.push_str(&format!("{:<18} {:>12.4}\n", format!("is_na({})", col_label(c_idx)), b));
+                    }
+                    let reason = if is_penalized {
+                        "penalized or shrunk fit (l1/l2/shrinkage > 0)"
+                    } else if is_constrained {
+                        "constrained or bounded fit"
+                    } else if !is_supported_solver {
+                        "iterative/non-IRLS solver without covariance"
+                    } else if matches!(
+                        leaf_model.family,
+                        LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::Expectile
+                    ) {
+                        "non-parametric/robust loss family"
+                    } else if !lm.na_coef.is_empty() {
+                        "missing-value indicator terms present"
+                    } else if lm.summary.is_none() {
+                        "singular design or insufficient degrees of freedom (n <= p)"
+                    } else {
+                        "inference unavailable"
+                    };
+                    out.push_str(&format!("\nInference unavailable: {reason}; estimates only.\n"));
+                    out.push_str(bar);
+                    return Ok(out);
+                }
+
+                let val = leaf_model.center.unwrap_or(leaf_model.stats.mean);
+                let n_fit = if leaf_model.stats.n > 0 { leaf_model.stats.n } else { n_rows };
+                let range_str = format!(
+                    "mad={:.4}, iqr={:.4}, range=[{:.4}, {:.4}]",
+                    leaf_model.stats.mad,
+                    leaf_model.stats.iqr,
+                    leaf_model.stats.min,
+                    leaf_model.stats.max
+                );
+                let (kind_label, extra_diag) = match self.params.leaf {
+                    LeafKind::Mean => match leaf_model.family {
+                        LeafFamily::Quantile => (
+                            format!("Quantile constant leaf (tau={:.3})", self.params.tau),
+                            range_str,
+                        ),
+                        LeafFamily::Huber => (
+                            "Huber location constant leaf (1.345 * SD)".to_string(),
+                            range_str,
+                        ),
+                        LeafFamily::Expectile => (
+                            format!("Expectile constant leaf (tau={:.3})", self.params.expectile_tau),
+                            range_str,
+                        ),
+                        _ => (
+                            format!("{:?} constant leaf (mean estimator)", leaf_model.family),
+                            range_str,
+                        ),
+                    },
+                    LeafKind::Median => ("Median constant leaf".to_string(), range_str),
+                    LeafKind::Quantile(tau) => (format!("Quantile constant leaf (tau={tau:.3})"), range_str),
+                    LeafKind::Expectile(tau) => (format!("Expectile constant leaf (tau={tau:.3})"), range_str),
+                    LeafKind::Huber => ("Huber location constant leaf (1.345 * SD)".to_string(), range_str),
+                    LeafKind::Prob => ("Probability constant leaf".to_string(), range_str),
+                    LeafKind::Odds => ("Odds constant leaf".to_string(), range_str),
+                    LeafKind::LogOdds => ("Log-odds constant leaf".to_string(), range_str),
+                    LeafKind::Linear => (
+                        format!("Linear ({:?}) fallback to constant leaf", leaf_model.family),
+                        range_str,
+                    ),
+                    other => (format!("{other:?} ({:?}) constant leaf", leaf_model.family), range_str),
+                };
+                return Ok(format!(
+                    "{bar}\n{title}\n{sub}\n{kind_label}: value={val:.4} (n={n_fit}, std={:.4}, median={:.4}, {extra_diag})\n{bar}",
+                    leaf_model.stats.std, leaf_model.stats.median
+                ));
             }
         }
         Err(format!("Leaf ID {} not found", leaf_id))
     }
 
-    /// Print comprehensive summary of all leaf models across the tree.
+    /// Explains a k-NN prediction for a single query row: routes to the leaf,
+    /// lists neighbor row IDs, distances, targets, weights, and exact aggregation.
+    pub fn explain_knn_row(&self, row: &[Option<f64>]) -> Result<String, String> {
+        let leaf_id = self
+            .apply(&[row.to_vec()])
+            .into_iter()
+            .next()
+            .ok_or_else(|| "Failed to route query row to a leaf".to_string())?;
+        let (leaf_model, _, _, _) = self
+            .leaf_entries()
+            .into_iter()
+            .find(|(_, _, id, _)| *id == leaf_id)
+            .ok_or_else(|| format!("Leaf ID {} not found", leaf_id))?;
+        let Some(knn) = &leaf_model.knn else {
+            return Err(format!("Leaf {} is not a k-NN leaf", leaf_id));
+        };
+        let expl = knn.explain_query(row, leaf_model.family);
+        let bar = "======================================================================";
+        let mut out = format!(
+            "{bar}\nk-NN Query Explanation (leaf_id={}, k_requested={}, k_used={}, variant={}, metric={:?})\n",
+            leaf_id, knn.k, expl.k_used, knn.variant.as_str(), knn.metric
+        );
+        out.push_str(&format!(
+            "Prediction: {:.4} (fallback_used={}, sum_weights={:.6})\n\n",
+            expl.prediction, expl.fallback_used, expl.sum_weights
+        ));
+        out.push_str(&format!(
+            "{:>8} {:>10} {:>12} {:>12} {:>12} {:>12}\n",
+            "Rank", "RowID", "Distance", "Target", "Weight", "NormWeight"
+        ));
+        for (rank, nb) in expl.neighbors.iter().enumerate() {
+            let norm_w = if expl.sum_weights > 0.0 {
+                nb.weight / expl.sum_weights
+            } else {
+                0.0
+            };
+            out.push_str(&format!(
+                "{:>8} {:>10} {:>12.4} {:>12.4} {:>12.4} {:>12.4}\n",
+                rank + 1,
+                nb.row_id,
+                nb.distance,
+                nb.target,
+                nb.weight,
+                norm_w
+            ));
+        }
+        if let Some(probs) = &expl.class_probs {
+            out.push_str("\nClass probabilities: [");
+            let parts: Vec<String> = probs.iter().map(|p| format!("{p:.4}")).collect();
+            out.push_str(&parts.join(", "));
+            out.push_str("]\n");
+        }
+        let agg_line = if expl.fallback_used {
+            format!("Aggregation: fallback used -> {:.4}", expl.prediction)
+        } else if matches!(leaf_model.family, LeafFamily::Softmax) {
+            format!("Aggregation: argmax(class_probs) -> class {:.0}", expl.prediction)
+        } else if matches!(leaf_model.family, LeafFamily::Binomial | LeafFamily::Probit) {
+            format!(
+                "Aggregation: clamp(sum(NormWeight * Target), 1e-6, 1 - 1e-6) = {:.4}",
+                expl.prediction
+            )
+        } else {
+            format!("Aggregation: sum(NormWeight * Target) = {:.4}", expl.prediction)
+        };
+        out.push_str(&format!("{agg_line}\n{bar}"));
+        Ok(out)
+    }
+
+    /// Compute actual fitted training loss over `training_memory` when defined and finite.
+    fn fitted_training_loss(&self) -> Option<(f64, &'static str)> {
+        if matches!(
+            self.params.gain,
+            GainFn::Causal
+                | GainFn::Heteroscedastic
+                | GainFn::LogRank
+                | GainFn::LogRankWeighted { .. }
+                | GainFn::GrayTest { .. }
+                | GainFn::SurvivalBrier
+                | GainFn::PseudoValue
+                | GainFn::Rmst
+                | GainFn::AftDeviance
+        ) || matches!(
+            self.params.leaf_family,
+            LeafFamily::Survival
+                | LeafFamily::Aft
+                | LeafFamily::Cure
+                | LeafFamily::Spline
+                | LeafFamily::Softmax
+                | LeafFamily::Heteroscedastic
+                | LeafFamily::Huber
+        ) || matches!(
+            self.params.leaf,
+            LeafKind::Huber | LeafKind::Odds | LeafKind::LogOdds
+        ) {
+            return None;
+        }
+        if self.params.leaf_family == LeafFamily::NegativeBinomial && self.params.nb_alpha.is_none() {
+            return None;
+        }
+        if self
+            .reachable()
+            .into_iter()
+            .enumerate()
+            .filter(|&(_, ok)| ok)
+            .any(|(idx, _)| {
+                self.nodes[idx]
+                    .leaf
+                    .as_ref()
+                    .is_some_and(|l| l.vector_mean.is_some())
+            })
+        {
+            return None;
+        }
+        let mem = self.training_memory.as_ref()?;
+        let preds = self.predict(&mem.x);
+        let mut total = 0.0;
+        let units = match (self.params.leaf, self.params.leaf_family) {
+            (LeafKind::Median, _) => "L1 loss",
+            (LeafKind::Quantile(_), _) | (_, LeafFamily::Quantile) => "pinball loss",
+            (LeafKind::Expectile(_), _) | (_, LeafFamily::Expectile) => "expectile loss",
+            (_, LeafFamily::Gaussian) => "SSE",
+            _ => "deviance",
+        };
+        for (&y, &p) in mem.y.iter().zip(preds.iter()) {
+            let loss = match (self.params.leaf, self.params.leaf_family) {
+                (LeafKind::Median, _) => (y - p).abs(),
+                (LeafKind::Quantile(tau), _) => {
+                    let r = y - p;
+                    if r >= 0.0 { tau * r } else { (tau - 1.0) * r }
+                }
+                (_, LeafFamily::Quantile) => {
+                    let tau = self.params.tau;
+                    let r = y - p;
+                    if r >= 0.0 { tau * r } else { (tau - 1.0) * r }
+                }
+                (LeafKind::Expectile(tau), _) => {
+                    2.0 * crate::solver::problems::expectile::expectile_loss(y - p, tau)
+                }
+                (_, LeafFamily::Expectile) => {
+                    2.0 * crate::solver::problems::expectile::expectile_loss(
+                        y - p,
+                        self.params.expectile_tau,
+                    )
+                }
+                (_, LeafFamily::NegativeBinomial) => {
+                    let alpha = self.params.nb_alpha?;
+                    crate::solver::problems::glm_extra::nb2_unit_deviance(y, p, alpha)
+                }
+                (_, LeafFamily::Binomial) => {
+                    let p_clamped = p.clamp(1e-15, 1.0 - 1e-15);
+                    self.params.leaf_family.deviance_with_params(
+                        y,
+                        p_clamped,
+                        self.params.tweedie_p,
+                        self.params.tobit_threshold,
+                    )
+                }
+                _ => self.params.leaf_family.deviance_with_params(
+                    y,
+                    p,
+                    self.params.tweedie_p,
+                    self.params.tobit_threshold,
+                ),
+            };
+            if !loss.is_finite() {
+                return None;
+            }
+            total += loss;
+        }
+        Some((total, units))
+    }
+
+    /// Build a 4-section ModelReport for the fitted ModelTree.
+    pub fn report(&self) -> crate::report::ModelReport {
+        use std::collections::BTreeMap;
+        let mut structure = BTreeMap::new();
+        structure.insert("n_leaves".to_string(), self.n_leaves().to_string());
+        structure.insert("n_nodes".to_string(), self.nodes.len().to_string());
+        structure.insert("max_depth".to_string(), self.params.max_depth.to_string());
+        structure.insert("active_features".to_string(), self.active_cols.len().to_string());
+
+        let mut cfg = BTreeMap::new();
+        cfg.insert("leaf".to_string(), format!("{:?}", self.params.leaf));
+        cfg.insert("family".to_string(), format!("{:?}", self.params.leaf_family));
+        cfg.insert("gain".to_string(), format!("{:?}", self.params.gain));
+        cfg.insert("max_depth".to_string(), self.params.max_depth.to_string());
+        cfg.insert("min_rows".to_string(), self.params.min_rows.to_string());
+        cfg.insert("min_gain".to_string(), format!("{}", self.params.min_gain));
+        cfg.insert("minprob".to_string(), format!("{}", self.params.minprob));
+        if let Some(ms) = self.params.minsplit {
+            cfg.insert("minsplit".to_string(), ms.to_string());
+        }
+        if let Some(mb) = self.params.minbucket {
+            cfg.insert("minbucket".to_string(), mb.to_string());
+        }
+        cfg.insert("leaf_cols".to_string(), format!("{:?}", self.params.leaf_cols));
+        cfg.insert("leaf_na_policy".to_string(), format!("{:?}", self.params.leaf_na_policy));
+        cfg.insert("leaf_solver".to_string(), format!("{:?}", self.params.leaf_solver));
+        cfg.insert("l1".to_string(), format!("{}", self.params.l1));
+        cfg.insert("l2".to_string(), format!("{}", self.params.l2));
+        cfg.insert("shrinkage".to_string(), format!("{}", self.params.shrinkage));
+        cfg.insert("non_negative".to_string(), format!("{}", self.params.non_negative));
+        cfg.insert("non_negative_intercept".to_string(), format!("{}", self.params.non_negative_intercept));
+        cfg.insert("prune".to_string(), format!("{:?}", self.params.prune));
+        cfg.insert("cp_alpha".to_string(), format!("{}", self.params.cp_alpha));
+        if let Some(cp) = self.params.cp {
+            cfg.insert("cp".to_string(), format!("{}", cp));
+        }
+        if let Some(max_leaves) = self.params.max_leaf_nodes {
+            cfg.insert("max_leaf_nodes".to_string(), max_leaves.to_string());
+        }
+        cfg.insert("honesty".to_string(), format!("{}", self.params.honesty));
+        if self.params.honesty {
+            cfg.insert("honesty_fraction".to_string(), format!("{}", self.params.honesty_fraction));
+        }
+        cfg.insert("split_eval".to_string(), format!("{:?}", self.params.split_eval));
+        cfg.insert("split_test".to_string(), format!("{:?}", self.params.split_test));
+        cfg.insert("split_alpha".to_string(), format!("{}", self.params.split_alpha));
+        cfg.insert("bonferroni".to_string(), format!("{}", self.params.bonferroni));
+        cfg.insert("alpha".to_string(), format!("{}", self.params.alpha));
+        cfg.insert("imbalance_penalty".to_string(), format!("{}", self.params.imbalance_penalty));
+        cfg.insert("maxsurrogate".to_string(), self.params.maxsurrogate.to_string());
+        cfg.insert("cat_order".to_string(), format!("{:?}", self.params.cat_order));
+        cfg.insert("cat_search".to_string(), format!("{:?}", self.params.cat_search));
+        cfg.insert("extratrees".to_string(), format!("{}", self.params.extratrees));
+        cfg.insert("ebm_fast".to_string(), format!("{}", self.params.ebm_fast));
+        if let Some(cs) = self.params.col_sample {
+            cfg.insert("col_sample".to_string(), format!("{}", cs));
+        }
+        if let Some(mr) = self.params.min_relevance {
+            cfg.insert("min_relevance".to_string(), format!("{}", mr));
+        }
+        if let Some(sp) = self.params.split_precision {
+            cfg.insert("split_precision".to_string(), format!("{}", sp));
+        }
+        if self.params.leaf_family == LeafFamily::Quantile {
+            cfg.insert("tau".to_string(), format!("{}", self.params.tau));
+        }
+        if self.params.leaf == LeafKind::Huber || self.params.leaf_family == LeafFamily::Huber {
+            cfg.insert("huber_delta".to_string(), format!("{}", self.params.huber_delta));
+        }
+        if matches!(self.params.leaf, LeafKind::Expectile(_)) || self.params.leaf_family == LeafFamily::Expectile {
+            cfg.insert("expectile_tau".to_string(), format!("{}", self.params.expectile_tau));
+        }
+        if self.params.leaf_family == LeafFamily::Tweedie || matches!(self.params.gain, GainFn::Tweedie { .. }) {
+            cfg.insert("tweedie_p".to_string(), format!("{}", self.params.tweedie_p));
+        }
+        if self.params.leaf_family == LeafFamily::Tobit || matches!(self.params.gain, GainFn::Tobit { .. }) {
+            cfg.insert("tobit_threshold".to_string(), format!("{}", self.params.tobit_threshold));
+        }
+        if let Some(alpha) = self.params.nb_alpha {
+            cfg.insert("nb_alpha".to_string(), format!("{}", alpha));
+        }
+        if let Some(phi) = self.params.beta_phi {
+            cfg.insert("beta_phi".to_string(), format!("{}", phi));
+        }
+
+        let n_train_rows = self
+            .training_memory
+            .as_ref()
+            .map(|m| m.y.len())
+            .unwrap_or(self.nodes[self.root].stats.n);
+        let mut metrics = BTreeMap::new();
+        metrics.insert("n_leaves".to_string(), self.n_leaves() as f64);
+        metrics.insert("n_nodes".to_string(), self.nodes.len() as f64);
+        metrics.insert("n_train_rows".to_string(), n_train_rows as f64);
+
+        let (final_value, units) = match self.fitted_training_loss() {
+            Some((v, u)) => (Some(v), Some(u.to_string())),
+            None => (None, None),
+        };
+        let direction = if final_value.is_none()
+            && matches!(
+                self.params.gain,
+                GainFn::Causal
+                    | GainFn::LogRank
+                    | GainFn::LogRankWeighted { .. }
+                    | GainFn::GrayTest { .. }
+                    | GainFn::Rmst
+            ) {
+            crate::report::OptimizationDirection::Maximize
+        } else {
+            crate::report::OptimizationDirection::Minimize
+        };
+
+        let mut converged: Option<bool> = None;
+        let mut warnings = Vec::new();
+        for (idx, ok) in self.reachable().into_iter().enumerate() {
+            if !ok {
+                continue;
+            }
+            let node = &self.nodes[idx];
+            if let (Some(leaf_id), Some(leaf)) = (node.leaf_id, &node.leaf) {
+                match &leaf.solver_used {
+                    crate::leaf::LeafSolverDiagnostic::Failed { reason, .. } => {
+                        converged = Some(false);
+                        warnings.push(format!("Leaf {} solver failed: {}", leaf_id, reason));
+                    }
+                    crate::leaf::LeafSolverDiagnostic::Rejected { reason, .. } => {
+                        warnings.push(format!("Leaf {} solver rejected: {}", leaf_id, reason));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let stop_reason = if converged == Some(false) {
+            Some("Tree growth completed with leaf solver failures".to_string())
+        } else {
+            Some("Tree growth and leaf fitting completed".to_string())
+        };
+
+        crate::report::ModelReport::new(
+            "ModelTree Report",
+            crate::report::ObjectiveSection {
+                name: format!("{:?} split + {:?} {:?} leaf", self.params.gain, self.params.leaf, self.params.leaf_family),
+                math_form: None,
+                direction,
+                final_value,
+                components: Vec::new(),
+                units,
+            },
+            crate::report::LearnerSection {
+                family: "ModelTree".to_string(),
+                kind: format!("ModelTree(leaf={:?}, family={:?})", self.params.leaf, self.params.leaf_family),
+                representation: "Decision tree with parametric or nonparametric leaves".to_string(),
+                structure,
+                nominal_complexity: self.n_leaves(),
+                effective_complexity: None,
+                capabilities: vec![
+                    "predict".to_string(),
+                    "summary".to_string(),
+                    "leaf_summary".to_string(),
+                    "extract_rules".to_string(),
+                    "to_json".to_string(),
+                ],
+            },
+            crate::report::ControllerSection {
+                kind: format!("{:?}", self.params.leaf_solver),
+                config: cfg,
+                seed: Some(self.params.seed),
+                iteration_budget: None,
+                evaluation_budget: None,
+                missing_policy: "native_routing".to_string(),
+                fallback_reason: None,
+            },
+            crate::report::DiagnosticsSection {
+                converged,
+                stop_reason,
+                fit_time_sec: None,
+                eval_count: None,
+                metrics,
+                warnings,
+            },
+            None,
+        )
+    }
+
+    /// Print comprehensive summary of the tree structure and all leaf models.
     pub fn summary(&self) -> String {
+        self.summary_with_options(false)
+    }
+
+    /// Print summary of the tree structure and leaf models, optionally including full report.
+    pub fn summary_with_options(&self, full: bool) -> String {
         let mut out = String::new();
         out.push_str("======================================================================\n");
         out.push_str("                        mltreelib ModelTree Summary                   \n");
@@ -2636,6 +3538,12 @@ impl ModelTree {
             self.active_cols.len()
         ));
         out.push_str("======================================================================\n\n");
+        if full {
+            out.push_str(&self.report().to_text());
+            out.push('\n');
+        }
+        out.push_str("Tree Structure:\n");
+        out.push_str(&format!("{}\n\n", self));
         let entries = self.leaf_entries();
         for (_, _, leaf_id, _) in entries {
             if let Ok(leaf_str) = self.leaf_summary(leaf_id) {

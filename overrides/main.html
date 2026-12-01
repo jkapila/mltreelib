@@ -23,7 +23,20 @@
     "codeRepository": "https://github.com/jkapila/mltreelib",
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
+    {% if page and page.meta and page.meta.date %},"datePublished": "{{ page.meta.date }}"{% endif %}
+    {% if page and page.meta and page.meta.updated %},"dateModified": "{{ page.meta.updated }}"{% endif %}
   }
   </script>
+{% endblock %}
+
+{% block content %}
+  {% if page and page.meta and (page.meta.date or page.meta.updated or page.meta.version) %}
+    <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
+      {% if page.meta.date %}<span>Published: {{ page.meta.date }}</span>{% endif %}
+      {% if page.meta.updated %}<span>{% if page.meta.date %} · {% endif %}Updated: {{ page.meta.updated }}</span>{% endif %}
+      {% if page.meta.version %}<span>{% if page.meta.date or page.meta.updated %} · {% endif %}mltreelib v{{ page.meta.version }}</span>{% endif %}
+    </div>
+  {% endif %}
+  {{ super() }}
 {% endblock %}
 

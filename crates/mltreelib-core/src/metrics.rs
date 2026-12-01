@@ -2388,3 +2388,439 @@ pub fn competing_risks_calibration(
         cause_brier,
     })
 }
+
+/// Adjusted Rand Index (ARI) between two integer clusterings.
+pub fn adjusted_rand_index(labels_a: &[i64], labels_b: &[i64]) -> Result<f64, String> {
+    if labels_a.len() != labels_b.len() {
+        return Err(format!(
+            "adjusted_rand_index: length mismatch ({} vs {})",
+            labels_a.len(),
+            labels_b.len()
+        ));
+    }
+    let n = labels_a.len();
+    if n < 2 {
+        return Ok(1.0);
+    }
+    let comb2 = |k: usize| -> f64 {
+        let kf = k as f64;
+        kf * (kf - 1.0) * 0.5
+    };
+    let mut contingency: std::collections::BTreeMap<(i64, i64), usize> = std::collections::BTreeMap::new();
+    let mut row_sums: std::collections::BTreeMap<i64, usize> = std::collections::BTreeMap::new();
+    let mut col_sums: std::collections::BTreeMap<i64, usize> = std::collections::BTreeMap::new();
+    for (&a, &b) in labels_a.iter().zip(labels_b.iter()) {
+        *contingency.entry((a, b)).or_insert(0) += 1;
+        *row_sums.entry(a).or_insert(0) += 1;
+        *col_sums.entry(b).or_insert(0) += 1;
+    }
+    let sum_ij: f64 = contingency.values().map(|&c| comb2(c)).sum();
+    let sum_a: f64 = row_sums.values().map(|&c| comb2(c)).sum();
+    let sum_b: f64 = col_sums.values().map(|&c| comb2(c)).sum();
+    let total_pairs = comb2(n);
+    if total_pairs <= 0.0 {
+        return Ok(1.0);
+    }
+    let expected = (sum_a * sum_b) / total_pairs;
+    let max_index = 0.5 * (sum_a + sum_b);
+    let denom: f64 = max_index - expected;
+    if denom.abs() < 1e-15 {
+        return Ok(if (sum_ij - max_index).abs() < 1e-15 {
+            1.0
+        } else {
+            0.0
+        });
+    }
+    Ok((sum_ij - expected) / denom)
+}
+
+/// Mean silhouette score over non-noise observations (`label >= 0`) using
+/// missing-aware Gower distance (numeric range-scaled + categorical mismatch).
+pub fn cluster_silhouette(
+    rows: &[Vec<Option<f64>>],
+    is_categorical: &[bool],
+    labels: &[i64],
+) -> Option<f64> {
+    if rows.len() != labels.len() || rows.is_empty() {
+        return None;
+    }
+    let d = rows[0].len();
+    if d == 0 || is_categorical.len() != d || rows.iter().any(|r| r.len() != d) {
+        return None;
+    }
+    let mut non_noise: Vec<usize> = labels
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &l)| if l >= 0 { Some(i) } else { None })
+        .collect();
+    if non_noise.len() < 3 {
+        return None;
+    }
+    if non_noise.len() > 1500 {
+        let step = non_noise.len() as f64 / 1500.0;
+        let mut sub = Vec::with_capacity(1500);
+        for k in 0..1500 {
+            let idx = ((k as f64) * step).floor() as usize;
+            sub.push(non_noise[idx.min(non_noise.len() - 1)]);
+        }
+        non_noise = sub;
+    }
+
+    let mut cluster_counts: std::collections::BTreeMap<i64, usize> = std::collections::BTreeMap::new();
+    for &i in &non_noise {
+        *cluster_counts.entry(labels[i]).or_insert(0) += 1;
+    }
+    if cluster_counts.len() < 2 || non_noise.len() <= cluster_counts.len() {
+        return None;
+    }
+
+    let mut half_ranges = vec![0.0f64; d];
+    let mut active = vec![false; d];
+    for j in 0..d {
+        if is_categorical[j] {
+            let mut first: Option<f64> = None;
+            for &i in &non_noise {
+                if let Some(v) = rows[i][j] {
+                    if v.is_finite() {
+                        match first {
+                            None => first = Some(v),
+                            Some(f) if (v - f).abs() >= 1e-12 => {
+                                active[j] = true;
+                                break;
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+        let mut mn = f64::INFINITY;
+        let mut mx = f64::NEG_INFINITY;
+        for &i in &non_noise {
+            if let Some(v) = rows[i][j] {
+                if v.is_finite() {
+                    if v < mn {
+                        mn = v;
+                    }
+                    if v > mx {
+                        mx = v;
+                    }
+                }
+            }
+        }
+        if mn.is_finite() && mx.is_finite() && mx > mn {
+            let hr = mx * 0.5 - mn * 0.5;
+            if hr.is_finite() && hr > 0.0 {
+                half_ranges[j] = hr;
+                active[j] = true;
+            }
+        }
+    }
+    if !active.iter().any(|&a| a) {
+        return None;
+    }
+
+    let pair_dist = |i: usize, j: usize| -> Option<f64> {
+        let mut sum = 0.0;
+        let mut cnt = 0usize;
+        for col in 0..d {
+            if !active[col] {
+                continue;
+            }
+            if let (Some(a), Some(b)) = (rows[i][col], rows[j][col]) {
+                if a.is_finite() && b.is_finite() {
+                    if is_categorical[col] {
+                        sum += if (a - b).abs() < 1e-12 { 0.0 } else { 1.0 };
+                    } else {
+                        sum += ((a * 0.5 - b * 0.5).abs() / half_ranges[col]).clamp(0.0, 1.0);
+                    }
+                    cnt += 1;
+                }
+            }
+        }
+        if cnt > 0 {
+            Some(sum / cnt as f64)
+        } else {
+            None
+        }
+    };
+
+    let m = non_noise.len();
+    let cluster_ids: Vec<i64> = cluster_counts.keys().copied().collect();
+    let mut s_sum = 0.0;
+    let mut s_cnt = 0usize;
+    for idx_a in 0..m {
+        let i = non_noise[idx_a];
+        let ci = labels[i];
+        let mut sum_by_c: std::collections::BTreeMap<i64, (f64, usize)> = std::collections::BTreeMap::new();
+        for idx_b in 0..m {
+            if idx_a == idx_b {
+                continue;
+            }
+            let j = non_noise[idx_b];
+            if let Some(dist) = pair_dist(i, j) {
+                let entry = sum_by_c.entry(labels[j]).or_insert((0.0, 0));
+                entry.0 += dist;
+                entry.1 += 1;
+            }
+        }
+        let own_size = cluster_counts[&ci];
+        let a_i = if own_size <= 1 {
+            Some(0.0)
+        } else {
+            sum_by_c
+                .get(&ci)
+                .and_then(|&(s, c)| if c > 0 { Some(s / c as f64) } else { None })
+        };
+        let mut b_i: Option<f64> = None;
+        for &cid in &cluster_ids {
+            if cid == ci {
+                continue;
+            }
+            if let Some(&(s, c)) = sum_by_c.get(&cid) {
+                if c > 0 {
+                    let mean_d = s / c as f64;
+                    b_i = Some(match b_i {
+                        Some(prev) => prev.min(mean_d),
+                        None => mean_d,
+                    });
+                }
+            }
+        }
+        if let (Some(a), Some(b)) = (a_i, b_i) {
+            let s = if own_size <= 1 {
+                0.0
+            } else {
+                let denom = a.max(b);
+                if denom > 0.0 {
+                    (b - a) / denom
+                } else {
+                    0.0
+                }
+            };
+            s_sum += s;
+            s_cnt += 1;
+        }
+    }
+    if s_cnt > 0 {
+        Some(s_sum / s_cnt as f64)
+    } else {
+        None
+    }
+}
+
+/// Summary row for a survival screening/triage policy at a time horizon.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SurvivalPolicyRow {
+    pub n: usize,
+    pub share_flagged: f64,
+    pub event_prob: f64,
+    pub ci_low: f64,
+    pub ci_high: f64,
+    pub events_captured: usize,
+    pub cost: Option<f64>,
+    pub cost_per_event: Option<f64>,
+}
+
+/// Kaplan-Meier event probability `1 - S(horizon)` and Greenwood 95% CI for a cohort.
+pub fn survival_policy_km(
+    durations: &[f64],
+    events: &[f64],
+    horizon: f64,
+    n_total: usize,
+    cost: f64,
+) -> Result<SurvivalPolicyRow, String> {
+    if durations.len() != events.len() {
+        return Err("survival_policy_km: durations and events must have the same length".to_string());
+    }
+    if !horizon.is_finite() || horizon <= 0.0 {
+        return Err(format!("horizon must be positive and finite, got {horizon}"));
+    }
+    if !cost.is_finite() || cost < 0.0 {
+        return Err(format!("cost must be finite and non-negative, got {cost}"));
+    }
+    for (&d, &e) in durations.iter().zip(events.iter()) {
+        if !d.is_finite() || d < 0.0 {
+            return Err(format!("survival_policy_km: durations must be finite and non-negative, got {d}"));
+        }
+        if !e.is_finite() || ((e - 0.0).abs() > 1e-12 && (e - 1.0).abs() > 1e-12) {
+            return Err(format!("survival_policy_km: events must be 0 or 1, got {e}"));
+        }
+    }
+    let n = durations.len();
+    let share_flagged = if n_total > 0 {
+        n as f64 / n_total as f64
+    } else {
+        0.0
+    };
+    if n == 0 {
+        return Ok(SurvivalPolicyRow {
+            n: 0,
+            share_flagged: 0.0,
+            event_prob: 0.0,
+            ci_low: 0.0,
+            ci_high: 0.0,
+            events_captured: 0,
+            cost: if cost > 0.0 { Some(0.0) } else { None },
+            cost_per_event: None,
+        });
+    }
+
+    let mut by_time: std::collections::BTreeMap<u64, (f64, Vec<f64>)> =
+        std::collections::BTreeMap::new();
+    for (&d, &e) in durations.iter().zip(events.iter()) {
+        if !d.is_finite() || !e.is_finite() {
+            return Err("survival_policy_km: durations and events must be finite".to_string());
+        }
+        let norm = if d == 0.0 { 0.0 } else { d };
+        let entry = by_time.entry(norm.to_bits()).or_insert((norm, Vec::new()));
+        entry.1.push(e);
+    }
+
+    let mut surv = 1.0_f64;
+    let mut greenwood_sum = 0.0_f64;
+    let mut at_risk = n;
+    let mut events_captured = 0usize;
+    for (_, (t, evs)) in by_time {
+        if t > horizon {
+            break;
+        }
+        let d_t = evs.iter().filter(|&&e| e > 0.5).count();
+        events_captured += d_t;
+        if d_t > 0 && at_risk > 0 {
+            surv *= 1.0 - (d_t as f64 / at_risk as f64);
+            if at_risk > d_t {
+                greenwood_sum += (d_t as f64) / ((at_risk as f64) * ((at_risk - d_t) as f64));
+            }
+        }
+        at_risk -= evs.len();
+    }
+
+    let event_prob = 1.0 - surv;
+    let se = if greenwood_sum > 0.0 {
+        surv * greenwood_sum.sqrt()
+    } else {
+        0.0
+    };
+    let ci_low = (event_prob - 1.96 * se).max(0.0);
+    let ci_high = (event_prob + 1.96 * se).min(1.0);
+    let total_cost = if cost > 0.0 {
+        Some((n as f64) * cost)
+    } else {
+        None
+    };
+    let cost_per_event = if cost > 0.0 {
+        if events_captured > 0 {
+            Some(((n as f64) * cost) / (events_captured as f64))
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    Ok(SurvivalPolicyRow {
+        n,
+        share_flagged,
+        event_prob,
+        ci_low,
+        ci_high,
+        events_captured,
+        cost: total_cost,
+        cost_per_event,
+    })
+}
+
+/// Select risk threshold maximizing `n_flagged * (KM_event_prob(flagged, h) - KM_event_prob(all, h)) - cost * n_flagged`
+/// subject to `n_flagged >= min_flagged`.
+pub fn survival_threshold_opt(
+    durations: &[f64],
+    events: &[f64],
+    risk: &[f64],
+    horizon: Option<f64>,
+    cost: f64,
+    min_flagged: usize,
+) -> Result<f64, String> {
+    if min_flagged < 1 {
+        return Err(format!("min_flagged must be a positive integer, got {min_flagged}"));
+    }
+    if !cost.is_finite() || cost < 0.0 {
+        return Err(format!("cost must be finite and non-negative, got {cost}"));
+    }
+    if durations.is_empty() || events.len() != durations.len() || risk.len() != durations.len() {
+        return Err("durations, events, and risk must have the same non-zero length".to_string());
+    }
+    if let Some(h) = horizon {
+        if !h.is_finite() || h <= 0.0 {
+            return Err(format!("horizon must be positive and finite, got {h}"));
+        }
+    }
+
+    let mut obs_d = Vec::with_capacity(durations.len());
+    let mut obs_e = Vec::with_capacity(durations.len());
+    let mut obs_r = Vec::with_capacity(durations.len());
+    for ((&d, &e), &r) in durations.iter().zip(events.iter()).zip(risk.iter()) {
+        if d.is_nan() || e.is_nan() || r.is_nan() {
+            continue;
+        }
+        if !d.is_finite() || d < 0.0 || !e.is_finite() || !r.is_finite() {
+            return Err("survival_threshold: observed values must be finite and durations non-negative".to_string());
+        }
+        if (e - 0.0).abs() > 1e-12 && (e - 1.0).abs() > 1e-12 {
+            return Err(format!(
+                "survival_threshold: events must be 0 or 1, got {e}"
+            ));
+        }
+        obs_d.push(d);
+        obs_e.push(e);
+        obs_r.push(r);
+    }
+    if obs_d.is_empty() {
+        return Err("survival_threshold: no observed rows".to_string());
+    }
+    let n_total = obs_d.len();
+    let h = match horizon {
+        Some(hv) => hv,
+        None => obs_d
+            .iter()
+            .copied()
+            .fold(f64::NEG_INFINITY, f64::max),
+    };
+    if !h.is_finite() || h <= 0.0 {
+        return Err(format!("horizon must be positive and finite, got {h}"));
+    }
+    let base_rate = survival_policy_km(&obs_d, &obs_e, h, n_total, cost)?.event_prob;
+
+    let mut scores: Vec<f64> = obs_r.clone();
+    scores.sort_by(|a, b| a.total_cmp(b));
+    scores.dedup_by(|a, b| *a == *b);
+
+    let mut best_thr: Option<f64> = None;
+    let mut best_obj = f64::NEG_INFINITY;
+    for thr in scores {
+        let mut coh_d = Vec::new();
+        let mut coh_e = Vec::new();
+        for i in 0..n_total {
+            if obs_r[i] >= thr {
+                coh_d.push(obs_d[i]);
+                coh_e.push(obs_e[i]);
+            }
+        }
+        if coh_d.len() < min_flagged {
+            continue;
+        }
+        let row = survival_policy_km(&coh_d, &coh_e, h, n_total, cost)?;
+        let obj = (row.n as f64) * (row.event_prob - base_rate) - cost * (row.n as f64);
+        if obj > best_obj {
+            best_obj = obj;
+            best_thr = Some(thr);
+        }
+    }
+
+    best_thr.ok_or_else(|| {
+        format!(
+            "survival_threshold: no threshold flags at least min_flagged={min_flagged} rows (observed={n_total})"
+        )
+    })
+}

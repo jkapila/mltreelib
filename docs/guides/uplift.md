@@ -19,9 +19,9 @@ uv run python examples/guides/real_survival_uplift.py uplift
 Use treatment as part of the target. The columns below describe customers before the campaign. Use validation to choose a threshold. Keep the randomized test outcomes sealed until after the policy is fixed.
 
 ```mermaid
-flowchart TD
+flowchart LR
     subgraph HonestSplit["Honest Causal Partitioning (Athey & Imbens 2016)"]
-        direction TB
+        direction LR
         Sample["Randomized Trial Data (Y, W, X)"] --> Partition{"Random Subsample Split"}
         Partition -->|"Structure Sample S_tr"| TreeStructure["Tree Split Optimization\nmax Delta tau(s)"]
         Partition -->|"Estimation Sample S_est"| LeafEstimator["Leaf CATE Estimation\ntau_hat = E[Y | W=1] - E[Y | W=0]"]
@@ -42,7 +42,7 @@ flowchart TD
     class UnbiasedModel causalBox;
 ```
 
-This snippet loads the Hillstrom CSV, wraps it in a `Dataset` with `outcome="visit"` and `treatment="treat"`, and makes a stratified 60% / 20% / 20% split (`train`, `val`, `test`). It fits an honest causal tree at `max_depth=4` (`min_rows=250`, `prune="none"`, `honesty=True`, `seed=42`). Note that **the causal leaf is always a difference of means ($\bar{Y}_1 - \bar{Y}_0$) whatever the `leaf` setting** (`leaf="linear"` produces the same leaf estimates under `gain="causal"`). It then calls `uplift_threshold` on `val` to pick the score cutoff and prints `MetricsReport("uplift", ...)` on `test`.
+This snippet loads the Hillstrom CSV, wraps it in a `Dataset` with `outcome="visit"` and `treatment="treat"`, and makes a stratified 60% / 20% / 20% split (`train`, `val`, `test`). It fits an honest causal tree at `max_depth=4` (`min_rows=250`, `prune="none"`, `honesty=True`, `seed=42`). With `leaf="mean"`, each leaf estimates the difference of means ($\bar{Y}_1 - \bar{Y}_0$); with `leaf="linear"`, each leaf fits covariate-adjusted treated and control linear models on the honest estimation sample so $\hat{\tau}(x) = \hat{\mu}_1(x) - \hat{\mu}_0(x)$ varies smoothly across covariates. It then calls `uplift_threshold` on `val` to pick the score cutoff and prints `MetricsReport("uplift", ...)` on `test`.
 
 <!-- run -->
 ```python
@@ -198,6 +198,10 @@ Uplift by predicted-effect decile (decile 1 = highest):
 
 **What to read in the output:** `MetricsReport("uplift", ...)` reports four sections. `Overview` gives the overall ATE, Qini coefficient, normalized Qini, AUUC, top-decile uplift, and top-quintile uplift. `Policy` compares the validation-selected cutoff (`tau_pred > threshold`) against `treat_all` and `treat_none` by multiplying the treated-minus-control difference in the selected group by the selected population fraction, with approximate 95% normal confidence intervals. `Uplift by decile` ranks customers from highest predicted effect (decile 1) to lowest (decile 10) and shows the observed treated and control visit rates in each decile. If treatment has a cost, pass `cost=...` to both `uplift_threshold` and `MetricsReport`.
 
+![Hillstrom Qini curve and decile uplift](../assets/guides/real-uplift-qini.svg)
+
+To plot the Qini curve and decile uplift directly from `mltreelib.plots`, call `plots.plot_qini(y_true, treatment, tau_pred)` and `plots.plot_uplift_deciles(y_true, treatment, tau_pred)`.
+
 **Next:** report the held-out policy values for the threshold chosen in step 2, next to treat-all and treat-none.
 
 ## 3. Interpret the held-out results
@@ -340,26 +344,25 @@ On the standard **Nie & Wager (2021) / CausalML Setup B** benchmark:
 
 ---
 
-### 5. Causal Survival Trees (Research Track)
+### 5. Honest Survival Partitioning (Research Track)
 
 > [!WARNING]
 > **Research Work Under Consideration**
-> Causal Survival Trees with Honest Sample Splitting are experimental research. Use at your own risk.
+> Honest survival partitioning is experimental research. Use it to study partition and estimation behavior, not to claim a causal effect.
 
-In survival settings with right censoring $(T_i, E_i)$ and binary intervention $W_i \in \{0, 1\}$, the target is the Conditional Average Treatment Effect on Restricted Mean Survival Time (RMST):
-$$\tau_{\text{RMST}}(x) = \mathbb{E}[\text{RMST}(1) - \text{RMST}(0) \mid X=x]$$
+With right-censored survival data $(T_i, E_i)$, this example fits a prognostic tree. It partitions covariates using a survival gain and reports each leaf's estimated median survival time. No treatment or intervention is supplied to `fit`, so this call does not identify a treated-versus-control contrast, a CATE, or an RMST treatment effect.
 
 #### Honest Sample Splitting
-Following Wager & Athey (2018) and Cui et al. (2023), `ModelTree(honesty=True, honesty_fraction=0.5)` partitions data into:
-- **Structure Set $S^{\text{tr}}$**: Used exclusively to place partition boundaries (e.g. maximizing $\Delta \text{RMST}$ or pseudo-value variance reduction).
-- **Estimation Set $S^{\text{est}}$**: Independent holdout used to fit leaf survival curves and estimate CATE.
+Following the sample-splitting idea in Wager & Athey (2018) and Cui et al. (2023), `ModelTree(honesty=True, honesty_fraction=0.5)` partitions data into:
+- **Structure Set $S^{\text{tr}}$**: Selects partition boundaries with the survival split criterion. It also supplies leaf estimates when estimation support is insufficient.
+- **Estimation Set $S^{\text{est}}$**: Independent holdout used to fit leaf survival curves and estimate median survival when support is sufficient.
 
-This honest decoupling removes optimistic selection bias in survival trees:
+This decoupling can reduce reuse of outcomes during partition selection. It does not create a treatment contrast or guarantee unbiasedness. If an estimation leaf lacks support, the implementation can fall back to structure rows. Treat that behavior as a limitation when interpreting results.
 
 ```python
 from mltreelib import ModelTree
 
-# Honest Causal Survival Tree
+# Honest survival partitioning
 tree = ModelTree(
     max_depth=3,
     min_rows=15,

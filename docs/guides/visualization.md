@@ -55,7 +55,7 @@ MAE: 0.2749999999999999
 
 ![Mixed-data regression tree](../assets/guides/data-tree.svg)
 
-`model.to_dot()` returns DOT text. Supply that text to Graphviz to render a diagram. `model.splits()` and `model.leaves()` expose structured information, while `model.break_down(row)` supports a path-based explanation for numeric rows. A test with raw string categories raised `TypeError` even though prediction accepted those rows. Mixed-category explanations are a product gap to investigate. Use [tree inspection](model-inspection-and-rules.md) for examples. Verify category labels and missing routing before presenting a rule as actionable. A path explains a prediction; it does not by itself establish a causal intervention.
+`model.to_dot()` returns DOT text. Supply that text to Graphviz to render a diagram. `model.splits()` and `model.leaves()` expose structured information, while `model.break_down(row)` supports a path-based explanation for numeric rows and accepted raw category strings in the checked mixed-data case. That case does not establish behavior for every model configuration. Use [tree inspection](model-inspection-and-rules.md) for examples. Verify category labels and missing routing before presenting a rule as actionable. A path explains a prediction; it does not by itself establish a causal intervention.
 
 ![Split importance](../assets/guides/data-importance.svg)
 
@@ -98,7 +98,7 @@ The public `mltreelib.plots` module exposes the functions below. `y_true` is the
 | What signal components did the generator realize? | `plot_variance_shares(shares)` | [Variance shares](../assets/plots/variance_shares.png) |
 | How does a series decompose? | `plot_decomposition(values, trend, detrended, deseason, residual, dates=None, axes=None)` | [Decomposition](../assets/plots/decomposition.png) |
 
-A calibration plot is a diagnostic. It does not fit a probability calibrator or change model predictions. Fitted post-hoc calibration is on the roadmap.
+A calibration plot is a diagnostic. It does not fit a probability calibrator or change model predictions. For fitted post-hoc calibration, see the [`IsotonicCalibrator` example in the evaluation guide](evaluation.md#classification-ranking-calibration-and-decisions).
 
 The chart functions accept an optional Matplotlib `ax`; `plot_decomposition` uses `axes` for its panels. When using your own axes, use the axes you supplied rather than relying on a return value. See [`examples/guides/metrics_showcase.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/metrics_showcase.py) for calls and chart generation. The [evaluation pathway](evaluation.md) explains how to choose a threshold and interpret held-out results.
 
@@ -107,4 +107,4 @@ The chart functions accept an optional Matplotlib `ax`; `plot_decomposition` use
 ![Score-band response example](../assets/plots/response.png)
 ![Decomposition example](../assets/plots/decomposition.png)
 
-When exporting a decision as a rule, [check split boundaries](serving-contract.md#5-check-split-boundaries) using the fitted model. The current DOT labels differ from prediction at an exact numeric split threshold in the checked example.
+When exporting a decision as a rule, [check split boundaries](serving-contract.md#5-check-split-boundaries) using the fitted model. DOT uses `<=` and `>` labels for numeric branches.

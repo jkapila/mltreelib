@@ -5,7 +5,7 @@ The supervised snippets use row-major `x_train` and `x_test`. Align the target a
 ## Regression
 
 ```python
-from mltreelib import GrowthControl, LeafControl, Metrics, ModelTree
+from mltreelib import GrowthControl, LeafControl, MetricsReport, ModelTree
 
 tree = ModelTree(
     growth_control=GrowthControl(max_depth=3, min_rows=20),
@@ -13,7 +13,8 @@ tree = ModelTree(
 )
 tree.fit(x_train, y_train)
 predictions = tree.predict(x_test)
-print(Metrics().regression(y_test, predictions)["mae"])
+report = MetricsReport("regression", y_test, predictions)
+print(report["mae"])
 print(tree.splits())
 ```
 
@@ -47,7 +48,7 @@ tree.fit(x_train, (time_train, event_train))
 curves = tree.predict(x_test, kind="survival", times=[30.0, 90.0, 180.0])
 ```
 
-Encode right censoring as 0 and an observed event as 1. Express prediction horizons in the same units as follow-up. For multiple causes, follow the [competing risks example](https://jkapila.github.io/mltreelib/examples/survival-trees/) and inspect cumulative incidence by cause.
+Encode right censoring as 0 and an observed event as 1. Express prediction horizons in the same units as follow-up. For multiple causes, follow the [competing risks guide](https://jkapila.github.io/mltreelib/concepts/survival-trees/) and inspect cumulative incidence by cause.
 
 ## Causal uplift
 
@@ -69,12 +70,12 @@ Use only features available before treatment. Check treated and control support 
 ## Clustering
 
 ```python
-from mltreelib.cluster import ClusterTree
+from mltreelib import ClusterModel
 
-tree = ClusterTree(kind="pct", max_depth=2, min_rows=20)
-tree.fit(x_train)
-labels = tree.predict(x_test, kind="cluster")
-print(tree.n_clusters_, tree.rules())
+model = ClusterModel(kind="pct", max_depth=2, min_rows=20)
+model.fit(x_train)
+labels = model.predict(x_test, kind="cluster")
+print(model.n_clusters_, model.rules())
 ```
 
 Give numeric features comparable scales for variance or distance objectives. Compare assignments on a common review set after independent refits. [Clustering pathway](https://jkapila.github.io/mltreelib/guides/clustering/)
@@ -82,11 +83,11 @@ Give numeric features comparable scales for variance or distance objectives. Com
 ## Anomaly detection
 
 ```python
-from mltreelib.anomaly import AnomalyTree
+from mltreelib import AnomalyModel
 
-tree = AnomalyTree(kind="eif", contamination=0.05, seed=42)
-tree.fit(x_train)
-scores = tree.predict(x_test, kind="score")
+model = AnomalyModel(kind="eif", contamination=0.05, seed=42)
+model.fit(x_train)
+scores = model.predict(x_test, kind="score")
 ranked = sorted(range(len(scores)), key=lambda i: (-scores[i], i))
 ```
 
@@ -107,7 +108,7 @@ tree.fit(x[:cut], actual[:cut])
 forecasts = tree.predict(x[cut:])
 ```
 
-Pass string entity IDs and ISO date strings. Sort by time and use a cut at a date boundary. The seven-day lag in this example assumes each lagged observation exists at scoring time. For a fixed-origin forecast, build every feature from data available at that origin. Use a rolling-origin or blocked holdout. [Forecasting example](https://jkapila.github.io/mltreelib/examples/timeseries-forecasting/)
+Pass string entity IDs and ISO date strings. Sort by time and use a cut at a date boundary. The seven-day lag in this example assumes each lagged observation exists at scoring time. For a fixed-origin forecast, build every feature from data available at that origin. Use a rolling-origin or blocked holdout. [Forecasting guide](https://jkapila.github.io/mltreelib/concepts/timeseries-forecasting/)
 
 ## Save and inspect
 

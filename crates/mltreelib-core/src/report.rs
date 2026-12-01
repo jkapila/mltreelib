@@ -106,6 +106,52 @@ pub struct InferenceSection {
     pub f_p_value: Option<f64>,
 }
 
+/// Value in a cluster profile prototype (numeric mean or categorical mode).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ProfileValue {
+    Number(f64),
+    Text(String),
+}
+
+/// Per-cluster summary profile row.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ClusterProfileRow {
+    pub cluster_id: i64,
+    pub size: usize,
+    pub share: f64,
+    pub features: Vec<String>,
+    pub feature_kinds: Vec<String>,
+    pub prototype: Vec<Option<ProfileValue>>,
+    pub spread: Vec<Option<f64>>,
+    pub category_counts: Vec<Option<BTreeMap<String, usize>>>,
+    pub missing_rate: Vec<f64>,
+}
+
+/// Single ranked case in an anomaly review queue.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AnomalyQueueCase {
+    pub rank: usize,
+    pub row_id: usize,
+    pub score: f64,
+    pub threshold: f64,
+    pub percentile: f64,
+    #[serde(default)]
+    pub leading_features: Vec<String>,
+    #[serde(default)]
+    pub standardized_deviations: Vec<String>,
+    #[serde(default)]
+    pub explanation_note: String,
+}
+
+/// Anomaly review queue section.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AnomalyQueueSection {
+    pub cases: Vec<AnomalyQueueCase>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
 /// Complete Unified Model Report.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ModelReport {
@@ -116,6 +162,10 @@ pub struct ModelReport {
     pub controller: ControllerSection,
     pub diagnostics: DiagnosticsSection,
     pub inference: Option<InferenceSection>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cluster_profiles: Option<Vec<ClusterProfileRow>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anomaly_queue: Option<AnomalyQueueSection>,
 }
 
 impl ModelReport {
@@ -135,11 +185,19 @@ impl ModelReport {
             controller,
             diagnostics,
             inference,
+            cluster_profiles: None,
+            anomaly_queue: None,
         }
     }
 
     /// Render report as formatted R/statsmodels-style text.
     pub fn to_text(&self) -> String {
+        self.to_summary_text(true)
+    }
+
+    /// Render concise summary (Objective with Method & Structure + Diagnostics) when `full` is false,
+    /// or all sections including Learner and Controller knobs when `full` is true.
+    pub fn to_summary_text(&self, full: bool) -> String {
         let mut out = String::new();
         let bar = "=".repeat(78);
         let sub = "-".repeat(78);
@@ -159,6 +217,18 @@ impl ModelReport {
             out.push_str(&format!("  Form:              {}\n", form));
         }
         out.push_str(&format!("  Direction:         {}\n", self.objective.direction));
+        if !full {
+            out.push_str(&format!("  Method:            {}\n", self.learner.kind));
+            if !self.learner.structure.is_empty() {
+                let struct_parts: Vec<String> = self
+                    .learner
+                    .structure
+                    .iter()
+                    .map(|(k, v)| format!("{}={}", k, v))
+                    .collect();
+                out.push_str(&format!("  Structure:         {}\n", struct_parts.join(", ")));
+            }
+        }
         if let Some(val) = self.objective.final_value {
             let u = self.objective.units.as_deref().unwrap_or("");
             out.push_str(format!("  Final Loss/Value:  {:.6} {}\n", val, u).trim_end());
@@ -169,56 +239,60 @@ impl ModelReport {
         }
         out.push('\n');
 
-        // 2. Learner
-        out.push_str("2. LEARNER\n");
-        out.push_str(&sub);
-        out.push('\n');
-        out.push_str(&format!("  Family:            {}\n", self.learner.family));
-        out.push_str(&format!("  Method:            {}\n", self.learner.kind));
-        out.push_str(&format!("  Representation:    {}\n", self.learner.representation));
-        out.push_str(&format!("  Nominal Complexity: {}\n", self.learner.nominal_complexity));
-        if let Some(eff) = self.learner.effective_complexity {
-            out.push_str(&format!("  Effective Complexity: {:.4}\n", eff));
-        }
-        if !self.learner.structure.is_empty() {
-            out.push_str("  Structure:\n");
-            for (k, v) in &self.learner.structure {
-                out.push_str(&format!("    - {}: {}\n", k, v));
+        if full {
+            // 2. Learner
+            out.push_str("2. LEARNER\n");
+            out.push_str(&sub);
+            out.push('\n');
+            out.push_str(&format!("  Family:            {}\n", self.learner.family));
+            out.push_str(&format!("  Method:            {}\n", self.learner.kind));
+            out.push_str(&format!("  Representation:    {}\n", self.learner.representation));
+            out.push_str(&format!("  Nominal Complexity: {}\n", self.learner.nominal_complexity));
+            if let Some(eff) = self.learner.effective_complexity {
+                out.push_str(&format!("  Effective Complexity: {:.4}\n", eff));
             }
-        }
-        if !self.learner.capabilities.is_empty() {
-            out.push_str(&format!("  Capabilities:      {}\n", self.learner.capabilities.join(", ")));
-        }
-        out.push('\n');
-
-        // 3. Controller
-        out.push_str("3. CONTROLLER\n");
-        out.push_str(&sub);
-        out.push('\n');
-        out.push_str(&format!("  Selected Kind:     {}\n", self.controller.kind));
-        if let Some(seed) = self.controller.seed {
-            out.push_str(&format!("  Random Seed:       {}\n", seed));
-        }
-        out.push_str(&format!("  Missing Policy:    {}\n", self.controller.missing_policy));
-        if let Some(b) = self.controller.iteration_budget {
-            out.push_str(&format!("  Iteration Budget:  {}\n", b));
-        }
-        if let Some(b) = self.controller.evaluation_budget {
-            out.push_str(&format!("  Evaluation Budget: {}\n", b));
-        }
-        if let Some(fb) = &self.controller.fallback_reason {
-            out.push_str(&format!("  Fallback Reason:   {}\n", fb));
-        }
-        if !self.controller.config.is_empty() {
-            out.push_str("  Knobs:\n");
-            for (k, v) in &self.controller.config {
-                out.push_str(&format!("    - {}: {}\n", k, v));
+            if !self.learner.structure.is_empty() {
+                out.push_str("  Structure:\n");
+                for (k, v) in &self.learner.structure {
+                    out.push_str(&format!("    - {}: {}\n", k, v));
+                }
             }
-        }
-        out.push('\n');
+            if !self.learner.capabilities.is_empty() {
+                out.push_str(&format!("  Capabilities:      {}\n", self.learner.capabilities.join(", ")));
+            }
+            out.push('\n');
 
-        // 4. Diagnostics
-        out.push_str("4. DIAGNOSTICS\n");
+            // 3. Controller
+            out.push_str("3. CONTROLLER\n");
+            out.push_str(&sub);
+            out.push('\n');
+            out.push_str(&format!("  Selected Kind:     {}\n", self.controller.kind));
+            if let Some(seed) = self.controller.seed {
+                out.push_str(&format!("  Random Seed:       {}\n", seed));
+            }
+            out.push_str(&format!("  Missing Policy:    {}\n", self.controller.missing_policy));
+            if let Some(b) = self.controller.iteration_budget {
+                out.push_str(&format!("  Iteration Budget:  {}\n", b));
+            }
+            if let Some(b) = self.controller.evaluation_budget {
+                out.push_str(&format!("  Evaluation Budget: {}\n", b));
+            }
+            if let Some(fb) = &self.controller.fallback_reason {
+                out.push_str(&format!("  Fallback Reason:   {}\n", fb));
+            }
+            if !self.controller.config.is_empty() {
+                out.push_str("  Knobs:\n");
+                for (k, v) in &self.controller.config {
+                    out.push_str(&format!("    - {}: {}\n", k, v));
+                }
+            }
+            out.push('\n');
+        }
+
+        // Diagnostics
+        let diag_num = if full { "4. DIAGNOSTICS" } else { "2. DIAGNOSTICS" };
+        out.push_str(diag_num);
+        out.push('\n');
         out.push_str(&sub);
         out.push('\n');
         if let Some(conv) = self.diagnostics.converged {
@@ -285,9 +359,96 @@ impl ModelReport {
             }
         }
 
+        // 6. Cluster Profiles (if present)
+        if let Some(profiles) = &self.cluster_profiles {
+            out.push_str("Cluster Profiles:\n");
+            if profiles.is_empty() {
+                out.push_str("  (no non-noise clusters discovered)\n");
+            } else {
+                out.push_str(&format!(
+                    "  {:<8} {:>6} {:>8}  Prototype (mean +/- std or mode, miss%)\n",
+                    "Cluster", "Size", "Share"
+                ));
+                for p in profiles {
+                    let parts = Self::format_cluster_profile_parts(p);
+                    out.push_str(&format!(
+                        "  {:<8} {:>6} {:>7.1}%  {}\n",
+                        p.cluster_id,
+                        p.size,
+                        p.share * 100.0,
+                        parts.join(", ")
+                    ));
+                }
+            }
+            out.push('\n');
+        }
+
+        // 7. Anomaly Review Queue (if present)
+        if let Some(queue) = &self.anomaly_queue {
+            out.push_str("Top-Cases Review Queue:\n");
+            if queue.cases.is_empty() {
+                let msg = queue
+                    .note
+                    .as_deref()
+                    .unwrap_or("(no ranked cases recorded)");
+                out.push_str(&format!("  {}\n", msg));
+            } else {
+                out.push_str(&format!(
+                    "  {:>4} {:>6} {:>10} {:>10} {:>7}  Standardized Deviations (|z|)\n",
+                    "Rank", "Row", "Score", "Threshold", "Pct"
+                ));
+                for c in &queue.cases {
+                    let feats = if !c.standardized_deviations.is_empty() {
+                        c.standardized_deviations.join(", ")
+                    } else if !c.leading_features.is_empty() {
+                        c.leading_features.join(", ")
+                    } else if !c.explanation_note.is_empty() {
+                        format!("({})", c.explanation_note)
+                    } else {
+                        "(unavailable: categorical/missing)".to_string()
+                    };
+                    out.push_str(&format!(
+                        "  {:>4} {:>6} {:>10.4} {:>10.4} {:>6.1}%  {}\n",
+                        c.rank, c.row_id, c.score, c.threshold, c.percentile, feats
+                    ));
+                }
+                if let Some(note) = &queue.note {
+                    out.push_str(&format!("  Note: {}\n", note));
+                }
+            }
+            out.push('\n');
+        }
+
         out.push_str(&bar);
         out.push('\n');
         out
+    }
+
+    fn format_cluster_profile_parts(p: &ClusterProfileRow) -> Vec<String> {
+        let mut parts = Vec::with_capacity(p.features.len());
+        for (j, fname) in p.features.iter().enumerate() {
+            let proto = p.prototype.get(j).and_then(|v| v.as_ref());
+            let sd = p.spread.get(j).and_then(|v| *v).unwrap_or(0.0);
+            let miss = p.missing_rate.get(j).copied().unwrap_or(0.0);
+            let miss_str = format!("[miss={:.1}%]", miss * 100.0);
+            match proto {
+                None => parts.push(format!("{}=NA {}", fname, miss_str)),
+                Some(ProfileValue::Text(mode)) => {
+                    let counts = p.category_counts.get(j).and_then(|c| c.as_ref());
+                    if let Some(map) = counts {
+                        let n_obs: usize = map.values().sum();
+                        let cnt = map.get(mode).copied().unwrap_or(0);
+                        parts.push(format!("{}={} ({}/{}) {}", fname, mode, cnt, n_obs, miss_str));
+                    } else {
+                        parts.push(format!("{}={} ({}/{}) {}", fname, mode, p.size, p.size, miss_str));
+                    }
+                }
+                Some(ProfileValue::Number(mu)) => {
+                    parts.push(format!("{}={:.3}+/-{:.3} {}", fname, mu, sd, miss_str));
+                }
+            }
+        }
+        parts
     }
 
     /// Render report as formatted Markdown.
@@ -410,6 +571,68 @@ impl ModelReport {
                             c.name, c.estimate, c.std_err, c.stat_value, p_str, c.ci_lower, c.ci_upper
                         ));
                     }
+                }
+                out.push('\n');
+            }
+        }
+
+        // 6. Cluster Profiles
+        if let Some(profiles) = &self.cluster_profiles {
+            out.push_str("## Cluster Profiles\n\n");
+            if profiles.is_empty() {
+                out.push_str("(no non-noise clusters discovered)\n\n");
+            } else {
+                out.push_str("| Cluster | Size | Share | Features |\n");
+                out.push_str("| :--- | :---: | :---: | :--- |\n");
+                for p in profiles {
+                    let parts = Self::format_cluster_profile_parts(p)
+                        .into_iter()
+                        .map(|s| s.replace('|', "\\|").replace('\n', " "))
+                        .collect::<Vec<_>>();
+                    out.push_str(&format!(
+                        "| `{}` | {} | {:.1}% | {} |\n",
+                        p.cluster_id,
+                        p.size,
+                        p.share * 100.0,
+                        parts.join(", ")
+                    ));
+                }
+                out.push('\n');
+            }
+        }
+
+        // 7. Anomaly Review Queue
+        if let Some(queue) = &self.anomaly_queue {
+            out.push_str("## Top-Cases Review Queue\n\n");
+            if queue.cases.is_empty() {
+                let msg = queue
+                    .note
+                    .as_deref()
+                    .unwrap_or("(no ranked cases recorded)");
+                out.push_str(&format!("{}\n\n", msg));
+            } else {
+                out.push_str("| Rank | Row | Score | Threshold | Percentile | Standardized Deviations (|z|) |\n");
+                out.push_str("| :---: | :---: | :---: | :---: | :---: | :--- |\n");
+                for c in &queue.cases {
+                    let feats = if !c.standardized_deviations.is_empty() {
+                        c.standardized_deviations.join(", ")
+                    } else if !c.leading_features.is_empty() {
+                        c.leading_features.join(", ")
+                    } else if !c.explanation_note.is_empty() {
+                        format!("({})", c.explanation_note)
+                    } else {
+                        "(unavailable: categorical/missing)".to_string()
+                    };
+                    let feats = feats
+                        .replace('|', "\\|")
+                        .replace('\n', " ");
+                    out.push_str(&format!(
+                        "| {} | {} | {:.4} | {:.4} | {:.1}% | {} |\n",
+                        c.rank, c.row_id, c.score, c.threshold, c.percentile, feats
+                    ));
+                }
+                if let Some(note) = &queue.note {
+                    out.push_str(&format!("\n> [!NOTE]\n> {}\n", note));
                 }
                 out.push('\n');
             }

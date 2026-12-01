@@ -119,6 +119,64 @@ For a fitted EIF, `tree.save("anomalies.json")` stores the model and fitted thre
 | **`"rct"`** | Robust Random Cut Trees (co-displacement scoring) | Dynamic time-series streams with concept drift |
 | **`"active"`** | Active learning tree with expert feedback loops | Human-in-the-loop analyst triage queues |
 
+> [!NOTE]
+> `AnomalyModel` defaults to `max_depth=10` and `min_rows=20` (unlike `ModelTree`, which defaults to `max_depth=6` and `min_rows=15`).
+
+## Reviewing top cases (`summary()` and `report`)
+
+Call `model.summary()` to print the four-section `ModelReport` together with the **Top-Cases Review Queue** (rank, row index, score, empirical percentile, and marginal standardized feature deviations `|z|`).
+
+<!-- run -->
+```python
+import random
+from mltreelib import AnomalyModel
+
+rng = random.Random(42)
+x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(60)]
+model = AnomalyModel(kind="eif", max_depth=6, min_rows=20, contamination=0.1, seed=42)
+model.fit(x, col_names=["f0", "f1", "f2"])
+print(model.summary())
+```
+
+<!-- output -->
+```text
+==============================================================================
+Model Report: Anomaly Detection Model
+==============================================================================
+1. OBJECTIVE
+------------------------------------------------------------------------------
+  Target Goal:       Unsupervised Anomaly & Novelty Scoring
+  Form:              score(x) >= threshold (calibrated)
+  Direction:         minimize
+  Method:            Anomaly Model (EIF)
+  Structure:         contamination=0.1000
+
+2. DIAGNOSTICS
+------------------------------------------------------------------------------
+  Converged:         Yes
+  Stop Reason:       Tree construction & threshold calibration completed
+  Quality Metrics:
+    - flagged_rate        : 0.100000
+    - n_flagged           : 6.000000
+    - threshold           : 0.685511
+
+Top-Cases Review Queue:
+  Rank    Row      Score  Threshold     Pct  Standardized Deviations (|z|)
+     1     36     0.8280     0.6855  100.0%  f0(|z|=2.80), f1(|z|=0.80)
+     2     25     0.7534     0.6855   98.3%  f1(|z|=1.08), f0(|z|=1.07)
+     3     20     0.6855     0.6855   96.7%  f2(|z|=1.65), f0(|z|=1.47)
+     4     21     0.6855     0.6855   96.7%  f2(|z|=1.67), f1(|z|=1.08)
+     5     31     0.6855     0.6855   96.7%  f0(|z|=1.27), f1(|z|=1.02)
+     6     54     0.6855     0.6855   96.7%  f1(|z|=2.48), f0(|z|=0.19)
+     7     33     0.6238     0.6855   90.0%  f1(|z|=1.83), f0(|z|=0.54)
+     8     40     0.6238     0.6855   90.0%  f1(|z|=1.47), f0(|z|=0.03)
+     9     41     0.6238     0.6855   90.0%  f0(|z|=1.49), f1(|z|=1.00)
+    10     45     0.6238     0.6855   90.0%  f1(|z|=1.76), f0(|z|=0.53)
+  Note: Standardized deviations rank marginal |x - mean| / std across numeric features, not engine attribution.
+
+==============================================================================
+```
+
 ---
 
 ## Next Steps

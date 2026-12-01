@@ -1,3 +1,9 @@
+---
+date: "2026-10-29"
+updated: "2026-11-25"
+version: "0.4.16"
+---
+
 # Installation
 
 Install mltreelib as a Python wheel with a Rust core. Model fitting and inference require no additional Python packages.

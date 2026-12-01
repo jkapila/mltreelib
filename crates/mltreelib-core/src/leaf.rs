@@ -985,6 +985,154 @@ pub fn fit_leaf_model(
             0.0
         };
         let tau = mean_treated - mean_control;
+        let tau_se = if n_treated >= 2 && n_control >= 2 && w_treated > 0.0 && w_control > 0.0 {
+            let mut w2_t = 0.0;
+            let mut w2_c = 0.0;
+            let mut ss_t = 0.0;
+            let mut ss_c = 0.0;
+            for &r in rows {
+                let wt = w[r];
+                if wt <= 0.0 {
+                    continue;
+                }
+                let t = treat.get(r).copied().unwrap_or(0.0);
+                let y_val = y[r];
+                if t > 0.0 {
+                    w2_t += wt * wt;
+                    let d = y_val - mean_treated;
+                    ss_t += wt * d * d;
+                } else {
+                    w2_c += wt * wt;
+                    let d = y_val - mean_control;
+                    ss_c += wt * d * d;
+                }
+            }
+            let neff_t = if w2_t > 0.0 { (w_treated * w_treated) / w2_t } else { 0.0 };
+            let neff_c = if w2_c > 0.0 { (w_control * w_control) / w2_c } else { 0.0 };
+            if neff_t > 1.0 && neff_c > 1.0 {
+                let var_t = (ss_t / w_treated) * (neff_t / (neff_t - 1.0));
+                let var_c = (ss_c / w_control) * (neff_c / (neff_c - 1.0));
+                let se = (var_t / neff_t + var_c / neff_c).sqrt();
+                if se.is_finite() { Some(se) } else { None }
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        let fit_causal_arm = |arm_rows: &[usize], arm_mean: f64| -> Option<LinearModel> {
+            if arm_rows.is_empty() {
+                return None;
+            }
+            let design_ctx = prepare_leaf_design(cols, w, arm_rows, path, active, control);
+            if !design_ctx.valid {
+                return None;
+            }
+            let output = crate::solver::solve_leaf_problem(&crate::solver::LeafFitProblem::Linear(
+                crate::solver::LeafLinearProblem {
+                    cols,
+                    y,
+                    w,
+                    rows: &design_ctx.rows,
+                    chosen: &design_ctx.chosen,
+                    with_indicators: design_ctx.with_indicators,
+                    impute_means: design_ctx.impute_means.as_deref(),
+                    family: LeafFamily::Gaussian,
+                    solver: control.solver,
+                    l1: control.l1,
+                    l2: control.l2,
+                    monotone: control.effective_leaf_monotone(),
+                    mean: arm_mean,
+                    extra: Some(&control.extra),
+                    tweedie_p: control.tweedie_p,
+                    tobit_threshold: control.tobit_threshold,
+                    verbose: control.verbose,
+                    groups: control.groups.clone(),
+                    group_l2: control.group_l2,
+                },
+            ))
+            .ok()?;
+            let lm = output.linear?;
+            if !lm.intercept.is_finite()
+                || lm.coef.iter().chain(&lm.na_coef).any(|c| !c.is_finite())
+            {
+                return None;
+            }
+            Some(lm)
+        };
+        let tau_linear = if control.leaf == LeafKind::Linear {
+            let treated_rows: Vec<usize> = rows
+                .iter()
+                .copied()
+                .filter(|&r| w[r] > 0.0 && treat.get(r).copied().unwrap_or(0.0) > 0.0)
+                .collect();
+            let control_rows: Vec<usize> = rows
+                .iter()
+                .copied()
+                .filter(|&r| w[r] > 0.0 && treat.get(r).copied().unwrap_or(0.0) <= 0.0)
+                .collect();
+            match (
+                fit_causal_arm(&treated_rows, mean_treated),
+                fit_causal_arm(&control_rows, mean_control),
+            ) {
+                (Some(lm_t), Some(lm_c)) => {
+                    let mut union_cols: Vec<usize> = lm_t
+                        .cols
+                        .iter()
+                        .chain(&lm_c.cols)
+                        .copied()
+                        .collect();
+                    union_cols.sort_unstable();
+                    union_cols.dedup();
+                    let arm_coef = |lm: &LinearModel, col: usize| -> f64 {
+                        lm.cols
+                            .iter()
+                            .position(|&c| c == col)
+                            .and_then(|k| lm.coef.get(k).copied())
+                            .unwrap_or(0.0)
+                    };
+                    let arm_na_effect = |lm: &LinearModel, col: usize| -> Option<f64> {
+                        let k = lm.cols.iter().position(|&c| c == col)?;
+                        if let Some(Some(m)) = lm.feature_means.get(k) {
+                            Some(lm.coef[k] * m)
+                        } else {
+                            lm.na_coef.get(k).copied()
+                        }
+                    };
+                    let coef_diff: Vec<f64> = union_cols
+                        .iter()
+                        .map(|&col| arm_coef(&lm_t, col) - arm_coef(&lm_c, col))
+                        .collect();
+                    let any_na_terms = union_cols.iter().any(|&col| {
+                        arm_na_effect(&lm_t, col).is_some() || arm_na_effect(&lm_c, col).is_some()
+                    });
+                    let na_coef = if any_na_terms {
+                        union_cols
+                            .iter()
+                            .map(|&col| {
+                                arm_na_effect(&lm_t, col).unwrap_or(0.0)
+                                    - arm_na_effect(&lm_c, col).unwrap_or(0.0)
+                            })
+                            .collect()
+                    } else {
+                        Vec::new()
+                    };
+                    Some(LinearModel {
+                        cols: union_cols,
+                        coef: coef_diff,
+                        na_coef,
+                        feature_means: Vec::new(),
+                        intercept: lm_t.intercept - lm_c.intercept,
+                        summary: None,
+            quantile_info: None,
+            huber_info: None,
+                    })
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
         Some(crate::node_stats::CausalStats {
             tau,
             mean_treated,
@@ -993,6 +1141,8 @@ pub fn fit_leaf_model(
             n_control,
             w_treated,
             w_control,
+            tau_linear,
+            tau_se,
         })
     } else {
         None
@@ -1011,7 +1161,7 @@ pub fn fit_leaf_model(
                 .any(|&sign| sign != 0),
         },
     );
-    if family == LeafFamily::Softmax {
+    if family == LeafFamily::Softmax && control.leaf != LeafKind::Knn {
         let n_classes = control.n_classes.unwrap_or_else(|| {
             rows.iter()
                 .filter(|&&r| w[r] > 0.0)
@@ -1087,6 +1237,8 @@ pub fn fit_leaf_model(
                         cols: design_ctx.chosen.clone(),
                         intercept: mean_c.ln() - (1.0 - mean_c).ln(),
                         summary: None,
+            quantile_info: None,
+            huber_info: None,
                     });
                     models.push(lm);
                 }
@@ -1160,11 +1312,15 @@ pub fn fit_leaf_model(
 
         let mut cum_hazard = Vec::with_capacity(distinct_event_times.len());
         let mut survival = Vec::with_capacity(distinct_event_times.len());
+        let mut at_risk = Vec::with_capacity(distinct_event_times.len());
+        let mut events_at_time = Vec::with_capacity(distinct_event_times.len());
+        let mut survival_se = Vec::with_capacity(distinct_event_times.len());
         let mut cif: Vec<Vec<f64>> =
             vec![Vec::with_capacity(distinct_event_times.len()); causes.len()];
         let mut cur_cif: Vec<f64> = vec![0.0; causes.len()];
         let mut current_h = 0.0;
         let mut current_s = 1.0;
+        let mut greenwood_sum = 0.0;
         let mut median_time = records.last().map(|r| r.0).unwrap_or(0.0);
         let mut found_median = false;
 
@@ -1185,10 +1341,16 @@ pub fn fit_leaf_model(
                 }
             }
             let s_prev = current_s;
+            let mut se_valid = nj > dj;
             if nj > 0.0 {
                 let hj = dj / nj;
                 current_h += hj;
                 current_s *= (1.0 - hj).clamp(0.0, 1.0);
+                if nj > dj && dj > 0.0 {
+                    greenwood_sum += dj / (nj * (nj - dj));
+                } else if dj > 0.0 {
+                    se_valid = false;
+                }
                 for c_idx in 0..causes.len() {
                     let d_c = dj_cause[c_idx];
                     if d_c > 0.0 {
@@ -1196,8 +1358,15 @@ pub fn fit_leaf_model(
                     }
                 }
             }
+            at_risk.push(nj);
+            events_at_time.push(dj);
             cum_hazard.push(current_h);
             survival.push(current_s);
+            survival_se.push(if se_valid && current_s > 0.0 {
+                current_s * greenwood_sum.sqrt()
+            } else {
+                f64::NAN
+            });
             for c_idx in 0..causes.len() {
                 cif[c_idx].push(cur_cif[c_idx]);
             }
@@ -1223,6 +1392,10 @@ pub fn fit_leaf_model(
             causes,
             cif,
             event_counts,
+            at_risk,
+            events_at_time,
+            survival_se,
+            median_reached: found_median,
         };
 
         // 1. Parametric AFT Model fitting
@@ -1666,6 +1839,8 @@ pub fn fit_leaf_model(
                                     cols: chosen.clone(),
                                     intercept: f64::NAN,
                                     summary: None,
+            quantile_info: None,
+            huber_info: None,
                                 })
                             }
                         })
@@ -1691,6 +1866,8 @@ pub fn fit_leaf_model(
                                 cols: chosen.clone(),
                                 intercept: f64::NAN,
                                 summary: None,
+            quantile_info: None,
+            huber_info: None,
                             })
                         }
                     }

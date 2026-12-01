@@ -2,26 +2,13 @@
 
 Same big diamonds dataset as the model-building example.
 
-    uv run --with pandas python examples/guides/inspection.py
+    uv run --with pyarrow python examples/guides/inspection.py
 """
 
-import pandas as pd
-from mltreelib import MetricsReport, ModelTree, OneHotEncoder
+from mltreelib import MetricsReport, ModelTree
 from mltreelib.data import Dataset
 
-df = pd.read_parquet("datasets/diamonds.parquet")
-y = df["price"].astype(float).tolist()
-x = df.drop(columns=["price"]).copy()
-for col in x.select_dtypes(include="category").columns:
-    enc = OneHotEncoder()
-    enc.fit([None if v is None else str(v) for v in x[col].astype(object)])
-    dummies = enc.transform(
-        [None if v is None else str(v) for v in x[col].astype(object)]
-    )
-    x = x.drop(columns=[col])
-    for level, values in dummies.items():
-        x[f"{col}_{level}"] = values
-ds = Dataset(x.assign(price=y).to_dict("list"), target="price")  # missing cells stay missing (NaN)
+ds = Dataset.load("diamonds", target="price")
 
 # Deterministic 80/20 split, no shuffling: first 80% of rows train, last 20% test.
 train, test = ds.split(test_size=0.2, time=True)
@@ -66,7 +53,7 @@ print(
 )
 
 # --- explaining one prediction (DALEX-style break-down) -----------------
-row = test["x"][0]
+row = test.x[0]
 bd = model.break_down(row)
 total = sum(d for _, d in bd["steps"])
 print(
@@ -84,7 +71,7 @@ print(
 
 # --- feature importance (share of total split gain) --------------------
 imp = model.feature_importance()
-print("\nfeature importance (top 5 of %d):" % len(imp))
+print(f"\nfeature importance (top 5 of {len(imp)}):")
 for name, share in imp[:5]:
     print(f"  {name:<6} {share:.3f}")
 

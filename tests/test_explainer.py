@@ -146,3 +146,26 @@ def test_evaluation_curves_in_metrics_and_plots():
     assert "points" in lift
     ax_lift = plots.plot_lift(y_true, scores)
     assert ax_lift is not None
+
+    # String-label binary plots (F5)
+    y_str = ["neg" if v == 0 else "pos" for v in y_true]
+    assert "AUC = 1.000" in plots.plot_roc(y_str, scores).get_title()
+    assert "AUC = 0.000" in plots.plot_roc(y_str, scores, pos_label="neg").get_title()
+    assert "AP = 1.000" in plots.plot_pr(y_str, scores).get_title()
+    assert plots.plot_cumulative_gain(y_str, scores) is not None
+    assert plots.plot_lift(y_str, scores) is not None
+    assert plots.plot_ks(y_str, scores) is not None
+    assert plots.plot_decile(y_str, scores, n_buckets=5) is not None
+    assert plots.plot_calibration(y_str, scores, n_bins=5) is not None
+    assert plots.plot_response(y_str, scores, n_buckets=5) is not None
+    assert plots.plot_double_lift(y_str, scores, scores, n_buckets=5) is not None
+    # Missing string labels preserved as NaN and handled cleanly
+    y_str_na = [None] + y_str[1:]
+    assert plots.plot_roc(y_str_na, scores) is not None
+    # Custom pos_label works for multiclass or arbitrary target labels
+    assert plots.plot_roc(["a", "a", "b", "c"] * 25, scores, pos_label="c") is not None
+    import pytest
+    with pytest.raises(ValueError, match="pos_label"):
+        plots.plot_roc(y_str, scores, pos_label="missing")
+    with pytest.raises(ValueError, match="2 distinct classes"):
+        plots.plot_roc(["a", "b", "c"] * 10, scores[:30])

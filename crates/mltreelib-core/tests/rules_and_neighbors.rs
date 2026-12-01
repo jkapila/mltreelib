@@ -69,6 +69,7 @@ fn test_regression_summary_r_format() {
     let mut params = ModelTreeParams::default();
     params.max_depth = 1;
     params.min_rows = 10;
+    params.l2 = 0.0;
     params.leaf = LeafKind::Linear;
     params.leaf_cols = LeafCols::All;
 

@@ -696,7 +696,32 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             feature_means: Vec::new(),
             intercept: solution[0],
             summary: None,
+            quantile_info: None,
+            huber_info: None,
         };
+        let is_constrained = problem.monotone.iter().any(|&m| m != 0)
+            || problem
+                .extra
+                .and_then(|e| e.get("non_negative"))
+                .is_some_and(|&v| v > 0.0)
+            || problem
+                .extra
+                .and_then(|e| e.get("non_negative_intercept"))
+                .is_some_and(|&v| v > 0.0);
+        let compute_inference = problem.l1 == 0.0
+            && problem.l2 == 0.0
+            && problem.group_l2 == 0.0
+            && !is_constrained
+            && !problem.with_indicators;
+        let (q_summary, q_info) = crate::node_stats::compute_quantile_summary(
+            &view,
+            problem.chosen,
+            &model,
+            tau,
+            compute_inference,
+        );
+        model.summary = q_summary;
+        model.quantile_info = Some(q_info);
         apply_feature_means(&mut model, problem.impute_means);
         return Ok(LeafSolveOutput {
             linear: Some(model),
@@ -742,6 +767,14 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             feature_means: Vec::new(),
             intercept: solution[0],
             summary: None,
+            quantile_info: None,
+            huber_info: Some(crate::node_stats::HuberFitSummary {
+                delta: result.delta,
+                scale: result.scale,
+                huber_loss: result.loss,
+                n_iter: result.n_iter,
+                converged: result.converged,
+            }),
         };
         apply_feature_means(&mut model, problem.impute_means);
         return Ok(LeafSolveOutput {
@@ -787,6 +820,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             feature_means: Vec::new(),
             intercept: solution[0],
             summary: None,
+            quantile_info: None,
+            huber_info: None,
         };
         apply_feature_means(&mut model, problem.impute_means);
         return Ok(LeafSolveOutput {
@@ -832,6 +867,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             feature_means: Vec::new(),
             intercept: solution[0],
             summary: None,
+            quantile_info: None,
+            huber_info: None,
         };
         apply_feature_means(&mut model, problem.impute_means);
         return Ok(LeafSolveOutput {
@@ -859,6 +896,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             15,
             1e-5,
         )?;
+        let nb_alpha = result.alpha;
         let solution = result.coefficients;
         if !solution.iter().all(|value| value.is_finite())
             || (0..view.n_rows()).any(|i| !view.eval_row(i, &solution).is_finite())
@@ -876,7 +914,35 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             feature_means: Vec::new(),
             intercept: solution[0],
             summary: None,
+            quantile_info: None,
+            huber_info: None,
         };
+        let is_constrained = problem.monotone.iter().any(|&m| m != 0)
+            || problem
+                .extra
+                .and_then(|e| e.get("non_negative"))
+                .is_some_and(|&v| v > 0.0)
+            || problem
+                .extra
+                .and_then(|e| e.get("non_negative_intercept"))
+                .is_some_and(|&v| v > 0.0);
+        if !result.stabilized
+            && problem.l1 == 0.0
+            && problem.l2 == 0.0
+            && problem.group_l2 == 0.0
+            && !is_constrained
+            && !problem.with_indicators
+        {
+            model.summary = crate::node_stats::compute_glm_summary(
+                &view,
+                problem.chosen,
+                &model,
+                LeafFamily::NegativeBinomial,
+                problem.tweedie_p,
+                problem.tobit_threshold,
+                Some(nb_alpha),
+            );
+        }
         apply_feature_means(&mut model, problem.impute_means);
         return Ok(LeafSolveOutput {
             linear: Some(model),
@@ -903,6 +969,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             15,
             1e-5,
         )?;
+        let beta_phi = result.phi;
         let solution = result.coefficients;
         if !solution.iter().all(|value| value.is_finite())
             || (0..view.n_rows()).any(|i| !view.eval_row(i, &solution).is_finite())
@@ -920,7 +987,35 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             feature_means: Vec::new(),
             intercept: solution[0],
             summary: None,
+            quantile_info: None,
+            huber_info: None,
         };
+        let is_constrained = problem.monotone.iter().any(|&m| m != 0)
+            || problem
+                .extra
+                .and_then(|e| e.get("non_negative"))
+                .is_some_and(|&v| v > 0.0)
+            || problem
+                .extra
+                .and_then(|e| e.get("non_negative_intercept"))
+                .is_some_and(|&v| v > 0.0);
+        if !result.stabilized
+            && problem.l1 == 0.0
+            && problem.l2 == 0.0
+            && problem.group_l2 == 0.0
+            && !is_constrained
+            && !problem.with_indicators
+        {
+            model.summary = crate::node_stats::compute_glm_summary(
+                &view,
+                problem.chosen,
+                &model,
+                LeafFamily::Beta,
+                problem.tweedie_p,
+                problem.tobit_threshold,
+                Some(beta_phi),
+            );
+        }
         apply_feature_means(&mut model, problem.impute_means);
         return Ok(LeafSolveOutput {
             linear: Some(model),
@@ -1018,7 +1113,34 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 feature_means: Vec::new(),
                 intercept: solution[0],
                 summary: None,
+            quantile_info: None,
+            huber_info: None,
             };
+            let is_constrained = problem.monotone.iter().any(|&m| m != 0)
+                || problem
+                    .extra
+                    .and_then(|e| e.get("non_negative"))
+                    .is_some_and(|&v| v > 0.0)
+                || problem
+                    .extra
+                    .and_then(|e| e.get("non_negative_intercept"))
+                    .is_some_and(|&v| v > 0.0);
+            if problem.l1 == 0.0
+                && problem.l2 == 0.0
+                && problem.group_l2 == 0.0
+                && !is_constrained
+                && !problem.with_indicators
+            {
+                model.summary = crate::node_stats::compute_glm_summary(
+                    &view,
+                    problem.chosen,
+                    &model,
+                    problem.family,
+                    problem.tweedie_p,
+                    problem.tobit_threshold,
+                    None,
+                );
+            }
             apply_feature_means(&mut model, problem.impute_means);
             Ok(LeafSolveOutput {
                 linear: Some(model),
@@ -1050,6 +1172,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                         feature_means: Vec::new(),
                         intercept: solution[0],
                         summary: None,
+            quantile_info: None,
+            huber_info: None,
                     };
                     apply_feature_means(&mut model, problem.impute_means);
                     Ok(LeafSolveOutput {
@@ -1066,6 +1190,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                         feature_means: Vec::new(),
                         intercept: problem.mean,
                         summary: None,
+            quantile_info: None,
+            huber_info: None,
                     }),
                     center: None,
                     diagnostic: LeafSolverDiagnostic::Applied(LeafSolver::Ccd),
@@ -1111,7 +1237,34 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 feature_means: Vec::new(),
                 intercept: solution[0],
                 summary: None,
+            quantile_info: None,
+            huber_info: None,
             };
+            let is_constrained = problem.monotone.iter().any(|&m| m != 0)
+                || problem
+                    .extra
+                    .and_then(|e| e.get("non_negative"))
+                    .is_some_and(|&v| v > 0.0)
+                || problem
+                    .extra
+                    .and_then(|e| e.get("non_negative_intercept"))
+                    .is_some_and(|&v| v > 0.0);
+            if problem.l1 == 0.0
+                && problem.l2 == 0.0
+                && problem.group_l2 == 0.0
+                && !is_constrained
+                && !problem.with_indicators
+            {
+                model.summary = crate::node_stats::compute_glm_summary(
+                    &view,
+                    problem.chosen,
+                    &model,
+                    problem.family,
+                    problem.tweedie_p,
+                    problem.tobit_threshold,
+                    None,
+                );
+            }
             apply_feature_means(&mut model, problem.impute_means);
             Ok(LeafSolveOutput {
                 linear: Some(model),

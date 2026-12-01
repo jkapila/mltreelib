@@ -190,8 +190,6 @@ benchmarks/elo_reg_data/
 /churn_tree.svg
 /churn_tree.dot
 
-# Added by code-review-graph
-.code-review-graph/
 .codegraph/
 *.png
 !docs/assets/*.png

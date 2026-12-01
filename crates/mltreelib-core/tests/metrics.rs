@@ -427,3 +427,180 @@ fn nan_inputs_drop_incomplete_rows_and_never_hang_or_recode() {
     assert!(time_series_report(&[f64::NAN], &[1.0], None, None, None).is_err());
     let _ = (y, s);
 }
+
+#[test]
+fn cluster_validity_ari_silhouette_and_report_tables() {
+    use std::collections::BTreeMap;
+    use mltreelib_core::metrics::{adjusted_rand_index, cluster_silhouette};
+    use mltreelib_core::report::{
+        AnomalyQueueCase, AnomalyQueueSection, ClusterProfileRow, ControllerSection,
+        DiagnosticsSection, LearnerSection, ModelReport, ObjectiveSection, OptimizationDirection,
+        ProfileValue,
+    };
+
+    assert!((adjusted_rand_index(&[0, 0, 1, 1], &[2, 2, 5, 5]).unwrap() - 1.0).abs() < 1e-12);
+    assert!((adjusted_rand_index(&[0], &[1]).unwrap() - 1.0).abs() < 1e-12);
+    assert!((adjusted_rand_index(&[], &[]).unwrap() - 1.0).abs() < 1e-12);
+    assert!(adjusted_rand_index(&[0, 0, 1, 1], &[0, 1, 0, 1]).unwrap() < 0.0);
+    assert!(adjusted_rand_index(&[0, 1], &[0]).is_err());
+
+    // Hand-checked Gower silhouette:
+    // Cluster 0: (0,0), (0,0) -> a=0; Cluster 1: (10,1), (10,1) -> a=0; b=1 -> sil = 1.0
+    let exact_rows = vec![
+        vec![Some(0.0), Some(0.0)],
+        vec![Some(0.0), Some(0.0)],
+        vec![Some(10.0), Some(1.0)],
+        vec![Some(10.0), Some(1.0)],
+    ];
+    let exact_sil = cluster_silhouette(&exact_rows, &[false, true], &[0, 0, 1, 1]).unwrap();
+    assert!((exact_sil - 1.0).abs() < 1e-12, "expected exact silhouette 1.0, got {exact_sil}");
+
+    // Ragged rows and constant categorical column return None safely
+    assert!(cluster_silhouette(&[vec![Some(1.0)], vec![Some(2.0), Some(3.0)]], &[false], &[0, 1]).is_none());
+    assert!(cluster_silhouette(
+        &[vec![Some(1.0)], vec![Some(1.0)], vec![Some(1.0)], vec![Some(1.0)]],
+        &[true],
+        &[0, 0, 1, 1]
+    ).is_none());
+
+    // Extreme float range (-1e308, 1e308) must not overflow to NaN
+    let extreme_rows = vec![
+        vec![Some(-1e308)],
+        vec![Some(-1e308)],
+        vec![Some(1e308)],
+        vec![Some(1e308)],
+    ];
+    let extreme_sil = cluster_silhouette(&extreme_rows, &[false], &[0, 0, 1, 1]).unwrap();
+    assert!(extreme_sil.is_finite() && (extreme_sil - 1.0).abs() < 1e-12);
+
+    let rows = vec![
+        vec![Some(0.0), Some(0.0)],
+        vec![Some(0.1), Some(0.0)],
+        vec![Some(10.0), Some(1.0)],
+        vec![Some(10.1), Some(1.0)],
+        vec![Some(5.0), None], // noise row
+    ];
+    let sil = cluster_silhouette(&rows, &[false, true], &[0, 0, 1, 1, -1]).unwrap();
+    assert!(sil > 0.85, "expected high silhouette for separated mixed clusters, got {sil}");
+    assert!(cluster_silhouette(&rows[..4], &[false, true], &[0, 0, 0, 0]).is_none());
+
+    let mut cats = BTreeMap::new();
+    cats.insert("a".to_string(), 2);
+    let mut rep = ModelReport::new(
+        "Clustering Model",
+        ObjectiveSection {
+            name: "Clustering".into(),
+            math_form: None,
+            direction: OptimizationDirection::Minimize,
+            final_value: None,
+            components: vec![],
+            units: None,
+        },
+        LearnerSection {
+            family: "Clustering".into(),
+            kind: "PCT".into(),
+            representation: "Tree".into(),
+            structure: BTreeMap::new(),
+            nominal_complexity: 2,
+            effective_complexity: None,
+            capabilities: vec![],
+        },
+        ControllerSection {
+            kind: "cluster_model".into(),
+            config: BTreeMap::new(),
+            seed: Some(42),
+            iteration_budget: None,
+            evaluation_budget: None,
+            missing_policy: "allow".into(),
+            fallback_reason: None,
+        },
+        DiagnosticsSection {
+            converged: Some(true),
+            stop_reason: None,
+            fit_time_sec: None,
+            eval_count: None,
+            metrics: BTreeMap::new(),
+            warnings: vec![],
+        },
+        None,
+    );
+    rep.cluster_profiles = Some(vec![ClusterProfileRow {
+        cluster_id: 0,
+        size: 2,
+        share: 0.5,
+        features: vec!["f0".into(), "f1".into(), "f2".into(), "f3".into(), "f4".into()],
+        feature_kinds: vec!["numeric".into(); 5],
+        prototype: vec![
+            Some(ProfileValue::Number(1.0)),
+            Some(ProfileValue::Text("a".into())),
+            Some(ProfileValue::Number(3.0)),
+            Some(ProfileValue::Number(4.0)),
+            Some(ProfileValue::Number(5.0)),
+        ],
+        spread: vec![Some(0.1), None, Some(0.2), Some(0.3), Some(0.4)],
+        category_counts: vec![None, Some(cats), None, None, None],
+        missing_rate: vec![0.0, 0.0, 0.25, 0.0, 0.5],
+    }]);
+    rep.anomaly_queue = Some(AnomalyQueueSection {
+        cases: vec![AnomalyQueueCase {
+            rank: 1,
+            row_id: 7,
+            score: 0.91,
+            threshold: 0.75,
+            percentile: 99.0,
+            leading_features: vec!["f0".into()],
+            standardized_deviations: vec!["f0(|z|=3.20)".into()],
+            explanation_note: "marginal numeric |z|-scores".into(),
+        }],
+        note: Some("Standardized deviations are marginal.".into()),
+    });
+
+    let txt = rep.to_text();
+    assert!(txt.contains("f4=5.000+/-0.400 [miss=50.0%]"), "{txt}");
+    assert!(txt.contains("Threshold"), "{txt}");
+    assert!(txt.contains("0.7500"), "{txt}");
+    let md = rep.to_markdown();
+    assert!(md.contains("## Cluster Profiles") && md.contains("f4=5.000+/-0.400 [miss=50.0%]"), "{md}");
+    assert!(md.contains("## Top-Cases Review Queue") && md.contains("| Threshold |"), "{md}");
+    let json = rep.to_json().unwrap();
+    let rep2 = ModelReport::from_json(&json).unwrap();
+    assert_eq!(rep, rep2);
+}
+
+#[test]
+fn survival_policy_km_and_threshold_opt_match_hand_checks() {
+    use mltreelib_core::metrics::{survival_policy_km, survival_threshold_opt};
+
+    // Hand-checkable KM + Greenwood + cost:
+    // t=1 (event, n=4 -> S=0.75, gw=1/12), t=2 (censor, n=3), t=3 (event, n=2 -> S=0.375, gw=1/12+1/2=7/12)
+    let row = survival_policy_km(&[1.0, 2.0, 3.0, 4.0], &[1.0, 0.0, 1.0, 0.0], 3.0, 4, 10.0).unwrap();
+    assert_eq!(row.n, 4);
+    assert_eq!(row.events_captured, 2);
+    assert!((row.event_prob - 0.625).abs() < 1e-12);
+    let expected_se = 0.375 * (7.0_f64 / 12.0).sqrt();
+    assert!((row.ci_low - (0.625 - 1.96 * expected_se).max(0.0)).abs() < 1e-12);
+    assert!((row.ci_high - (0.625 + 1.96 * expected_se).min(1.0)).abs() < 1e-12);
+    assert_eq!(row.cost, Some(40.0));
+    assert_eq!(row.cost_per_event, Some(20.0));
+
+    // Hand-checkable threshold selection:
+    let d = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+    let e = [1.0, 1.0, 1.0, 0.0, 0.0, 0.0];
+    let r = [0.9, 0.8, 0.7, 0.2, 0.1, 0.1];
+    let thr = survival_threshold_opt(&d, &e, &r, Some(4.0), 0.0, 2).unwrap();
+    assert!((thr - 0.7).abs() < 1e-12, "expected 0.7, got {thr}");
+
+    // Cost > 0 shifts threshold to smaller cohort when extra flagged rows add cost > excess capture
+    let thr_cost = survival_threshold_opt(&d, &e, &r, Some(4.0), 0.6, 2).unwrap();
+    assert!((thr_cost - 0.8).abs() < 1e-12, "expected 0.8 with cost=0.6, got {thr_cost}");
+
+    // Infeasible min_flagged, invalid horizon, negative duration, invalid event code, all-NaN
+    assert!(survival_policy_km(&[1.0], &[1.0], -1.0, 1, 0.0).is_err());
+    assert!(survival_policy_km(&[-1.0], &[1.0], 1.0, 1, 0.0).is_err());
+    assert!(survival_threshold_opt(&[1.0, 2.0], &[1.0, 0.0], &[0.8, 0.2], Some(2.0), 0.0, 5).is_err());
+    assert!(survival_threshold_opt(&d, &e, &r, Some(-1.0), 0.0, 2).is_err());
+    assert!(survival_threshold_opt(&d, &e, &r, Some(0.0), 0.0, 2).is_err());
+    assert!(survival_threshold_opt(&[0.0, 0.0], &[1.0, 0.0], &[0.8, 0.2], None, 0.0, 1).is_err());
+    assert!(survival_threshold_opt(&[1.0, 2.0], &[2.0, 0.0], &[0.8, 0.2], Some(2.0), 0.0, 1).is_err());
+    assert!(survival_threshold_opt(&[f64::NAN], &[1.0], &[0.5], Some(1.0), 0.0, 1).is_err());
+}

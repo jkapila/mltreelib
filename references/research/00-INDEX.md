@@ -189,3 +189,5 @@ These 10 concrete implementations operationalize >85% of the theoretical advance
 | **8** | **Path Signatures Engine** | `timefeat.rs` | ~250 LOC | 1 week | Pure Rust |
 | **9** | **Honest Causal Forests** | `causal/forest.rs` | ~600 LOC | 2–3 weeks | Pure Rust |
 | **10** | **TrieKNN / Suffix Context Trie** | `trie/mod.rs` | ~350 LOC | 1–2 weeks | Pure Rust |
+
+- `2026-11-26-business-topic-coverage-map.md`: broad business topics (segmentation, RFM, CLTV, reorder points, factor analysis, warranty, RCT design, conjoint, recommendations, ranking, routing) mapped to what the package can serve today, with verdicts.

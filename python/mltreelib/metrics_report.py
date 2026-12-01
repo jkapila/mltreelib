@@ -25,7 +25,7 @@ _ARGS: dict[str, tuple[str, ...]] = {
     "regression": ("y_true", "y_pred", "groups"),
     "classification": ("y_true", "y_pred", "proba", "groups", "threshold"),
     "time_series": ("y_true", "y_pred", "y_train", "seasonal_period", "std_pred"),
-    "survival": ("durations", "events", "risk", "surv_curves", "times"),
+    "survival": ("durations", "events", "risk", "surv_curves", "times", "horizon", "threshold", "cost"),
     "competing_risks": ("durations", "events", "cif_curves", "risk_scores", "times"),
     "uplift": ("y_true", "treatment", "tau_pred", "threshold", "cost"),
 }
@@ -274,17 +274,34 @@ def _group_keys(value: Any, n: int) -> tuple[list[Any], int]:
 def _prep_classification(args: dict[str, Any]) -> dict[str, Any]:
     t = "classification"
     proba_given = args["proba"] is not None
-    yt = _arg(t, "y_true", args["y_true"], integral=True)
-    if not yt:
+    raw_yt = _as_list("y_true", args["y_true"])
+    if not raw_yt:
         raise ValueError("classification report: y_true is empty")
+    raw_yp = _as_list("y_pred", args["y_pred"]) if args["y_pred"] is not None else None
+    has_str = any(isinstance(v, str) for v in raw_yt if not _missing(v)) or (
+        raw_yp is not None and any(isinstance(v, str) for v in raw_yp if not _missing(v))
+    )
+    label_names: list[str] | None = None
+    if has_str:
+        all_vals = list(raw_yt) + (list(raw_yp) if raw_yp is not None else [])
+        label_names = sorted({str(v) for v in all_vals if not _missing(v)})
+        idx_map = {lab: i for i, lab in enumerate(label_names)}
+        yt = [math.nan if _missing(v) else idx_map[str(v)] for v in raw_yt]
+    else:
+        yt = _arg(t, "y_true", raw_yt, integral=True)
     n = len(yt)
     input_scalars: dict[str, Any] = {}
     rows = [_input_row("y_true", yt)]
     proba: list[Any] | None = None
     multi = False
     yp: list[Any] | None = None
-    if args["y_pred"] is not None:
-        yp = _arg(t, "y_pred", args["y_pred"], integral=True)
+    if raw_yp is not None:
+        if has_str:
+            assert label_names is not None
+            idx_map = {lab: i for i, lab in enumerate(label_names)}
+            yp = [math.nan if _missing(v) else idx_map[str(v)] for v in raw_yp]
+        else:
+            yp = _arg(t, "y_pred", raw_yp, integral=True)
         _length("y_pred", yp, n)
     if args["proba"] is not None:
         proba, multi = _proba(args["proba"], n)
@@ -315,7 +332,7 @@ def _prep_classification(args: dict[str, Any]) -> dict[str, Any]:
     assert yp is not None  # guaranteed by the required-argument checks
     _check_any_pair(t, yt, yp)
     rows.insert(1, _input_row("y_pred", yp))
-    classes = sorted({v for v in yt + yp if not _missing(v)})
+    classes = label_names if label_names is not None else sorted({v for v in yt + yp if not _missing(v)})
     if proba is not None and not multi:
         _only("labels with binary proba", yt + yp, (0, 1, 0.0, 1.0))
     if proba is not None and multi and len(proba[0]) != len(classes):
@@ -332,6 +349,7 @@ def _prep_classification(args: dict[str, Any]) -> dict[str, Any]:
         "proba": proba,
         "multi": multi,
         "classes": classes,
+        "label_names": label_names,
         "groups": groups,
         "input_rows": rows,
         "input_scalars": input_scalars,
@@ -433,14 +451,33 @@ def _prep_survival(args: dict[str, Any]) -> dict[str, Any]:
             )
         sc_missing = sum(1 for r in sc if any(_missing(v) for v in r))
         rows.append({"argument": "surv_curves", "n": n, "n_missing": sc_missing})
+    horizon = None if args["horizon"] is None else _finite_real("horizon", args["horizon"])
+    if horizon is not None and horizon <= 0.0:
+        raise ValueError(f"horizon must be positive, got {horizon!r}")
+    threshold = (
+        None if args["threshold"] is None else _finite_real("threshold", args["threshold"])
+    )
+    cost = 0.0 if args["cost"] is None else _finite_real("cost", args["cost"])
+    if cost < 0.0:
+        raise ValueError(f"cost must be non-negative, got {cost!r}")
+    input_scalars: dict[str, Any] = {}
+    if threshold is not None:
+        input_scalars["threshold"] = threshold
+    if horizon is not None:
+        input_scalars["horizon"] = horizon
+    if cost != 0.0:
+        input_scalars["cost"] = cost
     return {
         "durations": dur,
         "events": ev,
         "risk": rk,
         "surv_curves": sc,
         "times": tm,
+        "horizon": horizon,
+        "threshold": threshold,
+        "cost": cost,
         "input_rows": rows,
-        "input_scalars": {},
+        "input_scalars": input_scalars,
     }
 
 
@@ -794,7 +831,14 @@ class MetricsReport:
                     if k not in ("n", "n_classes", "accuracy")
                 },
             )
-        labels = [row["class"] for row in rep["per_class"]]
+        per_class = rep["per_class"]
+        label_names = c.get("label_names")
+        if label_names is not None:
+            per_class = [
+                {**row, "class": label_names[int(row["class"])] if 0 <= int(row["class"]) < len(label_names) else row["class"]}
+                for row in per_class
+            ]
+        labels = [row["class"] for row in per_class]
         confusion = [
             {"actual": lab, **{f"pred {p}": int(v) for p, v in zip(labels, row)}}
             for lab, row in zip(labels, rep["confusion"])
@@ -805,7 +849,7 @@ class MetricsReport:
                 (
                     "per_class",
                     "Precision, recall, F1 and support per class",
-                    rep["per_class"],
+                    per_class,
                 ),
                 (
                     "confusion",
@@ -817,7 +861,7 @@ class MetricsReport:
         if binary:
             self._binary_curves(yt, pr)
         elif pr is not None:
-            self._one_vs_rest(yt, pr, c["classes"])
+            self._one_vs_rest(yt, pr, c["classes"], label_names=label_names)
         if c["groups"] is not None:
             g = self._run("classification_by_group", c["groups"], yt, yp)
             rows = [{"group": k, **_scalars(v)} for k, v in g.items()]
@@ -891,11 +935,16 @@ class MetricsReport:
         self._add("Ranking and calibration", scalars, tables)
 
     def _one_vs_rest(
-        self, yt: list[Any], pr: list[list[Any]], classes: list[Any]
+        self,
+        yt: list[Any],
+        pr: list[list[Any]],
+        classes: list[Any],
+        label_names: list[str] | None = None,
     ) -> None:
         rows = []
         for k, cls in enumerate(classes):
-            ind = [math.nan if _missing(t) else float(t == cls) for t in yt]
+            target_val = k if label_names is not None else cls
+            ind = [math.nan if _missing(t) else float(t == target_val) for t in yt]
             scores = [row[k] for row in pr]
             roc = self._optional("roc_curve", ind, scores)
             pr_c = self._optional("pr_curve", ind, scores)
@@ -903,7 +952,7 @@ class MetricsReport:
             rows.append(
                 {
                     "class": cls,
-                    "n_positive": sum(1 for t in yt if t == cls),
+                    "n_positive": sum(1 for t in yt if not _missing(t) and t == target_val),
                     "auc": roc["auc"] if roc else None,
                     "average_precision": pr_c["average_precision"] if pr_c else None,
                     "brier": brier,
@@ -953,6 +1002,43 @@ class MetricsReport:
             if "brier_at_horizons" in r
             else [],
         )
+        if c["threshold"] is not None:
+            thr = c["threshold"]
+            cost = c["cost"]
+            obs = [
+                (float(d), float(e), float(rk))
+                for d, e, rk in zip(c["durations"], c["events"], c["risk"])
+                if not (_missing(d) or _missing(e) or _missing(rk))
+            ]
+            horizon = c["horizon"]
+            if horizon is None:
+                obs_times = [float(t) for t in (c["times"] or []) if not _missing(t)]
+                if obs_times:
+                    horizon = max(obs_times)
+                else:
+                    horizon = max((d for d, _, _ in obs), default=1.0)
+            n_total = len(obs)
+            flagged = [(d, e) for d, e, rk in obs if rk >= thr]
+            everyone = [(d, e) for d, e, _ in obs]
+            policy_rows = [
+                _survival_policy_row("flagged", flagged, n_total, horizon, cost),
+                _survival_policy_row("everyone", everyone, n_total, horizon, cost),
+                _survival_policy_row("no_one", [], n_total, horizon, cost),
+            ]
+            policy_scalars: dict[str, Any] = {"horizon": horizon, "threshold": thr}
+            if cost > 0.0:
+                policy_scalars["cost"] = cost
+            self._add(
+                "Policy",
+                policy_scalars,
+                [
+                    (
+                        "policy",
+                        "Survival policy comparison (flagged: risk >= threshold; 95% Greenwood CI)",
+                        policy_rows,
+                    )
+                ],
+            )
 
     def _build_competing_risks(self, c: dict[str, Any]) -> None:
         r = self._run(
@@ -1292,6 +1378,67 @@ def uplift_threshold(
             best_val = val
             best_thr = thr
     return best_thr
+
+
+def _survival_policy_row(
+    name: str,
+    cohort: list[tuple[float, float]],
+    n_total: int,
+    horizon: float,
+    cost: float,
+) -> dict[str, Any]:
+    from mltreelib._core import survival_policy_km as _survival_policy_km
+
+    durs = [d for d, _ in cohort]
+    evs = [e for _, e in cohort]
+    row = _survival_policy_km(durs, evs, horizon, n_total, cost)
+    return {"policy": name, **row}
+
+
+def survival_threshold(
+    durations: Any,
+    events: Any,
+    risk: Any,
+    *,
+    horizon: float | None = None,
+    cost: float = 0.0,
+    min_flagged: int = 5,
+) -> float:
+    """Choose a risk-score threshold maximizing net event capture over baseline at ``horizon``.
+
+    Selection objective:
+        ``n_flagged * (KM_event_prob(flagged, horizon) - KM_event_prob(all, horizon)) - cost * n_flagged``
+    subject to ``n_flagged >= min_flagged``, where ``KM_event_prob = 1 - S(horizon)``
+    uses Kaplan-Meier estimation accounting for right-censoring (``event == 0``).
+    Raises ``ValueError`` if no candidate threshold flags at least ``min_flagged`` rows.
+    """
+    from mltreelib._core import survival_threshold_opt as _survival_threshold_opt
+
+    if isinstance(min_flagged, bool) or not isinstance(min_flagged, numbers.Integral) or min_flagged < 1:
+        raise ValueError(f"min_flagged must be a positive integer, got {min_flagged!r}")
+    prep = _prep_survival(
+        {
+            "durations": durations,
+            "events": events,
+            "risk": risk,
+            "surv_curves": None,
+            "times": None,
+            "horizon": horizon,
+            "threshold": None,
+            "cost": cost,
+        }
+    )
+    dur = [math.nan if _missing(v) else float(v) for v in prep["durations"]]
+    ev = [math.nan if _missing(v) else float(v) for v in prep["events"]]
+    rk = [math.nan if _missing(v) else float(v) for v in prep["risk"]]
+    return _survival_threshold_opt(
+        dur,
+        ev,
+        rk,
+        horizon=prep["horizon"],
+        cost=prep["cost"],
+        min_flagged=int(min_flagged),
+    )
 
 
 def metrics_report(
