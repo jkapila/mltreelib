@@ -1,0 +1,97 @@
+# Spec 38: Correctness Bug Hunt and Fix Ledger
+
+Status: Active
+
+Scope boundary: this spec owns finding and closing correctness defects in shipped behaviour, user guides, blog posts and examples. It also owns the gates that stop those defects from coming back. Each defect is a GitHub issue; this spec is the single ledger that shows its state. New capability belongs to its own spec, even when a bug report triggers it (for example Hosmer-Lemeshow goes into the metrics family). Spec 36 Part E (summary contract) and Spec 37 (discoverability) are neighbours.
+
+## Problem Statement
+
+The 2026-12-02 audit (`references/research/2026-12-02-blog-and-guides-audit.md`) ran every guide code block against v0.4.20 and reviewed each claim (verified):
+
+1. **Every run block passes and every printed output is current, yet five of fifteen guides need major fixes.** The errors sit in prose, hand-written tables and API claims, which `run_snippets.py --check` cannot see. Only 20 of 33 Python fences in the first half of the guides are opted in to the gate.
+2. **Product defects surfaced through docs.**
+   - Default ridge leaves print no summary statistics (#48).
+   - Advertised metrics do not exist (#49).
+   - The anomaly example builds the wrong kind of tree (#50).
+   - The DOT export lacks leaf models (#51).
+   - The example-script hunt found Rust defects that no test caught:
+     - the unsupervised random forest never splits (#52)
+     - MDL pruning does nothing on regression targets (#53)
+     - survival trees change with the time unit (#54)
+     - rule extraction invents its statistics (#55)
+     - varimax does not converge to the criterion (#56)
+3. **Nobody could tell what was fixed, tested and documented,** because fixes were spread across sessions and specs.
+
+## Solution
+
+One ledger, one row per defect, and three columns that must each be ticked before a row closes: **fixed**, **tested** (a behaviour test that would have caught it) and **docs** (the page that taught the wrong thing shows real output). Hunts run on the guides, the blog and the example scripts, because the examples are where users meet the models.
+
+## Ledger
+
+Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested and Docs are all ticked.
+
+| ID | Issue | Area | Defect | Status | Tested | Docs | Commit |
+|---|---|---|---|---|---|---|---|
+| B-01 | #48 | core summary | Ridge/lasso linear leaves print estimates only; default `l2=0.5` hides inference | Fixed | ☑ | ☑ | see #48 |
+| B-24 | — | core summary | Follow-up to #48: penalized GLM leaves and the Ccd/Lbfgs/genetic solvers still print "Inference unavailable"; ridge leaves print no F-statistic | Open | ☐ | ☐ | |
+| B-02 | #49 | metrics | Hosmer-Lemeshow advertised but absent; MedAE, pinball, decile Brier unverified; Brier mislabelled | Open | ☐ | ☐ | |
+| B-03 | #50 | anomaly | `extension_level=1` is axis-aligned; `"isolation"` is an EIF alias; EIF and `det` wording; Shuttle example exists in `examples/guides/anomaly_shuttle_evaluation.py` but is not wired into the guide | Open | ☐ | ☐ | |
+| B-04 | #51 | inspection | DOT export lacks leaf equations; categorical splits print codes; rule cover differs from leaf sizes | Open | ☐ | ☐ | |
+| B-05 | — | survival guide | Competing-risks snippet omits `risk_scores=`, so the cause-specific C-index silently reports 0.5; the snippet is not runnable | Open | ☐ | ☐ | |
+| B-06 | #57 | metrics API | `MetricsReport("competing_risks")` without `risk_scores` returns 0.5 instead of raising or warning | Open | ☐ | ☐ | |
+| B-07 | #57 | clustering | `n_clusters` is silently ignored by PCT; guide says `rules()` is empty for hdbscan/urf | Open | ☐ | ☐ | |
+| B-08 | — | classification | String-label demo collapses to one leaf; report shows `n_leaves: 1` with `n_nodes: 5`; objective text says deviance under gini | Open | ☐ | ☐ | |
+| B-09 | — | guides (minor) | uplift, evaluation, serving-contract, visualization, real-data and index fixes listed in the audit | Open | ☐ | ☐ | |
+| B-10 | — | blog | No post names explainable AI; no question headings; review-queue keyword mismatch (Spec 37) | Open | ☐ | ☐ | |
+
+**From the example-script hunt (half A, 2026-12-02):**
+
+| ID | Issue | Area | Defect | Status | Tested | Docs | Commit |
+|---|---|---|---|---|---|---|---|
+| B-11 | #52 | clustering (Rust) | URF degenerate: exact column permutation gives zero split gain, so proximity is all 1.0 and outlier scores are all 0 | Open | ☐ | ☐ | |
+| B-12 | #53 | pruning (Rust) | `prune="mdl"` is a silent no-op on continuous targets | Open | ☐ | ☐ | |
+| B-13 | #57 | missing values | `missing_routing` §3 claims NA-indicator coefficients, but the default `leaf_na_policy` is `DropFallback` (`na_coef=[]`, unstable missing-row predictions); needs `leaf_na_policy="indicator"` or a retitle | Open | ☐ | ☐ | |
+| B-14 | — | honesty | `leaves()['n']` appears to report structure-sample counts, not estimation counts (unconfirmed); example compares a 4-leaf tree with a 3-leaf tree | Open (verify) | ☐ | ☐ | |
+| B-15 | #57 | anomaly API | `AnomalyModel(kind="nmf", solver=...)` raises TypeError; the NMF solver cannot be set; `anomaly_comparison.py` crashes | Open | ☐ | ☐ | |
+| B-16 | #57 | examples | `credit_scoring.py` imports scipy (not a dependency); `clustering_comparison.py:399` reads wrong rule keys; CLTree region boxes fall outside the data range | Open | ☐ | ☐ | |
+| B-17 | — | criteria naming | `gain="tobit"` is a hurdle criterion, not a censored likelihood; Tobit and Tweedie "exact" checks in `leaf_family` are degenerate or not exact | Open | ☐ | ☐ | |
+
+**From the example-script hunt (half B, 2026-12-02):**
+
+| ID | Issue | Area | Defect | Status | Tested | Docs | Commit |
+|---|---|---|---|---|---|---|---|
+| B-18 | #54 | survival (Rust) | Tree structure changes with the time unit (7 → 3 → 1 leaves at ×100, ×1, ×0.01); short-duration data collapses to the root; two-stage survival comparison is partly a strawman | Open | ☐ | ☐ | |
+| B-19 | #55 | rules (Rust) | Rule stats hard-coded (confidence 0.95, errors 0); default rule 0.0; linear leaves reduced to intercepts; overlapping rules disagree with `predict`; `cf_to_z` non-monotonic | Open | ☐ | ☐ | |
+| B-20 | #56 | components | Varimax output inconsistent with its rotation matrix and below the criterion of a reference varimax; example factor labels swapped | Open (locate) | ☐ | ☐ | |
+| B-21 | #57 | API footguns | survival + `gain="deviance"` panics; `brier_at_horizons` KeyError; competing-risks C-index silent 0.5; PCT ignores `n_clusters`; NMF solver unreachable via `AnomalyModel`; zero-threshold anomaly flags | Open | ☐ | ☐ | |
+| B-22 | #57 | examples | `plot_sklearn_comparisons.py` imports scikit-learn (rule violation); `credit_scoring.py` imports scipy; wrong rule keys; cause-2 scoring; `missing_routing` policy; label printing | Open | ☐ | ☐ | |
+
+| B-23 | — | churn example and post | `two_stage_survival.py` and the churn post do not show the intended design. They fit a classifier on the churn event and then retrain survival on the same one-row-per-customer data. Intended design: stage 1 is a tree on ID-level aggregated features; stage 2 retrains survival on each segment's own spell data. The engine supports this (verified 2026-12-02: 752 spell rows routed by their ID's aggregated columns, 0 mismatches, segment survival curves match truth), so the example needs rebuilding on longitudinal data. Chosen data: UCI Online Retail II (id 502, CC BY 4.0, about 1.07M invoice lines, 2009-12 to 2011-12). Its two-year window leaves room for an early feature window plus a 90-day no-purchase churn definition. It needs a pinned-hash loader in `datasets.py`, modelled on the Online Retail (352) download in `scripts/prescriptive_replenishment.py`. The single-stage baseline is also affected by B-18 | Open | ☐ | ☐ | |
+
+New hunt findings become rows only after a reproduction or an independent check. A hunt finding becomes a row only after a reproduction or an independent check.
+
+## Implementation Decisions
+
+- **One issue per defect, one row per issue.** Small doc-only defects may share an umbrella issue but keep separate rows.
+- **A row closes only with all three ticks.** "Fixed" without a behaviour test, or without the page that taught it showing real output, stays In progress.
+- **Silent wrong answers are worse than errors.** An argument that is ignored, or a metric that falls back to 0.5, gets an explicit error or warning.
+- **Gate hardening (the structural fix):**
+  - Every Python fence in `docs/guides/` is opted in to `<!-- run -->`, using synthetic data where real data is heavy.
+  - A check flags numbers in prose that do not appear in the run output of the same page.
+  - Example scripts run in CI against a scratch copy, so they never write into tracked assets during checks.
+- No scikit-learn, no new runtime dependency, missing values never imputed or dropped, seeded determinism: the shared principles apply to every fix.
+
+## Testing Decisions
+
+- Each fix ships with a test that fails before the fix and passes after it. The test checks the behaviour the user saw (a summary line, a metric value, an exception), not internal wiring.
+- Statistical outputs are checked against an independent closed-form or reference computation to about 12 significant digits.
+
+## Out of Scope
+
+- New model families or methods (their own specs).
+- Blog rewrites beyond correctness and the Spec 37 heading and explainable-AI rules.
+
+## Decisions Recorded
+
+- 2026-12-02: maintainer asked for every bug to be filed and fixed promptly, and for one place that shows fixed, tested and documented state.
+- 2026-12-02: maintainer considers summary statistics for penalized linear leaves basic functionality, so #48 is treated as a bug, not a feature.

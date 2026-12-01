@@ -1,0 +1,115 @@
+keyword,location,volume,difficulty_or_competition,cpc
+credit risk scoring model,United States,10,2,0
+credit risk scoring model,India,,,
+credit scoring model,United States,320,22,1.99
+credit scoring model,India,110,,0
+credit scorecard model,United States,10,19,0
+credit scorecard model,India,,,
+explainable credit scoring,United States,,,
+explainable credit scoring,India,,,
+credit risk model explainability,United States,,,
+credit risk model explainability,India,,,
+reason codes credit decision,United States,,,
+reason codes credit decision,India,,,
+adverse action reason codes,United States,10,1,0
+adverse action reason codes,India,,,
+credit scoring machine learning,United States,20,2,0
+credit scoring machine learning,India,,,
+loan default prediction model,United States,1,2,0
+loan default prediction model,India,,,
+probability of default model,United States,110,6,0
+probability of default model,India,,,
+uplift modeling,United States,480,27,9.98
+uplift modeling,India,,,
+uplift model marketing,United States,,,
+uplift model marketing,India,,,
+incrementality modeling,United States,,,
+incrementality modeling,India,,,
+who to target marketing campaign,United States,,,
+who to target marketing campaign,India,,,
+promotion effectiveness model,United States,1,1,0
+promotion effectiveness model,India,,,
+heterogeneous treatment effect,United States,320,18,0
+heterogeneous treatment effect,India,,,
+causal machine learning marketing,United States,,,
+causal machine learning marketing,India,,,
+churn prediction,United States,320,15,5.79
+churn prediction,India,880,,0
+customer churn prediction,United States,260,6,7.82
+customer churn prediction,India,1000,,0.13
+churn prediction model,United States,170,21,7.11
+churn prediction model,India,140,,4.70
+customer churn survival analysis,United States,10,1,0
+customer churn survival analysis,India,10,,0
+time to churn prediction,United States,,,
+time to churn prediction,India,,,
+customer retention model,United States,50,6.66,0
+customer retention model,India,20,,0
+fraud detection machine learning,United States,590,26,6.97
+fraud detection machine learning,India,260,,0.13
+explainable fraud detection,United States,,,
+explainable fraud detection,India,,,
+explainable ai fraud detection,United States,,,
+explainable ai fraud detection,India,,,
+anomaly detection machine learning,United States,390,19,4.10
+anomaly detection machine learning,India,720,,0.10
+explainable anomaly detection,United States,1,1,0
+explainable anomaly detection,India,,,
+unsupervised fraud detection,United States,10,1,0
+unsupervised fraud detection,India,10,,0
+predictive maintenance machine learning,United States,210,7,6.04
+predictive maintenance machine learning,India,90,,0.36
+remaining useful life prediction,United States,10,1,0
+remaining useful life prediction,India,,,
+time to failure prediction,United States,10,1,0
+time to failure prediction,India,10,,0
+predictive maintenance model,United States,50,4,247.43
+predictive maintenance model,India,20,,0.43
+demand forecasting machine learning,United States,170,2,4.30
+demand forecasting machine learning,India,,,
+safety stock calculation,United States,1600,27,0.39
+safety stock calculation,India,2400,,0
+reorder point calculation,United States,720,18,1.65
+reorder point calculation,India,480,,0
+inventory optimization machine learning,United States,70,1,2.15
+inventory optimization machine learning,India,,,
+retail demand forecasting,United States,260,3,6.70
+retail demand forecasting,India,30,,0.24
+clinical decision support,United States,1900,23,2.20
+clinical decision support,India,590,,8.28
+hospital readmission prediction model,United States,,,
+hospital readmission prediction model,India,,,
+clinical prediction model,United States,30,1,0
+clinical prediction model,India,20,,0
+readmission risk prediction,United States,1,1,0
+readmission risk prediction,India,,,
+insurance claims prediction,United States,,,
+insurance claims prediction,India,,,
+claim frequency severity model,United States,,,
+claim frequency severity model,India,,,
+tweedie regression insurance,United States,,,
+tweedie regression insurance,India,,,
+insurance pricing model,United States,20,1,0
+insurance pricing model,India,,,
+actuarial machine learning,United States,,,
+actuarial machine learning,India,,,
+customer segmentation,United States,3600,40,2.38
+customer segmentation,India,2400,,0.18
+customer segmentation machine learning,United States,140,4,168.00
+customer segmentation machine learning,India,40,,0
+customer segmentation model,United States,170,13,5.60
+customer segmentation model,India,30,,0
+rfm segmentation,United States,260,5,6.11
+rfm segmentation,India,,,
+customer lifetime value prediction,United States,70,4,4.33
+customer lifetime value prediction,India,40,,0
+clv model,United States,50,23,1.44
+clv model,India,50,,0
+explainable ai,United States,2400,10,1.40
+explainable ai,India,8100,,0.07
+interpretable machine learning,United States,320,18,0.34
+interpretable machine learning,India,260,,0.06
+explainable machine learning models,United States,10,1,0
+explainable machine learning models,India,10,,0
+glass box model,United States,30,1,0
+glass box model,India,,,

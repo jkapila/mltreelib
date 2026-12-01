@@ -14,18 +14,27 @@
 
 | # | Topic (industry pain) | Primary keyword, measured volume | Secondary keywords | Existing post | Action |
 |---|---|---|---|---|---|
-| 1 | Credit scoring with explainable models | `credit scoring model` 320 (KD 22); India `credit scoring` 201,000 | explainable ai (2,400; India 8,100), model explainability (140) | `why-credit-scoring-needs-glass-box-trees` | Optimise |
+| 1 | Credit scoring with explainable models | `credit scoring model` 320 US / 110 IN (KD 22) | probability of default model (110); credit risk scoring model (10). The India `credit scoring` 201,000 is mostly consumer intent; do not use it | `why-credit-scoring-needs-glass-box-trees` | Optimise |
 | 2 | Uplift: who a discount or campaign actually changes | `uplift modeling` 480 (KD 5, CPC $233) | uplift model (390), heterogeneous treatment effects (320), causal machine learning (260) | `uplift-modeling-with-causal-trees` | Optimise |
 | 3 | Customer churn timing | `churn prediction` 320 (KD 15) | customer churn prediction (260, KD 6, CPC $7.8), survival analysis machine learning (30) | `segregate-first-two-stage-survival-trees` | Optimise |
 | 4 | Fraud and anomaly review at a fixed budget | `fraud detection machine learning` 590 (KD 8) | anomaly detection machine learning (390); UK `fraud detection` CPC $229 | `review-queue-instead-of-a-score` | Optimise |
 | 5 | Predictive maintenance with missing telemetry | `predictive maintenance machine learning` 210 (KD 7) | Germany `predictive maintenance` 2,900 (CPC $168); decision tree missing values (10) | `zero-imputation-predictive-maintenance` | Optimise |
-| 6 | Demand forecasting and replenishment | `demand forecasting machine learning` 170 (KD 2) | India `demand forecasting` 5,400; reorder point, safety stock (not measured) | `prescriptive-inventory-replenishment` | Optimise |
+| 6 | Demand forecasting and replenishment | **`safety stock calculation` 1,600 US / 2,400 IN (KD 27)** | reorder point calculation (720 / 480), retail demand forecasting (260), demand forecasting machine learning (170), inventory optimization machine learning (70) | `prescriptive-inventory-replenishment` | Optimise; retarget to safety stock |
 | 7 | Clinical decision support with missing labs | `clinical decision support` 1,900 (KD 23) | clinical decision tree (40), medical decision tree (20) | `clinical-triage-rules-with-missing-labs` | Optimise |
-| 8 | Insurance claims pricing (many zeros, heavy tail) | not measured (candidates: insurance claims prediction, claim frequency severity model, tweedie regression) | underwriting machine learning (10) | none | New post; measure first |
-| 9 | Customer segmentation a business can read | not measured (candidates: customer segmentation, customer segmentation machine learning) | lead scoring machine learning (30) | none | New post; measure first; ready after the cluster summary work |
-| 10 | Customer lifetime value | not measured (candidates: customer lifetime value prediction, cltv model) | RFM analysis | none | New post after the RFM helper (Small) |
+| 8 | Insurance claims pricing (many zeros, heavy tail) | no measurable volume (insurance claims prediction, tweedie regression insurance, actuarial machine learning all empty) | — | none | **Backlog**: write only for a client case, not for search |
+| 9 | Customer segmentation a business can read | **`customer segmentation` 3,600 US / 2,400 IN (KD 40)** | rfm segmentation (260, KD 5), customer segmentation model (170, KD 13), customer segmentation machine learning (140, KD 4) | none | New post (largest measured topic); after the cluster summary work |
+| 10 | Customer lifetime value | `customer lifetime value prediction` 70 US / 40 IN (KD 4) | clv model (empty) | none | Low; fold into the segmentation post as an RFM/CLV section |
 
 **Across all posts:** `explainable ai` (US 2,400, KD 10; India 8,100) and `interpretable machine learning` (320, KD 4) are the umbrella terms. Every post should name them, because every post is in fact an explainable-AI case. **No current post mentions "explainable" (checked 2026-12-02).**
+
+## Long-tail volume check (Serpstat via treg, 2026-12-02)
+
+57 business-intent phrases were measured for the US and India ($0.034 in total). Raw data: `2026-12-02-long-tail-keyword-volumes.csv`. Key outcomes:
+- **Customer segmentation (3,600 US) is the largest business topic**, ahead of clinical decision support (1,900).
+- **Safety stock calculation (1,600 US / 2,400 IN)** is a much better target for the inventory post than "demand forecasting machine learning" (170).
+- **The India figure of 201,000 for "credit scoring" is consumer intent.** The business phrase "credit scoring model" is 320 US / 110 IN. No measured phrase has an India volume above five times its US volume.
+- About 20 phrases returned no volume at all: insurance pricing terms, "explainable fraud detection", "incrementality modeling", "reason codes credit decision" and others. Insurance moves to the backlog.
+- CPC values are unreliable (e.g. $247 for "predictive maintenance model") and some rows carry wrong language tags. Spot-check in Keyword Planner before spending money on ads.
 
 ## Autosuggest check (Google + Bing, 2026-12-02)
 

@@ -20,7 +20,7 @@ Scope boundary: this spec owns how people and search engines find mltreelib: sea
 4. **Low authority.** The site sits on a `github.io` sub-path with few inbound links. New sub-path sites are often left as "Crawled – currently not indexed".
 5. **Search intent lives in business pains, not library names (maintainer decision).** Developer queries such as "partykit python" have almost no volume and bring no clients. **The topic list is frozen** in `references/research/2026-12-02-industry-pain-keyword-consolidation.md`, which uses measured volumes from 2026-11-16:
    - Seven topics already have posts that need optimising: credit scoring, uplift, churn timing, fraud and anomaly review, predictive maintenance, demand and replenishment, clinical decision support.
-   - Three are new posts: insurance claims, customer segmentation, customer lifetime value. Their volumes must be measured before titles are final.
+   - New post: customer segmentation, the largest measured business topic (3,600 US), with an RFM/CLV section. Insurance claims has no measurable volume and moves to the backlog. The inventory post retargets to "safety stock calculation" (1,600 US / 2,400 IN). The India "credit scoring" figure (201k) is consumer intent and is not used.
 6. **No post mentions explainable AI (verified 2026-12-02).** "Explainable AI" has 2,400 US and 8,100 India searches a month at low difficulty, and every post is an explainable-AI case.
 
 ## Solution

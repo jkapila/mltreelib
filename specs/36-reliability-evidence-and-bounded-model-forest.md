@@ -221,6 +221,52 @@ numbers as the report, to about 12 significant digits.
 - Inputs stay library-agnostic: pandas, polars and arrow are consumed directly
   without becoming dependencies.
 
+## Part F: Rule Extraction for Any Model
+
+Status: Proposed (maintainer decision, 2026-12-02). Work ID S36-13. Rule
+extraction becomes a capability every model has, instead of a separate
+`RuleModel` estimator. It sits in this specification, not a new one, to
+avoid adding to the backlog of open specifications.
+
+### F1. Rules from tree-based models
+
+1. Every tree-based model (`ModelTree`, and the `ModelForest` slice once it
+   lands) exposes `rules()`. For a single tree this is today's path rules.
+   For an ensemble it collects candidate rules from the paths of every tree
+   and selects a small set.
+2. Simplification is an option, not the definition:
+   `simplify="pessimistic"` (Quinlan's pessimistic-error condition dropping,
+   which today's `RuleModel` uses), `"stability"` (keep rules that recur
+   across trees; suits forests) or `"none"`.
+
+### F2. Rules for any model (surrogate)
+
+1. One function, for example `explain_rules(model, X)`, fits a rule list to
+   any fitted model's own predictions, including models that are not trees.
+2. It reuses the F1 machinery on a tree grown to the model's predictions. It
+   adds no runtime dependency and no scikit-learn.
+
+### F3. Rule metrics
+
+Every rule set reports, per rule and overall: coverage, precision (or mean
+outcome for regression) and **fidelity**, the share of rows where the rules
+agree with the model they explain. Fidelity answers "can I trust these rules
+for this model?" with a number.
+
+### F4. RuleModel migration
+
+`RuleModel` stays until F1 to F3 reproduce its output (`kind="c50"` maps to
+`simplify="pessimistic"`). It is then deprecated with a warning for one minor
+release before removal.
+
+Acceptance:
+- On a single tree, `rules(simplify="none")` reproduces today's path rules,
+  and every rule's cover equals the `apply()` leaf size.
+- `simplify="pessimistic"` matches today's `RuleModel` output on its existing
+  examples.
+- Fidelity equals an independent recomputation.
+- Missing values route in rules exactly as the model routes them.
+
 ## Out of Scope
 
 - Release `0.4.20`, version bumps, tags, publishing, or GitHub issue changes.
@@ -249,6 +295,7 @@ numbers as the report, to about 12 significant digits.
 | S36-10 | Part E1 (2026-12-01) | Proposed | `ModelStump` versus `ModelTree(max_depth=0)` parity per leaf kind, predictions and summary | Needs the shared leaf catalogue and Spec 33 defaults |
 | S36-11 | Part E2 (2026-12-01) | Deferred/gated | Method values on `ClusterModel` and `AnomalyModel`; shared result shape; unknown method raises | Native Rust only; no new dependency |
 | S36-12 | Part E3 (2026-12-01) | Proposed | Summary conformance over every public object: text, table and dict agree | Gates any "stable" family status |
+| S36-13 | Part F (2026-12-02) | Deferred/gated | `rules()` on tree models and ensembles, `explain_rules` surrogate, coverage/precision/fidelity, `RuleModel` migration | Ensemble rules need S36-08; not required to close S36-01..08 |
 
 ### Spec 20 coverage matrix
 
@@ -312,4 +359,4 @@ ID. S36-09 is explicitly deferred/gated and is not required for closure. Closure
 does not imply release readiness. A release decision still requires the
 repository release policy, compatibility review, version synchronization, and
 explicit maintainer approval. Part E work IDs S36-10 and S36-12 must also pass
-before closure. S36-11 is deferred/gated and is not required for closure.
+before closure. S36-11 and S36-13 are deferred/gated and are not required for closure.

@@ -45,6 +45,7 @@ This directory tracks the architectural specifications, research blueprints, and
 | **35** | [`35-simple-object-interfaces-and-family-summaries.md`](35-simple-object-interfaces-and-family-summaries.md) | **Superseded** (delivered scope retained; remaining closure work by Spec 36) | — | Class-first `Dataset` and `MetricsReport`; models accept a dataset; family summaries and causal linear leaf. Remaining report, control, docs, and status reconciliation moved to Spec 36. |
 | **36** | [`36-reliability-evidence-and-bounded-model-forest.md`](36-reliability-evidence-and-bounded-model-forest.md) | **Proposed** | — | Finite closure package for Spec 35, selected Spec 20/27/33/34 evidence work, and a bounded regression-first ModelForest slice. |
 | **37** | [`37-discoverability-search-indexing-and-launch.md`](37-discoverability-search-indexing-and-launch.md) | **Proposed** | — | Search indexing fix, per-page titles and descriptions, industry problem recipes, optional custom domain, and the evidence-first launch and backlink checklist. |
+| **38** | [`38-correctness-bug-hunt-and-fix-ledger.md`](38-correctness-bug-hunt-and-fix-ledger.md) | **Active** | — | Ledger of correctness defects from guide, blog and example hunts; a row closes only when fixed, tested and documented; gate hardening so prose cannot drift from output. |
 
 ---
 
