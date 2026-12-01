@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="How to decouple subject ID-level tree cohort discovery from leaf-level Kaplan-Meier survival curves using native tree.retrain(), eliminating right-censoring bias and non-proportional hazard violations on longitudinal customer telemetry.">
+        <meta name="description" content="A bank churn case study using ModelTree.retrain(): readable customer segments, a tenure-based survival demonstration, and the evidence needed before retention deployment.">
       
       
       
@@ -28,7 +28,7 @@
     
     
       
-        <title>Segregate First, Model Later: Two-Stage Hierarchical Survival Trees for Longitudinal Cohorts - mltreelib v0.4.16</title>
+        <title>Customer Churn: Readable Segments First, Survival Curves Second - mltreelib v0.4.20</title>
       
     
     
@@ -89,6 +89,8 @@
     "codeRepository": "https://github.com/jkapila/mltreelib",
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
+    ,"datePublished": "2026-11-19"
+    ,"dateModified": "2026-11-29"
   }
   </script>
 
@@ -124,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.16" class="md-header__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -138,13 +140,13 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.16
+            mltreelib v0.4.20
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Segregate First, Model Later: Two-Stage Hierarchical Survival Trees for Longitudinal Cohorts
+              Customer Churn: Readable Segments First, Survival Curves Second
             
           </span>
         </div>
@@ -234,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.16" class="md-nav__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
-    mltreelib v0.4.16
+    mltreelib v0.4.20
   </label>
   
     <div class="md-nav__source">
@@ -971,7 +973,7 @@
   <span class="md-ellipsis">
     
   
-  Two-Stage Survival Trees
+  Customer Churn & Survival
 
     
   </span>
@@ -988,7 +990,7 @@
   <span class="md-ellipsis">
     
   
-  Two-Stage Survival Trees
+  Customer Churn & Survival
 
     
   </span>
@@ -1014,88 +1016,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-the-censoring-trap-in-longitudinal-telemetry" class="md-nav__link">
+  <a href="#1-start-with-the-business-decision-and-the-observation-clock" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. The Censoring Trap in Longitudinal Telemetry
-      </span>
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="1. The Censoring Trap in Longitudinal Telemetry">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#why-standard-methods-fail" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Why Standard Methods Fail:
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#2-the-two-stage-architecture-via-treeretrain" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        2. The Two-Stage Architecture via <code>tree.retrain()</code>
-      </span>
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="2. The Two-Stage Architecture via tree.retrain()">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#stage-1-subject-id-level-cohort-discovery" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Stage 1: Subject ID-Level Cohort Discovery
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#stage-2-in-place-leaf-retraining-with-kaplan-meier-engines" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Stage 2: In-Place Leaf Retraining with Kaplan-Meier Engines
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#stage-3-unified-serving-contract" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Stage 3: Unified Serving Contract
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#3-case-study-10000-commercial-bank-customers" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        3. Case Study: 10,000 Commercial Bank Customers
+        1. Start with the business decision and the observation clock
       </span>
     </span>
   </a>
@@ -1103,10 +1027,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-benchmark-results-20-seeds" class="md-nav__link">
+  <a href="#2-separate-the-segment-definition-from-the-leaf-model" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Benchmark Results (20 Seeds)
+        2. Separate the segment definition from the leaf model
       </span>
     </span>
   </a>
@@ -1114,38 +1038,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-auditable-rules-discovered-cohorts" class="md-nav__link">
+  <a href="#3-a-compact-implementation-on-bank-churn-records" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. Auditable Rules &amp; Discovered Cohorts
-      </span>
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="5. Auditable Rules &amp; Discovered Cohorts">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#key-insights-from-the-discovered-curves" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Key Insights from the Discovered Curves:
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#6-limitations-assumptions" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        6. Limitations &amp; Assumptions
+        3. A compact implementation on bank churn records
       </span>
     </span>
   </a>
@@ -1153,10 +1049,43 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#summary" class="md-nav__link">
+  <a href="#4-read-the-existing-benchmark-without-upgrading-its-claim" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Summary
+        4. Read the existing benchmark without upgrading its claim
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-what-the-customer-segments-can-teach-the-business" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. What the customer segments can teach the business
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-a-retention-evaluation-that-answers-the-operational-question" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. A retention evaluation that answers the operational question
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits-and-the-next-evidence-to-collect" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Limits and the next evidence to collect
       </span>
     </span>
   </a>
@@ -1241,6 +1170,60 @@
     
   
   Zero-Imputation Maintenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../clinical-triage-rules-with-missing-labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clinical Triage Rules
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../review-queue-instead-of-a-score/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Review Queue Triage
 
     
   </span>
@@ -2570,88 +2553,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-the-censoring-trap-in-longitudinal-telemetry" class="md-nav__link">
+  <a href="#1-start-with-the-business-decision-and-the-observation-clock" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. The Censoring Trap in Longitudinal Telemetry
-      </span>
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="1. The Censoring Trap in Longitudinal Telemetry">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#why-standard-methods-fail" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Why Standard Methods Fail:
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#2-the-two-stage-architecture-via-treeretrain" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        2. The Two-Stage Architecture via <code>tree.retrain()</code>
-      </span>
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="2. The Two-Stage Architecture via tree.retrain()">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#stage-1-subject-id-level-cohort-discovery" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Stage 1: Subject ID-Level Cohort Discovery
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#stage-2-in-place-leaf-retraining-with-kaplan-meier-engines" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Stage 2: In-Place Leaf Retraining with Kaplan-Meier Engines
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#stage-3-unified-serving-contract" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Stage 3: Unified Serving Contract
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#3-case-study-10000-commercial-bank-customers" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        3. Case Study: 10,000 Commercial Bank Customers
+        1. Start with the business decision and the observation clock
       </span>
     </span>
   </a>
@@ -2659,10 +2564,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-benchmark-results-20-seeds" class="md-nav__link">
+  <a href="#2-separate-the-segment-definition-from-the-leaf-model" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Benchmark Results (20 Seeds)
+        2. Separate the segment definition from the leaf model
       </span>
     </span>
   </a>
@@ -2670,38 +2575,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-auditable-rules-discovered-cohorts" class="md-nav__link">
+  <a href="#3-a-compact-implementation-on-bank-churn-records" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. Auditable Rules &amp; Discovered Cohorts
-      </span>
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="5. Auditable Rules &amp; Discovered Cohorts">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#key-insights-from-the-discovered-curves" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Key Insights from the Discovered Curves:
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#6-limitations-assumptions" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        6. Limitations &amp; Assumptions
+        3. A compact implementation on bank churn records
       </span>
     </span>
   </a>
@@ -2709,10 +2586,43 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#summary" class="md-nav__link">
+  <a href="#4-read-the-existing-benchmark-without-upgrading-its-claim" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Summary
+        4. Read the existing benchmark without upgrading its claim
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-what-the-customer-segments-can-teach-the-business" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. What the customer segments can teach the business
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-a-retention-evaluation-that-answers-the-operational-question" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. A retention evaluation that answers the operational question
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits-and-the-next-evidence-to-collect" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Limits and the next evidence to collect
       </span>
     </span>
   </a>
@@ -2733,221 +2643,149 @@
               <article class="md-content__inner md-typeset">
                 <a id="__skip" tabindex="-1"></a>
                 
+  
+    <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
+      <span>Published: 2026-11-19</span>
+      <span> · Updated: 2026-11-29</span>
+      <span> · mltreelib v0.4.20</span>
+    </div>
+  
+  
                   
 
   
   
 
 
-<h1 id="segregate-first-model-later-two-stage-hierarchical-survival-trees-for-longitudinal-cohorts">Segregate First, Model Later: Two-Stage Hierarchical Survival Trees for Longitudinal Cohorts<a class="headerlink" href="#segregate-first-model-later-two-stage-hierarchical-survival-trees-for-longitudinal-cohorts" title="Permanent link">&para;</a></h1>
-<p>Standard survival models force a difficult compromise: parametric Cox proportional hazards assume hazard ratios never cross, while standard single-stage survival trees let right-censoring distort split selection. </p>
-<p>By decoupling <strong>ID-level cohort segregation</strong> from <strong>leaf-level survival estimation</strong> via <code>mltreelib</code>'s in-place <code>tree.retrain()</code> mechanism, two-stage hierarchical survival trees deliver unbiased risk stratification, non-proportional hazard handling, and complete white-box explainability for enterprise customer telemetry.</p>
-<p>The complete executable workflow lives at <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py"><code>examples/guides/two_stage_survival.py</code></a>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/guides/two_stage_survival.py
-</span></code></pre></div>
-<hr />
-<h2 id="1-the-censoring-trap-in-longitudinal-telemetry">1. The Censoring Trap in Longitudinal Telemetry<a class="headerlink" href="#1-the-censoring-trap-in-longitudinal-telemetry" title="Permanent link">&para;</a></h2>
-<p>In enterprise retention, credit facilities, and medical trials, entities (customers, machines, patients) possess two types of data:
-1. <strong>Static / Aggregated Profile Covariates (<span class="arithmatex">\(X_i\)</span>)</strong>: Age, credit score, product count, baseline balance, acquisition channel.
-2. <strong>Longitudinal Duration Outcomes (<span class="arithmatex">\(T_i, E_i\)</span>)</strong>: Observed tenure duration <span class="arithmatex">\(T_i\)</span> and event indicator <span class="arithmatex">\(E_i \in \{0, 1\}\)</span> (<span class="arithmatex">\(1 = \text{churn/event}, 0 = \text{censored/active}\)</span>).</p>
-<p>When standard survival trees split directly on duration outcomes using log-rank statistics, they fall into the <strong>censoring trap</strong>:</p>
+<h1 id="customer-churn-readable-segments-first-survival-curves-second">Customer Churn: Readable Segments First, Survival Curves Second<a class="headerlink" href="#customer-churn-readable-segments-first-survival-curves-second" title="Permanent link">&para;</a></h1>
+<p>A retention team can act on “customers above this age with more than two products.” A falling survival curve adds a different question: when does the risk emerge? Connecting those views is useful. Confusing a churn label with a recorded departure date is expensive.</p>
+<p>This case study uses 10,000 Bank Customer Churn records to demonstrate a two-stage model: learn readable customer segments, freeze their boundaries, then fit a Kaplan–Meier curve inside each segment. The package keeps routing and leaf predictions in one <code>ModelTree</code> through <code>retrain()</code>.</p>
+<p>There is a decisive limit. This benchmark supplies tenure and a churn label, not verified event dates and a documented follow-up protocol. Using tenure as duration makes this a <strong>surrogate survival exercise</strong>. Its curves are not established probabilities that a bank customer remains active for another five years. For a retention decision today, the observed churn labels support a classification problem more directly.</p>
+<h2 id="1-start-with-the-business-decision-and-the-observation-clock">1. Start with the business decision and the observation clock<a class="headerlink" href="#1-start-with-the-business-decision-and-the-observation-clock" title="Permanent link">&para;</a></h2>
+<p>A churn prediction can support a service review, a retention call, or a capacity forecast. Those uses need different evidence. Ranking customers by a label is not the same job as estimating departures during a future quarter. Neither tells us whether contacting a customer prevents departure.</p>
+<p>For genuine survival analysis, define a starting point, an event, and the last date when each subject is known to remain event-free. A customer who remains active at the study cutoff contributes partial information: their event time exceeds their observed follow-up. That is right censoring. A churn flag alone does not reconstruct this history.</p>
+<p>The following distinction determines whether the rest of the workflow answers the intended question:</p>
+<pre class="mermaid"><code>flowchart TD
+    A["Retention question: who leaves, and when?"] --&gt; B{"What outcomes exist?"}
+    B --&gt; C["Snapshot tenure and churn label"]
+    C --&gt; D["Churn classification or an explicitly labelled survival demonstration"]
+    B --&gt; E["Start date, departure date, last observed date"]
+    E --&gt; F["Duration plus event indicator"]
+    F --&gt; G["Survival evaluation with censoring assumptions"]
+    D --&gt; H["Do not interpret tenure as observed follow-up"]
+    G --&gt; I["Check leakage, censoring, and future performance"]</code></pre>
+<p>The bank example follows the left path. Its <code>tenure</code> column ranges from zero to ten, but that range does not establish a ten-year longitudinal study. An active account's tenure and an exited account's tenure can reflect different recording processes. We cannot resolve that uncertainty by choosing a better tree.</p>
+<p>With operational data, also freeze predictors at the scoring date. Current balance and current product count can contain information accumulated after the proposed prediction origin. Retrospective segmentation can still be informative, but it is not automatically a deployable forecast.</p>
+<h2 id="2-separate-the-segment-definition-from-the-leaf-model">2. Separate the segment definition from the leaf model<a class="headerlink" href="#2-separate-the-segment-definition-from-the-leaf-model" title="Permanent link">&para;</a></h2>
+<p>The first stage fits a small supervised tree to the churn indicator. Calling this “profile discovery” does not make it unsupervised: the observed outcome selects the boundaries. The result is a segmentation whose rules describe differences in that training label.</p>
+<p>The second stage routes training rows through those fixed boundaries and replaces the leaf models with survival estimators. The number and location of splits stay fixed. A single object can then return either leaf assignments or survival predictions; there is no separate Python routing registry to maintain.</p>
 <pre class="mermaid"><code>flowchart LR
-    subgraph Trap["Standard Survival Tree Pitfall"]
-        A["All Longitudinal Records [X, T, E]"] --&gt; B{"Log-Rank Split Criterion\nMaximizes Event Separation"}
-        B --&gt; C["Trivial Censoring Splits:\nIsolates recent sign-ups from mature accounts"]
-        B --&gt; D["Overfits Administrative Censoring Horizon"]
-    end
-
-    subgraph Solved["Two-Stage Architecture via tree.retrain()"]
-        E["Static Customer Profile [X_i]"] --&gt; F["Stage 1: Profile Decision Tree\nDiscovers Natural Behavioral Cohorts"]
-        F --&gt; G["Stage 2: In-Place tree.retrain()\nRefits Leaves with Kaplan-Meier S(t) in Pure Rust"]
-        G --&gt; H["Leaf 0: Core Retained (Age &lt;= 43, Prod &lt;= 2)"]
-        G --&gt; I["Leaf 1: Young Multi-Product Risk"]
-        G --&gt; J["Leaf 2: Mature Mainstream"]
-        G --&gt; K["Leaf 3: Senior Flight Risk"]
-        H &amp; I &amp; J &amp; K --&gt; L["Unified Serving Artifact:\ntree.predict(X, kind='survival', times=...)"]
-    end
-
-    classDef trapBox fill:#881337,stroke:#9f1239,stroke-width:2px,color:#ffffff;
-    classDef gateBox fill:#b45309,stroke:#d97706,stroke-width:2px,color:#ffffff;
-    classDef dataBox fill:#1e293b,stroke:#475569,stroke-width:2px,color:#ffffff;
-    classDef stageBox fill:#1e3a5f,stroke:#2b4c7e,stroke-width:2px,color:#ffffff;
-    classDef lowRisk fill:#065f46,stroke:#059669,stroke-width:2px,color:#ffffff;
-    classDef medRisk fill:#b45309,stroke:#d97706,stroke-width:2px,color:#ffffff;
-    classDef highRisk fill:#881337,stroke:#9f1239,stroke-width:2px,color:#ffffff;
-    classDef kmBox fill:#0f766e,stroke:#14b8a6,stroke-width:2px,color:#ffffff;
-
-    class A,C,D trapBox;
-    class B gateBox;
-    class E dataBox;
-    class F,G stageBox;
-    class H lowRisk;
-    class I,J medRisk;
-    class K highRisk;
-    class L kmBox;</code></pre>
-<h3 id="why-standard-methods-fail">Why Standard Methods Fail:<a class="headerlink" href="#why-standard-methods-fail" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong>Cox Proportional Hazards Violations</strong>: Classical Cox models assume <span class="arithmatex">\(\lambda(t \mid X) = \lambda_0(t) \exp(\boldsymbol{\beta}^T X)\)</span>. If early-tenure churn dynamics differ fundamentally from late-tenure attrition, hazard curves cross. The proportional hazard assumption collapses.</li>
-<li><strong>Log-Rank Split Confounding</strong>: Customers who onboarded 30 days prior to study end have short observed tenure <span class="arithmatex">\(T_i\)</span> due to calendar truncation, not intrinsic churn hazard. A greedy survival tree frequently splits on exposure duration rather than structural customer behavior, achieving near-random C-index performance (<span class="arithmatex">\(C \approx 0.5031\)</span>).</li>
-</ul>
-<hr />
-<h2 id="2-the-two-stage-architecture-via-treeretrain">2. The Two-Stage Architecture via <code>tree.retrain()</code><a class="headerlink" href="#2-the-two-stage-architecture-via-treeretrain" title="Permanent link">&para;</a></h2>
-<p>Rather than managing separate Python loops, manual dictionaries of sub-models, and custom routing wrappers, <code>mltreelib</code> implements two-stage hierarchical survival as a <strong>first-class in-place operation</strong>:</p>
-<h3 id="stage-1-subject-id-level-cohort-discovery">Stage 1: Subject ID-Level Cohort Discovery<a class="headerlink" href="#stage-1-subject-id-level-cohort-discovery" title="Permanent link">&para;</a></h3>
-<p>We aggregate telemetry to the unique ID level and fit an interpretable <code>ModelTree</code> on baseline customer covariates <span class="arithmatex">\(X_i\)</span>:</p>
+    A["Training customer features"] --&gt; B["Stage 1: fit tree using churn labels"]
+    C["Training churn labels"] --&gt; B
+    B --&gt; D["Freeze split boundaries"]
+    D --&gt; E["Stage 2: route rows to existing leaves"]
+    F["Tenure and churn pairs: surrogate durations here"] --&gt; E
+    E --&gt; G["Fit a Kaplan–Meier curve per leaf"]
+    H["Held-out customer features"] --&gt; I["Same routing, fitted leaf curve"]
+    G --&gt; I</code></pre>
+<p>Inside leaf <span class="arithmatex">\(k\)</span>, the Kaplan–Meier estimator multiplies conditional survival fractions at observed event times:</p>
 <div class="arithmatex">\[
-k = \text{Tree}(X_i), \quad k \in \{0, 1, \dots, K-1\}
+\widehat S_k(t)=\prod_{t_j\leq t}\left(1-\frac{d_{jk}}{n_{jk}}\right).
 \]</div>
-<p>The tree partitions the customer base into <span class="arithmatex">\(K\)</span> transparent behavioral cohorts with exact readable rules (e.g., <code>Age &lt;= 43 AND Products &lt;= 2</code>).</p>
-<h3 id="stage-2-in-place-leaf-retraining-with-kaplan-meier-engines">Stage 2: In-Place Leaf Retraining with Kaplan-Meier Engines<a class="headerlink" href="#stage-2-in-place-leaf-retraining-with-kaplan-meier-engines" title="Permanent link">&para;</a></h3>
-<p>Instead of writing a manual Python loop over leaves, we call <code>tree.retrain()</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Stage 2: In-place leaf retraining in pure Rust</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">tree</span><span class="o">.</span><span class="n">retrain</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="p">(</span><span class="n">durations</span><span class="p">,</span> <span class="n">events</span><span class="p">),</span> <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">)</span>
-</span></code></pre></div>
-<p>Under the hood:
-1. Rust routes all observations <span class="arithmatex">\((X_i, T_i, E_i)\)</span> through the frozen Stage 1 split decision graph down to their assigned terminal leaves.
-2. Inside each terminal leaf <span class="arithmatex">\(k\)</span>, the engine fits a localized, non-parametric Nelson-Aalen / Kaplan-Meier step function:</p>
-<div class="arithmatex">\[
-\hat{S}_k(t) = \prod_{t_j \le t} \left( 1 - \frac{d_{jk}}{n_{jk}} \right)
-\]</div>
-<p>Where <span class="arithmatex">\(t_j\)</span> are distinct event times in cohort <span class="arithmatex">\(k\)</span>, <span class="arithmatex">\(d_{jk}\)</span> is observed failures at <span class="arithmatex">\(t_j\)</span>, and <span class="arithmatex">\(n_{jk}\)</span> is customers at risk just prior to <span class="arithmatex">\(t_j\)</span>.</p>
-<h3 id="stage-3-unified-serving-contract">Stage 3: Unified Serving Contract<a class="headerlink" href="#stage-3-unified-serving-contract" title="Permanent link">&para;</a></h3>
-<p>The resulting object is a single, self-contained <code>ModelTree</code>:
-- <code>tree.predict(X_new, kind="survival", times=tenure_grid)</code> routes down the tree in <span class="arithmatex">\(O(\text{depth})\)</span> time and evaluates localized Kaplan-Meier survival curves directly.
-- <code>tree.predict(X_new, kind="risk")</code> returns empirical leaf hazard risk scores.</p>
-<hr />
-<h2 id="3-case-study-10000-commercial-bank-customers">3. Case Study: 10,000 Commercial Bank Customers<a class="headerlink" href="#3-case-study-10000-commercial-bank-customers" title="Permanent link">&para;</a></h2>
-<p>We test this architecture on the real <strong>Bank Customer Churn</strong> benchmark (OpenML ID 46911; 10,000 customers, 10-year tenure follow-up; 70% train / 30% test).</p>
+<p>Here, <span class="arithmatex">\(d_{jk}\)</span> counts events at time <span class="arithmatex">\(t_j\)</span> and <span class="arithmatex">\(n_{jk}\)</span> counts subjects at risk immediately before that time. When the event-time data are valid, the product gives a non-increasing survival estimate. The staircase is a mathematical property, not evidence that the underlying timing data are valid.</p>
+<p>A curve per leaf does not impose one proportional hazard ratio across all segments. That flexibility can help when subgroup trajectories differ. It does not establish that a Cox model fails on this dataset, nor that a direct survival tree is biased. Those are empirical questions requiring valid outcomes and a fair comparison.</p>
+<h2 id="3-a-compact-implementation-on-bank-churn-records">3. A compact implementation on bank churn records<a class="headerlink" href="#3-a-compact-implementation-on-bank-churn-records" title="Permanent link">&para;</a></h2>
+<p>The page uses <a href="https://www.openml.org/d/46911">Bank Customer Churn, OpenML 46911</a>. Five features describe the customer profile: credit score, age, balance, product count, and estimated salary. The code explicitly maps the dataset's churn labels to event indicators; that mapping is an analytical choice, not a data-helper default.</p>
+<p>The block below fits the segmentation on the training portion, retrains its leaves, then scores held-out rows. Its file-order split is a compact demonstration. It is not a calendar backtest: <code>time=True</code> without a selected ordering column uses row order, and file position has no established business meaning here.</p>
 <!-- run -->
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow.parquet</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pq</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span><span class="p">,</span> <span class="n">dataset_path</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># 1. Load benchmark dataset</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">table</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">read_table</span><span class="p">(</span><span class="n">dataset_path</span><span class="p">(</span><span class="s2">"Bank_Customer_Churn"</span><span class="p">))</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">cols</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">to_pydict</span><span class="p">()</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1"># Event coding is this page's choice: churn labels map to 1.0, everything else to 0.0</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="n">cols</span><span class="p">[</span><span class="s2">"churn"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.0</span> <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"1"</span><span class="p">,</span> <span class="s2">"yes"</span><span class="p">,</span> <span class="s2">"true"</span><span class="p">)</span> <span class="k">else</span> <span class="mf">0.0</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">cols</span><span class="p">[</span><span class="s2">"churn"</span><span class="p">]]</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="n">feature_cols</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"credit_score"</span><span class="p">,</span> <span class="s2">"age"</span><span class="p">,</span> <span class="s2">"balance"</span><span class="p">,</span> <span class="s2">"products_number"</span><span class="p">,</span> <span class="s2">"estimated_salary"</span><span class="p">]</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="p">(</span><span class="n">cols</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="s2">"tenure"</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="s2">"churn"</span><span class="p">,</span> <span class="n">features</span><span class="o">=</span><span class="n">feature_cols</span><span class="p">)</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="c1"># 70/30 split in file order (no shuffling): first 70% train, last 30% test</span>
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">test_size</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>
-</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="c1"># Stage 1: Cohort Segmentation Tree (depth=2, 4 cohorts)</span>
-</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
-</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">train</span><span class="o">.</span><span class="n">event</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="n">feature_cols</span><span class="p">)</span>
-</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>
-</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="c1"># Stage 2: In-place leaf retraining with non-parametric Kaplan-Meier curves</span>
-</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="n">tree</span><span class="o">.</span><span class="n">retrain</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">time</span><span class="p">,</span> <span class="n">train</span><span class="o">.</span><span class="n">event</span><span class="p">),</span> <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">)</span>
-</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>
-</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="c1"># Stage 3: Low-latency inference on held-out customers</span>
-</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="n">tenure_grid</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">]</span>
-</span><span id="__span-2-26"><a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="n">surv_curves</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">test</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">,</span> <span class="n">times</span><span class="o">=</span><span class="n">tenure_grid</span><span class="p">)</span>
-</span><span id="__span-2-27"><a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="n">risk_scores</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">test</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"risk"</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow.parquet</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pq</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span><span class="p">,</span> <span class="n">dataset_path</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># 1. Load benchmark dataset</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">table</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">read_table</span><span class="p">(</span><span class="n">dataset_path</span><span class="p">(</span><span class="s2">"Bank_Customer_Churn"</span><span class="p">))</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">cols</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">to_pydict</span><span class="p">()</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1"># Event coding is this page's choice: churn labels map to 1.0, everything else to 0.0</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">cols</span><span class="p">[</span><span class="s2">"churn"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.0</span> <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"1"</span><span class="p">,</span> <span class="s2">"yes"</span><span class="p">,</span> <span class="s2">"true"</span><span class="p">)</span> <span class="k">else</span> <span class="mf">0.0</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">cols</span><span class="p">[</span><span class="s2">"churn"</span><span class="p">]]</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="n">feature_cols</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"credit_score"</span><span class="p">,</span> <span class="s2">"age"</span><span class="p">,</span> <span class="s2">"balance"</span><span class="p">,</span> <span class="s2">"products_number"</span><span class="p">,</span> <span class="s2">"estimated_salary"</span><span class="p">]</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="p">(</span><span class="n">cols</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="s2">"tenure"</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="s2">"churn"</span><span class="p">,</span> <span class="n">features</span><span class="o">=</span><span class="n">feature_cols</span><span class="p">)</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="c1"># 70/30 split in file order (no shuffling): first 70% train, last 30% test</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">test_size</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="c1"># Stage 1: Cohort Segmentation Tree (depth=2, 4 cohorts)</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">train</span><span class="o">.</span><span class="n">event</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="n">feature_cols</span><span class="p">)</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="c1"># Stage 2: In-place leaf retraining with non-parametric Kaplan-Meier curves</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="n">tree</span><span class="o">.</span><span class="n">retrain</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">time</span><span class="p">,</span> <span class="n">train</span><span class="o">.</span><span class="n">event</span><span class="p">),</span> <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">)</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="c1"># Stage 3: Low-latency inference on held-out customers</span>
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="n">tenure_grid</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">]</span>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="n">surv_curves</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">test</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">,</span> <span class="n">times</span><span class="o">=</span><span class="n">tenure_grid</span><span class="p">)</span>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="n">risk_scores</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">test</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"risk"</span><span class="p">)</span>
 </span></code></pre></div>
-<hr />
-<h2 id="4-benchmark-results-20-seeds">4. Benchmark Results (20 Seeds)<a class="headerlink" href="#4-benchmark-results-20-seeds" title="Permanent link">&para;</a></h2>
-<p>To rigorously evaluate whether two-stage segregation prevents censoring bias, we evaluated three architectures across 20 independent random train/test splits (70/30) on the full 10,000 customers:</p>
+<p>Read <code>surv_curves</code> as predictions from the fitted tenure-based exercise. Each row contains survival estimates at the requested grid points. <code>risk_scores</code> supplies a scalar ranking for evaluation. Neither output changes the benchmark's outcome definition.</p>
+<p>The complete <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py">supporting script</a> produces the measured figure and the historical comparison below. It uses a seed-0 shuffled split for the representative figure and twenty shuffled splits for the benchmark. Those are different partitions from this page's file-order block. The script also expects the local benchmark parquet file and optional plotting packages; it is not the same portable loading path as the snippet.</p>
+<h2 id="4-read-the-existing-benchmark-without-upgrading-its-claim">4. Read the existing benchmark without upgrading its claim<a class="headerlink" href="#4-read-the-existing-benchmark-without-upgrading-its-claim" title="Permanent link">&para;</a></h2>
+<p>The recorded comparison uses the full 10,000-customer dataset, with a 70/30 train/test partition for each of twenty seeds. The table preserves the published results. The values after ± are standard deviations across the script's repeated splits, not confidence intervals.</p>
 <table>
 <thead>
 <tr>
 <th style="text-align: left;">Method</th>
-<th style="text-align: left;">Harrell's C-Index</th>
-<th style="text-align: left;">Integrated Brier Score (IBS)</th>
-<th style="text-align: left;">Architecture</th>
+<th style="text-align: left;">Harrell's C-index</th>
+<th style="text-align: left;">Integrated Brier score</th>
+<th style="text-align: left;">Fitted structure</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><strong>Marginal Kaplan-Meier</strong></td>
+<td style="text-align: left;">Marginal Kaplan–Meier</td>
 <td style="text-align: left;">0.5000 ± 0.0000</td>
 <td style="text-align: left;">0.1282 ± 0.0034</td>
-<td style="text-align: left;">Unstratified Population <span class="arithmatex">\(S(t)\)</span></td>
+<td style="text-align: left;">One population curve</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Single-Stage Survival Tree</strong></td>
+<td style="text-align: left;">Direct survival tree</td>
 <td style="text-align: left;">0.5031 ± 0.0084</td>
 <td style="text-align: left;">0.1282 ± 0.0033</td>
-<td style="text-align: left;">Direct Log-Rank Splitting on <span class="arithmatex">\((T, E)\)</span></td>
+<td style="text-align: left;">Survival tree, depth limit 3</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Two-Stage Hierarchical Tree (retrain)</strong></td>
-<td style="text-align: left;"><strong>0.6854 ± 0.0087</strong></td>
-<td style="text-align: left;"><strong>0.1163 ± 0.0030</strong></td>
-<td style="text-align: left;">Profile Tree + Native Leaf <code>retrain()</code></td>
+<td style="text-align: left;">Two-stage tree</td>
+<td style="text-align: left;">0.6854 ± 0.0087</td>
+<td style="text-align: left;">0.1163 ± 0.0030</td>
+<td style="text-align: left;">Churn tree, depth limit 2, then leaf retraining</td>
 </tr>
 </tbody>
 </table>
-<p>Across all 20 random seeds, the <strong>Two-Stage Tree beat the Single-Stage Tree in 20 of 20 runs (100% of seeds)</strong>. </p>
-<p>The single-stage tree achieves a C-index of <span class="arithmatex">\(0.5031\)</span> (scarcely better than the unstratified <span class="arithmatex">\(0.5000\)</span> baseline) because greedy log-rank splits on <span class="arithmatex">\((T, E)\)</span> are dominated by administrative censoring noise. In contrast, the two-stage model reaches a C-index of <strong><span class="arithmatex">\(0.6854 \pm 0.0087\)</span></strong> and Integrated Brier Score of <strong><span class="arithmatex">\(0.1163 \pm 0.0030\)</span></strong> (a 9.3% reduction in Brier forecast error over the 0.1282 baseline), establishing clean, robust risk rank-ordering on held-out customers.</p>
-<hr />
-<h2 id="5-auditable-rules-discovered-cohorts">5. Auditable Rules &amp; Discovered Cohorts<a class="headerlink" href="#5-auditable-rules-discovered-cohorts" title="Permanent link">&para;</a></h2>
-<p>Calling <code>tree.extract_rules()</code> surfaces the exact mathematical bounds partitioning customer risk:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Rule 1 (Cohort 0, cover: 5,074): IF age &lt;= 43 AND products_number &lt;= 2 THEN churn_rate = 10.7%
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Rule 2 (Cohort 2, cover: 1,685): IF age &gt;  43 AND products_number &lt;= 2 THEN churn_rate = 39.5%
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>Rule 3 (Cohort 1, cover:   129): IF age &lt;= 43 AND products_number &gt;  2 THEN churn_rate = 76.7%
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>Rule 4 (Cohort 3, cover:   112): IF age &gt;  43 AND products_number &gt;  2 THEN churn_rate = 95.5%
-</span></code></pre></div>
-<p><img alt="Two-Stage Hierarchical Survival Cohorts" src="../../assets/two_stage_survival_cohorts.svg" /></p>
-<h3 id="key-insights-from-the-discovered-curves">Key Insights from the Discovered Curves:<a class="headerlink" href="#key-insights-from-the-discovered-curves" title="Permanent link">&para;</a></h3>
-<ol>
-<li><strong>Non-Crossing, Distinct Trajectories</strong>:</li>
-<li><strong>Cohort 0 (Core Retained, Teal)</strong>: 5,074 customers (72.5% of sample). Even after 10 years of tenure, survival probability remains high at <strong>68.7%</strong>.</li>
-<li><strong>Cohort 2 (Mature Mainstream, Blue)</strong>: 1,685 customers. Survival decays steadily to <strong>23.0%</strong> by year 10.</li>
-<li><strong>Cohorts 1 &amp; 3 (Product Clutter Flight Risk, Orange/Red)</strong>: Customers with <span class="arithmatex">\(&gt;2\)</span> products experience severe early-tenure hazard, with survival dropping below 15% within 3 years.</li>
-<li><strong>Guaranteed Monotonicity</strong>:
-   Because each leaf model fits an exact product-limit Kaplan-Meier step function, predictions are guaranteed non-increasing (<span class="arithmatex">\(\hat{S}(t_2) \le \hat{S}(t_1)\)</span> for <span class="arithmatex">\(t_2 &gt; t_1\)</span>) with zero negative hazard artifacts.</li>
-<li><strong>Auditability for Regulated Finance</strong>:
-   When regulators or credit committee auditors question why customer #429 received a high risk provision, compliance presents the exact deterministic rule: <code>Age &gt; 43 AND Products &gt; 2</code>, accompanied by the empirical Kaplan-Meier curve.</li>
-</ol>
-<hr />
-<h2 id="6-limitations-assumptions">6. Limitations &amp; Assumptions<a class="headerlink" href="#6-limitations-assumptions" title="Permanent link">&para;</a></h2>
-<ol>
-<li><strong>Non-Informative Administrative Censoring</strong>: The product-limit Kaplan-Meier estimator assumes censoring is uninformative (<span class="arithmatex">\(C \perp T \mid X\)</span>). If customers leave the study due to unobserved operational changes (e.g. branch closures in specific territories), censoring bias can reappear.</li>
-<li><strong>Tenure Granularity</strong>: In the Bank Churn benchmark, tenure is measured in discrete integer years (0 to 10), causing ties at event intervals. While <code>mltreelib</code>'s Breslow/Efron tie handling resolves ties efficiently, higher temporal resolution (daily or weekly timestamps) yields smoother step functions.</li>
-<li><strong>Competing Risks</strong>: This baseline treats churn as a single terminal event. In multi-product retail banking, customer attrition may compete with involuntary credit defaults or product migrations, requiring Cause-Specific Hazard trees or Fine-Gray subdistribution modeling via <code>Metrics.competing_risks()</code>.</li>
-</ol>
-<hr />
-<h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th style="text-align: left;">Dimension</th>
-<th style="text-align: left;">Standard Direct Survival Tree</th>
-<th style="text-align: left;">Two-Stage Hierarchical Survival Tree (<code>retrain</code>)</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align: left;"><strong>Split Optimization</strong></td>
-<td style="text-align: left;">Greedy log-rank on <span class="arithmatex">\((T, E)\)</span> pairs.</td>
-<td style="text-align: left;">Supervised profile clustering on baseline <span class="arithmatex">\(X\)</span>.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><strong>Censoring Robustness</strong></td>
-<td style="text-align: left;">Vulnerable to calendar truncation bias (<span class="arithmatex">\(C=0.5031\)</span>).</td>
-<td style="text-align: left;"><strong>Decoupled profile</strong> cohort segregation (<span class="arithmatex">\(C=0.6854\)</span>).</td>
-</tr>
-<tr>
-<td style="text-align: left;"><strong>Hazard Assumption</strong></td>
-<td style="text-align: left;">Assumes piecewise constant hazard steps.</td>
-<td style="text-align: left;"><strong>Non-parametric</strong> leaf Kaplan-Meier curves.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><strong>Serving Architecture</strong></td>
-<td style="text-align: left;">Single model tree.</td>
-<td style="text-align: left;"><strong>Single unified ModelTree via in-place <code>retrain()</code></strong>.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><strong>Explainability</strong></td>
-<td style="text-align: left;">Complex split thresholds on event times.</td>
-<td style="text-align: left;"><strong>Clean business segmentation rules</strong>.</td>
-</tr>
-</tbody>
-</table>
-<p>When working with longitudinal customer telemetry, never allow time-to-event outcomes to dictate customer segmentation. Use <code>ModelTree</code> to segregate cohorts first, then call <code>tree.retrain()</code> to fit localized survival distributions inside each terminal leaf node.</p>
+<p>Harrell's C-index compares risk ordering among comparable subjects. A value of 0.5 gives no ordering advantage. The integrated Brier score measures survival-probability error over a time grid, with lower values preferred. Their survival interpretation depends on the duration and censoring construction; a favorable score cannot repair a questionable endpoint.</p>
+<p>The recorded two-stage result beats the direct tree on C-index in all twenty splits. Its Brier score is about 9.3% lower than the marginal baseline: <span class="arithmatex">\((0.1282-0.1163)/0.1282\)</span>. This arithmetic describes the table, not a measured reduction in bank losses or customer departures.</p>
+<p>There are two reasons to resist a larger conclusion. First, the two-stage tree learns the churn flag directly before the same training outcomes enter its leaf estimates. That objective can favor the label structure in this particular surrogate task. Second, the comparison changes depth and other settings between methods. It does not isolate retraining as the only cause of the difference.</p>
+<p>Repeated random splits also reuse customers across runs. Twenty wins are useful robustness evidence for this setup, not twenty independent trials of a deployed retention system. The table cannot establish that administrative censoring caused the direct tree's weak result, because the dataset does not document that censoring process.</p>
+<h2 id="5-what-the-customer-segments-can-teach-the-business">5. What the customer segments can teach the business<a class="headerlink" href="#5-what-the-customer-segments-can-teach-the-business" title="Permanent link">&para;</a></h2>
+<p><img alt="Recorded bank churn segments and tenure-based leaf curves" src="../../assets/two_stage_survival_cohorts.svg" /></p>
+<p>The existing figure comes from <code>examples/guides/two_stage_survival.py</code>. Its left panel shows observed churn-label rates within the fitted training segments. The right panel shows curves fitted from training tenure/event pairs and assigned to held-out customers. Assigning a fitted curve to a test customer does not turn it into an independently estimated test-cohort curve.</p>
+<p>Age and product count make the segmentation readable. A relationship with more products can coincide with higher churn labels, which is a useful prompt for investigation: different product combinations, account closures, service problems, or recording rules can produce that pattern. The tree does not identify which explanation is correct.</p>
+<p>In particular, product count is not an intervention estimate. Removing a product from an account need not reduce churn. Nor does an age threshold establish a lawful or appropriate targeting rule. A bank needs a separate review of the intended use, protected attributes, and treatment of customers.</p>
+<p>The figure's cohort names are script annotations, not audited segment definitions. The script hard-codes an age boundary in those names, while the old article quoted a different boundary. Use the fitted model's actual split and rule output for operational documentation. A friendly label cannot substitute for the artifact it describes.</p>
+<p>Small segments deserve special attention. A dramatic curve based on few at-risk customers can move sharply after one event. Inspect leaf support, event counts, and uncertainty before deciding that a visually steep line represents a stable customer segment. Tail estimates are especially fragile when few subjects remain under observation.</p>
+<h2 id="6-a-retention-evaluation-that-answers-the-operational-question">6. A retention evaluation that answers the operational question<a class="headerlink" href="#6-a-retention-evaluation-that-answers-the-operational-question" title="Permanent link">&para;</a></h2>
+<p>A useful next study starts with a time origin and ends with an action budget. Keep customer identity consistent across splits, build predictors from information available at the origin, and hold out a later period. If one customer contributes repeated records, random row splitting can leak that customer's history across training and evaluation.</p>
+<pre class="mermaid"><code>flowchart TD
+    A["Define departure, time origin, and observation cutoff"] --&gt; B["Build features available at the scoring date"]
+    B --&gt; C["Separate customers and hold out a later period"]
+    C --&gt; D["Fit candidate models on training data"]
+    D --&gt; E["Choose horizon and operating rule on validation data"]
+    E --&gt; F["Check held-out ranking, calibration, and uncertainty"]
+    F --&gt; G["Test the retention action with a randomized holdout"]</code></pre>
+<p>For a real survival dataset, compare a population curve, a direct survival tree, and the two-stage construction under comparable tuning budgets. Check calibration at the actual planning horizon, not only a global ranking score. Track censoring by cohort and acquisition period. An apparently accurate model can still be unsuitable if the target horizon lies beyond reliable support.</p>
+<p>Training the segmentation and estimating its curves on the same observations introduces selection effects. A separate estimation sample, cross-fitting, or an explicit post-selection analysis can address different parts of that problem. <code>retrain()</code> freezes topology; it does not by itself make the estimation sample independent.</p>
+<p>Finally, evaluate the intervention. A churn model finds customers likely to leave. A retention campaign needs customers whose behavior the proposed action changes enough to justify its cost. Randomized contact and no-contact groups can measure that increment. Until then, prioritizing expensive offers by churn risk alone can reward customers who would stay anyway.</p>
+<h2 id="limits-and-the-next-evidence-to-collect">Limits and the next evidence to collect<a class="headerlink" href="#limits-and-the-next-evidence-to-collect" title="Permanent link">&para;</a></h2>
+<p>Kaplan–Meier estimation requires a defensible censoring assumption within the group being estimated. Missing departures, selective loss of observation, and business-driven account removal can violate it. Multiple reasons for leaving also need an explicit outcome definition; competing events cannot simply be renamed censoring without changing the question.</p>
+<p>The package mechanism remains useful: one readable partition, replaceable leaf models, one serving artifact. The bank benchmark demonstrates that mechanism and a recorded advantage on its constructed task. The next evidence to collect is a genuine follow-up dataset with departure dates, a documented observation cutoff, and a retention action that can be tested against a holdout.</p>
 
 
 
@@ -2966,6 +2804,7 @@ k = \text{Tree}(X_i), \quad k \in \{0, 1, \dots, K-1\}
 
 
                 
+
               </article>
             </div>
           

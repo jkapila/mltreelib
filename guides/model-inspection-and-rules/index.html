@@ -28,7 +28,7 @@
     
     
       
-        <title>Model Inspection, Quinlan Rules & Explainable Stumps - mltreelib v0.4.16</title>
+        <title>Model Inspection, Quinlan Rules & Explainable Stumps - mltreelib v0.4.20</title>
       
     
     
@@ -89,6 +89,8 @@
     "codeRepository": "https://github.com/jkapila/mltreelib",
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
+    
+    
   }
   </script>
 
@@ -124,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.16" class="md-header__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -138,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.16
+            mltreelib v0.4.20
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -234,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.16" class="md-nav__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
-    mltreelib v0.4.16
+    mltreelib v0.4.20
   </label>
   
     <div class="md-nav__source">
@@ -960,7 +962,7 @@
   <span class="md-ellipsis">
     
   
-  Two-Stage Survival Trees
+  Customer Churn & Survival
 
     
   </span>
@@ -1042,6 +1044,60 @@
     
   
   Zero-Imputation Maintenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/clinical-triage-rules-with-missing-labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clinical Triage Rules
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/review-queue-instead-of-a-score/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Review Queue Triage
 
     
   </span>
@@ -2533,6 +2589,8 @@
               <article class="md-content__inner md-typeset">
                 <a id="__skip" tabindex="-1"></a>
                 
+  
+  
                   
 
   
@@ -2540,24 +2598,24 @@
 
 
 <h1 id="model-inspection-quinlan-rules-explainable-stumps">Model Inspection, Quinlan Rules &amp; Explainable Stumps<a class="headerlink" href="#model-inspection-quinlan-rules-explainable-stumps" title="Permanent link">&para;</a></h1>
-<p>In regulated lending, healthcare, and safety-critical engineering, deploying black-box models is prohibited or legally risky. Stakeholders must be able to verify every decision path, trace boundary conditions, and provide adverse action explanations.</p>
-<p><code>mltreelib</code> is built from the ground up as a <strong>white-box auditable machine learning toolkit</strong>:
+<p>In regulated lending, healthcare, and safety-critical engineering, stakeholders often need inspectable model behavior. This guide shows how to trace decision paths, boundary conditions, and local predictions. Inspection does not by itself prove regulatory compliance or causal explanations.</p>
+<p><code>mltreelib</code> provides a <strong>white-box inspection surface</strong>:
 - <strong>Graphviz DOT Serialization</strong>: Visualizes full tree topologies with sample counts, impurity gains, and leaf equations.
 - <strong>Quinlan Rule Extraction</strong>: Converts recursive binary trees into flat, disjunctive IF-THEN rulesets.
-- <strong>Explainable Decision Stumps</strong>: Fits ultra-interpretable depth-1 or depth-2 trees with dynamically retrained multivariate leaves.
-- <strong>k-Nearest Neighbor (k-NN) Leaf Adjustments</strong>: Blends global rule boundaries with local neighborhood smoothing.</p>
-<pre class="mermaid"><code>flowchart TD
+- <strong>Explainable Decision Stumps</strong>: Fits depth-1 or depth-2 trees with locally retrained leaves.
+- <strong>k-Nearest Neighbor (k-NN) Leaf Adjustments</strong>: Adds local neighbor adjustment to tree predictions.</p>
+<pre class="mermaid"><code>flowchart LR
     A["Fitted ModelTree Object"] --&gt; B["Inspection &amp; Export Surface"]
 
     B --&gt; C["Graphviz DOT Export\ntree.to_dot()"]
-    B --&gt; D["Quinlan Rule Extraction\ntree.rules()"]
+    B --&gt; D["Quinlan Rule Extraction\ntree.extract_rules()"]
     B --&gt; E["Explainable Stumps\nSingle Split + High-Capacity Leaf"]
-    B --&gt; F["Local k-NN Adjustments\ntree.predict_knn_blend(k=5)"]
+    B --&gt; F["Local k-NN Adjustments\ntree.predict_adjusted(X)"]
 
     C --&gt; G["Auditable SVG Diagram\nExact Node Thresholds &amp; Fallbacks"]
-    D --&gt; H["Production Scorecard Rules\nIF Age &gt; 28 THEN y = β*x"]
-    E --&gt; I["Maximum Transparency\nZero Black-Box Ensembling"]
-    F --&gt; J["Continuous Interpolation\nEliminates Step Artifacts"]
+    D --&gt; H["Inspectable IF-THEN paths\nwith representative predictions"]
+    E --&gt; I["Inspectable split and leaf behavior"]
+    F --&gt; J["Neighbor-adjusted predictions\nfor local comparison"]
 
     classDef blueBox fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#ffffff;
     classDef greenBox fill:#14532d,stroke:#22c55e,stroke-width:2px,color:#ffffff;
@@ -2574,7 +2632,7 @@
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># 1. Generate realistic industrial concrete mixture data</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># 1. Generate seeded synthetic concrete-like inputs for inspection</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">2026</span><span class="p">)</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">n_batches</span> <span class="o">=</span> <span class="mi">600</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
@@ -2582,7 +2640,7 @@
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">water</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mf">140.0</span><span class="p">,</span> <span class="mf">220.0</span><span class="p">,</span> <span class="n">n_batches</span><span class="p">)</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="n">age</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">([</span><span class="mi">7</span><span class="p">,</span> <span class="mi">14</span><span class="p">,</span> <span class="mi">28</span><span class="p">,</span> <span class="mi">90</span><span class="p">],</span> <span class="n">size</span><span class="o">=</span><span class="n">n_batches</span><span class="p">)</span>
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># Compressive strength with physical non-linear interaction</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># Known linear response plus noise, not measured industrial outcomes</span>
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="n">y</span> <span class="o">=</span> <span class="mf">0.08</span> <span class="o">*</span> <span class="n">cement</span> <span class="o">-</span> <span class="mf">0.15</span> <span class="o">*</span> <span class="n">water</span> <span class="o">+</span> <span class="mf">0.35</span> <span class="o">*</span> <span class="n">age</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="n">n_batches</span><span class="p">)</span>
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">cement</span><span class="p">,</span> <span class="n">water</span><span class="p">,</span> <span class="n">age</span><span class="p">])</span>
@@ -2597,32 +2655,51 @@
 </span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="n">Path</span><span class="p">(</span><span class="s2">"concrete_tree.dot"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">dot_str</span><span class="p">)</span>
 </span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Exported Graphviz DOT string (length:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">dot_str</span><span class="p">),</span> <span class="s2">"chars)"</span><span class="p">)</span>
 </span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="c1"># 4. Extract Quinlan-style IF-THEN rules</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="n">ruleset</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">extract_rules</span><span class="p">()</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Extracted </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ruleset</span><span class="o">.</span><span class="n">rules</span><span class="p">)</span><span class="si">}</span><span class="s2"> Global Decision Rules:"</span><span class="p">)</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">ruleset</span><span class="o">.</span><span class="n">rules</span><span class="p">:</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>    <span class="n">conditions_str</span> <span class="o">=</span> <span class="s2">" AND "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">conditions</span><span class="p">)</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  RULE #</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (Cover: </span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">cover</span><span class="si">}</span><span class="s2"> samples, Confidence: </span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">confidence</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">):"</span><span class="p">)</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    IF </span><span class="si">{</span><span class="n">conditions_str</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    THEN Leaf #</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">leaf_id</span><span class="si">}</span><span class="s2"> prediction = </span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">prediction</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="c1"># 4. Extract Quinlan-style IF-THEN rules.</span>
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="c1"># For linear leaves, this scalar is a representative rule value, not a full</span>
+</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="c1"># prediction equation. Use leaves() and predict() to inspect the local model.</span>
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="n">ruleset</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">extract_rules</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">y</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Extracted </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ruleset</span><span class="o">.</span><span class="n">rules</span><span class="p">)</span><span class="si">}</span><span class="s2"> Global Decision Rules:"</span><span class="p">)</span>
+</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">ruleset</span><span class="o">.</span><span class="n">rules</span><span class="p">:</span>
+</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>    <span class="n">conditions_str</span> <span class="o">=</span> <span class="s2">" AND "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">conditions</span><span class="p">)</span>
+</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  RULE #</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (Cover: </span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">cover</span><span class="si">}</span><span class="s2"> samples):"</span><span class="p">)</span>
+</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    IF </span><span class="si">{</span><span class="n">conditions_str</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    THEN Leaf #</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">leaf_id</span><span class="si">}</span><span class="s2"> representative prediction = </span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">prediction</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>
+</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="n">leaf</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">leaves</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="n">equation</span> <span class="o">=</span> <span class="s2">" + "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>    <span class="p">[</span><span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">coef</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> * </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">)"</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">coef</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">leaf</span><span class="p">[</span><span class="s2">"cols"</span><span class="p">],</span> <span class="n">leaf</span><span class="p">[</span><span class="s2">"coef"</span><span class="p">])]</span>
+</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="p">)</span>
+</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Leaf #</span><span class="si">{</span><span class="n">leaf</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2"> local linear model: </span><span class="si">{</span><span class="n">leaf</span><span class="p">[</span><span class="s1">'intercept'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> + </span><span class="si">{</span><span class="n">equation</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="n">leaf_rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">leaf_id</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tree</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">X</span><span class="p">))</span> <span class="k">if</span> <span class="n">leaf_id</span> <span class="o">==</span> <span class="n">leaf</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]][:</span><span class="mi">2</span><span class="p">]</span>
+</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Local predictions:"</span><span class="p">,</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="n">leaf_rows</span><span class="p">])])</span>
 </span></code></pre></div>
 <!-- output -->
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Exported Graphviz DOT string (length: 817 chars)
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>Extracted 4 Global Decision Rules:
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>  RULE #1 (Cover: 243 samples, Confidence: 0.95):
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    IF Cement &gt; 341.9010 AND Age &lt;= 28.0000
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    THEN Leaf #1 prediction = 11.64
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>  RULE #2 (Cover: 202 samples, Confidence: 0.95):
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    IF Cement &lt;= 341.9010 AND Age &lt;= 28.0000
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    THEN Leaf #0 prediction = 0.09
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>  RULE #3 (Cover: 93 samples, Confidence: 0.95):
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    IF Cement &lt;= 369.0130 AND Age &gt; 28.0000
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    THEN Leaf #2 prediction = 26.86
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>  RULE #4 (Cover: 62 samples, Confidence: 0.95):
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    IF Cement &gt; 369.0130 AND Age &gt; 28.0000
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    THEN Leaf #3 prediction = 39.23
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>  RULE #1 (Cover: 63 samples):
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    IF Cement &gt; 369.0130 AND Age &gt; 28.0000
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    THEN Leaf #3 representative prediction = 39.23
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>  RULE #2 (Cover: 92 samples):
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    IF Cement &lt;= 369.0130 AND Age &gt; 28.0000
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    THEN Leaf #2 representative prediction = 26.86
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>  RULE #3 (Cover: 244 samples):
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    IF Cement &gt; 341.9010 AND Age &lt;= 28.0000
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    THEN Leaf #1 representative prediction = 11.64
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>  RULE #4 (Cover: 201 samples):
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    IF Cement &lt;= 341.9010 AND Age &lt;= 28.0000
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    THEN Leaf #0 representative prediction = 0.09
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>Leaf #0 local linear model: -3.4443 + (0.0872 * Cement) + (-0.1427 * Water) + (0.3417 * Age)
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>Local predictions: [5.22, 3.83]
 </span></code></pre></div>
+<p>The rule extractor reports one scalar per path. For a linear leaf, the fitted
+local equation lives in <code>tree.leaves()</code> as <code>intercept</code>, <code>cols</code>, and <code>coef</code>.
+Evaluate that equation through <code>tree.predict()</code> for actual rows. If you
+request rule confidence with training rows, it is an empirical
+extraction score, not a calibrated prediction interval or a guarantee of
+statistical certainty.</p>
 <h3 id="production-deployment-checklist">Production Deployment Checklist<a class="headerlink" href="#production-deployment-checklist" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Inputs Contract</strong>: Record exact column names, data types, and unit scales.</li>
@@ -2634,7 +2711,7 @@
 <hr />
 <h2 id="2-explainable-stumps-with-dynamic-leaf-retraining">2. Explainable Stumps with Dynamic Leaf Retraining<a class="headerlink" href="#2-explainable-stumps-with-dynamic-leaf-retraining" title="Permanent link">&para;</a></h2>
 <p>Can a single split (a depth-1 decision stump) deliver competitive accuracy when paired with high-capacity leaves?</p>
-<p>On industrial sensor benchmarks, fitting a single split on the primary operational regime (e.g. Idle vs Load) and dynamically retraining regularized linear leaves within each partition cuts test RMSE significantly while remaining 100% human-explainable:</p>
+<p>The following seeded example fits one split and inspects its boundary. It does not measure held-out accuracy. The linked figures show separate stump comparisons, rather than results from this synthetic inspection fixture.</p>
 <p><img alt="Explainable Decision Stumps with Leaf Retraining" src="../../assets/stump_leaf_retrain.png" /></p>
 <p><img alt="Stump Distributional Leaves Comparison" src="../../assets/stump_distributional_leaves.png" /></p>
 <!-- run -->
@@ -2689,6 +2766,7 @@
 
 
                 
+
               </article>
             </div>
           

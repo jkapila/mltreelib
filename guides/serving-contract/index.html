@@ -28,7 +28,7 @@
     
     
       
-        <title>12. Serving contract - mltreelib v0.4.16</title>
+        <title>12. Serving contract - mltreelib v0.4.20</title>
       
     
     
@@ -89,6 +89,8 @@
     "codeRepository": "https://github.com/jkapila/mltreelib",
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
+    
+    
   }
   </script>
 
@@ -124,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.16" class="md-header__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -138,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.16
+            mltreelib v0.4.20
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -234,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.16" class="md-nav__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
-    mltreelib v0.4.16
+    mltreelib v0.4.20
   </label>
   
     <div class="md-nav__source">
@@ -960,7 +962,7 @@
   <span class="md-ellipsis">
     
   
-  Two-Stage Survival Trees
+  Customer Churn & Survival
 
     
   </span>
@@ -1042,6 +1044,60 @@
     
   
   Zero-Imputation Maintenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/clinical-triage-rules-with-missing-labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clinical Triage Rules
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/review-queue-instead-of-a-score/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Review Queue Triage
 
     
   </span>
@@ -2565,6 +2621,8 @@
               <article class="md-content__inner md-typeset">
                 <a id="__skip" tabindex="-1"></a>
                 
+  
+  
                   
 
   
@@ -2620,7 +2678,7 @@
     Client-&gt;&gt;Guard: Submit Raw Record (JSON Payload)
     Note over Guard: Check required keys, field order, and valid types
     Guard-&gt;&gt;Normalizer: Verified Named Features
-    Note over Normalizer: Treat unobserved keys, NaNs, and unseen category levels as missing
+    Note over Normalizer: Preserve raw missing cells; the fitted model handles missing values and unseen levels
     Normalizer-&gt;&gt;Core: Fast Vector Traversal [x1, x2, ..., xk]
     Note over Core: Traverse internal split nodes using learned missing_left and surrogates
     Core-&gt;&gt;Leaf: Deliver to Terminal Leaf Node
@@ -2685,22 +2743,32 @@
 <li>Record the model and package versions, data period and evaluation results.</li>
 <li>Monitor input missingness, category changes, output distributions and observed outcomes.</li>
 </ol>
-<p>The following gaps were reproduced in the current worktree and are tracked for investigation:</p>
-<ul>
-<li>A short or extra-long row was accepted in one test. Do not assume the model rejects a schema mismatch.</li>
-<li>An unseen category routed differently from a missing category in a tested tree, despite the stated unseen-as-missing rule.</li>
-<li><code>break_down</code> rejected a raw string category in a tested row, although <code>predict</code> accepted it.</li>
-</ul>
+<p><code>predict</code> checks feature width after handling any columns excluded during
+fitting, such as ID or group columns. Full rows containing those remembered
+columns can be accepted. Extra feature columns raise <code>ValueError</code>. Short rows use the
+<code>on_missing_columns</code> policy: the default <code>"warn"</code> emits a warning naming the
+missing columns and routes the omitted values as missing, <code>"error"</code> raises
+<code>ValueError</code>, and <code>"allow"</code> omits the warning. These choices apply to the
+current prediction call. They do not replace an application-level schema check.</p>
+<p>In the mixed categorical-and-numeric example used in this guide, an unseen
+category and <code>None</code> produced the same prediction. Treat that as a checked case,
+not a guarantee for every model configuration. <code>break_down</code> also accepted raw
+category strings in the checked mixed-data case.</p>
 <p>Do not present the checks above as complete deployment coverage. See the <a href="../data/">data guide</a>, <a href="../evaluation/">evaluation guide</a>, and <a href="https://github.com/jkapila/mltreelib/tree/main/references/research">documentation audit</a> for further work.</p>
 <p><strong>Next:</strong> section 5 checks predictions on either side of a split threshold, which the release checks above do not cover, before a split is turned into an executable rule.</p>
 <h2 id="5-check-split-boundaries">5. Check split boundaries<a class="headerlink" href="#5-check-split-boundaries" title="Permanent link">&para;</a></h2>
-<p>The DOT export in the checked build labels numeric branches as <code>&lt;</code> and <code>&gt;=</code>. In a one-feature reproduction with a threshold of zero, the fitted tree routed zero with lower values. It routed positive values to the other leaf. Use the fitted model to check predictions below, at, and above a threshold before translating a diagram into executable rules.</p>
+<p>The DOT export in the checked build labels numeric branches as <code>&lt;=</code> and <code>&gt;</code>.
+Use the fitted model to check predictions below, at, and above a threshold
+before translating a diagram into executable rules.</p>
 <h2 id="numerical-reproducibility">Numerical reproducibility<a class="headerlink" href="#numerical-reproducibility" title="Permanent link">&para;</a></h2>
 <p>Results are computed in IEEE 754 double precision and are reproducible to about 12 significant digits on the same platform, build, BLAS/LAPACK and thread settings. The test suite checks this at a relative tolerance of 1e-12. We make no guarantee of bit-identical output across operating systems, CPUs, BLAS or LAPACK implementations, thread counts or library versions; differences in the last digits are expected. Randomized procedures are reproducible given the same seed and RNG kind; the seed-to-stream mapping may change across versions.</p>
 <ul>
 <li><strong>Same inputs, same model file.</strong> A saved model (<code>to_json</code>, <code>to_bytes</code>) holds no wall-clock timings, so refitting on identical data and settings on the same machine gives a byte-identical file. Total fit time is a diagnostic and is not part of the saved model.</li>
 <li><strong>Compare numbers, not printed text.</strong> When you check a result against a stored one, use a relative tolerance (for example <code>abs(a - b) &lt;= 1e-12 * max(1.0, abs(b))</code>), not string equality.</li>
-<li><strong>Missing values are part of the data.</strong> Results with missing values follow the same rule; nothing is imputed.</li>
+<li><strong>Missing values are part of the data.</strong> Data helpers preserve missing cells.
+  Model fitting and prediction can apply their configured internal missing-value
+  policy. This guide does not promise that every leaf policy leaves values
+  untouched.</li>
 </ul>
 
 
@@ -2717,6 +2785,7 @@
 
 
                 
+
               </article>
             </div>
           

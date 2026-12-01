@@ -28,7 +28,7 @@
     
     
       
-        <title>5. Uplift - mltreelib v0.4.16</title>
+        <title>5. Uplift - mltreelib v0.4.20</title>
       
     
     
@@ -89,6 +89,8 @@
     "codeRepository": "https://github.com/jkapila/mltreelib",
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
+    
+    
   }
   </script>
 
@@ -124,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.16" class="md-header__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -138,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.16
+            mltreelib v0.4.20
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -234,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.16" class="md-nav__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
-    mltreelib v0.4.16
+    mltreelib v0.4.20
   </label>
   
     <div class="md-nav__source">
@@ -960,7 +962,7 @@
   <span class="md-ellipsis">
     
   
-  Two-Stage Survival Trees
+  Customer Churn & Survival
 
     
   </span>
@@ -1042,6 +1044,60 @@
     
   
   Zero-Imputation Maintenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/clinical-triage-rules-with-missing-labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clinical Triage Rules
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/review-queue-instead-of-a-score/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Review Queue Triage
 
     
   </span>
@@ -1428,15 +1484,15 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#5-causal-survival-trees-research-track" class="md-nav__link">
+  <a href="#5-honest-survival-partitioning-research-track" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. Causal Survival Trees (Research Track)
+        5. Honest Survival Partitioning (Research Track)
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="5. Causal Survival Trees (Research Track)">
+    <nav class="md-nav" aria-label="5. Honest Survival Partitioning (Research Track)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2709,15 +2765,15 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#5-causal-survival-trees-research-track" class="md-nav__link">
+  <a href="#5-honest-survival-partitioning-research-track" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. Causal Survival Trees (Research Track)
+        5. Honest Survival Partitioning (Research Track)
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="5. Causal Survival Trees (Research Track)">
+    <nav class="md-nav" aria-label="5. Honest Survival Partitioning (Research Track)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2777,6 +2833,8 @@
               <article class="md-content__inner md-typeset">
                 <a id="__skip" tabindex="-1"></a>
                 
+  
+  
                   
 
   
@@ -2793,9 +2851,9 @@
 <p><strong>Next:</strong> fit a causal tree on the randomized training rows from step 1, and use the validation rows to choose the email threshold while the test outcomes stay sealed.</p>
 <h2 id="2-fit-a-causal-tree-and-choose-an-email-policy">2. Fit a causal tree and choose an email policy<a class="headerlink" href="#2-fit-a-causal-tree-and-choose-an-email-policy" title="Permanent link">&para;</a></h2>
 <p>Use treatment as part of the target. The columns below describe customers before the campaign. Use validation to choose a threshold. Keep the randomized test outcomes sealed until after the policy is fixed.</p>
-<pre class="mermaid"><code>flowchart TD
+<pre class="mermaid"><code>flowchart LR
     subgraph HonestSplit["Honest Causal Partitioning (Athey &amp; Imbens 2016)"]
-        direction TB
+        direction LR
         Sample["Randomized Trial Data (Y, W, X)"] --&gt; Partition{"Random Subsample Split"}
         Partition --&gt;|"Structure Sample S_tr"| TreeStructure["Tree Split Optimization\nmax Delta tau(s)"]
         Partition --&gt;|"Estimation Sample S_est"| LeafEstimator["Leaf CATE Estimation\ntau_hat = E[Y | W=1] - E[Y | W=0]"]
@@ -2814,7 +2872,7 @@
     class TreeStructure,FixedNodes treeBox;
     class LeafEstimator leafBox;
     class UnbiasedModel causalBox;</code></pre>
-<p>This snippet loads the Hillstrom CSV, wraps it in a <code>Dataset</code> with <code>outcome="visit"</code> and <code>treatment="treat"</code>, and makes a stratified 60% / 20% / 20% split (<code>train</code>, <code>val</code>, <code>test</code>). It fits an honest causal tree at <code>max_depth=4</code> (<code>min_rows=250</code>, <code>prune="none"</code>, <code>honesty=True</code>, <code>seed=42</code>). Note that <strong>the causal leaf is always a difference of means (<span class="arithmatex">\(\bar{Y}_1 - \bar{Y}_0\)</span>) whatever the <code>leaf</code> setting</strong> (<code>leaf="linear"</code> produces the same leaf estimates under <code>gain="causal"</code>). It then calls <code>uplift_threshold</code> on <code>val</code> to pick the score cutoff and prints <code>MetricsReport("uplift", ...)</code> on <code>test</code>.</p>
+<p>This snippet loads the Hillstrom CSV, wraps it in a <code>Dataset</code> with <code>outcome="visit"</code> and <code>treatment="treat"</code>, and makes a stratified 60% / 20% / 20% split (<code>train</code>, <code>val</code>, <code>test</code>). It fits an honest causal tree at <code>max_depth=4</code> (<code>min_rows=250</code>, <code>prune="none"</code>, <code>honesty=True</code>, <code>seed=42</code>). With <code>leaf="mean"</code>, each leaf estimates the difference of means (<span class="arithmatex">\(\bar{Y}_1 - \bar{Y}_0\)</span>); with <code>leaf="linear"</code>, each leaf fits covariate-adjusted treated and control linear models on the honest estimation sample so <span class="arithmatex">\(\hat{\tau}(x) = \hat{\mu}_1(x) - \hat{\mu}_0(x)\)</span> varies smoothly across covariates. It then calls <code>uplift_threshold</code> on <code>val</code> to pick the score cutoff and prints <code>MetricsReport("uplift", ...)</code> on <code>test</code>.</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">MetricsReport</span><span class="p">,</span> <span class="n">ModelTree</span><span class="p">,</span> <span class="n">dataset_path</span><span class="p">,</span> <span class="n">uplift_threshold</span>
@@ -2964,6 +3022,8 @@
 </span><span id="__span-2-108"><a id="__codelineno-2-108" name="__codelineno-2-108" href="#__codelineno-2-108"></a>      10  854        419        435      -0.003709        0.1146        0.1264  -0.01188
 </span></code></pre></div>
 <p><strong>What to read in the output:</strong> <code>MetricsReport("uplift", ...)</code> reports four sections. <code>Overview</code> gives the overall ATE, Qini coefficient, normalized Qini, AUUC, top-decile uplift, and top-quintile uplift. <code>Policy</code> compares the validation-selected cutoff (<code>tau_pred &gt; threshold</code>) against <code>treat_all</code> and <code>treat_none</code> by multiplying the treated-minus-control difference in the selected group by the selected population fraction, with approximate 95% normal confidence intervals. <code>Uplift by decile</code> ranks customers from highest predicted effect (decile 1) to lowest (decile 10) and shows the observed treated and control visit rates in each decile. If treatment has a cost, pass <code>cost=...</code> to both <code>uplift_threshold</code> and <code>MetricsReport</code>.</p>
+<p><img alt="Hillstrom Qini curve and decile uplift" src="../../assets/guides/real-uplift-qini.svg" /></p>
+<p>To plot the Qini curve and decile uplift directly from <code>mltreelib.plots</code>, call <code>plots.plot_qini(y_true, treatment, tau_pred)</code> and <code>plots.plot_uplift_deciles(y_true, treatment, tau_pred)</code>.</p>
 <p><strong>Next:</strong> report the held-out policy values for the threshold chosen in step 2, next to treat-all and treat-none.</p>
 <h2 id="3-interpret-the-held-out-results">3. Interpret the held-out results<a class="headerlink" href="#3-interpret-the-held-out-results" title="Permanent link">&para;</a></h2>
 <p>The stratified seeded split contains 25,615 training, 8,539 validation and 8,539 test rows. An honest causal tree at depth 4 ranks customers. <code>uplift_threshold</code> selects the policy threshold (<code>-0.01564</code>) on validation data, and <code>MetricsReport</code> estimates incremental visits on the randomized test set. This example assumes zero treatment cost because campaign costs are not in the data.</p>
@@ -3112,22 +3172,21 @@ This permits a treated-minus-control sample difference in each child. It does no
 - <strong>ATE Estimation Error</strong>: <span class="arithmatex">\(|0.8177 - 0.8030| = 0.0147\)</span>.
 - <strong>Exact Leaf Verification</strong>: For every terminal leaf, the predicted CATE matches the raw sample difference <span class="arithmatex">\(\bar{Y}_{1} - \bar{Y}_{0}\)</span> to machine precision (<span class="arithmatex">\(&lt; 10^{-9}\)</span>).</p>
 <hr />
-<h3 id="5-causal-survival-trees-research-track">5. Causal Survival Trees (Research Track)<a class="headerlink" href="#5-causal-survival-trees-research-track" title="Permanent link">&para;</a></h3>
+<h3 id="5-honest-survival-partitioning-research-track">5. Honest Survival Partitioning (Research Track)<a class="headerlink" href="#5-honest-survival-partitioning-research-track" title="Permanent link">&para;</a></h3>
 <blockquote>
 <p>[!WARNING]
 <strong>Research Work Under Consideration</strong>
-Causal Survival Trees with Honest Sample Splitting are experimental research. Use at your own risk.</p>
+Honest survival partitioning is experimental research. Use it to study partition and estimation behavior, not to claim a causal effect.</p>
 </blockquote>
-<p>In survival settings with right censoring <span class="arithmatex">\((T_i, E_i)\)</span> and binary intervention <span class="arithmatex">\(W_i \in \{0, 1\}\)</span>, the target is the Conditional Average Treatment Effect on Restricted Mean Survival Time (RMST):
-$<span class="arithmatex">\(\tau_{\text{RMST}}(x) = \mathbb{E}[\text{RMST}(1) - \text{RMST}(0) \mid X=x]\)</span>$</p>
+<p>With right-censored survival data <span class="arithmatex">\((T_i, E_i)\)</span>, this example fits a prognostic tree. It partitions covariates using a survival gain and reports each leaf's estimated median survival time. No treatment or intervention is supplied to <code>fit</code>, so this call does not identify a treated-versus-control contrast, a CATE, or an RMST treatment effect.</p>
 <h4 id="honest-sample-splitting">Honest Sample Splitting<a class="headerlink" href="#honest-sample-splitting" title="Permanent link">&para;</a></h4>
-<p>Following Wager &amp; Athey (2018) and Cui et al. (2023), <code>ModelTree(honesty=True, honesty_fraction=0.5)</code> partitions data into:
-- <strong>Structure Set <span class="arithmatex">\(S^{\text{tr}}\)</span></strong>: Used exclusively to place partition boundaries (e.g. maximizing <span class="arithmatex">\(\Delta \text{RMST}\)</span> or pseudo-value variance reduction).
-- <strong>Estimation Set <span class="arithmatex">\(S^{\text{est}}\)</span></strong>: Independent holdout used to fit leaf survival curves and estimate CATE.</p>
-<p>This honest decoupling removes optimistic selection bias in survival trees:</p>
+<p>Following the sample-splitting idea in Wager &amp; Athey (2018) and Cui et al. (2023), <code>ModelTree(honesty=True, honesty_fraction=0.5)</code> partitions data into:
+- <strong>Structure Set <span class="arithmatex">\(S^{\text{tr}}\)</span></strong>: Selects partition boundaries with the survival split criterion. It also supplies leaf estimates when estimation support is insufficient.
+- <strong>Estimation Set <span class="arithmatex">\(S^{\text{est}}\)</span></strong>: Independent holdout used to fit leaf survival curves and estimate median survival when support is sufficient.</p>
+<p>This decoupling can reduce reuse of outcomes during partition selection. It does not create a treatment contrast or guarantee unbiasedness. If an estimation leaf lacks support, the implementation can fall back to structure rows. Treat that behavior as a limitation when interpreting results.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="c1"># Honest Causal Survival Tree</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="c1"># Honest survival partitioning</span>
 </span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span>
 </span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
 </span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="n">min_rows</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
@@ -3180,6 +3239,7 @@ $<span class="arithmatex">\(\tau_{\text{RMST}}(x) = \mathbb{E}[\text{RMST}(1) - 
 
 
                 
+
               </article>
             </div>
           

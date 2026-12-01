@@ -28,7 +28,7 @@
     
     
       
-        <title>11. Time series forecasting - mltreelib v0.4.16</title>
+        <title>11. Time series forecasting - mltreelib v0.4.20</title>
       
     
     
@@ -89,6 +89,8 @@
     "codeRepository": "https://github.com/jkapila/mltreelib",
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
+    
+    
   }
   </script>
 
@@ -124,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.16" class="md-header__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -138,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.16
+            mltreelib v0.4.20
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -234,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.16" class="md-nav__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
-    mltreelib v0.4.16
+    mltreelib v0.4.20
   </label>
   
     <div class="md-nav__source">
@@ -849,13 +851,30 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-benchmark-study-multi-store-retail-demand-panel" class="md-nav__link">
+  <a href="#3-forecast-origin-availability" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Benchmark Study: Multi-Store Retail Demand Panel
+        3. Forecast-Origin Availability
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="3. Forecast-Origin Availability">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#benchmark-study-multi-store-retail-demand-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Benchmark Study: Multi-Store Retail Demand Panel
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1120,7 +1139,7 @@
   <span class="md-ellipsis">
     
   
-  Two-Stage Survival Trees
+  Customer Churn & Survival
 
     
   </span>
@@ -1202,6 +1221,60 @@
     
   
   Zero-Imputation Maintenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/clinical-triage-rules-with-missing-labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clinical Triage Rules
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/review-queue-instead-of-a-score/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Review Queue Triage
 
     
   </span>
@@ -2609,13 +2682,30 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-benchmark-study-multi-store-retail-demand-panel" class="md-nav__link">
+  <a href="#3-forecast-origin-availability" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Benchmark Study: Multi-Store Retail Demand Panel
+        3. Forecast-Origin Availability
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="3. Forecast-Origin Availability">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#benchmark-study-multi-store-retail-demand-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Benchmark Study: Multi-Store Retail Demand Panel
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2655,6 +2745,8 @@
               <article class="md-content__inner md-typeset">
                 <a id="__skip" tabindex="-1"></a>
                 
+  
+  
                   
 
   
@@ -2664,7 +2756,7 @@
 <h1 id="time-series-feature-engineering-additive-forecasting">Time Series Feature Engineering &amp; Additive Forecasting<a class="headerlink" href="#time-series-feature-engineering-additive-forecasting" title="Permanent link">&para;</a></h1>
 <p>In enterprise demand planning and energy load forecasting, models face secular growth trends, intra-week cycles, and calendar shocks.</p>
 <p>Standard flat decision trees fail out-of-sample on trending series because constant-leaf partitions cannot extrapolate beyond the maximum target value seen during training.</p>
-<p><code>mltreelib</code> implements a zero-allocation, pure Rust feature engineering engine—providing ISO calendar extraction, entity-grouped calendar day lags, windowed rolling statistics, and additive trend decomposition—coupled with piecewise-linear model trees that extrapolate trends out-of-time.</p>
+<p><code>mltreelib</code> implements a pure Rust feature engineering engine—providing ISO calendar extraction, entity-grouped calendar day lags, windowed rolling statistics, and additive trend decomposition—coupled with piecewise-linear model trees that can extrapolate trends out-of-time.</p>
 <p>Script: <a href="https://github.com/jkapila/mltreelib/blob/main/benchmarks/suites/timeseries_additive_forecasting.py"><code>benchmarks/suites/timeseries_additive_forecasting.py</code></a> (<code>uv run python benchmarks/suites/timeseries_additive_forecasting.py</code>).</p>
 <hr />
 <h2 id="1-domain-context-the-extrapolation-barrier">1. Domain Context &amp; The Extrapolation Barrier<a class="headerlink" href="#1-domain-context-the-extrapolation-barrier" title="Permanent link">&para;</a></h2>
@@ -2726,10 +2818,20 @@
 <p>Because time <span class="arithmatex">\(t\)</span> enters as an explicit continuous predictor with non-zero slope <span class="arithmatex">\(\beta_{\text{trend}}\)</span>, predictions continue along the secular trajectory beyond the training horizon.</p>
 <hr />
 <p><strong>Next:</strong> run these transforms on a simulated panel and compare a linear-leaf tree with a mean-leaf baseline, because the formulas show that a trend term exists but not that it extrapolates out of time.</p>
-<h2 id="3-benchmark-study-multi-store-retail-demand-panel">3. Benchmark Study: Multi-Store Retail Demand Panel<a class="headerlink" href="#3-benchmark-study-multi-store-retail-demand-panel" title="Permanent link">&para;</a></h2>
+<h2 id="3-forecast-origin-availability">3. Forecast-Origin Availability<a class="headerlink" href="#3-forecast-origin-availability" title="Permanent link">&para;</a></h2>
+<p>Retrospective decomposition helps explain a completed series. It does not create a feature for a future forecast. The centered trend uses observations on both sides of each timestamp, so <code>detrended</code> is unavailable at the forecast origin.</p>
+<p>The comparison below uses only calendar fields and trailing or lagged outcomes. It scores a rolling one-step forecast: each test row can use the actual outcomes observed before that row. A fixed-origin multi-step forecast must instead use its own earlier predictions after the first step.</p>
+<pre class="mermaid"><code>flowchart LR
+    Hist["Observed history through origin t"] --&gt; Feat["Calendar fields + lagged outcomes\nknown at t"]
+    Feat --&gt; Pred["Predict y(t+1)"]
+    Pred --&gt; Actual["Observe y(t+1)"]
+    Actual --&gt; Next["Use actual y(t+1)\nfor the next one-step row"]
+    Future["Centered decomposition\nuses future y values"] -. "unavailable at t" .-&gt; Feat</code></pre>
+<p><strong>Next:</strong> run the comparison with only features available at each forecast origin, then interpret its rolling one-step error.</p>
+<h3 id="benchmark-study-multi-store-retail-demand-panel">Benchmark Study: Multi-Store Retail Demand Panel<a class="headerlink" href="#benchmark-study-multi-store-retail-demand-panel" title="Permanent link">&para;</a></h3>
 <p>We evaluate on a simulated multi-store retail panel (240 records across 2 stores over 120 days from 2025-01-01 to 2025-04-30) exhibiting weekly seasonality and strong upward secular growth.
 - <strong>Training Period</strong>: First 90 days (2025-01-01 to 2025-03-31, 180 records).
-- <strong>Out-of-Time Test Period</strong>: Final 30 days (2025-04-01 to 2025-04-30, 60 records).</p>
+- <strong>Rolling One-Step Test Period</strong>: Final 30 days (2025-04-01 to 2025-04-30, 60 records).</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">dt</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -2752,49 +2854,48 @@
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="n">lag_1</span> <span class="o">=</span> <span class="n">lag_by_days</span><span class="p">(</span><span class="n">keys</span><span class="o">=</span><span class="n">stores</span><span class="p">,</span> <span class="n">dates</span><span class="o">=</span><span class="n">dates</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="n">sales</span><span class="p">,</span> <span class="n">lag_days</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 </span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="n">lag_7</span> <span class="o">=</span> <span class="n">lag_by_days</span><span class="p">(</span><span class="n">keys</span><span class="o">=</span><span class="n">stores</span><span class="p">,</span> <span class="n">dates</span><span class="o">=</span><span class="n">dates</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="n">sales</span><span class="p">,</span> <span class="n">lag_days</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span>
 </span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="n">win_7</span> <span class="o">=</span> <span class="n">windowed_transform</span><span class="p">(</span><span class="n">keys</span><span class="o">=</span><span class="n">stores</span><span class="p">,</span> <span class="n">dates</span><span class="o">=</span><span class="n">dates</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="n">sales</span><span class="p">,</span> <span class="n">window_days</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">,</span> <span class="n">include_current</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="c1"># Note: the decomposition uses the whole panel, so it is not a strictly out-of-time feature.</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="n">decomp</span> <span class="o">=</span> <span class="n">decomposed_transform</span><span class="p">(</span><span class="n">keys</span><span class="o">=</span><span class="n">stores</span><span class="p">,</span> <span class="n">dates</span><span class="o">=</span><span class="n">dates</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="n">sales</span><span class="p">,</span> <span class="n">season_granularity</span><span class="o">=</span><span class="s2">"weekday"</span><span class="p">,</span> <span class="n">trend_window</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="c1"># 2. Build feature matrix and split out-of-time (first 180 rows = first 90 days)</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="n">X</span> <span class="o">=</span> <span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">cal</span><span class="p">[</span><span class="s2">"weekday"</span><span class="p">],</span> <span class="n">cal</span><span class="p">[</span><span class="s2">"month"</span><span class="p">],</span> <span class="n">lag_1</span><span class="p">,</span> <span class="n">lag_7</span><span class="p">,</span> <span class="n">win_7</span><span class="p">,</span> <span class="n">decomp</span><span class="p">[</span><span class="s2">"detrended"</span><span class="p">])]</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span> <span class="o">=</span> <span class="n">X</span><span class="p">[:</span><span class="mi">180</span><span class="p">],</span> <span class="n">sales</span><span class="p">[:</span><span class="mi">180</span><span class="p">]</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="n">X_test</span><span class="p">,</span> <span class="n">y_test</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="mi">180</span><span class="p">:],</span> <span class="n">sales</span><span class="p">[</span><span class="mi">180</span><span class="p">:]</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="c1"># 3. Fit standard CART step-function baseline</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="n">tree_cart</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">)</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="n">tree_cart</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="n">pred_cart</span> <span class="o">=</span> <span class="n">tree_cart</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="c1"># 4. Fit ModelTree piecewise linear model tree</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="n">tree_linear</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="n">tree_linear</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="n">pred_linear</span> <span class="o">=</span> <span class="n">tree_linear</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="n">rmse</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">pred</span><span class="p">:</span> <span class="p">(</span><span class="nb">sum</span><span class="p">((</span><span class="n">p</span> <span class="o">-</span> <span class="n">t</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">pred</span><span class="p">,</span> <span class="n">y_test</span><span class="p">))</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">y_test</span><span class="p">))</span> <span class="o">**</span> <span class="mf">0.5</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Out-of-time RMSE  CART: </span><span class="si">{</span><span class="n">rmse</span><span class="p">(</span><span class="n">pred_cart</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">  linear leaves: </span><span class="si">{</span><span class="n">rmse</span><span class="p">(</span><span class="n">pred_linear</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Test sales range: </span><span class="si">{</span><span class="nb">min</span><span class="p">(</span><span class="n">y_test</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="nb">max</span><span class="p">(</span><span class="n">y_test</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="c1"># This is a retrospective diagnostic. Its centered trend uses later observations.</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="c1"># Keep it separate from features used for the forecast comparison.</span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="n">decomp</span> <span class="o">=</span> <span class="n">decomposed_transform</span><span class="p">(</span><span class="n">keys</span><span class="o">=</span><span class="n">stores</span><span class="p">,</span> <span class="n">dates</span><span class="o">=</span><span class="n">dates</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="n">sales</span><span class="p">,</span> <span class="n">season_granularity</span><span class="o">=</span><span class="s2">"weekday"</span><span class="p">,</span> <span class="n">trend_window</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span>
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="c1"># 2. Build feature matrix and split the rolling one-step test period (first 180 rows = first 90 days)</span>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="c1"># Every feature is available before the row's outcome is observed.</span>
+</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="n">X</span> <span class="o">=</span> <span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">cal</span><span class="p">[</span><span class="s2">"weekday"</span><span class="p">],</span> <span class="n">cal</span><span class="p">[</span><span class="s2">"month"</span><span class="p">],</span> <span class="n">lag_1</span><span class="p">,</span> <span class="n">lag_7</span><span class="p">,</span> <span class="n">win_7</span><span class="p">)]</span>
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span> <span class="o">=</span> <span class="n">X</span><span class="p">[:</span><span class="mi">180</span><span class="p">],</span> <span class="n">sales</span><span class="p">[:</span><span class="mi">180</span><span class="p">]</span>
+</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="n">X_test</span><span class="p">,</span> <span class="n">y_test</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="mi">180</span><span class="p">:],</span> <span class="n">sales</span><span class="p">[</span><span class="mi">180</span><span class="p">:]</span>
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>
+</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="c1"># 3. Fit standard CART step-function baseline</span>
+</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="n">tree_cart</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">)</span>
+</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="n">tree_cart</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
+</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="n">pred_cart</span> <span class="o">=</span> <span class="n">tree_cart</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>
+</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>
+</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="c1"># 4. Fit ModelTree piecewise linear model tree</span>
+</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="n">tree_linear</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
+</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="n">tree_linear</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
+</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="n">pred_linear</span> <span class="o">=</span> <span class="n">tree_linear</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>
+</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>
+</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="n">rmse</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">pred</span><span class="p">:</span> <span class="p">(</span><span class="nb">sum</span><span class="p">((</span><span class="n">p</span> <span class="o">-</span> <span class="n">t</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">pred</span><span class="p">,</span> <span class="n">y_test</span><span class="p">))</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">y_test</span><span class="p">))</span> <span class="o">**</span> <span class="mf">0.5</span>
+</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Rolling one-step RMSE  CART: </span><span class="si">{</span><span class="n">rmse</span><span class="p">(</span><span class="n">pred_cart</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">  linear leaves: </span><span class="si">{</span><span class="n">rmse</span><span class="p">(</span><span class="n">pred_linear</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Test sales range: </span><span class="si">{</span><span class="nb">min</span><span class="p">(</span><span class="n">y_test</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="nb">max</span><span class="p">(</span><span class="n">y_test</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></code></pre></div>
 <!-- output -->
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Out-of-time RMSE  CART: 15.13  linear leaves: 2.66
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Rolling one-step RMSE  CART: 15.13  linear leaves: 8.85
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>Test sales range: 171.1 to 225.2
 </span></code></pre></div>
 <hr />
-<p><strong>Next:</strong> read the RMSE output and its scope, because the run above is one simulated panel with one seed, and the page notes it is not a general forecasting benchmark.</p>
+<p><strong>Next:</strong> read the RMSE output and its scope, because the run above is one simulated panel with one seed.</p>
 <h2 id="4-empirical-benchmark-output-quantitative-findings">4. Empirical Benchmark Output &amp; Quantitative Findings<a class="headerlink" href="#4-empirical-benchmark-output-quantitative-findings" title="Permanent link">&para;</a></h2>
-<p>The block in section 3 builds the features on the seeded panel, trains a CART-style baseline (<code>leaf="mean"</code>) and a linear-leaf tree on the first 180 rows, and scores the last 60 rows. It prints:</p>
-<ul>
-<li>Out-of-time RMSE 15.13 for the mean-leaf baseline.</li>
-<li>Out-of-time RMSE 2.66 for the linear-leaf tree.</li>
-</ul>
-<p>On this synthetic panel the linear leaves give the lower error. Mean leaves predict piecewise-constant values, so they cannot follow the upward trend beyond the training range. These are results for one simulated panel with one seed, not a general forecasting benchmark. The decomposed feature uses the whole panel, so this example is not a strictly out-of-time feature set.</p>
-<p><img alt="Time Series Additive Decomposition and Out-of-Time Forecasting" src="../../assets/timeseries_decomposition.png" /></p>
+<p>The block in section 3 builds the available features on the seeded panel, trains a CART-style baseline (<code>leaf="mean"</code>) and a linear-leaf tree on the first 180 rows, and scores the last 60 rows. It prints the regenerated RMSE values for the leakage-free feature set.</p>
+<p>On this synthetic panel the linear leaves can give lower error because they model local slopes. Mean leaves predict piecewise-constant values. These results cover one simulated panel with one seed, not a general forecasting benchmark. The decomposition remains a retrospective diagnostic and does not affect either model.</p>
+<p>The figure below comes from the separate benchmark suite, which uses a deterministic panel and different model settings. Its plotted metrics are not the snippet output above.</p>
+<p><img alt="Time Series Additive Decomposition and Rolling One-Step Forecasting" src="../../assets/timeseries_decomposition.png" /></p>
 <hr />
 <h2 id="domain-limitations-operational-boundaries">Domain Limitations &amp; Operational Boundaries<a class="headerlink" href="#domain-limitations-operational-boundaries" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Multi-Step Recursive Error Compounding</strong>:
-   In multi-step autoregressive rollouts, errors in <span class="arithmatex">\(\hat{y}_{t+1}\)</span> feed into lagged inputs for <span class="arithmatex">\(\hat{y}_{t+2}\)</span>. For horizons exceeding 30 days, direct forecasting or periodic re-anchoring is required.</li>
+   In multi-step autoregressive rollouts, errors in <span class="arithmatex">\(\hat{y}_{t+1}\)</span> feed into lagged inputs for <span class="arithmatex">\(\hat{y}_{t+2}\)</span>. Compare recursive forecasts with direct or periodically re-anchored forecasts for the intended horizon.</li>
 <li><strong>Trend Over-Extrapolation Risk</strong>:
-   Linear leaves fit unconstrained local slopes. If historical growth was parabolic or transient, linear extrapolation will over-predict over long horizons. Setting <code>l2 &gt;= 1.0</code> or clipping leaf slopes bounds long-term drift.</li>
+   Linear leaves fit local slopes. If historical growth was parabolic or transient, linear extrapolation can over-predict over longer horizons. Test regularization and horizon-specific error before deployment.</li>
 <li><strong>Irregular Calendar Gaps</strong>:
    When telemetry ceases for extended periods (e.g., store shutdown for 3 months), all day-lags up to <span class="arithmatex">\(\Delta d = 90\)</span> become missing, routing records through the missing path.</li>
 </ol>
@@ -2813,6 +2914,7 @@
 
 
                 
+
               </article>
             </div>
           

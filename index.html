@@ -26,7 +26,7 @@
     
     
       
-        <title>Home - mltreelib v0.4.16</title>
+        <title>Home - mltreelib v0.4.20</title>
       
     
     
@@ -87,6 +87,8 @@
     "codeRepository": "https://github.com/jkapila/mltreelib",
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
+    ,"datePublished": "2026-10-28"
+    ,"dateModified": "2026-12-01"
   }
   </script>
 
@@ -122,9 +124,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="" title="mltreelib v0.4.16" class="md-header__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="" title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="./assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="./assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -136,7 +138,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.16
+            mltreelib v0.4.20
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -232,12 +234,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="" title="mltreelib v0.4.16" class="md-nav__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="" title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="./assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="./assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
-    mltreelib v0.4.16
+    mltreelib v0.4.20
   </label>
   
     <div class="md-nav__source">
@@ -1016,7 +1018,7 @@
   <span class="md-ellipsis">
     
   
-  Two-Stage Survival Trees
+  Customer Churn & Survival
 
     
   </span>
@@ -1098,6 +1100,60 @@
     
   
   Zero-Imputation Maintenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./blog/clinical-triage-rules-with-missing-labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clinical Triage Rules
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./blog/review-queue-instead-of-a-score/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Review Queue Triage
 
     
   </span>
@@ -2451,6 +2507,14 @@
               <article class="md-content__inner md-typeset">
                 <a id="__skip" tabindex="-1"></a>
                 
+  
+    <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
+      <span>Published: 2026-10-28</span>
+      <span> · Updated: 2026-12-01</span>
+      <span> · mltreelib v0.4.20</span>
+    </div>
+  
+  
                   
 
   
@@ -2532,7 +2596,7 @@ running a benchmark.</p>
 </tr>
 <tr>
 <td>check the current release</td>
-<td><a href="https://github.com/jkapila/mltreelib/releases/tag/v0.4.16">v0.4.16 release notes</a></td>
+<td><a href="https://github.com/jkapila/mltreelib/releases/tag/v0.4.20">v0.4.20 release notes</a></td>
 </tr>
 <tr>
 <td>see it work in 30 seconds</td>
@@ -2590,12 +2654,12 @@ running a benchmark.</p>
 <ol>
 <li><strong><a href="blog/prescriptive-inventory-replenishment/">Prescriptive Analytics: Predict-then-Optimize Inventory Replenishment</a></strong>
    <em>Supply Chain Optimization</em>: Predict-then-optimize multi-item replenishment using ModelTree per-leaf quantile curves and dual search optimization under warehouse capacity and working capital caps.</li>
-<li><strong><a href="blog/segregate-first-two-stage-survival-trees/">Segregate First, Model Later: Two-Stage Hierarchical Survival Trees</a></strong>
-   <em>Actuarial &amp; Retention Analytics</em>: How decoupling ID-level cohort discovery from leaf-level Kaplan-Meier curves eliminates right-censoring bias and non-proportional hazard violations.</li>
+<li><strong><a href="blog/segregate-first-two-stage-survival-trees/">Customer Churn: Readable Segments First, Survival Curves Second</a></strong>
+   <em>Retention Analytics</em>: Learn customer segments and refit leaf curves, with explicit limits on interpreting snapshot tenure as survival follow-up.</li>
 <li><strong><a href="blog/why-credit-scoring-needs-glass-box-trees/">Decision Trees for Credit Scoring</a></strong>
-   <em>Regulatory Compliance &amp; Fintech</em>: Path-level auditing, monotone constraints, and probability calibration under fair lending rules.</li>
+   <em>Credit Review</em>: Inspectable rules, training-only scorecard diagnostics, and validation-selected thresholds under illustrative error costs.</li>
 <li><strong><a href="blog/uplift-modeling-with-causal-trees/">Uplift Modeling with Causal Trees</a></strong>
-   <em>Commercial Decision Optimization</em>: Honest sample-splitting (<span class="arithmatex">\(S^{\text{tr}}\)</span> vs <span class="arithmatex">\(S^{\text{est}}\)</span>) to identify persuadable customers without sleeping-dog harm.</li>
+   <em>Commercial Decision Evaluation</em>: Honest sample splitting, treatment-effect ranking, policy value, and uncertainty on randomized campaign data.</li>
 <li><strong><a href="blog/zero-imputation-predictive-maintenance/">Zero-Imputation Predictive Maintenance for Industrial Sensor Feeds</a></strong>
    <em>Industrie 4.0 &amp; Sensor Telemetry</em>: Native missing-data routing and surrogate splitting under severe asymmetric misclassification costs ($10 vs $500).</li>
 </ol>
@@ -2616,12 +2680,16 @@ format and writes an SVG diagram. The end-to-end walkthrough then does the same 
 
 
 
+  
+  
+
 
 
 
 
 
                 
+
               </article>
             </div>
           

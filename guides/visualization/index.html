@@ -28,7 +28,7 @@
     
     
       
-        <title>11. Visualization - mltreelib v0.4.16</title>
+        <title>11. Visualization - mltreelib v0.4.20</title>
       
     
     
@@ -89,6 +89,8 @@
     "codeRepository": "https://github.com/jkapila/mltreelib",
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
+    
+    
   }
   </script>
 
@@ -124,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.16" class="md-header__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -138,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.16
+            mltreelib v0.4.20
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -234,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.16" class="md-nav__button md-logo" aria-label="mltreelib v0.4.16" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.16">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
 
     </a>
-    mltreelib v0.4.16
+    mltreelib v0.4.20
   </label>
   
     <div class="md-nav__source">
@@ -960,7 +962,7 @@
   <span class="md-ellipsis">
     
   
-  Two-Stage Survival Trees
+  Customer Churn & Survival
 
     
   </span>
@@ -1042,6 +1044,60 @@
     
   
   Zero-Imputation Maintenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/clinical-triage-rules-with-missing-labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clinical Triage Rules
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/review-queue-instead-of-a-score/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Review Queue Triage
 
     
   </span>
@@ -2543,6 +2599,8 @@
               <article class="md-content__inner md-typeset">
                 <a id="__skip" tabindex="-1"></a>
                 
+  
+  
                   
 
   
@@ -2620,7 +2678,7 @@
 <p><strong>Next:</strong> section 3 reads a fitted tree, because the residual plot shows errors but not how the model partitions the data.</p>
 <h2 id="3-read-a-tree-and-explain-one-row">3. Read a tree and explain one row<a class="headerlink" href="#3-read-a-tree-and-explain-one-row" title="Permanent link">&para;</a></h2>
 <p><img alt="Mixed-data regression tree" src="../../assets/guides/data-tree.svg" /></p>
-<p><code>model.to_dot()</code> returns DOT text. Supply that text to Graphviz to render a diagram. <code>model.splits()</code> and <code>model.leaves()</code> expose structured information, while <code>model.break_down(row)</code> supports a path-based explanation for numeric rows. A test with raw string categories raised <code>TypeError</code> even though prediction accepted those rows. Mixed-category explanations are a product gap to investigate. Use <a href="../model-inspection-and-rules/">tree inspection</a> for examples. Verify category labels and missing routing before presenting a rule as actionable. A path explains a prediction; it does not by itself establish a causal intervention.</p>
+<p><code>model.to_dot()</code> returns DOT text. Supply that text to Graphviz to render a diagram. <code>model.splits()</code> and <code>model.leaves()</code> expose structured information, while <code>model.break_down(row)</code> supports a path-based explanation for numeric rows and accepted raw category strings in the checked mixed-data case. That case does not establish behavior for every model configuration. Use <a href="../model-inspection-and-rules/">tree inspection</a> for examples. Verify category labels and missing routing before presenting a rule as actionable. A path explains a prediction; it does not by itself establish a causal intervention.</p>
 <p><img alt="Split importance" src="../../assets/guides/data-importance.svg" /></p>
 <p>Split importance summarizes gain in a particular fitted tree. It is not a causal effect. Compare it with held-out errors and domain knowledge.</p>
 <p><strong>Next:</strong> section 4 checks the fitted model's decisions on held-out data, because the partitions alone do not show how often those decisions are right.</p>
@@ -2723,13 +2781,13 @@
 </tr>
 </tbody>
 </table>
-<p>A calibration plot is a diagnostic. It does not fit a probability calibrator or change model predictions. Fitted post-hoc calibration is on the roadmap.</p>
+<p>A calibration plot is a diagnostic. It does not fit a probability calibrator or change model predictions. For fitted post-hoc calibration, see the <a href="../evaluation/#classification-ranking-calibration-and-decisions"><code>IsotonicCalibrator</code> example in the evaluation guide</a>.</p>
 <p>The chart functions accept an optional Matplotlib <code>ax</code>; <code>plot_decomposition</code> uses <code>axes</code> for its panels. When using your own axes, use the axes you supplied rather than relying on a return value. See <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/metrics_showcase.py"><code>examples/guides/metrics_showcase.py</code></a> for calls and chart generation. The <a href="../evaluation/">evaluation pathway</a> explains how to choose a threshold and interpret held-out results.</p>
 <p><img alt="ROC example" src="../../assets/plots/roc.png" />
 <img alt="Lift example" src="../../assets/plots/lift.png" />
 <img alt="Score-band response example" src="../../assets/plots/response.png" />
 <img alt="Decomposition example" src="../../assets/plots/decomposition.png" /></p>
-<p>When exporting a decision as a rule, <a href="../serving-contract/#5-check-split-boundaries">check split boundaries</a> using the fitted model. The current DOT labels differ from prediction at an exact numeric split threshold in the checked example.</p>
+<p>When exporting a decision as a rule, <a href="../serving-contract/#5-check-split-boundaries">check split boundaries</a> using the fitted model. DOT uses <code>&lt;=</code> and <code>&gt;</code> labels for numeric branches.</p>
 
 
 
@@ -2745,6 +2803,7 @@
 
 
                 
+
               </article>
             </div>
           
