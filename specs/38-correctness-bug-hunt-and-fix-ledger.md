@@ -48,7 +48,7 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 
 | ID | Issue | Area | Defect | Status | Tested | Docs | Commit |
 |---|---|---|---|---|---|---|---|
-| B-11 | #52 | clustering (Rust) | URF degenerate: exact column permutation gives zero split gain, so proximity is all 1.0 and outlier scores are all 0 | Open | ☐ | ☐ | |
+| B-11 | #52 | clustering (Rust) | URF degenerate: exact column permutation gives zero split gain, so proximity is all 1.0 and outlier scores are all 0 | Fixed | ☑ | ☑ | see #52 |
 | B-12 | #53 | pruning (Rust) | `prune="mdl"` is a silent no-op on continuous targets | Open | ☐ | ☐ | |
 | B-13 | #57 | missing values | `missing_routing` §3 claims NA-indicator coefficients, but the default `leaf_na_policy` is `DropFallback` (`na_coef=[]`, unstable missing-row predictions); needs `leaf_na_policy="indicator"` or a retitle | Open | ☐ | ☐ | |
 | B-14 | — | honesty | `leaves()['n']` appears to report structure-sample counts, not estimation counts (unconfirmed); example compares a 4-leaf tree with a 3-leaf tree | Open (verify) | ☐ | ☐ | |
