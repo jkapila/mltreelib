@@ -191,3 +191,4 @@ These 10 concrete implementations operationalize >85% of the theoretical advance
 | **10** | **TrieKNN / Suffix Context Trie** | `trie/mod.rs` | ~350 LOC | 1–2 weeks | Pure Rust |
 
 - `2026-11-26-business-topic-coverage-map.md`: broad business topics (segmentation, RFM, CLTV, reorder points, factor analysis, warranty, RCT design, conjoint, recommendations, ranking, routing) mapped to what the package can serve today, with verdicts.
+- `2026-12-02-industry-pain-keyword-consolidation.md`: merges the measured keyword volumes (2026-11-16) with the business coverage map and current blog posts into a frozen list of 10 industry-pain topics for Spec 37; notes that no post mentions explainable AI.

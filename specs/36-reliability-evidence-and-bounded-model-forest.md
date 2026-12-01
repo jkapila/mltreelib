@@ -8,6 +8,10 @@ This specification is the finite closure package after Spec 35. It transfers
 only the remaining reliability, evidence, documentation, and bounded forest
 work from Specs 20, 27, 28, 33, 34, and 35. The source specifications remain
 the technical contracts. Spec 36 owns the delivery order and traceability.
+Part E adds model-surface and summary decisions recorded by the maintainer on
+2026-12-01. It is new scope,
+not a transfer from an older spec, and it closes the carried-over summary
+requirements of Spec 35 Parts C and D.
 
 This specification does not claim that version `0.4.20` shipped. It does not
 authorize a version bump, release, publication, or implementation by itself.
@@ -138,6 +142,85 @@ missing values. Add no runtime dependency and never add scikit-learn.
 - Passive specification edits have no meaningful RED/GREEN test. Structural
   readback and scoped `git diff --check` are the applicable checks.
 
+## Part E: Model Surface and Summary Contract
+
+Status: Proposed (maintainer decision, 2026-12-01). Depends on Spec 25 (one
+shared report model, stable and experimental namespaces) and Spec 33 (one
+defaults source). Work IDs S36-10 to S36-12 in the gate table below.
+
+### E1. ModelStump (S36-10)
+
+1. `ModelStump` is a public estimator that is exactly a depth-0 `ModelTree`:
+   same code path, same leaf catalogue, same fit, predict and summary.
+2. It gives users the non-tree leaf methods (GLMs, AFT, quantile, Bayesian
+   linear and the rest of the catalogue) directly, without `leaf_control`
+   plumbing.
+3. Principle: every leaf is a standalone model, and every standalone model can
+   be a leaf. Adding a leaf kind gives both a `ModelStump` option and a tree or
+   forest leaf option, with no second implementation.
+
+Acceptance: a parity test that `ModelStump(leaf=x, ...)` predictions and
+summary equal `ModelTree(max_depth=0, leaf=x, ...)` for every leaf kind. Its
+defaults come from the single defaults source (Spec 33), not a local copy.
+
+### E2. One object per family, method as a value (S36-11)
+
+1. Each family is one public object. No class per algorithm (the scikit-learn
+   style) and no wrapper around another library (the PyCaret style).
+2. `ClusterModel(method=...)` and `AnomalyModel(method=...)` accept non-tree
+   methods as string values. Priority order: clustering `kmeans`, `gmm`,
+   `hdbscan`; anomaly `iforest`, `lof`.
+3. Every method returns the same result object shape: labels (clustering) or
+   scores (anomaly), plus the same summary contract as E3.
+4. New methods are native Rust. They add no runtime dependency and no
+   scikit-learn.
+
+Acceptance: every method passes the same result-shape conformance test. A
+seeded fit is reproducible to about 12 significant digits on one platform. An
+unknown method value raises a clear error; it is never silently ignored.
+
+### E3. Summary contract (hard rule, S36-12)
+
+1. Every public object (`ModelStump`, `ModelTree`, `ClusterModel`,
+   `AnomalyModel`, survival, causal, and any later family) provides
+   `summary()` as statsmodels-quality text: estimates, uncertainty and fit
+   statistics where the mathematics supports them, and a stated reason where
+   it does not.
+2. The same content is also available as a table or frame, and as a dict for
+   machine and agent readers. Dict keys are stable for a given family.
+3. No family is marked stable (Spec 25 Decision 7) without its summary.
+4. This part closes the carried-over requirements of Spec 35 Part C (no leaf
+   family without a summary; cluster and anomaly summaries) and Part D (causal
+   effect with interval). The Spec 35 conformance test applies to every public
+   object, `ModelStump` included.
+
+Acceptance: a conformance test iterates every public object and checks that the
+text, table and dict are all present, contain no stub text, and carry the same
+numbers as the report, to about 12 significant digits.
+
+### E4. Non-goals
+
+- No per-algorithm classes.
+- No wrapping of external ML libraries.
+- No scikit-learn base layer or replica of its estimator conventions; tools
+  such as Optuna work with plain `fit` and `predict`.
+
+### E5. Decisions recorded (2026-12-01)
+
+- E2 is deferred/gated: each new method is a new native algorithm, so it does
+  not block closing this specification. It moves to its own specification.
+- Audit (verified): text summaries already exist for `ModelTree` (including
+  survival and the causal interval), `ClusterModel` and `AnomalyModel`.
+  Remaining E3 work is text for `ComponentModel` and `RuleModel`, a dict for
+  `Dataset`, the table form on every object (built from the report dict) and
+  widening the existing conformance test to every public object.
+- mltreelib stays one package. Benchmark datasets are already outside the
+  wheel and metrics live in the Rust core. The stable and experimental
+  namespace split follows 0.5.0; a package split is reconsidered only if a
+  piece gains users of its own.
+- Inputs stay library-agnostic: pandas, polars and arrow are consumed directly
+  without becoming dependencies.
+
 ## Out of Scope
 
 - Release `0.4.20`, version bumps, tags, publishing, or GitHub issue changes.
@@ -163,6 +246,9 @@ missing values. Add no runtime dependency and never add scikit-learn.
 | S36-07 | Spec 28 Phase 0 | Proposed | Deterministic ensemble skeleton, sampler, aggregation, OOB, report, facade | Requires Spec 27 Phase 1 |
 | S36-08 | Spec 28 Phase 1 | Proposed | Regression bagging/RF, feature subset, exact OOB, missing/categorical reuse | No committee or wider family yet |
 | S36-09 | Spec 28 Phase 2 | Deferred/gated | Committee only after explicit maintainer selection and matched member-relabel tests | Not required to close S36-01..08 |
+| S36-10 | Part E1 (2026-12-01) | Proposed | `ModelStump` versus `ModelTree(max_depth=0)` parity per leaf kind, predictions and summary | Needs the shared leaf catalogue and Spec 33 defaults |
+| S36-11 | Part E2 (2026-12-01) | Deferred/gated | Method values on `ClusterModel` and `AnomalyModel`; shared result shape; unknown method raises | Native Rust only; no new dependency |
+| S36-12 | Part E3 (2026-12-01) | Proposed | Summary conformance over every public object: text, table and dict agree | Gates any "stable" family status |
 
 ### Spec 20 coverage matrix
 
@@ -225,4 +311,5 @@ recorded. Merely specifying tests or updating status rows cannot close a work
 ID. S36-09 is explicitly deferred/gated and is not required for closure. Closure
 does not imply release readiness. A release decision still requires the
 repository release policy, compatibility review, version synchronization, and
-explicit maintainer approval.
+explicit maintainer approval. Part E work IDs S36-10 and S36-12 must also pass
+before closure. S36-11 is deferred/gated and is not required for closure.
