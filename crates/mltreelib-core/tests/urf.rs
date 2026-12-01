@@ -102,3 +102,79 @@ fn test_urf_snapshot_round_trip_and_rejects_bad_encoding() {
     broken["model"]["training_encodings"][0][0] = serde_json::json!(999999);
     assert!(UnsupervisedProximityForest::from_json(&broken.to_string()).is_err());
 }
+
+/// Two Gaussian blobs 8 sigma apart plus one far outlier (last row).
+fn blobs_with_outlier() -> Vec<Vec<f64>> {
+    let mut s: u64 = 7;
+    let mut u = move || {
+        s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (((s >> 11) as f64) + 0.5) / ((1u64 << 53) as f64)
+    };
+    let mut data = Vec::new();
+    for i in 0..200 {
+        let c = if i < 100 { 0.0 } else { 8.0 };
+        data.push(
+            (0..3)
+                .map(|_| {
+                    let (a, b) = (u(), u());
+                    c + (-2.0 * a.ln()).sqrt() * (2.0 * std::f64::consts::PI * b).cos()
+                })
+                .collect(),
+        );
+    }
+    data.push(vec![40.0, 40.0, 40.0]);
+    data
+}
+
+#[test]
+fn urf_separates_gaussian_blobs_and_flags_outlier() {
+    let data = blobs_with_outlier();
+    let mut urf = UnsupervisedProximityForest::new(50, 6, 4, 42);
+    urf.fit(&data, 3);
+    let p = &urf.proximity_matrix;
+    let (mut w, mut nw, mut b, mut nb) = (0.0, 0, 0.0, 0);
+    for i in 0..200 {
+        for j in (i + 1)..200 {
+            if (i < 100) == (j < 100) {
+                w += p[i][j];
+                nw += 1;
+            } else {
+                b += p[i][j];
+                nb += 1;
+            }
+        }
+    }
+    let (w, b) = (w / nw as f64, b / nb as f64);
+    println!("within {w} between {b}");
+    assert!(b < 0.5 * w, "between {b} should be < 0.5 * within {w}");
+
+    // purity of the two big clusters against the blobs
+    let mut hit = 0;
+    for blob in 0..2 {
+        let mut counts = std::collections::HashMap::new();
+        for i in (blob * 100)..(blob * 100 + 100) {
+            *counts.entry(urf.cluster_labels[i]).or_insert(0) += 1;
+        }
+        hit += counts.values().max().unwrap();
+    }
+    assert!(hit as f64 / 200.0 >= 0.95, "purity {hit}/200");
+
+    let s = &urf.outlier_scores;
+    let top = (0..s.len()).max_by(|&a, &c| s[a].partial_cmp(&s[c]).unwrap()).unwrap();
+    assert_eq!(top, 200, "planted outlier should score highest");
+    assert!(s.iter().any(|&v| v != s[0]));
+}
+
+#[test]
+fn urf_is_deterministic_per_seed() {
+    let data = blobs_with_outlier();
+    let fit = |seed| {
+        let mut m = UnsupervisedProximityForest::new(10, 6, 4, seed);
+        m.fit(&data, 2);
+        m
+    };
+    let (a, b, c) = (fit(1), fit(1), fit(2));
+    assert_eq!(a.proximity_matrix, b.proximity_matrix);
+    assert_eq!(a.outlier_scores, b.outlier_scores);
+    assert_ne!(a.proximity_matrix, c.proximity_matrix);
+}

@@ -120,7 +120,7 @@ impl ProximityTree {
         // Sample m_try random feature dimensions
         for _ in 0..m_try {
             *rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-            let dim = (*rng as usize) % d;
+            let dim = ((*rng >> 33) as usize) % d;
 
             let mut vals: Vec<(usize, f64)> = indices
                 .iter()
@@ -308,41 +308,25 @@ impl UnsupervisedProximityForest {
         let d = data[0].len();
         let mut rng = self.seed;
 
-        // 1. Generate Synthetic Null Data by independent marginal scrambling
-        let mut synth_data = Vec::with_capacity(n);
-        for _ in 0..n {
-            synth_data.push(vec![0.0f64; d]);
-        }
+        // 1+2. Grow each tree on the real rows (class 1) against a fresh synthetic sample
+        // (class 0) drawn from the product of the real marginals (Breiman; Shi & Horvath):
+        // every cell is an independent draw with replacement from its real column. Exact
+        // permutation would keep each column's multiset and give zero single-axis gain.
+        let mut combined_data: Vec<Vec<f64>> = Vec::with_capacity(2 * n);
+        combined_data.extend(data.iter().cloned());
+        combined_data.resize(2 * n, vec![0.0f64; d]);
+        let mut combined_labels = vec![1u8; n];
+        combined_labels.resize(2 * n, 0u8);
 
-        for j in 0..d {
-            let mut col_vals: Vec<f64> = data.iter().map(|r| r[j]).collect();
-            // Permute column independently
-            for i in (1..n).rev() {
-                rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-                let swap_idx = (rng as usize) % (i + 1);
-                col_vals.swap(i, swap_idx);
-            }
-            for i in 0..n {
-                synth_data[i][j] = col_vals[i];
-            }
-        }
-
-        // Combine: Real (Class 1) + Synthetic (Class 0)
-        let mut combined_data = Vec::with_capacity(2 * n);
-        let mut combined_labels = Vec::with_capacity(2 * n);
-
-        for row in data {
-            combined_data.push(row.clone());
-            combined_labels.push(1u8);
-        }
-        for row in synth_data {
-            combined_data.push(row);
-            combined_labels.push(0u8);
-        }
-
-        // 2. Grow Ensemble of Proximity Trees
         self.trees.clear();
         for _ in 0..self.n_trees {
+            for row in combined_data[n..].iter_mut() {
+                for (j, cell) in row.iter_mut().enumerate() {
+                    rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                    // high bits: the low bits of this LCG are weak
+                    *cell = data[((rng >> 33) as usize) % n][j];
+                }
+            }
             let mut tree = ProximityTree::new(self.max_depth, self.min_samples_leaf, self.max_features);
             tree.fit(&combined_data, &combined_labels, &mut rng);
             self.trees.push(tree);

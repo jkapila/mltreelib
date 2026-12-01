@@ -73,3 +73,26 @@ def test_urf_knobs():
     urf_complete.fit(data, n_clusters=2)
     assert urf_complete.n_clusters == 2
     assert len(urf_complete.labels) == len(data)
+
+
+def test_urf_recovers_separated_blobs_and_flags_outlier():
+    import numpy as np
+
+    rng = np.random.default_rng(0)
+    x = np.vstack([rng.normal(0, 1, (100, 3)), rng.normal(8, 1, (100, 3)), [[40.0] * 3]])
+    urf = UnsupervisedRandomForest(n_trees=50, seed=1)
+    urf.fit(x.tolist(), n_clusters=3)
+    p = np.array(urf.proximity_matrix)
+    same = (np.arange(200)[:, None] < 100) == (np.arange(200)[None, :] < 100)
+    off = ~np.eye(200, dtype=bool)
+    within, between = p[:200, :200][same & off].mean(), p[:200, :200][~same].mean()
+    assert between < 0.5 * within
+    labels = np.array(urf.labels)
+    purity = sum(np.bincount(labels[s]).max() for s in (slice(0, 100), slice(100, 200))) / 200
+    assert purity >= 0.95
+    scores = np.array(urf.outlier_scores)
+    assert scores.argmax() == 200 and scores.std() > 0
+
+    again = UnsupervisedRandomForest(n_trees=50, seed=1)
+    again.fit(x.tolist(), n_clusters=3)
+    assert np.array_equal(np.array(again.proximity_matrix), p)
