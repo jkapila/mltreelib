@@ -32,12 +32,29 @@ impl PruneCost {
     }
 }
 impl<'a> Grower<'a> {
+    /// Leaf deviance used for pruning. Survival leaves use the exponential
+    /// deviance `-2(D ln(D/T) - D)` (D = weighted events, T = weighted time at
+    /// risk) instead of squared error on raw durations: rescaling time by `c`
+    /// shifts it by `2 D ln c`, which cancels between a parent and its children.
+    fn prune_deviance(&self, rows: &[usize], leaf: &crate::node_stats::LeafModel) -> f64 {
+        if self.params.leaf_family != crate::family::LeafFamily::Survival {
+            return self.leaf_deviance(rows, leaf);
+        }
+        let (mut d, mut t) = (0.0, 0.0);
+        for &r in rows {
+            let ev = self.events.and_then(|e| e.get(r)).copied().unwrap_or(1.0);
+            d += self.w[r] * f64::from(ev >= 1.0);
+            t += self.w[r] * self.y[r];
+        }
+        if d > 0.0 && t > 0.0 { -2.0 * (d * (d / t).ln() - d) } else { 0.0 }
+    }
+
     /// Cost of the whole training set as one leaf, before any penalty: the
     /// reference that the scale-free `cp` is a fraction of (as in rpart).
     pub(crate) fn root_prune_cost(&self, rows: &[usize]) -> f64 {
         if self.params.leaf_family != crate::family::LeafFamily::Gaussian {
             let leaf = self.make_leaf_for_scan(rows, &[]);
-            let deviance = self.leaf_deviance(rows, &leaf);
+            let deviance = self.prune_deviance(rows, &leaf);
             return if deviance.is_finite() { deviance } else { 0.0 };
         }
         crate::node_stats::FrameStats::from_ty(self.y, self.w, rows).sse
@@ -53,7 +70,7 @@ impl<'a> Grower<'a> {
             && matches!(self.params.prune, PruneCost::Cp | PruneCost::Bic)
         {
             let leaf = self.make_leaf_for_scan(rows, path);
-            let deviance = self.leaf_deviance(rows, &leaf);
+            let deviance = self.prune_deviance(rows, &leaf);
             if deviance.is_nan() {
                 return f64::NAN;
             }
