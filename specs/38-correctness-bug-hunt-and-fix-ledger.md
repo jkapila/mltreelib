@@ -60,7 +60,10 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 
 | ID | Issue | Area | Defect | Status | Tested | Docs | Commit |
 |---|---|---|---|---|---|---|---|
-| B-18 | #54 | survival (Rust) | Tree structure changes with the time unit (7 → 3 → 1 leaves at ×100, ×1, ×0.01); short-duration data collapses to the root; two-stage survival comparison is partly a strawman | Open | ☐ | ☐ | |
+| B-18 | #54 | survival (Rust) | Tree structure changes with the time unit (7 → 3 → 1 leaves at ×100, ×1, ×0.01); short-duration data collapses to the root; two-stage survival comparison is partly a strawman | Fixed | ☑ | ☑ | see #54 |
+| B-25 | — | survival defaults | Default `gain` for `leaf_family="survival"` is a martingale-residual SSE, not log-rank. On a hazard-ratio-3 repro the root splits on the noise column. Changing it is a default change, so decide it together with the bench defaults tuning | Open (decide) | ☐ | ☐ | |
+| B-26 | — | survival-like families | AFT, Cure and Spline leaves still prune on squared error of raw time, so they are probably time-scale dependent like #54 | Open (verify) | ☐ | ☐ | |
+| B-27 | #58 | task detection | Integer class labels silently fit a Gaussian regression; only string labels give a classifier (found by mltreelib-bench) | Open | ☐ | ☐ | |
 | B-19 | #55 | rules (Rust) | Rule stats hard-coded (confidence 0.95, errors 0); default rule 0.0; linear leaves reduced to intercepts; overlapping rules disagree with `predict`; `cf_to_z` non-monotonic | Open | ☐ | ☐ | |
 | B-20 | #56 | components | Varimax output inconsistent with its rotation matrix and below the criterion of a reference varimax; example factor labels swapped | Open (locate) | ☐ | ☐ | |
 | B-21 | #57 | API footguns | survival + `gain="deviance"` panics; `brier_at_horizons` KeyError; competing-risks C-index silent 0.5; PCT ignores `n_clusters`; NMF solver unreachable via `AnomalyModel`; zero-threshold anomaly flags | Open | ☐ | ☐ | |
