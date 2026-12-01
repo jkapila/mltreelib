@@ -9,7 +9,7 @@ keywords:
   - model tree retrain
 date: "2026-11-19"
 updated: "2026-11-29"
-version: "0.4.16"
+version: "0.4.20"
 ---
 
 # Customer Churn: Readable Segments First, Survival Curves Second

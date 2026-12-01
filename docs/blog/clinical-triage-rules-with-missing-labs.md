@@ -9,7 +9,7 @@ keywords:
   - readmission risk
 date: "2026-11-28"
 updated: "2026-11-29"
-version: "0.4.16"
+version: "0.4.20"
 ---
 
 # Clinical Triage with Missing Lab Values: What a Readmission Tree Can Actually Tell You

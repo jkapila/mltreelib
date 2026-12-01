@@ -1,7 +1,7 @@
 ---
 date: "2026-10-28"
 updated: "2026-11-25"
-version: "0.4.16"
+version: "0.4.20"
 ---
 
 # Field notes: what it actually costs to just run a tree

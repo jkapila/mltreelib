@@ -11,7 +11,7 @@ keywords:
   - credit risk probability calibration
 date: "2026-11-16"
 updated: "2026-11-29"
-version: "0.4.16"
+version: "0.4.20"
 ---
 
 # Why Credit Scoring Needs Glass-Box Trees: Asymmetric Cost Minimization and Monotonic Rules
