@@ -3061,6 +3061,21 @@ impl ModelTree {
                         return Ok(out);
                     }
 
+                    if is_penalized
+                        && !is_constrained
+                        && is_supported_solver
+                        && self.params.group_l2 == 0.0
+                        && self.params.shrinkage == 0.0
+                    {
+                        if let Some(txt) = lm.summary.as_ref().and_then(|s| {
+                            s.to_penalized_format(
+                                &format!("{title} [{:?}, link={link_name}, scale={resp_scale}]", leaf_model.family),
+                                &self.col_names,
+                            )
+                        }) {
+                            return Ok(txt);
+                        }
+                    }
                     let has_valid_inference = !is_penalized
                         && !is_constrained
                         && is_supported_solver

@@ -52,10 +52,18 @@ impl GlmSummary {
 
     /// Compute p-value for a t-statistic under Student's t distribution with `df` degrees of freedom.
     pub fn p_value_t(t: f64, df: usize) -> f64 {
-        if !t.is_finite() || df == 0 {
+        if df == 0 {
             return 1.0;
         }
-        let t_dist = match StudentsT::new(0.0, 1.0, df as f64) {
+        Self::p_value_t_f(t, df as f64)
+    }
+
+    /// Two-sided t p-value with real-valued degrees of freedom (ridge effective df).
+    pub fn p_value_t_f(t: f64, df: f64) -> f64 {
+        if !t.is_finite() || !(df > 0.0) {
+            return 1.0;
+        }
+        let t_dist = match StudentsT::new(0.0, 1.0, df) {
             Ok(dist) => dist,
             Err(_) => return Self::p_value_z(t),
         };

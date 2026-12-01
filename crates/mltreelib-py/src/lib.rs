@@ -5810,7 +5810,11 @@ impl PyModelTree {
     ///
     /// Returns: one dict per leaf with `cols`, `coef`, `na_coef`,
     /// `intercept`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
-    /// `quantiles`.
+    /// `quantiles`, `fit_summary`.
+    /// `fit_summary` is None unless a Gaussian linear leaf has valid statistics; else a dict with
+    /// `penalty` (None, "ridge", "lasso", "elastic_net"), `residual_se`, `r_squared`,
+    /// `adj_r_squared`, `effective_df`, `df_residual`, `n_nonzero` (l1 only) and, for OLS and
+    /// ridge only, `std_err`, `t_value`, `p_value` (intercept first, then `cols`).
     /// Linear `coef`, `na_coef`, and `intercept` use the family's link scale
     /// (identity, logit, or log); `mean` and other stats describe raw targets.
     /// Constant leaves have no link-scale coefficient vector: `intercept`
@@ -5835,6 +5839,29 @@ impl PyModelTree {
             d.set_item("coef", coef)?;
             d.set_item("na_coef", na_coef)?;
             d.set_item("intercept", intercept)?;
+            // Gaussian OLS/ridge/lasso fit statistics; None when no summary is valid.
+            let fit = match leaf.linear.as_ref().and_then(|m| m.summary.as_ref()) {
+                Some(s) if s.is_gaussian && t.params.shrinkage == 0.0 => {
+                    let f = PyDict::new(py);
+                    let ridge = s.penalty.as_deref() == Some("ridge") || s.penalty.is_none();
+                    f.set_item("penalty", s.penalty.clone())?;
+                    f.set_item("residual_se", s.sigma)?;
+                    f.set_item("r_squared", s.r_squared)?;
+                    f.set_item("adj_r_squared", s.adj_r_squared)?;
+                    f.set_item("effective_df", s.effective_df.unwrap_or((s.coefficients.len()) as f64))?;
+                    f.set_item("df_residual", s.n as f64 - s.effective_df.unwrap_or(s.coefficients.len() as f64))?;
+                    f.set_item("n_nonzero", s.n_nonzero)?;
+                    let inf = |g: fn(&mltreelib_core::node_stats::CoeffStats) -> f64| -> Option<Vec<f64>> {
+                        ridge.then(|| s.coefficients.iter().map(g).collect())
+                    };
+                    f.set_item("std_err", inf(|c| c.std_err))?;
+                    f.set_item("t_value", inf(|c| c.t_value))?;
+                    f.set_item("p_value", inf(|c| c.p_value))?;
+                    Some(f)
+                }
+                _ => None,
+            };
+            d.set_item("fit_summary", fit)?;
             d.set_item("response_constant", leaf.center.unwrap_or(leaf.stats.mean))?;
             d.set_item("n", n)?;
             let st = &leaf.stats;

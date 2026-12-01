@@ -486,7 +486,7 @@ def test_glm_inference_and_penalized_suppression() -> None:  # F1
     m_ridge = ModelTree(leaf="linear", family="gaussian", l2=0.5, max_depth=0, min_rows=5, prune="none")
     m_ridge.fit(x_reg, y_reg)
     s_ridge = m_ridge.leaf_summary(0)
-    assert "Inference unavailable" in s_ridge and "Pr(>|t|)" not in s_ridge
+    assert "Inference unavailable" not in s_ridge and "Pr(>|t|)" in s_ridge and "Effective df" in s_ridge
 
     m_shrunk = ModelTree(
         leaf="linear", family="gaussian", l2=0.0, shrinkage=1.0, max_depth=1, min_rows=10, prune="none"

@@ -1039,6 +1039,29 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 problem.l1,
                 problem.l2,
             );
+            let constrained = problem
+                .chosen
+                .iter()
+                .any(|&c| problem.monotone.get(c).copied().unwrap_or(0) != 0);
+            if (problem.l1 > 0.0 || problem.l2 > 0.0)
+                && problem.group_l2 == 0.0
+                && !constrained
+                && !problem.with_indicators
+                && model.summary.is_none()
+            {
+                let mut sol = vec![model.intercept];
+                sol.extend_from_slice(&model.coef);
+                model.summary = crate::node_stats::compute_penalized_summary(
+                    &gram.xtx,
+                    &gram.xty,
+                    gram.yty,
+                    gram.n,
+                    &sol,
+                    problem.chosen,
+                    problem.l1,
+                    problem.l2,
+                );
+            }
             apply_feature_means(&mut model, problem.impute_means);
             Ok(LeafSolveOutput {
                 linear: Some(model),

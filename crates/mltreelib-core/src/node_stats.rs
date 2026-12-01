@@ -251,6 +251,11 @@ pub struct CoeffStats {
     pub p_value: f64,
 }
 
+/// Strip trailing whitespace from every line (keeps the final newline).
+fn trim_line_ends(text: &str) -> String {
+    text.lines().map(|l| format!("{}\n", l.trim_end())).collect()
+}
+
 fn default_true() -> bool {
     true
 }
@@ -281,6 +286,15 @@ pub struct RegressionSummary {
     pub dispersion: f64,
     #[serde(default = "default_true")]
     pub use_t: bool,
+    /// `tr(H)` of a ridge fit, or nonzero slopes + 1 of an l1 fit; `None` when unpenalized.
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "crate::persistence::float")]
+    pub effective_df: Option<f64>,
+    /// "ridge", "lasso" or "elastic_net" for penalized Gaussian leaves.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub penalty: Option<String>,
+    /// Nonzero slope count (l1 penalties only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub n_nonzero: Option<usize>,
 }
 
 impl RegressionSummary {
@@ -368,7 +382,76 @@ impl RegressionSummary {
         }
         out.push_str("---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n");
         out.push_str("======================================================================\n");
-        out
+        trim_line_ends(&out)
+    }
+
+    /// Format a penalized Gaussian leaf: ridge gets t/p from the ridge covariance,
+    /// l1 penalties print estimates and the active set only. `None` when unpenalized.
+    pub fn to_penalized_format(&self, title: &str, col_names: &[String]) -> Option<String> {
+        let (penalty, df_eff) = (self.penalty.as_deref()?, self.effective_df?);
+        let bar = "======================================================================\n";
+        let mut out = format!("{bar}{title}\n----------------------------------------------------------------------\n");
+        let ridge = penalty == "ridge";
+        out.push_str(&format!(
+            "Residual standard error: {:.4} on {:.2} effective degrees of freedom\n",
+            self.sigma,
+            self.n as f64 - df_eff
+        ));
+        out.push_str(&format!(
+            "Multiple R-squared:  {:.4},  Adjusted R-squared:  {:.4}\n",
+            self.r_squared, self.adj_r_squared
+        ));
+        if ridge {
+            out.push_str(&format!("Effective df: {df_eff:.4}\n\n"));
+        } else {
+            let k = self.n_nonzero.unwrap_or(0);
+            out.push_str(&format!(
+                "Nonzero coefficients: {k} of {} (adjusted R-squared uses df = {k} + intercept)\n\n",
+                self.coefficients.len().saturating_sub(1)
+            ));
+        }
+        out.push_str("Coefficients:\n");
+        if ridge {
+            out.push_str(&format!("{:<18} {:>12} {:>12} {:>10} {:>12} \n", "", "Estimate", "Std. Error", "t value", "Pr(>|t|)"));
+        } else {
+            out.push_str(&format!("{:<18} {:>12}\n", "", "Estimate"));
+        }
+        for c in &self.coefficients {
+            let name = match c.col_idx {
+                None => "(Intercept)".to_string(),
+                Some(idx) => col_names.get(idx).cloned().unwrap_or_else(|| format!("x{}", idx)),
+            };
+            if !ridge {
+                out.push_str(&format!("{:<18} {:>12.4}\n", name, c.estimate));
+                continue;
+            }
+            let p_str = if c.p_value < 2e-16 {
+                "< 2e-16".to_string()
+            } else if c.p_value < 0.001 {
+                format!("{:.3e}", c.p_value)
+            } else {
+                format!("{:.4}", c.p_value)
+            };
+            let stars = match c.p_value {
+                p if p < 0.001 => "***",
+                p if p < 0.01 => "**",
+                p if p < 0.05 => "*",
+                p if p < 0.10 => ".",
+                _ => " ",
+            };
+            out.push_str(&format!(
+                "{:<18} {:>12.4} {:>12.4} {:>10.2} {:>12} {:<3}\n",
+                name, c.estimate, c.std_err, c.t_value, p_str, stars
+            ));
+        }
+        if ridge {
+            out.push_str("---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n");
+            out.push_str("Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).\n");
+        } else {
+            out.push_str("\np-values not reported: naive inference is invalid after l1 selection.\n");
+        }
+        out.push_str(bar);
+        Some(trim_line_ends(&out))
     }
 }
 
@@ -1888,6 +1971,115 @@ pub fn compute_regression_summary(
         residual_deviance: rss,
         dispersion: sigma2,
         use_t: true,
+        effective_df: None,
+        penalty: None,
+        n_nonzero: None,
+    })
+}
+
+/// Summary of a penalized Gaussian linear leaf on the scale the coefficients
+/// are reported on (raw design, intercept unpenalized, same Gram the solver used).
+///
+/// Ridge (`l1 == 0`): with `A = X'WX` and `M = A + l2*D` (`D = diag(0,1,..,1)`),
+/// `Var(b) = s2 * M^-1 A M^-1`, `df_eff = tr(M^-1 A)`, `s2 = RSS / (n - df_eff)`
+/// (Cule, Vineis & De Iorio 2011); t statistics use `n - df_eff` degrees of freedom.
+/// l1 > 0: estimates only, `df_eff` = nonzero slopes + intercept, no p-values.
+pub fn compute_penalized_summary(
+    xtx: &[f64],
+    xty: &[f64],
+    yty: f64,
+    n: usize,
+    sol: &[f64],
+    chosen: &[usize],
+    l1: f64,
+    l2: f64,
+) -> Option<RegressionSummary> {
+    let p = sol.len();
+    let mut rss = yty;
+    for i in 0..p {
+        let mut row = 0.0;
+        for j in 0..p {
+            row += xtx[i * p + j] * sol[j];
+        }
+        rss += sol[i] * (row - 2.0 * xty[i]);
+    }
+    let rss = rss.max(0.0);
+    let y_mean = xty[0] / (n as f64);
+    let tss = (yty - (n as f64) * y_mean * y_mean).max(1e-12);
+    let r_squared = (1.0 - rss / tss).clamp(0.0, 1.0);
+    let col = |i: usize| if i == 0 { None } else { chosen.get(i - 1).copied() };
+    let (df_eff, sigma2, se, penalty, n_nonzero) = if l1 > 0.0 {
+        let k = sol[1..].iter().filter(|b| **b != 0.0).count();
+        let df_eff = (k + 1) as f64;
+        if (n as f64) <= df_eff {
+            return None;
+        }
+        let pen = if l2 > 0.0 { "elastic_net" } else { "lasso" };
+        (df_eff, rss / (n as f64 - df_eff), vec![f64::NAN; p], pen, Some(k))
+    } else {
+        use faer::prelude::Solve;
+        let mut m = faer::Mat::<f64>::zeros(p, p);
+        for i in 0..p {
+            for j in 0..p {
+                m[(i, j)] = xtx[i * p + j] + if i == j && i > 0 { l2 } else { 0.0 };
+            }
+        }
+        let llt = m.as_ref().llt(faer::Side::Lower).ok()?;
+        let mut id = faer::Mat::<f64>::zeros(p, p);
+        for i in 0..p {
+            id[(i, i)] = 1.0;
+        }
+        let minv = llt.solve(id.as_ref());
+        // B = M^-1 A; df_eff = tr(B); Var = s2 * B M^-1.
+        let mut b = vec![0.0; p * p];
+        for i in 0..p {
+            for j in 0..p {
+                b[i * p + j] = (0..p).map(|k| minv[(i, k)] * xtx[k * p + j]).sum();
+            }
+        }
+        let df_eff: f64 = (0..p).map(|i| b[i * p + i]).sum();
+        if !df_eff.is_finite() || (n as f64) <= df_eff {
+            return None;
+        }
+        let sigma2 = rss / (n as f64 - df_eff);
+        let se = (0..p)
+            .map(|i| {
+                let v: f64 = (0..p).map(|k| b[i * p + k] * minv[(k, i)]).sum();
+                (sigma2 * v).max(0.0).sqrt()
+            })
+            .collect();
+        (df_eff, sigma2, se, "ridge", None)
+    };
+    let df_res = n as f64 - df_eff;
+    let adj_r_squared = (1.0 - (1.0 - r_squared) * ((n - 1) as f64) / df_res).max(0.0);
+    let coefficients = (0..p)
+        .map(|i| {
+            let t = if l1 > 0.0 { f64::NAN } else { sol[i] / se[i] };
+            let p_value = if l1 > 0.0 {
+                f64::NAN
+            } else {
+                crate::solver::summary::GlmSummary::p_value_t_f(t, df_res)
+            };
+            CoeffStats { col_idx: col(i), estimate: sol[i], std_err: se[i], t_value: t, p_value }
+        })
+        .collect();
+    Some(RegressionSummary {
+        n,
+        df_residuals: df_res.round() as usize,
+        r_squared,
+        adj_r_squared,
+        sigma: sigma2.sqrt(),
+        f_statistic: f64::NAN,
+        f_p_value: f64::NAN,
+        coefficients,
+        is_gaussian: true,
+        null_deviance: tss,
+        residual_deviance: rss,
+        dispersion: sigma2,
+        use_t: true,
+        effective_df: Some(df_eff),
+        penalty: Some(penalty.to_string()),
+        n_nonzero,
     })
 }
 
@@ -2077,6 +2269,9 @@ pub(crate) fn compute_glm_summary<D: crate::solver::DesignMatrix>(
         residual_deviance,
         dispersion,
         use_t,
+        effective_df: None,
+        penalty: None,
+        n_nonzero: None,
     })
 }
 
@@ -2290,6 +2485,9 @@ pub(crate) fn compute_quantile_summary<D: crate::solver::DesignMatrix>(
         residual_deviance: pinball_loss,
         dispersion: tau * (1.0 - tau),
         use_t: true,
+        effective_df: None,
+        penalty: None,
+        n_nonzero: None,
     };
     (
         Some(summary),

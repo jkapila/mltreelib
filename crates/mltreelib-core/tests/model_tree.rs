@@ -3960,8 +3960,20 @@ fn inference_matches_fisher_for_unpenalized_glms_and_suppresses_penalized_singul
         modify(&mut p_sup);
         let t_sup = ModelTree::fit(&x_pos, &y_reg, p_sup).unwrap();
         let txt = t_sup.leaf_summary(0).unwrap();
-        assert!(txt.contains("Inference unavailable"), "{label} must suppress inference: {txt}");
-        assert!(!txt.contains("Pr(>|t|)"), "{label} must not print p-values: {txt}");
+        match label {
+            "ridge" => {
+                assert!(!txt.contains("Inference unavailable"), "{txt}");
+                assert!(txt.contains("Pr(>|t|)") && txt.contains("Effective df:"), "{txt}");
+            }
+            "lasso" => {
+                assert!(txt.contains("Nonzero coefficients:") && txt.contains("p-values not reported"), "{txt}");
+                assert!(!txt.contains("Pr(>|t|)"), "{txt}");
+            }
+            _ => {
+                assert!(txt.contains("Inference unavailable"), "{label} must suppress inference: {txt}");
+                assert!(!txt.contains("Pr(>|t|)"), "{label} must not print p-values: {txt}");
+            }
+        }
     }
 
     // Singular design (x1 = 2 * x0) with l2 = 0.0 suppresses inference.
