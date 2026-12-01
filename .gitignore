@@ -205,3 +205,9 @@ datasets/external/shuttle/
 # Downloaded survival and trial datasets
 datasets/external/real_eval/
 
+
+# Local-only agent/task scratch
+odd/
+.atl/
+.engram/
+mltreelib.Rcheck/
