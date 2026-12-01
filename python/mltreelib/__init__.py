@@ -204,4 +204,4 @@ __all__ = [
     "windowed_transform",
     "winnow",
 ]
-__version__ = "0.4.16"
+__version__ = "0.4.20"

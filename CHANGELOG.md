@@ -4,6 +4,20 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+## v0.4.20
+
+### Summary
+
+- Complete family summaries and model reports with fitted-loss, solver-status, and effective-control details. Report coefficient inference only for supported unpenalized fits.
+- Include categorical cluster profiles, validity and stability metrics, and anomaly review queues in model reports. Preserve these reports and model metadata through unsupervised save/load. Validate PCA/NMF anomaly snapshots with a shared versioned envelope.
+- Add Kaplan–Meier policy summaries, Greenwood intervals, event-capture and cost reporting, and survival threshold optimization with shared validation.
+- Keep causal linear leaves aligned with shared design preparation and explicit solver controls. Support string labels in one-vs-rest metrics and plots, and reset inferred fit metadata between fits.
+
+### Documentation and examples
+
+- Expand clinical, survival, uplift, forecasting, anomaly, clustering, and model-inspection guides with runnable examples and refreshed figures.
+- Stamp guide publication metadata from Git history and check it in documentation CI.
+
 ## v0.4.16
 
 ### Summary

@@ -1,5 +1,5 @@
 [project]
-site_name = "mltreelib v0.4.16"
+site_name = "mltreelib v0.4.20"
 site_url = "https://jkapila.github.io/mltreelib/"
 site_description = "Tree-based machine learning with a Rust core"
 repo_url = "https://github.com/jkapila/mltreelib"
@@ -10,13 +10,11 @@ reference/plots.md
 
 extra_css = [
   "assets/custom.css",
-  "assets/mermaid-zoom.css",
 ]
 
 extra_javascript = [
   "assets/medium-zoom.min.js",
   "assets/zoom-init.js",
-  "assets/mermaid-zoom.js",
   "assets/mathjax.js",
   "https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js",
 ]
