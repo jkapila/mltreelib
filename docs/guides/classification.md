@@ -104,9 +104,12 @@ Average precision measures how well the scores rank the positive cases. Compare 
 
 Use `tree.splits()` to see the original feature names and `tree.leaves()` to check support. Evaluate calibration, decision cost and review volume on realistic future records. This random historical split demonstrates a workflow. An underwriting decision needs time-based validation, group analysis, documented data provenance and governance.
 
-## String class labels, `summary()` and `report()`
+## Class labels, `summary()` and `report()`
 
-`ModelTree` accepts string class labels directly (`classes_` stores the sorted label list), and `summary()` / `report()` expose per-leaf models alongside the four-section model report.
+`ModelTree` accepts string, boolean and integer class labels directly. Pass
+`task="classification"` for integer labels. `classes_` preserves the label
+type, and `summary()` / `report()` expose per-leaf models alongside the
+four-section model report.
 
 <!-- run -->
 ```python

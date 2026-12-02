@@ -25,6 +25,8 @@ Controls how deep and wide the tree can grow before termination.
 
 Set the classification class count with `GrowthControl(n_classes=...)`. Existing calls can supply `n_classes` as a flat constructor keyword, a fit keyword, or a legacy `LeafControl` setting.
 
+`task="auto"` is the default. It detects string, boolean and categorical labels as classification. Float targets remain regression. Integer targets with at most 20 distinct values remain regression and emit a warning naming `task="classification"` for classes and `leaf_family="poisson"` for counts. Explicit `task="regression"` disables inference. Use `task="classification"` to preserve integer class labels.
+
 | Parameter | Type | Default | Valid Range | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | **`max_depth`** | `int` | `5` | `[1, 64]` | Maximum tree depth from root to any leaf. Set to `1` for decision stumps; increase to `8-12` to capture deep multi-way interactions. |
@@ -33,6 +35,7 @@ Set the classification class count with `GrowthControl(n_classes=...)`. Existing
 | **`minsplit`** | `int \| None` | `None` | `[2, \infty)` | Minimum number of samples required to attempt a split. If `None`, defaults to `2 * min_rows`. |
 | **`minprob`** | `float` | `0.02` | `(0.0, 0.5)` | Minimum fraction of training rows required in a terminal node ($N_{\text{leaf}} / N \ge \text{minprob}$). Safeguards against isolated slivers. |
 | **`min_gain`** | `float` | `1e-9` | `[0.0, \infty)` | Minimum impurity reduction required to justify creating child nodes. Analogous to `min_split_gain` in LightGBM or `gamma` in XGBoost. |
+| **`task`** | `str` | `"auto"` | `"auto"`, `"regression"`, `"classification"` | Target handling policy. Classification preserves string, boolean and integer labels. Auto warns for small-cardinality integer targets and names the classification and Poisson alternatives. |
 
 ---
 

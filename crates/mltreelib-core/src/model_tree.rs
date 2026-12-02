@@ -66,9 +66,33 @@ fn default_expectile_tau() -> f64 {
     0.5
 }
 
+/// Target handling policy selected at the model boundary.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum ModelTask {
+    /// Infer the task from the target representation.
+    #[default]
+    Auto,
+    /// Fit a numeric regression target.
+    Regression,
+    /// Encode nominal labels and fit binomial or softmax leaves.
+    Classification,
+}
+
+/// A class label that can round-trip through the Python binding and model JSON.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum ClassValue {
+    String(String),
+    Integer(i64),
+    Boolean(bool),
+    Float(#[serde(with = "crate::persistence::float")] f64),
+}
+
 /// Growth and leaf parameters.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct ModelTreeParams {
+    /// Target handling policy. The Python boundary performs representation-aware encoding.
+    #[serde(default)]
+    pub task: ModelTask,
     /// Maximum tree depth (0 = a single leaf).
     pub max_depth: usize,
     /// Minimum rows per child side at a split (and per leaf).
@@ -367,6 +391,7 @@ pub enum PurityMetric {
 impl Default for ModelTreeParams {
     fn default() -> Self {
         Self {
+            task: ModelTask::Auto,
             // Defaults rebaked 2026-10-30 (candidate C, the robust
             // winner of the 18-dataset sweep: C 10 - coarse-NEW 4 - old 3).
             // Scale-aware leaves (min_rows floor + minprob share), fine
@@ -577,6 +602,10 @@ pub struct ModelTree {
     /// Optional sorted string class labels when fitted on string targets.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub class_labels: Option<Vec<String>>,
+    /// Optional typed class labels for Python restoration. `class_labels` remains
+    /// the string-only compatibility field used by summaries and old models.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class_values: Option<Vec<ClassValue>>,
     pub params: ModelTreeParams,
     /// Columns that survived pre-selection (original indices).
     pub active_cols: Vec<usize>,
@@ -1135,6 +1164,7 @@ impl ModelTree {
             col_names,
             category_levels: Vec::new(),
             class_labels: None,
+            class_values: None,
             params,
             active_cols,
             nodes,
