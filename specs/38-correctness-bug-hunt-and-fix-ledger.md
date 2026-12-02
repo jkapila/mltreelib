@@ -61,7 +61,7 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 | ID | Issue | Area | Defect | Status | Tested | Docs | Commit |
 |---|---|---|---|---|---|---|---|
 | B-18 | #54 | survival (Rust) | Tree structure changes with the time unit (7 → 3 → 1 leaves at ×100, ×1, ×0.01); short-duration data collapses to the root; two-stage survival comparison is partly a strawman | Fixed | ☑ | ☑ | see #54 |
-| B-25 | — | survival defaults | Default `gain` for `leaf_family="survival"` is a martingale-residual SSE, not log-rank. On a hazard-ratio-3 repro the root splits on the noise column. Changing it is a default change, so decide it together with the bench defaults tuning | Open (decide) | ☐ | ☐ | |
+| B-25 | — | survival defaults | Default `gain` for `leaf_family="survival"` is a martingale-residual SSE, not log-rank. **Decided 2026-12-02: keep the default.** Single-stage survival splitting is not sufficient by design; the recommended path is the two-stage workflow (segment tree on aggregates, then survival retrain per leaf, B-23). Log-rank stays available through `gain=` | Decided | — | ☐ | |
 | B-26 | — | survival-like families | AFT, Cure and Spline leaves still prune on squared error of raw time, so they are probably time-scale dependent like #54 | Open (verify) | ☐ | ☐ | |
 | B-27 | #58 | task detection | Integer class labels silently fit a Gaussian regression; only string labels give a classifier (found by mltreelib-bench) | Open | ☐ | ☐ | |
 | B-19 | #55 | rules (Rust) | Rule stats hard-coded (confidence 0.95, errors 0); default rule 0.0; linear leaves reduced to intercepts; overlapping rules disagree with `predict`; `cf_to_z` non-monotonic | Open | ☐ | ☐ | |
@@ -97,4 +97,5 @@ New hunt findings become rows only after a reproduction or an independent check.
 ## Decisions Recorded
 
 - 2026-12-02: maintainer asked for every bug to be filed and fixed promptly, and for one place that shows fixed, tested and documented state.
+- 2026-12-02: the maintainer keeps the default survival split criterion (B-25). The two-stage aggregate-then-survival design exists because single-stage survival splitting is not enough, so tuning the single-stage default would defeat its purpose. The survival docs should point to the two-stage workflow and to `gain="logrank"`.
 - 2026-12-02: maintainer considers summary statistics for penalized linear leaves basic functionality, so #48 is treated as a bug, not a feature.
