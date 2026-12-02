@@ -196,3 +196,4 @@ These 10 concrete implementations operationalize >85% of the theoretical advance
 - `2026-12-02-long-tail-keyword-volumes.csv`: measured US/India volumes for 57 business-intent phrases (Serpstat, 2026-12-02).
 - `2026-12-02-rule-learners-for-part-f.md`: OneR (Holte 1993) and the rule-learner family (PART, RIPPER, CORELS, SIRUS, RuleFit), explainability metrics, and the build order adopted in Spec 36 Part F.
 - `2026-12-02-leaf-model-audit.md`: penalties, solvers, internal scaling and missing-value policies per leaf family; root cause of #59; issues #60 and #61.
+- `2026-12-02-penalized-glm-solver-conventions.md`: how statsmodels, glmnet and R fit penalized GLMs (objective scaling, standardization, solvers, inference, convergence) and the target family × penalty matrix for mltreelib.

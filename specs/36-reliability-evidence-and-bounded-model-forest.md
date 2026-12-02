@@ -312,6 +312,75 @@ Acceptance:
   chosen feature, and missing values as their own bucket), and its accuracy is
   never below ZeroR on training data.
 
+## Part G: One Linear Leaf Solver Contract
+
+Status: Proposed (maintainer-critical, 2026-12-02). Work ID S36-14. Research:
+`references/research/2026-12-02-leaf-model-audit.md` and
+`references/research/2026-12-02-penalized-glm-solver-conventions.md`.
+
+**Problem (verified):** linear leaves behave differently by solver.
+- Lasso for GLM families works only under IRLS; the default L-BFGS raises.
+- `group_l2` works only under CCD and is silently ignored elsewhere.
+- L1 scaling differs between Gaussian IRLS and CCD.
+- L-BFGS returned unconverged fits silently (#59).
+
+A user cannot trust that the same model and penalty give the same answer.
+
+### G1. One objective
+
+Every linear-type leaf minimises `loss/n + l1·Σ|b_j| + (l2/2)·Σ b_j²`, plus
+`group_l2·Σ_g √|g|·‖b_g‖₂` when groups are given:
+- `loss` is RSS/2 for Gaussian and −log-likelihood for the other families, normalised by the sum of weights;
+- coefficients are on standardized columns (default `standardize=True`), back-transformed to original units;
+- the intercept is never penalized; `penalty_factor` (per coefficient, 0 = unpenalized) is optional.
+
+These are the glmnet and statsmodels conventions, so `l1`/`l2` values carry over.
+
+### G2. One core
+
+A penalized IRLS outer loop with a coordinate-descent inner loop (glmnet
+algorithm) fits every supported family and penalty. Families in scope:
+- standard: Gaussian, binomial (logit), Poisson, multinomial/softmax;
+- semi-standard: probit, Gamma, Tweedie, negative binomial (shape unpenalized).
+
+Quantile (lasso) and Huber keep their own solvers but use the same objective
+scaling.
+
+### G3. Other solvers optimise the same objective
+
+- L-BFGS and Newton are allowed for smooth objectives (unpenalized and ridge) and must agree with the core.
+- Penalties they cannot handle (L1, elastic net, group) raise a clear error naming the supported solver. They are never silently ignored.
+- Evolutionary solvers (CMA-ES, SHADE, …) stay available for non-convex custom objectives only.
+
+### G4. Convergence is data
+
+Every fit records `converged`, iteration count and final objective gap, in the
+summary, the report dict and the training log. A failed fit raises or falls
+back to a constant leaf with the reason shown; it is never silent.
+
+### G5. Inference policy
+
+- Unpenalized fits: full SE, t/z and p.
+- Ridge: SEs from the ridge covariance, labelled as shrunk estimates (as in #48).
+- Lasso and elastic net: no naive p-values. An optional `refit=True` refits unpenalized on the active set (statsmodels-style), with a printed caveat.
+- Fits with missing-value indicator terms follow the same rules (closes B-24).
+
+### G6. Conformance matrix (the proof)
+
+An offline script, run via `uv run --with statsmodels` and never a
+dependency, fits every family × penalty × solver cell on fixed seeded data
+and compares against statsmodels (`GLM.fit`, `GLM.fit_regularized`) and
+published glmnet values:
+- coefficients within about 1e-6 and objective within about 1e-8;
+- unsupported cells must raise the documented error.
+
+The matrix and its results are published in the docs, so users can see
+exactly what is supported. A CI test runs a fast subset against stored
+reference values.
+
+Acceptance: G6 passes for every supported cell; no solver ignores a
+penalty; the docs show the support matrix.
+
 ## Out of Scope
 
 - Release `0.4.20`, version bumps, tags, publishing, or GitHub issue changes.
@@ -340,6 +409,7 @@ Acceptance:
 | S36-10 | Part E1 (2026-12-01) | Proposed | `ModelStump` versus `ModelTree(max_depth=0)` parity per leaf kind, predictions and summary | Needs the shared leaf catalogue and Spec 33 defaults |
 | S36-11 | Part E2 (2026-12-01) | Deferred/gated | Method values on `ClusterModel` and `AnomalyModel`; shared result shape; unknown method raises | Native Rust only; no new dependency |
 | S36-12 | Part E3 (2026-12-01) | Proposed | Summary conformance over every public object: text, table and dict agree | Gates any "stable" family status |
+| S36-14 | Part G (2026-12-02) | Proposed | One penalized IRLS + CD core for all linear leaf families; glmnet scaling; other solvers agree or raise; convergence reported; conformance matrix vs statsmodels | Maintainer-critical; builds on #59 (standardize) |
 | S36-13 | Part F (2026-12-02) | Deferred/gated | `rules()` on tree models and ensembles, `explain_rules` surrogate, coverage/precision/fidelity, `RuleModel` migration | Ensemble rules need S36-08; not required to close S36-01..08 |
 
 ### Spec 20 coverage matrix
