@@ -283,6 +283,17 @@ Build order, smallest first:
 4. **Later, after the forest slice:** SIRUS-style stable rules from forests,
    and RuleFit only if a lasso solver already exists.
 
+**Rule ladder (shared explainability report, maintainer decision 2026-12-02).**
+Rule learners and tree depth are steps on one ladder of rule complexity:
+ZeroR (depth 0, one rule), OneR (in effect a depth-1 tree with a multi-way
+split on its single best feature, k rules), trees of depth 2, 3 and more (up
+to 2^d path rules) and PART (an ordered list). One report fits each step on
+the same data. It shows accuracy (or cost), fidelity, number of rules and
+mean rule length per step, so a user sees how much each extra rule buys and
+where adding rules stops paying. Acceptance: on a fixed dataset the ladder is
+reproducible under a seed, ZeroR is the first row, and each step's rule count
+matches its rule set.
+
 Deferred, with reasons: CORELS, Bayesian Rule Lists and SLIPPER cost the most
 to build and their gains are narrow. RIPPER and CN2 stay candidates if PART
 falls short.
