@@ -522,6 +522,9 @@ pub struct LeafControl {
     pub groups: Option<Vec<crate::solver::groups::GroupSpec>>,
     /// Group L2 penalty multiplier for Group Lasso and Sparse-Group Lasso (default 0.0).
     pub group_l2: f64,
+    /// Fit linear leaves on centred, unit-variance columns and report coefficients in
+    /// original units; penalties then act on the standardized scale (default true).
+    pub standardize: bool,
 }
 
 impl Default for LeafControl {
@@ -568,6 +571,7 @@ impl Default for LeafControl {
             beta_phi: None,
             groups: None,
             group_l2: 0.0,
+            standardize: true,
         }
     }
 }
@@ -656,6 +660,7 @@ impl From<&crate::model_tree::ModelTreeParams> for LeafControl {
             beta_phi: p.beta_phi,
             groups: p.groups.clone(),
             group_l2: p.group_l2,
+            standardize: p.standardize,
         }
     }
 }
@@ -694,6 +699,7 @@ impl crate::model_tree::ModelTreeParams {
         self.huber_delta = control.huber_delta;
         self.groups = control.groups;
         self.group_l2 = control.group_l2;
+        self.standardize = control.standardize;
     }
 }
 
@@ -1049,6 +1055,7 @@ pub fn fit_leaf_model(
                     verbose: control.verbose,
                     groups: control.groups.clone(),
                     group_l2: control.group_l2,
+                    standardize: control.standardize,
                 },
             ))
             .ok()?;
@@ -1820,6 +1827,7 @@ pub fn fit_leaf_model(
                         verbose: control.verbose,
                         groups: control.groups.clone(),
                         group_l2: control.group_l2,
+                        standardize: control.standardize,
                     }),
                 ) {
                     Ok(output) => {

@@ -116,8 +116,8 @@ Extracted 4 Global Decision Rules:
     IF Cement > 341.9010 AND Age <= 28.0000
     THEN Leaf #1 representative prediction = 11.64
 
-Leaf #0 local linear model: -3.4443 + (0.0872 * Cement) + (-0.1427 * Water) + (0.3417 * Age)
-Local predictions: [5.22, 3.83]
+Leaf #0 local linear model: -3.4344 + (0.0869 * Cement) + (-0.1423 * Water) + (0.3407 * Age)
+Local predictions: [5.2, 3.82]
 ```
 
 Each rule carries its leaf model, so `ruleset.predict()` reproduces

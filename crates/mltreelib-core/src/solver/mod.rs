@@ -26,7 +26,7 @@ pub mod summary;
 pub use ask_tell::{AskTell, AskTellKind, AskTellOptions, ParetoSolution};
 pub use ccd::{solve_ccd, CcdOptions};
 pub use dense::{fit_dense, FittedGlm};
-pub use design::{ColumnSliceView, DenseView, DesignMatrix};
+pub use design::{ColumnSliceView, DenseView, DesignMatrix, Standardization};
 pub use ensemble_prune::{prune_ensemble_stepwise, PruningResult};
 pub use evolutionary::{
     solve_cmaes, solve_evolutionary, solve_rcga, solve_shade, solve_snes, EvolutionaryKind,
@@ -601,6 +601,8 @@ pub(crate) struct LeafLinearProblem<'a> {
     pub verbose: u8,
     pub groups: Option<Vec<crate::solver::groups::GroupSpec>>,
     pub group_l2: f64,
+    /// Fit linear-type solvers on centred, unit-variance columns and report original units.
+    pub standardize: bool,
 }
 
 /// One leaf optimization problem routed through the unified solver entry.
@@ -941,6 +943,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 problem.tweedie_p,
                 problem.tobit_threshold,
                 Some(nb_alpha),
+                None,
             );
         }
         apply_feature_means(&mut model, problem.impute_means);
@@ -1014,6 +1017,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 problem.tweedie_p,
                 problem.tobit_threshold,
                 Some(beta_phi),
+                None,
             );
         }
         apply_feature_means(&mut model, problem.impute_means);
@@ -1023,6 +1027,53 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             diagnostic: LeafSolverDiagnostic::Applied(problem.solver),
         });
     }
+    let std = (problem.standardize
+        && matches!(
+            problem.solver,
+            LeafSolver::Irls | LeafSolver::Lbfgs | LeafSolver::Ccd
+        ))
+    .then(|| Standardization::fit(problem.cols, problem.w, problem.rows, problem.chosen));
+    let back_matrix = std.as_ref().map(Standardization::back_matrix);
+    let back = back_matrix.as_deref();
+    let view = match &std {
+        Some(s) => view.with_scaling(s.clone()),
+        None => view,
+    };
+    let finish = |model: &mut crate::node_stats::LinearModel| {
+        if let Some(s) = &std {
+            s.back_transform(model, problem.impute_means.is_some());
+        }
+        apply_feature_means(model, problem.impute_means);
+    };
+    let ws: f64 = problem
+        .rows
+        .iter()
+        .map(|&r| problem.w[r])
+        .filter(|w| *w > 0.0)
+        .sum();
+    // Penalties act on unit-variance columns of the solvers' sum-form objective
+    // (loss + l1*|b| + l2/2*b^2). glmnet's per-observation form would multiply both
+    // penalties by sum(w) here (`PENALTY_PER_OBSERVATION`); that also changes the meaning of
+    // the default l2 = 0.5, so it is a maintainer decision (see the #59 report).
+    // Solvers that rescale to unit norm internally (elastic net) get l1/sqrt(sum(w)) and l2/sum(w).
+    const PENALTY_PER_OBSERVATION: bool = false;
+    let scaled = std.is_some() && ws > 0.0;
+    let k = if scaled && PENALTY_PER_OBSERVATION { ws } else { 1.0 };
+    let (l1_sum, l2_sum) = (problem.l1 * k, problem.l2 * k);
+    let (l1_irls, l2_irls) = if scaled && problem.l1 > 0.0 {
+        (l1_sum / ws.sqrt(), l2_sum / ws)
+    } else {
+        (l1_sum, l2_sum)
+    };
+    let constrained = problem
+        .chosen
+        .iter()
+        .any(|&c| problem.monotone.get(c).copied().unwrap_or(0) != 0);
+    let unpenalized_inference = problem.l1 == 0.0
+        && problem.l2 == 0.0
+        && problem.group_l2 == 0.0
+        && !constrained
+        && !problem.with_indicators;
     match problem.solver {
         LeafSolver::Irls if problem.family == LeafFamily::Gaussian => {
             let mut gram = crate::node_stats::Gram::new(view.n_features());
@@ -1036,21 +1087,26 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 problem.chosen,
                 problem.with_indicators,
                 problem.monotone,
-                problem.l1,
-                problem.l2,
+                l1_irls,
+                l2_irls,
             );
-            let constrained = problem
-                .chosen
-                .iter()
-                .any(|&c| problem.monotone.get(c).copied().unwrap_or(0) != 0);
-            if (problem.l1 > 0.0 || problem.l2 > 0.0)
+            let mut sol = vec![model.intercept];
+            sol.extend_from_slice(&model.coef);
+            if back.is_some() && unpenalized_inference {
+                model.summary = crate::node_stats::compute_regression_summary(
+                    &gram.xtx,
+                    &gram.xty,
+                    gram.yty,
+                    gram.n,
+                    &sol,
+                    problem.chosen,
+                    back,
+                );
+            } else if (problem.l1 > 0.0 || problem.l2 > 0.0)
                 && problem.group_l2 == 0.0
                 && !constrained
                 && !problem.with_indicators
-                && model.summary.is_none()
             {
-                let mut sol = vec![model.intercept];
-                sol.extend_from_slice(&model.coef);
                 model.summary = crate::node_stats::compute_penalized_summary(
                     &gram.xtx,
                     &gram.xty,
@@ -1060,9 +1116,10 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                     problem.chosen,
                     problem.l1,
                     problem.l2,
+                    back,
                 );
             }
-            apply_feature_means(&mut model, problem.impute_means);
+            finish(&mut model);
             Ok(LeafSolveOutput {
                 linear: Some(model),
                 center: None,
@@ -1071,8 +1128,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         }
         LeafSolver::Irls => {
             let options = SolverOptions {
-                l1: problem.l1,
-                l2: problem.l2,
+                l1: l1_irls,
+                l2: l2_irls,
                 max_iter: 100,
                 tol: 1e-11,
                 verbose: problem.verbose,
@@ -1090,7 +1147,22 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             if convergence.reason != StopReason::Tolerance {
                 return Err("GLM fit did not reach tolerance".into());
             }
-            apply_feature_means(&mut model, problem.impute_means);
+            if back.is_some() {
+                model.summary = None;
+                if unpenalized_inference {
+                    model.summary = crate::node_stats::compute_glm_summary(
+                        &view,
+                        problem.chosen,
+                        &model,
+                        problem.family,
+                        problem.tweedie_p,
+                        problem.tobit_threshold,
+                        None,
+                        back,
+                    );
+                }
+            }
+            finish(&mut model);
             Ok(LeafSolveOutput {
                 linear: Some(model),
                 center: None,
@@ -1113,17 +1185,163 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             })?;
             let options = SolverOptions {
                 family,
-                l2: problem.l2,
+                l2: l2_sum,
                 max_iter: 250,
                 tol: 1e-9,
                 verbose: problem.verbose,
                 ..Default::default()
             };
-            let (solution, _) = solve_iterative(&view, LeafSolver::Lbfgs, &options, 42, None)?;
-            if !solution.iter().all(|value| value.is_finite())
-                || (0..view.n_rows()).any(|i| !view.eval_row(i, &solution).is_finite())
-            {
-                return Err("L-BFGS produced a non-finite leaf model".into());
+            let attempt = solve_iterative(&view, LeafSolver::Lbfgs, &options, 42, None);
+            let usable = match &attempt {
+                Ok((solution, convergence)) => {
+                    convergence.converged()
+                        && solution.iter().all(|value| value.is_finite())
+                        && (0..view.n_rows()).all(|i| view.eval_row(i, solution).is_finite())
+                }
+                Err(_) => false,
+            };
+            let mut model = if usable {
+                let (solution, _) = attempt.expect("usable attempt is Ok");
+                crate::node_stats::LinearModel {
+                    cols: problem.chosen.to_vec(),
+                    coef: solution[1..1 + nc].to_vec(),
+                    na_coef: if problem.with_indicators {
+                        solution[1 + nc..].to_vec()
+                    } else {
+                        Vec::new()
+                    },
+                    feature_means: Vec::new(),
+                    intercept: solution[0],
+                    summary: None,
+                    quantile_info: None,
+                    huber_info: None,
+                }
+            } else {
+                // Never return the start point as a fit: retry with IRLS, else report failure.
+                let why = match &attempt {
+                    Ok((_, convergence)) => convergence.reason.as_str().to_string(),
+                    Err(reason) => reason.clone(),
+                };
+                let irls = SolverOptions {
+                    l2: l2_sum,
+                    max_iter: 100,
+                    tol: 1e-11,
+                    verbose: problem.verbose,
+                    ..Default::default()
+                };
+                match crate::node_stats::fit_glm_design(
+                    &view,
+                    problem.chosen,
+                    problem.monotone,
+                    problem.family,
+                    problem.mean,
+                    problem.extra,
+                    &irls,
+                ) {
+                    Ok((model, convergence)) if convergence.reason == StopReason::Tolerance => model,
+                    Ok((_, convergence)) => {
+                        return Err(format!(
+                            "L-BFGS did not converge ({why}) and the IRLS retry stopped with {}",
+                            convergence.reason.as_str()
+                        ))
+                    }
+                    Err(reason) => {
+                        return Err(format!(
+                            "L-BFGS did not converge ({why}) and the IRLS retry failed: {reason}"
+                        ))
+                    }
+                }
+            };
+            model.summary = None;
+            if unpenalized_inference {
+                model.summary = crate::node_stats::compute_glm_summary(
+                    &view,
+                    problem.chosen,
+                    &model,
+                    problem.family,
+                    problem.tweedie_p,
+                    problem.tobit_threshold,
+                    None,
+                    back,
+                );
+            }
+            finish(&mut model);
+            Ok(LeafSolveOutput {
+                linear: Some(model),
+                center: None,
+                diagnostic: LeafSolverDiagnostic::Applied(LeafSolver::Lbfgs),
+            })
+        }
+        LeafSolver::Ccd => {
+            let options = SolverOptions {
+                l1: l1_sum,
+                l2: l2_sum,
+                max_iter: 1000,
+                tol: 1e-7,
+                monotone: problem.monotone.to_vec(),
+                groups: problem.groups.clone(),
+                group_l2: problem.group_l2 * k,
+                ..Default::default()
+            };
+            let (solution, convergence) =
+                solve_iterative(&view, LeafSolver::Ccd, &options, 42, None)?;
+            if !convergence.converged() || !solution.iter().all(|value| value.is_finite()) {
+                return Err(format!(
+                    "coordinate descent did not converge ({})",
+                    convergence.reason.as_str()
+                ));
+            }
+            let mut model = crate::node_stats::LinearModel {
+                cols: problem.chosen.to_vec(),
+                coef: solution[1..1 + nc].to_vec(),
+                na_coef: if problem.with_indicators {
+                    solution[1 + nc..].to_vec()
+                } else {
+                    Vec::new()
+                },
+                feature_means: Vec::new(),
+                intercept: solution[0],
+                summary: None,
+                quantile_info: None,
+                huber_info: None,
+            };
+            finish(&mut model);
+            Ok(LeafSolveOutput {
+                linear: Some(model),
+                center: None,
+                diagnostic: LeafSolverDiagnostic::Applied(LeafSolver::Ccd),
+            })
+        }
+        LeafSolver::CmaEs
+        | LeafSolver::Shade
+        | LeafSolver::NaturalGradient
+        | LeafSolver::GeneticAlgorithm => {
+            let family = glm_family(
+                problem.family,
+                problem.extra,
+                problem.tweedie_p,
+                problem.tobit_threshold,
+            )
+            .ok_or_else(|| {
+                format!(
+                    "solver {:?} does not support the {:?} response family",
+                    problem.solver, problem.family
+                )
+            })?;
+            let options = SolverOptions {
+                family,
+                l1: problem.l1,
+                l2: problem.l2,
+                monotone: problem.monotone.to_vec(),
+                max_iter: 100,
+                tol: 1e-6,
+                verbose: problem.verbose,
+                groups: problem.groups.clone(),
+                group_l2: problem.group_l2,
+            };
+            let (solution, _) = solve_iterative(&view, problem.solver, &options, 42, None)?;
+            if !solution.iter().all(|value| value.is_finite()) {
+                return Err(format!("{:?} produced a non-finite leaf model", problem.solver));
             }
             let mut model = crate::node_stats::LinearModel {
                 cols: problem.chosen.to_vec(),
@@ -1162,129 +1380,6 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                     problem.tweedie_p,
                     problem.tobit_threshold,
                     None,
-                );
-            }
-            apply_feature_means(&mut model, problem.impute_means);
-            Ok(LeafSolveOutput {
-                linear: Some(model),
-                center: None,
-                diagnostic: LeafSolverDiagnostic::Applied(LeafSolver::Lbfgs),
-            })
-        }
-        LeafSolver::Ccd => {
-            let options = SolverOptions {
-                l1: problem.l1,
-                l2: problem.l2,
-                max_iter: 1000,
-                tol: 1e-7,
-                monotone: problem.monotone.to_vec(),
-                groups: problem.groups.clone(),
-                group_l2: problem.group_l2,
-                ..Default::default()
-            };
-            match solve_iterative(&view, LeafSolver::Ccd, &options, 42, None) {
-                Ok((solution, _)) => {
-                    let mut model = crate::node_stats::LinearModel {
-                        cols: problem.chosen.to_vec(),
-                        coef: solution[1..1 + nc].to_vec(),
-                        na_coef: if problem.with_indicators {
-                            solution[1 + nc..].to_vec()
-                        } else {
-                            Vec::new()
-                        },
-                        feature_means: Vec::new(),
-                        intercept: solution[0],
-                        summary: None,
-            quantile_info: None,
-            huber_info: None,
-                    };
-                    apply_feature_means(&mut model, problem.impute_means);
-                    Ok(LeafSolveOutput {
-                        linear: Some(model),
-                        center: None,
-                        diagnostic: LeafSolverDiagnostic::Applied(LeafSolver::Ccd),
-                    })
-                }
-                Err(_) => Ok(LeafSolveOutput {
-                    linear: Some(crate::node_stats::LinearModel {
-                        cols: problem.chosen.to_vec(),
-                        coef: vec![0.0; nc],
-                        na_coef: Vec::new(),
-                        feature_means: Vec::new(),
-                        intercept: problem.mean,
-                        summary: None,
-            quantile_info: None,
-            huber_info: None,
-                    }),
-                    center: None,
-                    diagnostic: LeafSolverDiagnostic::Applied(LeafSolver::Ccd),
-                }),
-            }
-        }
-        LeafSolver::CmaEs
-        | LeafSolver::Shade
-        | LeafSolver::NaturalGradient
-        | LeafSolver::GeneticAlgorithm => {
-            let family = glm_family(
-                problem.family,
-                problem.extra,
-                problem.tweedie_p,
-                problem.tobit_threshold,
-            )
-            .ok_or_else(|| {
-                format!(
-                    "solver {:?} does not support the {:?} response family",
-                    problem.solver, problem.family
-                )
-            })?;
-            let options = SolverOptions {
-                family,
-                l1: problem.l1,
-                l2: problem.l2,
-                monotone: problem.monotone.to_vec(),
-                max_iter: 100,
-                tol: 1e-6,
-                verbose: problem.verbose,
-                groups: problem.groups.clone(),
-                group_l2: problem.group_l2,
-            };
-            let (solution, _) = solve_iterative(&view, problem.solver, &options, 42, None)?;
-            let mut model = crate::node_stats::LinearModel {
-                cols: problem.chosen.to_vec(),
-                coef: solution[1..1 + nc].to_vec(),
-                na_coef: if problem.with_indicators {
-                    solution[1 + nc..].to_vec()
-                } else {
-                    Vec::new()
-                },
-                feature_means: Vec::new(),
-                intercept: solution[0],
-                summary: None,
-            quantile_info: None,
-            huber_info: None,
-            };
-            let is_constrained = problem.monotone.iter().any(|&m| m != 0)
-                || problem
-                    .extra
-                    .and_then(|e| e.get("non_negative"))
-                    .is_some_and(|&v| v > 0.0)
-                || problem
-                    .extra
-                    .and_then(|e| e.get("non_negative_intercept"))
-                    .is_some_and(|&v| v > 0.0);
-            if problem.l1 == 0.0
-                && problem.l2 == 0.0
-                && problem.group_l2 == 0.0
-                && !is_constrained
-                && !problem.with_indicators
-            {
-                model.summary = crate::node_stats::compute_glm_summary(
-                    &view,
-                    problem.chosen,
-                    &model,
-                    problem.family,
-                    problem.tweedie_p,
-                    problem.tobit_threshold,
                     None,
                 );
             }

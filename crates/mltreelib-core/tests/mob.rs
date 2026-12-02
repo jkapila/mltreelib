@@ -196,12 +196,13 @@ fn test_mob_null_stability_stops_at_root() {
         bonferroni: true,
         max_depth: 3,
         min_rows: 15,
+        // Score-based instability tests assume an unpenalized fit; ridge bias in the scores is not a break.
+        l2: 0.0,
         ..Default::default()
     };
 
     let tree = ModelTree::fit(&x, &y, params).expect("fit mob null tree");
 
-    // The root node must NOT split because no instability is detected
     assert!(
         tree.splits().is_empty(),
         "MOB must stay as a single terminal leaf when parameters are stable under H0"

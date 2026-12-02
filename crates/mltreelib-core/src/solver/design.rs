@@ -46,6 +46,84 @@ pub trait DesignMatrix {
     }
 }
 
+/// Per-column centre and scale used to standardize leaf design columns.
+///
+/// Statistics come from observed (non-missing) values with positive weight only.
+/// A constant column keeps `(0, 1)`, i.e. it is left unscaled.
+#[derive(Clone, Debug)]
+pub struct Standardization {
+    pub center: Vec<f64>,
+    pub scale: Vec<f64>,
+}
+
+impl Standardization {
+    /// Weighted mean and standard deviation of each chosen column over `rows`.
+    pub fn fit(cols: &[Vec<Option<f64>>], w: &[f64], rows: &[usize], chosen: &[usize]) -> Self {
+        let mut center = vec![0.0; chosen.len()];
+        let mut scale = vec![1.0; chosen.len()];
+        for (k, &c) in chosen.iter().enumerate() {
+            let (mut sw, mut swx) = (0.0, 0.0);
+            for &r in rows {
+                if let Some(v) = cols[c][r] {
+                    if w[r] > 0.0 {
+                        sw += w[r];
+                        swx += w[r] * v;
+                    }
+                }
+            }
+            if sw <= 0.0 {
+                continue;
+            }
+            let mean = swx / sw;
+            let mut ss = 0.0;
+            for &r in rows {
+                if let Some(v) = cols[c][r] {
+                    if w[r] > 0.0 {
+                        ss += w[r] * (v - mean) * (v - mean);
+                    }
+                }
+            }
+            let sd = (ss / sw).sqrt();
+            if sd.is_finite() && sd > 1e-12 * mean.abs().max(1.0) {
+                center[k] = mean;
+                scale[k] = sd;
+            }
+        }
+        Self { center, scale }
+    }
+
+    /// Maps standardized-scale parameters back to original units, in place.
+    ///
+    /// `with_impute` means missing values were imputed (no indicator shift needed).
+    pub fn back_transform(&self, model: &mut crate::node_stats::LinearModel, with_impute: bool) {
+        let mut shift = 0.0;
+        for (k, b) in model.coef.iter_mut().enumerate() {
+            let a = *b / self.scale[k];
+            let moved = a * self.center[k];
+            shift += moved;
+            *b = a;
+            if !with_impute {
+                if let Some(g) = model.na_coef.get_mut(k) {
+                    *g += moved;
+                }
+            }
+        }
+        model.intercept -= shift;
+    }
+
+    /// Row-major `(1 + nc)` square matrix `T` with `original = T * standardized`.
+    pub fn back_matrix(&self) -> Vec<f64> {
+        let p = 1 + self.center.len();
+        let mut t = vec![0.0; p * p];
+        t[0] = 1.0;
+        for k in 0..self.center.len() {
+            t[k + 1] = -self.center[k] / self.scale[k];
+            t[(k + 1) * p + k + 1] = 1.0 / self.scale[k];
+        }
+        t
+    }
+}
+
 /// Zero-copy design matrix view over columnar tree-node data.
 #[derive(Clone)]
 pub struct ColumnSliceView<'a> {
@@ -57,6 +135,8 @@ pub struct ColumnSliceView<'a> {
     pub with_indicators: bool,
     pub impute_means: Option<&'a [f64]>,
     pub groups: Option<Vec<GroupSpec>>,
+    /// When set, value columns are served centred and scaled.
+    pub scaling: Option<Standardization>,
 }
 
 impl<'a> ColumnSliceView<'a> {
@@ -77,6 +157,7 @@ impl<'a> ColumnSliceView<'a> {
             with_indicators,
             impute_means: None,
             groups: None,
+            scaling: None,
         }
     }
 
@@ -98,6 +179,21 @@ impl<'a> ColumnSliceView<'a> {
             with_indicators,
             impute_means,
             groups: None,
+            scaling: None,
+        }
+    }
+
+    /// Serves value columns centred and scaled by `scaling` (missing slots stay 0 or imputed).
+    pub fn with_scaling(mut self, scaling: Standardization) -> Self {
+        self.scaling = Some(scaling);
+        self
+    }
+
+    #[inline]
+    fn val(&self, k: usize, v: f64) -> f64 {
+        match &self.scaling {
+            Some(s) => (v - s.center[k]) / s.scale[k],
+            None => v,
         }
     }
 
@@ -156,11 +252,11 @@ impl<'a> DesignMatrix for ColumnSliceView<'a> {
         let mut eta = coef[0];
         for (k, &c) in self.chosen.iter().enumerate() {
             match self.cols[c][r] {
-                Some(v) => eta += coef[1 + k] * v,
+                Some(v) => eta += coef[1 + k] * self.val(k, v),
                 None => {
                     if let Some(means) = self.impute_means {
                         if let Some(&mean_val) = means.get(k) {
-                            eta += coef[1 + k] * mean_val;
+                            eta += coef[1 + k] * self.val(k, mean_val);
                         }
                     } else if self.with_indicators {
                         eta += coef[1 + nc + k];
@@ -178,7 +274,7 @@ impl<'a> DesignMatrix for ColumnSliceView<'a> {
         for (k, &c) in self.chosen.iter().enumerate() {
             match self.cols[c][r] {
                 Some(v) => {
-                    out[1 + k] = v;
+                    out[1 + k] = self.val(k, v);
                     if self.with_indicators {
                         out[1 + nc + k] = 0.0;
                     }
@@ -187,7 +283,7 @@ impl<'a> DesignMatrix for ColumnSliceView<'a> {
                     let imp = self
                         .impute_means
                         .and_then(|m| m.get(k).copied())
-                        .unwrap_or(0.0);
+                        .map_or(0.0, |m| self.val(k, m));
                     out[1 + k] = imp;
                     if self.with_indicators {
                         out[1 + nc + k] = 1.0;
@@ -236,11 +332,11 @@ impl<'a> DesignMatrix for ColumnSliceView<'a> {
             } else if j <= nc {
                 let col = self.chosen[j - 1];
                 match self.cols[col][r] {
-                    Some(v) => v,
+                    Some(v) => self.val(j - 1, v),
                     None => self
                         .impute_means
                         .and_then(|m| m.get(j - 1).copied())
-                        .unwrap_or(0.0),
+                        .map_or(0.0, |m| self.val(j - 1, m)),
                 }
             } else {
                 let col = self.chosen[j - 1 - nc];
@@ -271,11 +367,11 @@ impl<'a> DesignMatrix for ColumnSliceView<'a> {
             } else if j <= nc {
                 let col = self.chosen[j - 1];
                 match self.cols[col][r] {
-                    Some(v) => v,
+                    Some(v) => self.val(j - 1, v),
                     None => self
                         .impute_means
                         .and_then(|m| m.get(j - 1).copied())
-                        .unwrap_or(0.0),
+                        .map_or(0.0, |m| self.val(j - 1, m)),
                 }
             } else {
                 let col = self.chosen[j - 1 - nc];

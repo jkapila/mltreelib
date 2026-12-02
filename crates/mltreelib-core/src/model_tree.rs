@@ -58,6 +58,10 @@ fn default_huber_delta() -> f64 {
     1.345
 }
 
+fn default_true() -> bool {
+    true
+}
+
 fn default_expectile_tau() -> f64 {
     0.5
 }
@@ -335,6 +339,9 @@ pub struct ModelTreeParams {
     /// Group L2 penalty multiplier for Group Lasso and Sparse-Group Lasso (default 0.0).
     #[serde(with = "crate::persistence::float")]
     pub group_l2: f64,
+    /// Standardize linear leaf columns internally (see `LeafControl::standardize`).
+    #[serde(default = "default_true")]
+    pub standardize: bool,
 }
 
 /// Fairness criterion evaluated when fairness_penalty > 0.
@@ -454,6 +461,7 @@ impl Default for ModelTreeParams {
             spline_knots: 3,
             groups: None,
             group_l2: 0.0,
+            standardize: true,
         }
     }
 }

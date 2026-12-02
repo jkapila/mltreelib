@@ -50,7 +50,7 @@ print(trees["linear"].leaf_summary(0))
 ```text
 baseline rmse=3926.26
 mean rmse=1248.40 mae=690.52 r2=0.8988
-linear rmse=1182.90 mae=598.75 r2=0.9092
+linear rmse=1074.08 mae=584.98 r2=0.9251
 
 === Linear tree summary() ===
 ======================================================================
@@ -100,22 +100,22 @@ node), split, n, deviance, yval
 ======================================================================
 Leaf Node 0 (Leaf ID 0) [n=1315] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 153.2310 on 1307.31 effective degrees of freedom
-Multiple R-squared:  0.2775,  Adjusted R-squared:  0.2738
-Effective df: 7.6886
+Residual standard error: 151.6250 on 1305.33 effective degrees of freedom
+Multiple R-squared:  0.2936,  Adjusted R-squared:  0.2889
+Effective df: 9.6739
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)           -543.1376     425.3121      -1.28       0.2018
-carat                   62.4231      44.8348       1.39       0.1641
-cut                    -25.0783       5.1228      -4.90     1.103e-6 ***
-color                   -9.0927       1.9813      -4.59     4.878e-6 ***
-clarity                  0.1176       2.3026       0.05       0.9593
-depth                  -10.4484       4.7199      -2.21       0.0270 *
-table                    0.6016       2.7963       0.22       0.8297
-x                     1221.9024      75.6974      16.14      < 2e-16 ***
-y                     -874.0673      77.1084     -11.34      < 2e-16 ***
-z                      136.5295      37.2876       3.66     2.607e-4 ***
+(Intercept)            560.0948    2153.0543       0.26       0.7948
+carat                  215.5859     947.2952       0.23       0.8200
+cut                    -27.3469       5.0843      -5.38     8.881e-8 ***
+color                   -8.8921       1.9630      -4.53     6.446e-6 ***
+clarity                  0.1981       2.2787       0.09       0.9307
+depth                  -25.6670      32.2131      -0.80       0.4257
+table                   -0.0197       3.1467      -0.01       0.9950
+x                     1733.5932     269.5203       6.43    1.761e-10 ***
+y                    -1609.4714     260.0849      -6.19    8.128e-10 ***
+z                      436.5070     747.1471       0.58       0.5592
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -125,22 +125,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 1 (Leaf ID 1) [n=643] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 217.9001 on 635.03 effective degrees of freedom
-Multiple R-squared:  0.1307,  Adjusted R-squared:  0.1211
-Effective df: 7.9671
+Residual standard error: 212.2226 on 633.13 effective degrees of freedom
+Multiple R-squared:  0.1779,  Adjusted R-squared:  0.1663
+Effective df: 9.8684
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)           -488.5683     876.5509      -0.56       0.5775
-carat                  419.0807      70.6553       5.93     4.937e-9 ***
-cut                    -34.5405      10.6191      -3.25       0.0012 **
-color                   -9.3236       3.8326      -2.43       0.0153 *
-clarity                  6.1755       4.6389       1.33       0.1836
-depth                  -35.1124       9.3025      -3.77     1.753e-4 ***
-table                    8.6566       5.8030       1.49       0.1363
-x                      251.3335      87.2251       2.88       0.0041 **
-y                      -65.2036      98.2010      -0.66       0.5069
-z                      715.8494      90.7233       7.89    1.332e-14 ***
+(Intercept)          12094.0086    2267.5092       5.33     1.342e-7 ***
+carat                 2388.2609    1422.5631       1.68       0.0937 .
+cut                    -39.1786      10.3918      -3.77     1.784e-4 ***
+color                   -9.2234       3.7401      -2.47       0.0139 *
+clarity                  5.9809       4.5201       1.32       0.1863
+depth                 -207.5918      37.8198      -5.49     5.855e-8 ***
+table                    1.4952       6.4201       0.23       0.8159
+x                      -17.9104     108.1680      -0.17       0.8685
+y                    -2181.5221     383.5774      -5.69     1.972e-8 ***
+z                     3791.7983     929.3732       4.08     5.080e-5 ***
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -150,22 +150,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 3 (Leaf ID 2) [n=690] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 328.5706 on 682.36 effective degrees of freedom
-Multiple R-squared:  0.2146,  Adjusted R-squared:  0.2069
-Effective df: 7.6436
+Residual standard error: 328.7393 on 680.58 effective degrees of freedom
+Multiple R-squared:  0.2158,  Adjusted R-squared:  0.2061
+Effective df: 9.4168
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)          -3188.1811    1112.7092      -2.87       0.0043 **
-carat                  188.7778     110.5617       1.71       0.0882 .
-cut                    -54.7186      14.5183      -3.77     1.781e-4 ***
-color                  -30.8996       5.6703      -5.45     7.068e-8 ***
-clarity                -34.9325       7.7851      -4.49     8.472e-6 ***
-depth                    9.9225      10.6098       0.94       0.3500
-table                   -8.4653       7.9263      -1.07       0.2859
-x                      549.9681     164.6159       3.34     8.805e-4 ***
-y                      195.1551     171.6715       1.14       0.2560
-z                      287.9943      51.9497       5.54     4.235e-8 ***
+(Intercept)           3579.1195    6403.8301       0.56       0.5764
+carat                  908.1544    1733.0581       0.52       0.6004
+cut                    -56.1860      14.7526      -3.81     1.524e-4 ***
+color                  -30.5985       5.6910      -5.38     1.044e-7 ***
+clarity                -34.4635       7.7914      -4.42     1.132e-5 ***
+depth                  -85.9765      96.3614      -0.89       0.3726
+table                  -10.3824       8.7698      -1.18       0.2369
+x                       37.3088     646.3753       0.06       0.9540
+y                     -517.5777     633.4810      -0.82       0.4142
+z                     1924.1820    1869.2425       1.03       0.3037
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -175,22 +175,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 4 (Leaf ID 3) [n=67] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 605.4355 on 60.13 effective degrees of freedom
-Multiple R-squared:  0.3364,  Adjusted R-squared:  0.2716
-Effective df: 6.8729
+Residual standard error: 591.5058 on 58.64 effective degrees of freedom
+Multiple R-squared:  0.3823,  Adjusted R-squared:  0.3047
+Effective df: 8.3621
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)          -2741.0817    5821.1365      -0.47       0.6394
-carat                   54.7573      83.6607       0.65       0.5153
-cut                   -292.6692      92.1491      -3.18       0.0024 **
-color                  -83.5138      32.9241      -2.54       0.0138 *
-clarity                  8.0966      32.9685       0.25       0.8068
-depth                  -26.2534      53.6434      -0.49       0.6263
-table                   34.7508      49.7270       0.70       0.4874
-x                      146.9274     258.3562       0.57       0.5717
-y                      689.0188     259.4133       2.66       0.0101 *
-z                      207.2262     131.8451       1.57       0.1213
+(Intercept)         -26611.0285   14226.7158      -1.87       0.0664 .
+carat                -9230.2458    7441.1785      -1.24       0.2198
+cut                   -285.8055      90.2817      -3.17       0.0025 **
+color                  -83.6606      32.0320      -2.61       0.0114 *
+clarity                 10.6411      32.0996       0.33       0.7414
+depth                  112.7608      82.7905       1.36       0.1784
+table                   83.5452      53.6635       1.56       0.1249
+x                    -1178.6277    2058.1660      -0.57       0.5691
+y                     5163.4671    2041.6753       2.53       0.0141 *
+z                      507.0741    1543.4654       0.33       0.7437
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -200,22 +200,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 7 (Leaf ID 4) [n=668] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 517.8694 on 659.75 effective degrees of freedom
-Multiple R-squared:  0.2526,  Adjusted R-squared:  0.2444
-Effective df: 8.2503
+Residual standard error: 513.1027 on 658.06 effective degrees of freedom
+Multiple R-squared:  0.2682,  Adjusted R-squared:  0.2583
+Effective df: 9.9386
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)          -4538.9924    2329.3494      -1.95       0.0518 .
-carat                 1226.6336     235.2195       5.21     2.465e-7 ***
-cut                   -146.9060      22.5706      -6.51    1.501e-10 ***
-color                  -34.3446       9.4770      -3.62     3.124e-4 ***
-clarity                 38.0345      12.3785       3.07       0.0022 **
-depth                   -0.0371      24.8062      -0.00       0.9988
-table                   -6.7167      11.8537      -0.57       0.5712
-x                     -123.9632     246.7398      -0.50       0.6156
-y                      961.4225     257.8515       3.73     2.091e-4 ***
-z                      595.0476     309.4168       1.92       0.0549 .
+(Intercept)           4882.1612    4149.9042       1.18       0.2398
+carat                 8534.3526    1996.2272       4.28     2.192e-5 ***
+cut                   -149.2710      22.5858      -6.61    7.994e-11 ***
+color                  -33.4179       9.3974      -3.56     4.034e-4 ***
+clarity                 37.2733      12.2695       3.04       0.0025 **
+depth                   22.6934      51.8858       0.44       0.6620
+table                  -23.6464      12.6995      -1.86       0.0630 .
+x                     -840.6887     391.0093      -2.15       0.0319 *
+y                      588.0698     407.0138       1.44       0.1490
+z                    -1896.0442    1165.4074      -1.63       0.1042
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -225,22 +225,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 8 (Leaf ID 5) [n=125] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 294.4147 on 117.91 effective degrees of freedom
-Multiple R-squared:  0.5385,  Adjusted R-squared:  0.5147
-Effective df: 7.0913
+Residual standard error: 295.4236 on 115.98 effective degrees of freedom
+Multiple R-squared:  0.5429,  Adjusted R-squared:  0.5114
+Effective df: 9.0173
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)          -5782.1486    2232.1917      -2.59       0.0108 *
-carat                  251.4081      66.1301       3.80     2.290e-4 ***
-cut                    -85.1396      26.2342      -3.25       0.0015 **
-color                 -400.9120      58.0525      -6.91    2.692e-10 ***
-clarity                 -2.4840      16.9562      -0.15       0.8838
-depth                   26.8369      20.0302       1.34       0.1829
-table                  -11.7324      13.6030      -0.86       0.3902
-x                      571.2024     148.0909       3.86     1.875e-4 ***
-y                      692.0117     149.8800       4.62     9.989e-6 ***
-z                      384.7419      57.8528       6.65    9.612e-10 ***
+(Intercept)          -5066.2109    6461.4969      -0.78       0.4346
+carat                 1139.4843    2498.5422       0.46       0.6492
+cut                    -81.1301      27.3922      -2.96       0.0037 **
+color                 -407.9712      59.4994      -6.86    3.629e-10 ***
+clarity                 -5.9214      17.1103      -0.35       0.7299
+depth                   12.9800      74.8305       0.17       0.8626
+table                  -10.4444      14.6653      -0.71       0.4778
+x                      234.9695     707.8587       0.33       0.7405
+y                      834.8291     729.1833       1.14       0.2546
+z                      543.0528    1395.9642       0.39       0.6980
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -250,22 +250,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 10 (Leaf ID 6) [n=282] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 729.8969 on 274.60 effective degrees of freedom
-Multiple R-squared:  0.1824,  Adjusted R-squared:  0.1633
-Effective df: 7.3982
+Residual standard error: 722.8888 on 272.77 effective degrees of freedom
+Multiple R-squared:  0.2033,  Adjusted R-squared:  0.1793
+Effective df: 9.2259
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)          -2387.6665    5552.9904      -0.43       0.6675
-carat                 -195.1986     296.5934      -0.66       0.5110
-cut                   -166.4033      40.7711      -4.08     5.874e-5 ***
-color                  -33.3695      20.2033      -1.65       0.0997 .
-clarity                 93.5445      26.9862       3.47     6.120e-4 ***
-depth                   -0.8933      32.7930      -0.03       0.9783
-table                   -5.2078      20.8860      -0.25       0.8033
-x                    -1018.0624     430.8414      -2.36       0.0188 *
-y                     1896.2624     445.7306       4.25     2.880e-5 ***
-z                      419.8854     163.6785       2.57       0.0108 *
+(Intercept)          10779.8650   13286.0138       0.81       0.4179
+carat                -3394.9711    3204.6666      -1.06       0.2904
+cut                   -128.2846      42.1691      -3.04       0.0026 **
+color                  -31.1142      20.0006      -1.56       0.1209
+clarity                105.0257      27.2157       3.86     1.422e-4 ***
+depth                 -331.0837     193.8803      -1.71       0.0888 .
+table                    5.3772      22.0508       0.24       0.8075
+x                    -3787.8920    1252.5747      -3.02       0.0027 **
+y                     2223.0278    1277.2493       1.74       0.0829 .
+z                     6838.8991    3283.6327       2.08       0.0382 *
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -275,22 +275,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 11 (Leaf ID 7) [n=62] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 393.7297 on 55.44 effective degrees of freedom
-Multiple R-squared:  0.2234,  Adjusted R-squared:  0.1456
-Effective df: 6.5561
+Residual standard error: 385.0710 on 53.12 effective degrees of freedom
+Multiple R-squared:  0.2884,  Adjusted R-squared:  0.1827
+Effective df: 8.8834
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)          -2789.9568    5040.1223      -0.55       0.5821
-carat                  137.8419      81.9241       1.68       0.0981 .
-cut                    -56.3823      53.1906      -1.06       0.2937
-color                 -235.0063     110.3064      -2.13       0.0376 *
-clarity                 20.5655      39.3744       0.52       0.6035
-depth                   10.9297      38.7428       0.28       0.7789
-table                   -2.3788      24.8613      -0.10       0.9241
-x                      174.9776     216.6259       0.81       0.4227
-y                      698.7020     220.8435       3.16       0.0025 **
-z                      254.2871     111.5729       2.28       0.0265 *
+(Intercept)         -10735.0686    9034.5823      -1.19       0.2400
+carat                 2033.0342    4354.0541       0.47       0.6425
+cut                    -46.2190      52.8179      -0.88       0.3855
+color                 -193.4276     115.7352      -1.67       0.1005
+clarity                 31.4676      38.7829       0.81       0.4208
+depth                   39.3843      68.4340       0.58       0.5674
+table                   15.1766      26.5395       0.57       0.5698
+x                    -1353.3750    1184.2584      -1.14       0.2582
+y                     2527.3908    1017.5640       2.48       0.0162 *
+z                      600.3301    1574.8267       0.38       0.7046
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -300,22 +300,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 15 (Leaf ID 8) [n=566] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 547.6254 on 558.15 effective degrees of freedom
-Multiple R-squared:  0.4087,  Adjusted R-squared:  0.4014
-Effective df: 7.8523
+Residual standard error: 547.1632 on 556.59 effective degrees of freedom
+Multiple R-squared:  0.4113,  Adjusted R-squared:  0.4024
+Effective df: 9.4070
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)          -9900.2560    2338.9552      -4.23     2.699e-5 ***
-carat                  144.9288     312.5843       0.46       0.6431
-cut                    -88.0813      23.9366      -3.68     2.561e-4 ***
-color                  -92.4108      12.4110      -7.45    3.673e-13 ***
-clarity                214.2194      15.5951      13.74      < 2e-16 ***
-depth                   19.7113      17.6196       1.12       0.2637
-table                    1.2800      13.2671       0.10       0.9232
-x                       67.3546     274.1821       0.25       0.8060
-y                     1535.8307     289.7444       5.30     1.665e-7 ***
-z                      631.9341     106.6998       5.92     5.545e-9 ***
+(Intercept)           -374.7111   10176.4376      -0.04       0.9706
+carat                 -619.1424    1356.5051      -0.46       0.6483
+cut                    -77.5657      24.4593      -3.17       0.0016 **
+color                  -93.0281      12.4031      -7.50    2.529e-13 ***
+clarity                213.4346      15.5930      13.69      < 2e-16 ***
+depth                 -165.7022     151.8780      -1.09       0.2757
+table                    3.7585      14.1183       0.27       0.7902
+x                    -1132.9773     856.5580      -1.32       0.1865
+y                     1177.4407     851.4796       1.38       0.1673
+z                     3797.9974    2370.8839       1.60       0.1097
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -325,22 +325,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 16 (Leaf ID 9) [n=186] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 791.9743 on 178.69 effective degrees of freedom
-Multiple R-squared:  0.5742,  Adjusted R-squared:  0.5591
-Effective df: 7.3114
+Residual standard error: 779.3846 on 177.07 effective degrees of freedom
+Multiple R-squared:  0.5913,  Adjusted R-squared:  0.5730
+Effective df: 8.9344
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)         -27350.1292    5165.7648      -5.29     3.473e-7 ***
-carat                 1506.3594     273.5280       5.51     1.254e-7 ***
-cut                   -217.9846      69.9117      -3.12       0.0021 **
-color                 -185.3506      32.3564      -5.73     4.225e-8 ***
-clarity                320.0308      40.0504       7.99    1.599e-13 ***
-depth                   80.0962      52.7884       1.52       0.1310
-table                    0.6315      41.2885       0.02       0.9878
-x                      792.6257     409.4810       1.94       0.0545 .
-y                     2476.0583     417.8443       5.93     1.565e-8 ***
-z                      929.5571     120.0667       7.74    6.992e-13 ***
+(Intercept)         -18032.3500   16954.2686      -1.06       0.2890
+carat                 8484.1397    3562.0490       2.38       0.0183 *
+cut                   -193.4380      71.5618      -2.70       0.0075 **
+color                 -179.6301      31.9493      -5.62     7.220e-8 ***
+clarity                326.6118      39.4256       8.28    2.842e-14 ***
+depth                  207.9491     157.5927       1.32       0.1887
+table                  -36.3272      43.5165      -0.83       0.4050
+x                    -1002.5261    1399.4173      -0.72       0.4747
+y                     4083.2986    1530.7353       2.67       0.0083 **
+z                    -4362.2721    2271.0101      -1.92       0.0564 .
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -350,22 +350,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 18 (Leaf ID 10) [n=472] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 1336.7984 on 463.84 effective degrees of freedom
-Multiple R-squared:  0.3607,  Adjusted R-squared:  0.3508
-Effective df: 8.1649
+Residual standard error: 1334.0876 on 462.17 effective degrees of freedom
+Multiple R-squared:  0.3656,  Adjusted R-squared:  0.3535
+Effective df: 9.8335
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)          -8570.2590    6391.9111      -1.34       0.1806
-carat                 2017.9860     739.4813       2.73       0.0066 **
-cut                    -73.9609      66.8012      -1.11       0.2688
-color                 -182.0096      28.4381      -6.40    3.803e-10 ***
-clarity                317.1856      63.7368       4.98     9.141e-7 ***
-depth                    0.1746      71.8636       0.00       0.9981
-table                  -75.5745      37.5634      -2.01       0.0448 *
-x                     -702.9133     721.9864      -0.97       0.3308
-y                     2655.4229     727.2333       3.65     2.905e-4 ***
-z                      996.9328     847.9984       1.18       0.2403
+(Intercept)          13945.2265   16034.8749       0.87       0.3849
+carat                 6960.6106    3221.4578       2.16       0.0312 *
+cut                    -73.0351      68.6755      -1.06       0.2881
+color                 -180.0780      28.3902      -6.34    5.375e-10 ***
+clarity                316.8143      63.7564       4.97     9.488e-7 ***
+depth                 -171.3830     162.0146      -1.06       0.2907
+table                  -96.1612      39.6072      -2.43       0.0156 *
+x                    -3273.5077    1531.0560      -2.14       0.0330 *
+y                     2374.7696    1438.0580       1.65       0.0993 .
+z                     1650.8539    2131.1054       0.77       0.4389
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -375,22 +375,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 19 (Leaf ID 11) [n=213] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 2670.7129 on 205.41 effective degrees of freedom
-Multiple R-squared:  0.2426,  Adjusted R-squared:  0.2183
-Effective df: 7.5896
+Residual standard error: 2668.7133 on 203.70 effective degrees of freedom
+Multiple R-squared:  0.2500,  Adjusted R-squared:  0.2194
+Effective df: 9.3014
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)           5779.8878   14439.7374       0.40       0.6894
-carat                 -287.6203    1060.4922      -0.27       0.7865
-cut                   -707.0816     200.1515      -3.53     5.079e-4 ***
-color                 -155.0811      81.3097      -1.91       0.0579 .
-clarity               -212.6185      67.3585      -3.16       0.0018 **
-depth                 -136.9514     146.8777      -0.93       0.3522
-table                  -27.1691     113.2257      -0.24       0.8106
-x                    -2301.9697    1392.0067      -1.65       0.0997 .
-y                     4393.2513    1444.9944       3.04       0.0027 **
-z                      257.8596     720.8676       0.36       0.7209
+(Intercept)          -1975.4143   45876.4720      -0.04       0.9657
+carat                -5445.2908    9874.0140      -0.55       0.5819
+cut                   -614.1188     208.6296      -2.94       0.0036 **
+color                 -148.4659      81.3268      -1.83       0.0694 .
+clarity               -208.0310      67.4910      -3.08       0.0023 **
+depth                 -203.6701     587.8904      -0.35       0.7294
+table                  -17.7350     118.5063      -0.15       0.8812
+x                    -5519.6500    4404.2258      -1.25       0.2115
+y                     8054.9341    3605.5191       2.23       0.0266 *
+z                     3672.0252    9434.8887       0.39       0.6975
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -400,22 +400,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 22 (Leaf ID 12) [n=328] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 2153.1582 on 319.31 effective degrees of freedom
-Multiple R-squared:  0.2907,  Adjusted R-squared:  0.2736
-Effective df: 8.6939
+Residual standard error: 2155.4546 on 318.08 effective degrees of freedom
+Multiple R-squared:  0.2919,  Adjusted R-squared:  0.2721
+Effective df: 9.9218
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)         -21101.5050   12603.7775      -1.67       0.0951 .
-carat                 2126.0826    1192.3707       1.78       0.0755 .
-cut                   -197.9500     138.9264      -1.42       0.1552
-color                 -366.0276      62.0553      -5.90     9.350e-9 ***
-clarity                677.2131      96.2104       7.04    1.190e-11 ***
-depth                  131.3057     110.0754       1.19       0.2338
-table                  -90.9920      73.0502      -1.25       0.2138
-x                      733.2343    1192.9082       0.61       0.5392
-y                     2092.3167    1186.1911       1.76       0.0787 .
-z                      822.4470     663.7715       1.24       0.2162
+(Intercept)          -3423.1724   29919.7306      -0.11       0.9090
+carat                 5437.5631    4877.2878       1.11       0.2657
+cut                   -197.4598     140.4319      -1.41       0.1607
+color                 -367.1265      62.1335      -5.91     8.870e-9 ***
+clarity                676.9112      96.2916       7.03    1.267e-11 ***
+depth                   13.4882     207.5809       0.06       0.9482
+table                 -107.4248      76.8916      -1.40       0.1634
+x                     -727.6019    2429.3668      -0.30       0.7648
+y                     1608.8820    2479.2027       0.65       0.5168
+z                      783.2896     706.9739       1.11       0.2687
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -425,22 +425,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 23 (Leaf ID 13) [n=130] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 3279.3951 on 122.59 effective degrees of freedom
-Multiple R-squared:  0.1748,  Adjusted R-squared:  0.1316
-Effective df: 7.4113
+Residual standard error: 3229.3117 on 120.88 effective degrees of freedom
+Multiple R-squared:  0.2109,  Adjusted R-squared:  0.1579
+Effective df: 9.1196
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)          14584.8959   24738.6597       0.59       0.5566
-carat                -2683.0682    1333.4854      -2.01       0.0464 *
-cut                   -630.9787     337.2679      -1.87       0.0637 .
-color                 -202.9782     154.6835      -1.31       0.1919
-clarity               -307.4564     143.3258      -2.15       0.0339 *
-depth                 -240.2536     216.2745      -1.11       0.2688
-table                  -77.1346     166.8481      -0.46       0.6447
-x                      965.9156    1721.3533       0.56       0.5757
-y                     2434.9759    1767.8556       1.38       0.1709
-z                     -262.7353     679.2753      -0.39       0.6996
+(Intercept)        -158259.0691   70897.2646      -2.23       0.0274 *
+carat               -24223.5048   11268.1022      -2.15       0.0336 *
+cut                   -457.2801     342.7633      -1.33       0.1847
+color                 -203.1973     152.8588      -1.33       0.1862
+clarity               -284.7111     141.9664      -2.01       0.0471 *
+depth                 1353.3669     810.0516       1.67       0.0974 .
+table                   19.1141     170.8102       0.11       0.9111
+x                     9842.8600    5731.6281       1.72       0.0885 .
+y                    13058.0130    5705.7735       2.29       0.0238 *
+z                    -9573.6024   11195.9698      -0.86       0.3942
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -450,22 +450,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 25 (Leaf ID 14) [n=147] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 2652.0053 on 139.61 effective degrees of freedom
-Multiple R-squared:  0.1097,  Adjusted R-squared:  0.0690
-Effective df: 7.3888
+Residual standard error: 2654.9268 on 137.79 effective degrees of freedom
+Multiple R-squared:  0.1194,  Adjusted R-squared:  0.0669
+Effective df: 9.2136
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)           3766.5871   23159.8477       0.16       0.8710
-carat                  -57.8592    1375.0834      -0.04       0.9665
-cut                   -550.0866     219.9648      -2.50       0.0135 *
-color                 -274.6979     124.2982      -2.21       0.0287 *
-clarity                159.6902     141.0155       1.13       0.2594
-depth                  171.5109     176.0745       0.97       0.3317
-table                  145.9058     114.1378       1.28       0.2033
-x                    -2609.2727    1576.7355      -1.65       0.1002
-y                     1704.8097    1510.4732       1.13       0.2610
-z                       60.0807     626.6252       0.10       0.9238
+(Intercept)          44255.1356   65478.2468       0.68       0.5003
+carat                -1694.2156    7650.9613      -0.22       0.8251
+cut                   -508.9705     223.7803      -2.27       0.0245 *
+color                 -280.8640     124.8600      -2.25       0.0261 *
+clarity                145.5807     141.5152       1.03       0.3054
+depth                 -543.4395     824.4254      -0.66       0.5109
+table                  138.6098     121.5992       1.14       0.2563
+x                    -8822.7466    4781.8831      -1.85       0.0672 .
+y                     2946.5190    5436.4374       0.54       0.5887
+z                     9608.7792   10520.5381       0.91       0.3627
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -475,22 +475,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 26 (Leaf ID 15) [n=106] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 2272.2069 on 98.54 effective degrees of freedom
-Multiple R-squared:  0.1596,  Adjusted R-squared:  0.1045
-Effective df: 7.4606
+Residual standard error: 2271.2618 on 97.47 effective degrees of freedom
+Multiple R-squared:  0.1694,  Adjusted R-squared:  0.1052
+Effective df: 8.5271
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)          36746.7296   18089.0541       2.03       0.0449 *
-carat                 -301.4440    1192.7540      -0.25       0.8010
-cut                   -460.2091     237.6465      -1.94       0.0557 .
-color                  -36.2874     135.3858      -0.27       0.7892
-clarity               -151.9387     147.7065      -1.03       0.3062
-depth                 -313.5761     158.4316      -1.98       0.0506 .
-table                 -226.7676     153.7131      -1.48       0.1433
-x                     -627.9815    1115.1874      -0.56       0.5746
-y                     2018.0743    1132.7660       1.78       0.0779 .
-z                      255.5905     304.9838       0.84       0.4040
+(Intercept)          17948.5902   33316.1864       0.54       0.5913
+carat                -1629.5917    3631.9236      -0.45       0.6547
+cut                   -393.5825     244.8834      -1.61       0.1112
+color                  -42.8254     135.5515      -0.32       0.7527
+clarity               -152.1288     148.9588      -1.02       0.3096
+depth                 -148.9210     232.4794      -0.64       0.5233
+table                 -230.4595     154.4947      -1.49       0.1390
+x                    -2503.3782    3362.1247      -0.74       0.4583
+y                     5918.7562    3506.3957       1.69       0.0946 .
+z                     -740.4442    2232.6524      -0.33       0.7409
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
@@ -502,22 +502,22 @@ Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covari
 ======================================================================
 Leaf Node 0 (Leaf ID 0) [n=1315] [Gaussian, link=identity, scale=mean response]
 ----------------------------------------------------------------------
-Residual standard error: 153.2310 on 1307.31 effective degrees of freedom
-Multiple R-squared:  0.2775,  Adjusted R-squared:  0.2738
-Effective df: 7.6886
+Residual standard error: 151.6250 on 1305.33 effective degrees of freedom
+Multiple R-squared:  0.2936,  Adjusted R-squared:  0.2889
+Effective df: 9.6739
 
 Coefficients:
                        Estimate   Std. Error    t value     Pr(>|t|)
-(Intercept)           -543.1376     425.3121      -1.28       0.2018
-carat                   62.4231      44.8348       1.39       0.1641
-cut                    -25.0783       5.1228      -4.90     1.103e-6 ***
-color                   -9.0927       1.9813      -4.59     4.878e-6 ***
-clarity                  0.1176       2.3026       0.05       0.9593
-depth                  -10.4484       4.7199      -2.21       0.0270 *
-table                    0.6016       2.7963       0.22       0.8297
-x                     1221.9024      75.6974      16.14      < 2e-16 ***
-y                     -874.0673      77.1084     -11.34      < 2e-16 ***
-z                      136.5295      37.2876       3.66     2.607e-4 ***
+(Intercept)            560.0948    2153.0543       0.26       0.7948
+carat                  215.5859     947.2952       0.23       0.8200
+cut                    -27.3469       5.0843      -5.38     8.881e-8 ***
+color                   -8.8921       1.9630      -4.53     6.446e-6 ***
+clarity                  0.1981       2.2787       0.09       0.9307
+depth                  -25.6670      32.2131      -0.80       0.4257
+table                   -0.0197       3.1467      -0.01       0.9950
+x                     1733.5932     269.5203       6.43    1.761e-10 ***
+y                    -1609.4714     260.0849      -6.19    8.128e-10 ***
+z                      436.5070     747.1471       0.58       0.5592
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).

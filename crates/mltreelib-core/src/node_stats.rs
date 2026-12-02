@@ -1854,7 +1854,7 @@ pub fn fit_linear(
         .iter()
         .any(|&c| mono.get(c).copied().unwrap_or(0) != 0);
     let summary = if l1 == 0.0 && l2 == 0.0 && !is_constrained && !with_indicators {
-        compute_regression_summary(&g.xtx, &g.xty, g.yty, g.n, &sol[..1 + nc], chosen)
+        compute_regression_summary(&g.xtx, &g.xty, g.yty, g.n, &sol[..1 + nc], chosen, None)
     } else {
         None
     };
@@ -1874,6 +1874,39 @@ pub fn fit_linear(
     }
 }
 
+/// Maps standardized-scale estimates and their covariance to original units with `t`
+/// (`original = t * standardized`); returns `(estimates, variances)`.
+fn map_params(
+    t: Option<&[f64]>,
+    p: usize,
+    sol: &[f64],
+    cov: impl Fn(usize, usize) -> f64,
+) -> (Vec<f64>, Vec<f64>) {
+    match t {
+        None => (sol.to_vec(), (0..p).map(|i| cov(i, i)).collect()),
+        Some(t) => {
+            let est = (0..p)
+                .map(|i| (0..p).map(|j| t[i * p + j] * sol[j]).sum())
+                .collect();
+            let var = (0..p)
+                .map(|i| {
+                    let mut v = 0.0;
+                    for j in 0..p {
+                        for k in 0..p {
+                            v += t[i * p + j] * t[i * p + k] * cov(j, k);
+                        }
+                    }
+                    v
+                })
+                .collect();
+            (est, var)
+        }
+    }
+}
+
+/// `back` is the standardization back-transform from [`Standardization::back_matrix`]:
+/// when set, `xtx`, `xty` and `sol` are on the standardized scale and the table is
+/// reported in original units.
 pub fn compute_regression_summary(
     xtx: &[f64],
     xty: &[f64],
@@ -1881,6 +1914,7 @@ pub fn compute_regression_summary(
     n: usize,
     sol: &[f64],
     chosen: &[usize],
+    back: Option<&[f64]>,
 ) -> Option<RegressionSummary> {
     let p = sol.len();
     if n <= p {
@@ -1931,10 +1965,14 @@ pub fn compute_regression_summary(
     }
     use faer::prelude::Solve;
     let inv = llt.solve(identity.as_ref());
-    if (0..p).any(|i| !inv[(i, i)].is_finite() || inv[(i, i)] <= 0.0) {
+    // Near-singular designs (collinear columns) must not report inference.
+    if (0..p).any(|i| {
+        !inv[(i, i)].is_finite() || inv[(i, i)] <= 0.0 || inv[(i, i)] * xtx[i * p + i] > 1e12
+    }) {
         return None;
     }
 
+    let (est_v, var_v) = map_params(back, p, sol, |j, k| inv[(j, k)] * sigma2);
     let mut coefficients = Vec::new();
     for i in 0..p {
         let col_idx = if i == 0 {
@@ -1942,9 +1980,9 @@ pub fn compute_regression_summary(
         } else {
             chosen.get(i - 1).copied()
         };
-        let var_beta = (inv[(i, i)] * sigma2).max(1e-12);
+        let var_beta = var_v[i].max(1e-12);
         let std_err = var_beta.sqrt();
-        let est = sol[i];
+        let est = est_v[i];
         let t_val = est / std_err;
         let p_val = crate::solver::summary::GlmSummary::p_value_t(t_val, df_residuals);
 
@@ -1993,6 +2031,7 @@ pub fn compute_penalized_summary(
     chosen: &[usize],
     l1: f64,
     l2: f64,
+    back: Option<&[f64]>,
 ) -> Option<RegressionSummary> {
     let p = sol.len();
     let mut rss = yty;
@@ -2042,16 +2081,20 @@ pub fn compute_penalized_summary(
             return None;
         }
         let sigma2 = rss / (n as f64 - df_eff);
-        let se = (0..p)
-            .map(|i| {
-                let v: f64 = (0..p).map(|k| b[i * p + k] * minv[(k, i)]).sum();
-                (sigma2 * v).max(0.0).sqrt()
-            })
-            .collect();
+        let mut cov = vec![0.0; p * p];
+        for i in 0..p {
+            for j in 0..p {
+                cov[i * p + j] = sigma2 * (0..p).map(|k| b[i * p + k] * minv[(k, j)]).sum::<f64>();
+            }
+        }
+        let (_, var) = map_params(back, p, sol, |j, k| cov[j * p + k]);
+        let se = var.into_iter().map(|v| v.max(0.0).sqrt()).collect();
         (df_eff, sigma2, se, "ridge", None)
     };
     let df_res = n as f64 - df_eff;
     let adj_r_squared = (1.0 - (1.0 - r_squared) * ((n - 1) as f64) / df_res).max(0.0);
+    let (sol_out, _) = map_params(back, p, sol, |_, _| 0.0);
+    let sol = &sol_out[..];
     let coefficients = (0..p)
         .map(|i| {
             let t = if l1 > 0.0 { f64::NAN } else { sol[i] / se[i] };
@@ -2093,6 +2136,7 @@ pub(crate) fn compute_glm_summary<D: crate::solver::DesignMatrix>(
     tweedie_p: f64,
     tobit_threshold: f64,
     scale_param: Option<f64>,
+    back: Option<&[f64]>,
 ) -> Option<RegressionSummary> {
     let p = 1 + chosen.len();
     if design.n_features() != p {
@@ -2223,6 +2267,9 @@ pub(crate) fn compute_glm_summary<D: crate::solver::DesignMatrix>(
         return None;
     }
 
+    let mut sol = vec![model.intercept];
+    sol.extend_from_slice(&model.coef);
+    let (est_v, var_v) = map_params(back, p, &sol, |j, k| inv[(j, k)] * dispersion);
     let mut coefficients = Vec::with_capacity(p);
     for i in 0..p {
         let col_idx = if i == 0 {
@@ -2230,12 +2277,8 @@ pub(crate) fn compute_glm_summary<D: crate::solver::DesignMatrix>(
         } else {
             chosen.get(i - 1).copied()
         };
-        let estimate = if i == 0 {
-            model.intercept
-        } else {
-            model.coef[i - 1]
-        };
-        let std_err = (inv[(i, i)] * dispersion).sqrt();
+        let estimate = est_v[i];
+        let std_err = var_v[i].sqrt();
         let stat_value = if std_err > 1e-12 {
             estimate / std_err
         } else {
@@ -2909,6 +2952,17 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
             }
             next_objective = objective(&candidate, &mut row);
         }
+        // A candidate that is worse only by rounding noise means the optimum was reached.
+        if next_objective.is_finite() && next_objective > old_objective
+            && next_objective - old_objective <= tol * (1.0 + old_objective.abs())
+        {
+            if l1 == 0.0 && l2 == 0.0 && !constrained && !with_indicators {
+                current.summary = compute_glm_summary(
+                    design, chosen, &current, family, tweedie_p, tobit_threshold, None, None,
+                );
+            }
+            return Ok((current, crate::solver::Convergence::tolerance(iter + 1)));
+        }
         if !next_objective.is_finite() || next_objective > old_objective {
             return Ok((
                 current,
@@ -2942,6 +2996,7 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
                     family,
                     tweedie_p,
                     tobit_threshold,
+                    None,
                     None,
                 );
             }

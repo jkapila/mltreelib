@@ -2797,6 +2797,9 @@ fn extract_leaf_control<'py>(
                 if let Some(item) = dict.get_item("group_l2")? {
                     c.group_l2 = item.extract::<f64>()?;
                 }
+                if let Some(item) = dict.get_item("standardize")? {
+                    c.standardize = item.extract::<bool>()?;
+                }
                 if let Some(item) = dict.get_item("groups")? {
                     c.groups = Some(parse_group_specs(&item)?);
                 }
@@ -2819,6 +2822,7 @@ fn extract_leaf_control<'py>(
                             | "nb_alpha"
                             | "beta_phi"
                             | "group_l2"
+                            | "standardize"
                             | "groups"
                             | "leaf_features"
                             | "retrain_cols"
@@ -2944,6 +2948,38 @@ fn extract_leaf_control<'py>(
 }
 
 /// Parameter controls for fitting leaf models independently of tree topology.
+///
+/// Defaults and meaning of every parameter:
+///
+/// - `leaf='linear'`: leaf model kind.
+/// - `leaf_family=None`: response family (default Gaussian, or inferred from the target).
+/// - `leaf_solver=None`: optimizer (default IRLS for Gaussian, L-BFGS for other families).
+/// - `leaf_cols='all'`: predictor columns the leaf model may use.
+/// - `l1=0.0`: lasso penalty on the standardized coefficients (intercept unpenalized).
+/// - `l2=0.5`: ridge penalty on the standardized coefficients (intercept unpenalized).
+/// - `standardize=True`: fit linear leaves on centred, unit-variance columns (statistics from
+///   observed values only; constant columns left unscaled) and report coefficients and standard
+///   errors in original units; penalties act on the standardized scale. `False` fits and
+///   penalizes on the raw scale. Applies to Gaussian/GLM IRLS, L-BFGS and coordinate descent;
+///   quantile, Huber, expectile, negative binomial, beta, NNLS and evolutionary solvers use the raw scale.
+/// - `leaf_digest=True`: keep each leaf's t-digest for quantile and interval prediction.
+/// - `tau=0.5`, `huber_delta=1.345`, `expectile_tau=0.5`: quantile level, Huber constant, expectile level.
+/// - `non_negative=False`, `non_negative_intercept=False`: constrain slopes (and intercept) to be non-negative.
+/// - `nb_alpha=None`, `beta_phi=None`: fixed negative binomial dispersion or beta precision (estimated when None).
+/// - `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups.
+/// - `leaf_features=None`, `leaf_monotone=None`, `monotone=None`: explicit leaf columns and monotone signs.
+/// - `mars_degree=1`, `mars_terms=10`, `mars_penalty=2.0`: MARS leaf interaction degree, term cap and GCV penalty.
+/// - `tweedie_p=1.5`, `tobit_threshold=0.0`: Tweedie power and Tobit censoring threshold.
+/// - `knn_k=5`, `knn_k_validity=5`, `knn_variant='uniform'`, `knn_metric='euclidean'`, `knn_gamma=None`, `knn_p=2.0`: KNN leaf settings.
+/// - `events=None`, `treatments=None`, `n_classes=None`: survival events, causal treatments, softmax class count.
+/// - `shrinkage=0.0`: hierarchical leaf shrinkage (0 is off).
+/// - `max_classes=256`: histogram class cap for integer targets.
+/// - `leaf_na_policy='drop_fallback'`: missing-value handling inside leaves.
+/// - `aft_dist='weibull'`, `cure_fraction=None`, `spline_knots=3`: survival leaf options.
+///
+/// With `standardize=True`, `l1` and `l2` keep their sum-form meaning (loss plus penalty) on
+/// unit-variance columns, so they differ from the same values on raw columns, and penalized
+/// leaves fit different values than with `standardize=False`.
 #[pyclass(name = "LeafControl")]
 #[derive(Clone, Debug)]
 pub struct PyLeafControl {
@@ -2980,6 +3016,7 @@ impl PyLeafControl {
         nb_alpha = None,
         beta_phi = None,
         group_l2 = 0.0,
+        standardize = true,
         groups = None,
         leaf_features = None,
         leaf_monotone = None,
@@ -3021,6 +3058,7 @@ impl PyLeafControl {
         nb_alpha: Option<f64>,
         beta_phi: Option<f64>,
         group_l2: f64,
+        standardize: bool,
         groups: Option<Bound<'_, PyAny>>,
         leaf_features: Option<Vec<usize>>,
         leaf_monotone: Option<Vec<i8>>,
@@ -3182,6 +3220,7 @@ impl PyLeafControl {
                     None
                 },
                 group_l2,
+                standardize,
             },
         };
         if strict_solver {
@@ -3741,6 +3780,7 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
     d.set_item("nb_alpha", p.nb_alpha)?;
     d.set_item("beta_phi", p.beta_phi)?;
     d.set_item("group_l2", p.group_l2)?;
+    d.set_item("standardize", p.standardize)?;
     Ok(d.into())
 }
 
@@ -4028,7 +4068,7 @@ impl PyModelTree {
         col_sample = None, seed = 42,
         leaf = "linear", tau = 0.5, huber_delta = 1.345,
         expectile_tau = 0.5, non_negative = false, non_negative_intercept = false,
-        nb_alpha = None, beta_phi = None, group_l2 = 0.0, groups = None,
+        nb_alpha = None, beta_phi = None, group_l2 = 0.0, standardize = true, groups = None,
         l1 = 0.0, l2 = 0.5,
         leaf_cols = "all", leaf_digest = true,
         cat_order = None, cat_search = "cumulative",
@@ -4081,6 +4121,7 @@ impl PyModelTree {
         nb_alpha: Option<f64>,
         beta_phi: Option<f64>,
         group_l2: f64,
+        standardize: bool,
         groups: Option<Bound<'_, PyAny>>,
         l1: f64,
         l2: f64,
@@ -4539,6 +4580,7 @@ impl PyModelTree {
                 None
             },
             group_l2,
+            standardize,
             leaf_na_policy: leaf_na_policy_enum,
             target_vectors: None,
             fairness_penalty: fairness_penalty.unwrap_or(0.0),

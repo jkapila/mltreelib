@@ -115,7 +115,7 @@ print(f"ModelTree Linear Leaves: RMSE = {rep['rmse']:.2f} MPa, R2 = {rep['r2']:.
 
 <!-- output -->
 ```text
-ModelTree Linear Leaves: RMSE = 7.28 MPa, R2 = 0.813, MAE = 5.07 MPa
+ModelTree Linear Leaves: RMSE = 7.26 MPa, R2 = 0.814, MAE = 5.05 MPa
 ```
 
 **Next:** section 3 reports the same holdout RMSE across depths 1 to 5, set against a CART tree at each depth.
@@ -146,9 +146,9 @@ for depth in range(1, 6):
 ```text
 Depth 1 -> CART RMSE 15.24 MPa (R2 0.180) | ModelTree RMSE 7.63 MPa (R2 0.794, 2 leaves) | change -49.9%
 Depth 2 -> CART RMSE 12.54 MPa (R2 0.444) | ModelTree RMSE 7.18 MPa (R2 0.818, 4 leaves) | change -42.7%
-Depth 3 -> CART RMSE 11.09 MPa (R2 0.566) | ModelTree RMSE 7.28 MPa (R2 0.813, 8 leaves) | change -34.3%
-Depth 4 -> CART RMSE 10.16 MPa (R2 0.635) | ModelTree RMSE 6.70 MPa (R2 0.841, 15 leaves) | change -34.1%
-Depth 5 -> CART RMSE 9.53 MPa (R2 0.679) | ModelTree RMSE 6.25 MPa (R2 0.862, 21 leaves) | change -34.4%
+Depth 3 -> CART RMSE 11.09 MPa (R2 0.566) | ModelTree RMSE 7.26 MPa (R2 0.814, 8 leaves) | change -34.5%
+Depth 4 -> CART RMSE 10.16 MPa (R2 0.635) | ModelTree RMSE 6.68 MPa (R2 0.842, 15 leaves) | change -34.3%
+Depth 5 -> CART RMSE 9.53 MPa (R2 0.679) | ModelTree RMSE 6.23 MPa (R2 0.863, 21 leaves) | change -34.7%
 ```
 
 | Tree Depth | CART Holdout RMSE (MPa) | ModelTree Holdout RMSE (MPa) | Error Reduction (%) | Active Leaves |

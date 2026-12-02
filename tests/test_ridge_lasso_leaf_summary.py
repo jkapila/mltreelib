@@ -23,7 +23,7 @@ def _fit(x, y, **kw):
 def test_ridge_leaf_matches_closed_form() -> None:
     x, y = _data()
     lam = 0.5
-    leaf = _fit(x, y, l2=lam).leaves()[0]
+    leaf = _fit(x, y, l2=lam, standardize=False).leaves()[0]
     fs = leaf["fit_summary"]
     n = len(y)
     a = np.column_stack([np.ones(n), x])
@@ -48,6 +48,25 @@ def test_ridge_leaf_matches_closed_form() -> None:
     assert fs["adj_r_squared"] == pytest.approx(1 - (1 - r2) * (n - 1) / (n - df_eff), rel=1e-10)
     assert fs["penalty"] == "ridge" and fs["n_nonzero"] is None
     assert all(0.0 <= p <= 1.0 for p in fs["p_value"])
+
+
+def test_standardized_ridge_leaf_matches_closed_form() -> None:
+    x, y = _data()
+    lam, n = 0.5, len(y)
+    leaf = _fit(x, y, l2=lam).leaves()[0]
+    mu, sd = x.mean(0), x.std(0)
+    z = np.column_stack([np.ones(n), (x - mu) / sd])
+    xtx = z.T @ z
+    minv = np.linalg.inv(xtx + lam * np.diag([0.0, 1.0, 1.0, 1.0]))
+    beta = minv @ z.T @ y
+    rss = float(np.sum((y - z @ beta) ** 2))
+    sigma2 = rss / (n - float(np.trace(minv @ xtx)))
+    cov = sigma2 * minv @ xtx @ minv
+    t = np.eye(4)
+    t[0, 1:] = -mu / sd
+    t[1:, 1:] = np.diag(1 / sd)
+    np.testing.assert_allclose([leaf["intercept"], *leaf["coef"]], t @ beta, rtol=1e-10)
+    np.testing.assert_allclose(leaf["fit_summary"]["std_err"], np.sqrt(np.diag(t @ cov @ t.T)), rtol=1e-9)
 
 
 def test_ridge_summary_text() -> None:

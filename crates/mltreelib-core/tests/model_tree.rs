@@ -2373,6 +2373,7 @@ fn oracle_agrees_with_elastic_net() {
         minprob: 0.0,
         l1: 0.3,
         l2: 0.5,
+        standardize: false, // the oracle penalizes raw columns
         split_precision: None,
         prune: PruneCost::None,
         split_eval: SplitEval::Exhaustive,

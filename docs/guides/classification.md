@@ -135,7 +135,7 @@ Model Report: ModelTree Report
 ------------------------------------------------------------------------------
   Target Goal:       Gini split + Linear Binomial leaf
   Direction:         minimize
-  Final Loss/Value:  19.563560 deviance
+  Final Loss/Value:  18.030887 deviance
 
 2. LEARNER
 ------------------------------------------------------------------------------

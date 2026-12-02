@@ -174,14 +174,14 @@ NumberRealEstateLoansOrLines       0.1053
 NumberOfTime60-89DaysPastDueNotWorse       0.1875
 NumberOfDependents       0.0569
 is_na(RevolvingUtilizationOfUnsecuredLines)       0.0000
-is_na(age)               0.0000
-is_na(NumberOfTime30-59DaysPastDueNotWorse)       0.0000
+is_na(age)              -0.0000
+is_na(NumberOfTime30-59DaysPastDueNotWorse)      -0.0000
 is_na(DebtRatio)         0.0000
 is_na(MonthlyIncome)       0.2963
-is_na(NumberOfOpenCreditLinesAndLoans)       0.0000
+is_na(NumberOfOpenCreditLinesAndLoans)      -0.0000
 is_na(NumberOfTimes90DaysLate)       0.0000
-is_na(NumberRealEstateLoansOrLines)       0.0000
-is_na(NumberOfTime60-89DaysPastDueNotWorse)       0.0000
+is_na(NumberRealEstateLoansOrLines)      -0.0000
+is_na(NumberOfTime60-89DaysPastDueNotWorse)      -0.0000
 is_na(NumberOfDependents)      -0.2203
 
 Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates only.

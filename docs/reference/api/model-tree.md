@@ -191,7 +191,11 @@ Args: none.
 
 Returns: one dict per leaf with `cols`, `coef`, `na_coef`,
 `intercept`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
-`quantiles`.
+`quantiles`, `fit_summary`.
+`fit_summary` is None unless a Gaussian linear leaf has valid statistics; else a dict with
+`penalty` (None, "ridge", "lasso", "elastic_net"), `residual_se`, `r_squared`,
+`adj_r_squared`, `effective_df`, `df_residual`, `n_nonzero` (l1 only) and, for OLS and
+ridge only, `std_err`, `t_value`, `p_value` (intercept first, then `cols`).
 Linear `coef`, `na_coef`, and `intercept` use the family's link scale
 (identity, logit, or log); `mean` and other stats describe raw targets.
 Constant leaves have no link-scale coefficient vector: `intercept`
@@ -490,10 +494,42 @@ Return the explicitly configured growth options.
 ## LeafControl
 
 ```python
-class LeafControl(leaf='linear', leaf_family=None, leaf_solver=None, leaf_cols='all', l1=0.0, l2=0.5, leaf_digest=True, tau=0.5, huber_delta=1.345, expectile_tau=0.5, non_negative=False, non_negative_intercept=False, nb_alpha=None, beta_phi=None, group_l2=0.0, groups=None, leaf_features=None, leaf_monotone=None, monotone=None, mars_degree=1, mars_terms=10, mars_penalty=2.0, tweedie_p=1.5, tobit_threshold=0.0, knn_k=5, knn_k_validity=5, knn_variant='uniform', knn_metric='euclidean', knn_gamma=None, knn_p=2.0, events=None, treatments=None, n_classes=None, shrinkage=0.0, max_classes=256, leaf_na_policy='drop_fallback', aft_dist='weibull', cure_fraction=None, spline_knots=3, *, family=None, solver=None)
+class LeafControl(leaf='linear', leaf_family=None, leaf_solver=None, leaf_cols='all', l1=0.0, l2=0.5, leaf_digest=True, tau=0.5, huber_delta=1.345, expectile_tau=0.5, non_negative=False, non_negative_intercept=False, nb_alpha=None, beta_phi=None, group_l2=0.0, standardize=True, groups=None, leaf_features=None, leaf_monotone=None, monotone=None, mars_degree=1, mars_terms=10, mars_penalty=2.0, tweedie_p=1.5, tobit_threshold=0.0, knn_k=5, knn_k_validity=5, knn_variant='uniform', knn_metric='euclidean', knn_gamma=None, knn_p=2.0, events=None, treatments=None, n_classes=None, shrinkage=0.0, max_classes=256, leaf_na_policy='drop_fallback', aft_dist='weibull', cure_fraction=None, spline_knots=3, *, family=None, solver=None)
 ```
 
 Parameter controls for fitting leaf models independently of tree topology.
+
+Defaults and meaning of every parameter:
+
+- `leaf='linear'`: leaf model kind.
+- `leaf_family=None`: response family (default Gaussian, or inferred from the target).
+- `leaf_solver=None`: optimizer (default IRLS for Gaussian, L-BFGS for other families).
+- `leaf_cols='all'`: predictor columns the leaf model may use.
+- `l1=0.0`: lasso penalty on the standardized coefficients (intercept unpenalized).
+- `l2=0.5`: ridge penalty on the standardized coefficients (intercept unpenalized).
+- `standardize=True`: fit linear leaves on centred, unit-variance columns (statistics from
+  observed values only; constant columns left unscaled) and report coefficients and standard
+  errors in original units; penalties act on the standardized scale. `False` fits and
+  penalizes on the raw scale. Applies to Gaussian/GLM IRLS, L-BFGS and coordinate descent;
+  quantile, Huber, expectile, negative binomial, beta, NNLS and evolutionary solvers use the raw scale.
+- `leaf_digest=True`: keep each leaf's t-digest for quantile and interval prediction.
+- `tau=0.5`, `huber_delta=1.345`, `expectile_tau=0.5`: quantile level, Huber constant, expectile level.
+- `non_negative=False`, `non_negative_intercept=False`: constrain slopes (and intercept) to be non-negative.
+- `nb_alpha=None`, `beta_phi=None`: fixed negative binomial dispersion or beta precision (estimated when None).
+- `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups.
+- `leaf_features=None`, `leaf_monotone=None`, `monotone=None`: explicit leaf columns and monotone signs.
+- `mars_degree=1`, `mars_terms=10`, `mars_penalty=2.0`: MARS leaf interaction degree, term cap and GCV penalty.
+- `tweedie_p=1.5`, `tobit_threshold=0.0`: Tweedie power and Tobit censoring threshold.
+- `knn_k=5`, `knn_k_validity=5`, `knn_variant='uniform'`, `knn_metric='euclidean'`, `knn_gamma=None`, `knn_p=2.0`: KNN leaf settings.
+- `events=None`, `treatments=None`, `n_classes=None`: survival events, causal treatments, softmax class count.
+- `shrinkage=0.0`: hierarchical leaf shrinkage (0 is off).
+- `max_classes=256`: histogram class cap for integer targets.
+- `leaf_na_policy='drop_fallback'`: missing-value handling inside leaves.
+- `aft_dist='weibull'`, `cure_fraction=None`, `spline_knots=3`: survival leaf options.
+
+With `standardize=True`, `l1` and `l2` keep their sum-form meaning (loss plus penalty) on
+unit-variance columns, so they differ from the same values on raw columns, and penalized
+leaves fit different values than with `standardize=False`.
 
 ### LeafControl.with_params
 

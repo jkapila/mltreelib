@@ -101,7 +101,7 @@ This example loads the concrete strength dataset into a `Dataset`, splits it int
 
     <!-- output -->
     ```text
-    ModelTree (Linear): RMSE = 7.28 MPa, R2 = 0.813, MAE = 5.07 MPa
+    ModelTree (Linear): RMSE = 7.26 MPa, R2 = 0.814, MAE = 5.05 MPa
     ModelTree (Linear) leaves: 8
     ```
 

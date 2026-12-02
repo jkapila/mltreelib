@@ -281,7 +281,7 @@ print(f"Sample Latent Prediction Range: [{min(pred_latent):.2f}, {max(pred_laten
 <!-- output -->
 ```text
 Censored Sample Fraction: 0.5%
-Sample Latent Prediction Range: [6.80, 63.92]
+Sample Latent Prediction Range: [6.82, 63.90]
 ```
 
 ---

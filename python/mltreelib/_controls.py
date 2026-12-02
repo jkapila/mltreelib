@@ -75,6 +75,7 @@ _LEAF_FIELDS = frozenset(
         "nb_alpha",
         "beta_phi",
         "group_l2",
+        "standardize",
         "groups",
         "leaf_monotone",
         "mars_degree",

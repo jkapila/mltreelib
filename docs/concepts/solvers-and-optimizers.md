@@ -184,19 +184,19 @@ for depth in (0, 2):
 <!-- output -->
 ```text
 depth=0 irls   rmse=10.745 r2=0.563
-depth=0 lbfgs  rmse=10.757 r2=0.562
+depth=0 lbfgs  rmse=10.745 r2=0.563
 depth=0 shade  rmse=10.765 r2=0.561
 depth=0 ga     rmse=11.205 r2=0.524
 depth=0 cmaes  rmse=12.336 r2=0.424
 depth=0 nes    rmse=12.008 r2=0.454
-depth=0 ccd    rmse=10.746 r2=0.563
+depth=0 ccd    rmse=10.745 r2=0.563
 depth=2 irls   rmse=6.770 r2=0.826
-depth=2 lbfgs  rmse=7.055 r2=0.811
+depth=2 lbfgs  rmse=6.770 r2=0.826
 depth=2 shade  rmse=7.045 r2=0.812
 depth=2 ga     rmse=8.319 r2=0.738
 depth=2 cmaes  rmse=9.464 r2=0.661
 depth=2 nes    rmse=12.333 r2=0.424
-depth=2 ccd    rmse=6.761 r2=0.827
+depth=2 ccd    rmse=6.770 r2=0.826
 ```
 
 | Solver | Family | RMSE (MPa), depth 0 | $R^2$, depth 0 | RMSE (MPa), depth 2 | $R^2$, depth 2 |
@@ -526,8 +526,8 @@ print(f"  Optimal Configuration: max_depth={best_depth}, min_rows={best_min_rows
 <!-- output -->
 ```text
 HPO Search Results:
-  Best Validation RMSE: 0.5174
-  Optimal Configuration: max_depth=5, min_rows=23, l2=4.9770e-03
+  Best Validation RMSE: 0.5173
+  Optimal Configuration: max_depth=5, min_rows=23, l2=7.5135e-01
 ```
 
 ---

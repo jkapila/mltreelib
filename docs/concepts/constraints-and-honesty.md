@@ -162,8 +162,8 @@ for name, fitted in [("unconstrained", tree_uncon), ("monotone (age)", tree_mono
 ```text
 unconstrained      test RMSE = 11867.81
 monotone (age)     test RMSE = 11867.81
-interaction groups test RMSE = 11934.83
-honest             test RMSE = 11864.07
+interaction groups test RMSE = 11936.79
+honest             test RMSE = 11860.41
 ```
 
 **Next:** section 4 reads the printed RMSE values from that run and states what they do and do not show.

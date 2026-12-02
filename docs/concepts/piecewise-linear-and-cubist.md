@@ -104,7 +104,7 @@ print(f"Piecewise Linear ModelTree Test RMSE: ${rmse:.2f}")
 
 <!-- output -->
 ```text
-Piecewise Linear ModelTree Test RMSE: $155.99
+Piecewise Linear ModelTree Test RMSE: $155.94
 ```
 
 ---
