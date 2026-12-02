@@ -1,6 +1,6 @@
 ---
 title: "Why Credit Scoring Needs Glass-Box Trees: Asymmetric Cost Minimization and Monotonic Rules"
-description: "Build an auditable credit review policy under a 5:1 error-cost assumption. Compare tree rules, scorecard diagnostics and validation-selected thresholds without leaking test outcomes."
+description: "Explainable AI for credit scoring: a logistic scorecard stump versus trees with readable segments, under a 5:1 error cost, over 20 seeds, with no imputation."
 keywords:
   - credit scoring decision tree
   - glass box credit model
@@ -10,7 +10,7 @@ keywords:
   - Give Me Some Credit benchmark
   - credit risk probability calibration
 date: "2026-11-16"
-updated: "2026-11-29"
+updated: "2026-12-02"
 version: "0.4.20"
 ---
 
@@ -20,11 +20,9 @@ A borrower crosses a utilization threshold and moves into a higher-risk cohort. 
 
 That distinction matters. A probability estimates distress. A review policy combines that estimate with the costs of missed distress and unnecessary checks. Neither automatically supplies a compliant denial reason.
 
-Here, a shallow tree learns risk cohorts, then a validation set selects the review cutoff under an illustrative **5:1 error-cost ratio**. The reported multi-seed tree result improves on a constant-risk baseline, while logistic regression and boosting remain stronger comparators. The business question is whether a small, inspectable rule set earns its accuracy trade-off.
+Here the comparison stays inside one model family. The baseline is a **stump**: a depth-0 `ModelTree` with a logistic leaf, which is a single logistic regression, the classic scorecard. The challengers are trees of the same binomial family, with probability leaves or with a logistic scorecard inside each segment. A validation set selects the review cutoff under an illustrative **5:1 error-cost ratio**, and 20 seeded splits show what the tree buys you. The stump is the scorecard. The tree adds readable segments. Whether that earns its place is a question the numbers answer, and they don't all point the same way.
 
-The source script for the recorded benchmark lives at [`examples/guides/credit_scoring.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/credit_scoring.py):
-
-The historical script still imports an external baseline that violates the repository's current dependency rule. Its baseline needs migration before that benchmark becomes a supported reproduction path. The runnable package-native snippets below provide the current evidence.
+The script that produced every benchmark number lives at [`examples/guides/credit_scoring.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/credit_scoring.py). It uses no scikit-learn and imputes nothing; the command to run it is at the end of this page.
 
 ---
 
@@ -71,7 +69,7 @@ We evaluate on the full 150,000 labeled borrower records from [Give Me Some Cred
 
 `mltreelib.ModelTree` learns a direction for missing values at each split. It does not require filling missing income with a median. This example uses that learned direction, not an auxiliary surrogate model. Missing income can reflect a collection process rather than financial distress, so its meaning needs checking before deployment.
 
-The split happens **before fitting**. Only the training applicants teach the tree; validation and test applicants stay outside the fit.
+The split happens **before fitting**. Only the training applicants teach the model; validation and test applicants stay outside the fit. The scorecard in the next section handles the same gaps differently: with a missing-value indicator term, not a routing direction.
 
 <!-- run -->
 ```python
@@ -107,7 +105,7 @@ tree.fit(train)
 
 ## 3. White-Box Rule Extraction
 
-The depth limit allows up to eight risk cohorts. The following rules describe the **training** population, not held-out outcomes. Read each leaf's support alongside its distress estimate: a small cohort needs more caution than a large one.
+This is explainable AI in its plainest form: every applicant lands in exactly one cohort, and the cohort is described by a short IF-THEN rule. The depth limit allows up to eight risk cohorts. The following rules describe the **training** population, not held-out outcomes. Read each leaf's support alongside its distress estimate: a small cohort needs more caution than a large one.
 
 <!-- run -->
 ```python
@@ -128,15 +126,71 @@ Leaf 6 (n=1057): IF NumberOfTimes90DaysLate > 1.0000 AND NumberOfTime60-89DaysPa
 Leaf 7 (n=990): IF NumberOfTimes90DaysLate > 1.0000 AND NumberOfTime60-89DaysPastDueNotWorse > 0.0000 -> P(Distress) = 0.6253
 ```
 
-![Archived credit tree illustration with named splits and leaf probabilities](../assets/credit_scoring_tree.svg)
+![Credit tree with named splits and leaf probabilities](../assets/credit_scoring_tree.svg)
 
-The figure is an earlier structural illustration from the standalone study. Its leaf counts and thresholds are not the output of the runnable snippet above. Use the generated rule table for the current fit.
+The figure is drawn by the benchmark script from the same seed-42 split and the same monotone depth-3 settings as the snippet above, so its leaf counts and thresholds match the rule table.
 
 ### What an underwriter can learn from a path
 
 A utilization split asks a different question from a delinquency split. Utilization describes current credit pressure; delinquency records past payment behavior. A tree can combine them, so the same utilization can imply different risk within different delinquency cohorts. That interaction is the reason to inspect the whole path rather than turn one threshold into a universal lending rule.
 
 A leaf probability is a cohort average. It does not prove why one borrower will default. Nor does the absence of age or income from a particular path prove that those fields lack predictive value elsewhere.
+
+### The stump: the same family as a scorecard
+
+Before asking what a tree adds, fit what it replaces. Set `max_depth=0` and the tree has one leaf. Give that leaf a binomial `linear` model and you have a logistic regression, a scorecard whose coefficients can be read, audited and signed off. Missing values are not imputed. With `leaf_na_policy="indicator"` each feature gets a missing-value indicator term, and the model learns how much the gap itself moves the odds, as classic scorecards do with a "missing" band.
+
+The logistic leaf needs conditioned inputs, because debt ratio reaches 329,664 and utilization reaches 50,708. The snippet clips each column at the training 1st and 99th percentiles and standardizes it. `NaN` passes straight through both steps, so a missing income stays missing.
+
+<!-- run -->
+```python
+import numpy as np
+
+X_tr = np.array(train.x, dtype=float)
+lo, hi = np.nanpercentile(X_tr, [1, 99], axis=0)
+clipped = np.clip(X_tr, lo, hi)
+mu, sd = np.nanmean(clipped, axis=0), np.nanstd(clipped, axis=0)
+
+stump = ModelTree(max_depth=0, leaf="linear", leaf_family="binomial", leaf_na_policy="indicator")
+stump.fit(((clipped - mu) / sd).tolist(), train.y, col_names=train.names)
+text = stump.summary()
+print(text[text.index("Binomial Linear"):])
+```
+
+<!-- output -->
+```text
+Binomial Linear leaf model (link=logit, response_scale=probability P(Y=1|X), n=100000)
+
+                       Estimate
+(Intercept)             -3.3222
+RevolvingUtilizationOfUnsecuredLines       0.7173
+age                     -0.2359
+NumberOfTime30-59DaysPastDueNotWorse       0.2821
+DebtRatio               -0.1280
+MonthlyIncome           -0.2013
+NumberOfOpenCreditLinesAndLoans       0.2174
+NumberOfTimes90DaysLate       0.3144
+NumberRealEstateLoansOrLines       0.1053
+NumberOfTime60-89DaysPastDueNotWorse       0.1875
+NumberOfDependents       0.0569
+is_na(RevolvingUtilizationOfUnsecuredLines)       0.0000
+is_na(age)               0.0000
+is_na(NumberOfTime30-59DaysPastDueNotWorse)       0.0000
+is_na(DebtRatio)         0.0000
+is_na(MonthlyIncome)       0.2963
+is_na(NumberOfOpenCreditLinesAndLoans)       0.0000
+is_na(NumberOfTimes90DaysLate)       0.0000
+is_na(NumberRealEstateLoansOrLines)       0.0000
+is_na(NumberOfTime60-89DaysPastDueNotWorse)       0.0000
+is_na(NumberOfDependents)      -0.2203
+
+Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates only.
+======================================================================
+```
+
+The table is the explainable scorecard: one coefficient per feature, in log-odds per standard deviation. Higher utilization and more past-due events raise risk; age and income lower it. The negative debt-ratio sign is not what a credit officer expects, and a signal worth a review: debt ratio is heavily skewed and correlated with income, and a coefficient read alone can mislead. The `is_na(MonthlyIncome)` term says that, given everything else, an applicant with no recorded income sits higher in log-odds than the observed-income baseline, and `is_na(NumberOfDependents)` sits lower. Those are associations with the way the data was collected, not facts about borrowers. The zero rows are indicator terms for columns with no missing values.
+
+One gap, stated plainly: this summary prints estimates but not standard errors or p-values. The summary reports inference only for fits without missing-value indicator terms, and the default fit carries a small ridge penalty too. If your review process needs coefficient p-values today, fit the same model in a statistics package and compare coefficients. The stump here is a fair scorecard comparator, not yet a full audit table.
 
 ### Where a scorecard still helps: WOE and information value
 
@@ -187,7 +241,7 @@ flowchart LR
     E --> F["Freeze approved bands before later evaluation"]
 ```
 
-The diagram shows a scorecard preparation step, not a fitted points-based scorecard. This article does not convert WOE into points or compare a WOE model against the tree. The logistic benchmark below uses clipped, standardized inputs instead.
+The diagram shows a scorecard preparation step, not a fitted points-based scorecard. This article does not convert WOE into points. The stump above uses clipped, standardized inputs and indicator terms instead.
 
 ---
 
@@ -222,9 +276,9 @@ Optimal validation cutoff: 0.090 | Test expected cost: $0.2233 / applicant
 
 The printed test cost comes from applicants that did not teach the tree or select its cutoff. It is an **error-cost estimate**, not an observed change in loan profitability. The grid is deliberately explicit: the best candidate is not necessarily the exact optimum over every possible cutoff.
 
-![Archived misclassification cost, queue volume, and probability calibration](../assets/credit_scoring_calibration_queue.png)
+![Misclassification cost, queue volume, and probability calibration](../assets/credit_scoring_calibration_queue.png)
 
-This diagnostic figure belongs to the earlier standalone study, with its own tree settings and cutoff grid. Its cost curve and queue curve show why a lower cutoff can capture more distress while consuming more review capacity. The calibration panel is a visual check, not proof that recalibration is unnecessary. Its plotted x-coordinates use band midpoints rather than each band's actual mean prediction, so do not read it as a precise calibration estimate.
+The benchmark script draws this figure from the seed-42 monotone depth-3 tree, with a 40-point cutoff grid between 0.01 and 0.40. Its cost curve and queue curve show why a lower cutoff can capture more distress while consuming more review capacity. The calibration panel is a visual check, not proof that recalibration is unnecessary. Its plotted x-coordinates use band midpoints rather than each band's actual mean prediction, so do not read it as a precise calibration estimate.
 
 For an operating decision, report the queue size next to the loss. If a cheaper threshold overwhelms reviewers, the nominal loss improvement is not deliverable. Choose capacity and cost assumptions on validation data, then evaluate the fixed policy once on test data.
 
@@ -232,31 +286,38 @@ For an operating decision, report the queue size next to the loss. If a cheaper 
 
 ## 5. Multi-Seed Rigorous Benchmark (20 Seeds)
 
-The following recorded study evaluates sensitivity to 20 seeded splits. These splits reuse borrowers, so they are not independent replications of lending performance. Each seed draws a partition of 100,000 training, 25,000 validation, and 25,000 test applicants.
+The benchmark evaluates sensitivity to 20 seeded splits. These splits reuse borrowers, so they are not independent replications of lending performance. Each seed draws a partition of 100,000 training, 25,000 validation, and 25,000 test applicants, fits every model on the training rows, picks its own review cutoff on validation, and scores the test rows once.
 
-We compare five distinct architectures:
-1. **Constant Rate Baseline**: Predicts training prevalence rate $\bar{y}_{\text{train}} \approx 0.0668$. Under the 5:1 loss and optimal Bayes threshold $\tau^* = 0.1667$, no applicants are flagged ($\text{Queue} = 0\%$), incurring full default losses ($0.3349 / applicant).
-2. **Standardized Clipped Logistic Regression**: A linear logistic comparator with median imputation for missing values, 1st/99th percentile clipping on ratio outliers, and standard scaling.
-3. **Unconstrained Glass-Box Tree (Depth 4)**: Pure piecewise-constant decision tree with up to 16 terminal leaves and deviance split gains.
-4. **Monotone Glass-Box Tree (Depth 4)**: Enforces domain-specified directional constraints (`monotone=[1, -1, 1, 1, -1, 0, 1, 0, 1, 0]`) to ensure risk never decreases when debt or delinquencies rise.
-5. **LightGBM GBDT (50 Trees, Depth 4)**: Unconstrained gradient-boosted decision tree ensemble for comparison.
+All the mltreelib models share the binomial family, so the comparison isolates one thing: what a tree adds to a logistic scorecard.
+1. **Constant Rate Baseline**: Predicts the training prevalence. Under the 5:1 loss and Bayes cutoff $\tau^* = 0.1667$ nobody is flagged, so every missed distress is paid for.
+2. **Stump Scorecard (depth 0)**: `ModelTree(max_depth=0, leaf="linear", leaf_family="binomial", leaf_na_policy="indicator")`. One logistic regression on clipped, standardized inputs with missing-value indicator terms.
+3. **Tree, probability leaves (depth 4)**: Up to 16 segments, each predicting its training distress rate. Missing values follow the learned routing direction. No imputation.
+4. **Monotone Tree, probability leaves (depth 4)**: The same tree with `monotone=[1, -1, 1, 1, -1, 0, 1, 0, 1, 0]`, so risk never falls when debt or delinquencies rise.
+5. **Tree, logistic leaves (depth 2 and 3)**: Four or eight segments, each with its own scorecard (`leaf="linear"`, `min_rows=1000`, indicator terms). Splits route missing values natively, and leaf models handle the rest with indicators.
+6. **LightGBM GBDT (50 Trees, depth 4)**: Gradient boosting, the black-box ceiling.
 
 ### Recorded benchmark results across 20 seeds ($N_{\text{test}} = 25,000$):
 
-| Architecture | Expected Cost ($ / app) | Review Queue (%) | Brier Score | AUROC | Avg Precision |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Constant Rate Baseline** | $0.3349 ± $0.0083 | 0.0% ± 0.0% | 0.0625 ± 0.0014 | 0.5000 ± 0.0000 | 0.0670 ± 0.0017 |
-| **Standardized Clipped Logistic** | $0.2241 ± $0.0051 | 9.0% ± 0.9% | 0.0507 ± 0.0010 | 0.8524 ± 0.0053 | 0.3773 ± 0.0138 |
-| **Unconstrained Tree (Depth 4)** | $0.2255 ± $0.0051 | 12.4% ± 0.4% | 0.0509 ± 0.0010 | 0.8370 ± 0.0052 | 0.3317 ± 0.0120 |
-| **Monotone Glass-Box Tree (Depth 4)** | $0.2255 ± $0.0051 | 12.4% ± 0.4% | 0.0509 ± 0.0010 | 0.8370 ± 0.0052 | 0.3318 ± 0.0121 |
-| **LightGBM GBDT (50 Trees)** | **$0.2155 ± $0.0049** | **10.5% ± 0.5%** | **0.0493 ± 0.0010** | **0.8636 ± 0.0048** | **0.3999 ± 0.0128** |
+| Model | Expected cost ($ / app) | Review queue | Recall | Brier | AUROC | Avg precision |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Constant Rate Baseline | $0.3383 ± $0.0074 | 0.0% ± 0.0% | 0.0% ± 0.0% | 0.0631 ± 0.0013 | 0.5000 ± 0.0000 | 0.0677 ± 0.0015 |
+| **Stump Scorecard (depth 0)** | $0.2235 ± $0.0051 | 8.9% ± 0.4% | 50.1% ± 1.4% | 0.0510 ± 0.0011 | 0.8524 ± 0.0049 | 0.3817 ± 0.0108 |
+| Tree, probability leaves (depth 4) | $0.2258 ± $0.0048 | 12.5% ± 0.4% | 58.6% ± 1.5% | 0.0512 ± 0.0009 | 0.8360 ± 0.0062 | 0.3345 ± 0.0096 |
+| Monotone Tree, probability leaves (depth 4) | $0.2258 ± $0.0048 | 12.5% ± 0.4% | 58.6% ± 1.5% | 0.0512 ± 0.0009 | 0.8360 ± 0.0062 | 0.3347 ± 0.0096 |
+| Tree, logistic leaves (depth 2) | $0.2190 ± $0.0047 | 10.1% ± 0.5% | 54.3% ± 1.6% | 0.0501 ± 0.0010 | 0.8577 ± 0.0046 | 0.3842 ± 0.0091 |
+| Tree, logistic leaves (depth 3) | $0.2184 ± $0.0050 | 10.3% ± 0.7% | 54.9% ± 2.1% | 0.0499 ± 0.0010 | 0.8596 ± 0.0045 | 0.3910 ± 0.0096 |
+| LightGBM GBDT (50 Trees) | **$0.2160 ± $0.0044** | 10.5% ± 0.5% | 55.9% ± 1.5% | **0.0495 ± 0.0010** | **0.8637 ± 0.0045** | **0.4040 ± 0.0100** |
 
-The reported ± values are standard deviations across seeds, not confidence intervals. This table is retained from the earlier study; the snippets above do not rerun its external comparators.
+The reported ± values are standard deviations across seeds, not confidence intervals. Recall is the share of distress events inside the review queue at the validation-selected cutoff. Every number comes from `examples/guides/credit_scoring.py`; the snippets above do not rerun it.
 
-### Head-to-head interpretation:
-- **Same-Depth Monotone vs Unconstrained (Depth 4)**: Comparing the monotone tree against the unconstrained tree at the *same* depth across all 20 seeds reveals **0 wins, 20 ties, and 0 losses** on expected cost ($0.000000 difference) and an AUROC difference of $+0.000000 ± 0.000001$ ($t=1.00, p=0.33$). These runs produce virtually identical partitions. That is evidence about this comparison, not proof that utilization and delinquency always increase risk in every population. Prior claims of cost advantages attributed to monotonicity were actually driven by comparing depth 4 against depth 3.
-- **Glass-Box Tree vs Linear Scorecard**: The 16-leaf glass-box tree ($0.2255) is competitive with standardized logistic regression ($0.2241), trading a slight cost difference of $0.0014 / applicant for native non-linear interaction rules and zero reliance on offline median imputation or percentile clipping pipelines.
-- **Glass-Box Tree vs Gradient Boosting (GBDT)**: The LightGBM ensemble achieves lower cost ($0.2155 vs $0.2255) and higher ranking power (AUROC 0.8636 vs 0.8370). The shallow glass-box tree deliberately accepts this 0.0266 AUROC performance gap in exchange for 16 exact, inspectable IF-THEN rules and a short path to inspect. A compliant adverse-action explanation still needs review and reason mapping.
+### What the tree buys you
+- **A probability-leaf tree does not beat the scorecard.** The depth-4 tree costs $0.2258 against the stump's $0.2235. The paired difference is +$0.0023 ± $0.0027 per applicant ($t=3.71$, $p=0.0015$), and the stump is cheaper on 14 of 20 seeds. Tree AUROC is lower by 0.0165 on all 20 seeds. What the tree does give is reach: it flags 12.5% of applicants and catches 58.6% of distress, where the stump flags 8.9% and catches 50.1%. Cost per applicant decides the winner here, and the winner is the stump.
+- **Put a scorecard inside each segment and the tree wins.** The depth-2 tree with logistic leaves costs $0.2190, which is $0.0046 ± $0.0022 below the stump on all 20 seeds ($t=-8.94$), and lifts AUROC by 0.0053 on all 20. Depth 3 costs $0.2184, $0.0052 below the stump (lower on 19 of 20 seeds) with AUROC up by 0.0072 on all 20. Four or eight readable segments, each with its own coefficients, recover most of the gap to boosting.
+- **Monotone constraints change nothing at depth 4.** Against the unconstrained tree at the same depth the cost difference is exactly $0.000000 on all 20 seeds, and the AUROC difference is +0.000003 ± 0.000013 ($t=0.89$, $p=0.39$). Greedy deviance splits already respect domain direction on this data, so the constraint is a guarantee, not an accuracy gain. That is evidence about this dataset, not proof that every population behaves that way.
+- **Boosting is still ahead.** LightGBM costs $0.2160, below the depth-3 logistic-leaf tree by $0.0023 ± $0.0018 (lower on 17 of 20 seeds), with AUROC higher by 0.0041 on all 20. The depth-3 tree gives up that margin for eight segments you can read, each a scorecard you can audit. A compliant adverse-action explanation still needs review and reason mapping.
+
+### What was dropped
+The earlier version of this study used scikit-learn for a median imputer, a scaler and its logistic regression. mltreelib forbids scikit-learn, and a median imputer breaks the no-imputation rule, so that baseline is gone. The stump replaces it, with missing values as indicator terms and the same clipping and scaling done in plain NumPy. The old median-imputed logistic regression cannot be reproduced without scikit-learn and is not reported. The paired t-tests use SciPy, and LightGBM provides the boosting comparator; both load for a single run and are not project dependencies.
 
 ---
 
@@ -273,8 +334,12 @@ While shallow model trees offer transparent credit decisions, real-world deploym
 
 ---
 
-## Reproduce the package-native examples
+## Reproduce the examples
 
-The marked snippets on this page load the dataset, split before fitting, print the fitted rules, inspect income WOE/IV, and evaluate the validation-selected cutoff. They do not rerun the archived multi-seed comparison.
+The marked snippets on this page load the dataset, split before fitting, print the fitted rules and the stump scorecard, inspect income WOE/IV, and evaluate the validation-selected cutoff. The full 20-seed benchmark, the figures and the paired tests come from one script. SciPy and LightGBM load just for that run, without touching the project environment:
 
-The [historical comparator script](https://github.com/jkapila/mltreelib/blob/main/examples/guides/credit_scoring.py) records the original comparison design and figure generation. It is not a dependency-free reproduction path: its external baseline requires migration before the benchmark becomes supported under the current repository rules. A fresh supported run is needed before claiming exact reproduction on a later package version.
+```sh
+uv run --with scipy --with lightgbm python examples/guides/credit_scoring.py
+```
+
+The script reads `datasets/GiveMeSomeCredit.parquet`, which `dataset_path("GiveMeSomeCredit")` fetches on first use. Numbers on a later package version can differ, so rerun before quoting them.

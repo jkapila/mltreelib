@@ -1,12 +1,22 @@
-"""Credit Scoring Case Study: Glass-Box Decision Trees under Asymmetric Misclassification Costs.
+"""Credit Scoring Case Study: the stump is the scorecard, the tree adds readable segments.
 
-Evaluates 150,000 applicants from Give Me Some Credit (OpenML 46929).
-Compares Empirical Prior Baseline, Linear Scorecard, Glass-Box Tree (depth=3),
-and Monotone-Constrained Tree (depth=4) across a 20-seed benchmark.
-Generates publication-quality calibration, cost-curve, and tree architecture diagrams.
+Evaluates 150,000 applicants from Give Me Some Credit (OpenML 46929) under a 5:1
+error cost (a missed distress costs 5, a false review costs 1). One model family,
+the binomial one, is compared with and without a tree:
 
-Usage:
-    uv run --with lightgbm --with scikit-learn --with scipy python examples/guides/credit_scoring.py
+  * Stump scorecard: ModelTree(max_depth=0, leaf="linear"), one logistic regression
+    with missing-value indicator terms (leaf_na_policy="indicator"). No imputation.
+  * Trees with probability (mean) leaves, native missing-value routing, plain and
+    monotone-constrained.
+  * Trees with logistic leaves, one scorecard per segment.
+  * LightGBM boosting as the black-box ceiling.
+
+Everything runs over a 20-seed benchmark. scikit-learn is not used anywhere. The
+logistic leaf needs conditioned inputs, so the scorecard inputs are clipped at the
+training 1st/99th percentiles and standardized; missing values pass through untouched.
+
+Usage (scipy and lightgbm are ephemeral, nothing is added to the project):
+    uv run --with scipy --with lightgbm python examples/guides/credit_scoring.py
 """
 
 import os
@@ -17,19 +27,16 @@ from pathlib import Path
 # Ensure Matplotlib writes to /tmp to respect sandboxed environment
 os.environ["MPLCONFIGDIR"] = "/tmp/matplotlib"
 
+import lightgbm as lgb
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.stats import ttest_rel
-from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import StandardScaler
-from lightgbm import LGBMClassifier
 
-from mltreelib import Metrics, ModelTree
-from mltreelib.data import missing_profile, train_val_test_split, xy
+from mltreelib import MetricsReport, ModelTree
+from mltreelib.data import Dataset, missing_profile, train_val_test_split
 
 
 def load_credit_data(path: str = "datasets/GiveMeSomeCredit.parquet") -> pd.DataFrame:
@@ -40,28 +47,31 @@ def load_credit_data(path: str = "datasets/GiveMeSomeCredit.parquet") -> pd.Data
     return pd.read_parquet(p)
 
 
+def scorecard_inputs(X, train_idx):
+    """Clip at training 1st/99th percentiles and standardize. NaN passes through."""
+    lo = np.nanpercentile(X[train_idx], 1, axis=0)
+    hi = np.nanpercentile(X[train_idx], 99, axis=0)
+    Z = np.clip(X, lo, hi)
+    return (Z - np.nanmean(Z[train_idx], axis=0)) / np.nanstd(Z[train_idx], axis=0)
+
+
 def evaluate_cost_and_metrics(y_true, y_prob, threshold, cost_fn=5.0, cost_fp=1.0):
     """Compute asymmetric misclassification loss, queue volume, and ranking metrics."""
-    from mltreelib import MetricsReport
+    y = np.asarray(y_true)
+    flag = np.asarray(y_prob) >= threshold
+    n = len(y)
+    tp = int(np.sum(flag & (y == 1)))
+    fp = int(np.sum(flag & (y == 0)))
+    fn = int(np.sum(~flag & (y == 1)))
+    tn = int(np.sum(~flag & (y == 0)))
 
-    n = len(y_true)
-    fn = sum(1 for y, p in zip(y_true, y_prob) if y == 1 and p < threshold)
-    fp = sum(1 for y, p in zip(y_true, y_prob) if y == 0 and p >= threshold)
-    tp = sum(1 for y, p in zip(y_true, y_prob) if y == 1 and p >= threshold)
-    tn = sum(1 for y, p in zip(y_true, y_prob) if y == 0 and p < threshold)
-
-    expected_cost = (cost_fn * fn + cost_fp * fp) / n
-    queue_rate = (tp + fp) / n * 100.0
-    fnr = fn / max(1, (fn + tp)) * 100.0
-    fpr = fp / max(1, (fp + tn)) * 100.0
-
-    rep = MetricsReport("classification", y_true=y_true, proba=y_prob)
-
+    rep = MetricsReport("classification", y_true=[int(v) for v in y], proba=[float(v) for v in y_prob])
     return {
-        "cost": expected_cost,
-        "queue_rate": queue_rate,
-        "fnr": fnr,
-        "fpr": fpr,
+        "cost": (cost_fn * fn + cost_fp * fp) / n,
+        "queue_rate": (tp + fp) / n * 100.0,
+        "recall": tp / max(1, tp + fn) * 100.0,
+        "fnr": fn / max(1, fn + tp) * 100.0,
+        "fpr": fp / max(1, fp + tn) * 100.0,
         "brier": rep["brier"],
         "auc": rep["auc"],
         "ap": rep["average_precision"],
@@ -85,10 +95,8 @@ def run_credit_study(n_seeds: int = 20, output_dir: str = "docs/assets"):
     target = "FinancialDistressNextTwoYears"
     features = [c for c in df.columns if c != target]
 
-    from mltreelib.data import Dataset
-
     y_all = (df[target] == "Yes").astype(int).to_numpy()
-    # numpy for SimpleImputer and fancy indexing; Dataset keeps NaN as missing
+    # numpy for fancy indexing; Dataset keeps NaN as missing
     X_all = np.array(Dataset(df.to_dict("list"), target=target, features=features).x, dtype=float)
     n_total = len(df)
     n_pos = sum(y_all)
@@ -125,8 +133,16 @@ def run_credit_study(n_seeds: int = 20, output_dir: str = "docs/assets"):
         max_depth=3,
         min_rows=100,
         prune="none",
+        monotone=monotone_vec,
     )
     tree0.fit(X_tr0, y_tr0, col_names=features)
+
+    # Stump scorecard: a depth-0 ModelTree with a logistic leaf, missing values as indicator terms
+    Z0 = scorecard_inputs(X_all, tr_idx)
+    stump0 = ModelTree(max_depth=0, leaf="linear", leaf_family="binomial", leaf_na_policy="indicator")
+    stump0.fit(Z0[tr_idx].tolist(), y_tr0, col_names=features)
+    print("\n--- Stump scorecard (explainable AI: one logistic regression, Seed 42) ---")
+    print(stump0.summary())
 
     rules0 = tree0.extract_rules()
     print(f"\nExtracted Glass-Box Rules ({len(rules0.rules)} terminal leaves):")
@@ -216,7 +232,7 @@ def run_credit_study(n_seeds: int = 20, output_dir: str = "docs/assets"):
 
     ax2.plot([0, 0.65], [0, 0.65], linestyle="--", color="gray", lw=1.5, label="Perfect Calibration")
     valid = ~np.isnan(observed_rates)
-    ax2.plot(np.array(bin_centers)[valid], np.array(observed_rates)[valid], marker="s", lw=2.2, color="#0f766e", label="Glass-Box Tree (d=3)")
+    ax2.plot(np.array(bin_centers)[valid], np.array(observed_rates)[valid], marker="s", lw=2.2, color="#0f766e", label="Monotone Tree (d=3)")
     ax2.set_xlabel("Mean Predicted Probability", fontsize=10, fontweight="bold")
     ax2.set_ylabel("Observed Event Rate", fontsize=10, fontweight="bold")
     ax2.set_title("B: Held-Out Probability Calibration Diagnostic", fontsize=11, fontweight="bold", pad=12)
@@ -233,142 +249,89 @@ def run_credit_study(n_seeds: int = 20, output_dir: str = "docs/assets"):
     plt.close(fig)
     print(f"Saved diagnostic plots: {calib_png} & {calib_svg}")
 
-    # 2. Multi-Seed Rigorous Benchmark (20 Seeds)
+    # 2. Multi-Seed Rigorous Benchmark
     print(f"\n--- Running {n_seeds}-Seed Rigorous Benchmark ---")
     cutoff_candidates = [0.02, 0.05, 0.08, 0.10, 0.12, 0.15, 0.167, 0.20, 0.25, 0.30, 0.40]
+    tree_kw = dict(leaf_family="binomial", gain="deviance", min_rows=100, prune="none")
+    lin_kw = dict(leaf="linear", leaf_family="binomial", gain="deviance", min_rows=1000, prune="none",
+                  leaf_na_policy="indicator")
+    # name -> (kind, builder); "raw" fits on the raw table (NaN routed natively), "z" on scorecard inputs
+    specs = {
+        "Constant Rate Baseline": None,
+        "Stump Scorecard (logistic, depth 0)": ("z", lambda: ModelTree(max_depth=0, **{**lin_kw, "min_rows": 100})),
+        "Tree, probability leaves (depth 4)": ("raw", lambda: ModelTree(leaf="mean", max_depth=4, **tree_kw)),
+        "Monotone Tree, probability leaves (depth 4)": ("raw", lambda: ModelTree(leaf="mean", max_depth=4, monotone=monotone_vec, **tree_kw)),
+        "Tree, logistic leaves (depth 2)": ("z", lambda: ModelTree(max_depth=2, **lin_kw)),
+        "Tree, logistic leaves (depth 3)": ("z", lambda: ModelTree(max_depth=3, **lin_kw)),
+        "LightGBM GBDT (50 Trees)": None,
+    }
+    keys = ("cost", "queue_rate", "recall", "brier", "auc", "ap")
+    results = {name: {k: [] for k in keys} for name in specs}
 
-    metrics_baseline = {"cost": [], "queue": [], "brier": [], "auc": [], "ap": []}
-    metrics_lr = {"cost": [], "queue": [], "brier": [], "auc": [], "ap": []}
-    metrics_tree_d4 = {"cost": [], "queue": [], "brier": [], "auc": [], "ap": []}
-    metrics_tree_mono = {"cost": [], "queue": [], "brier": [], "auc": [], "ap": []}
-    metrics_gbdt = {"cost": [], "queue": [], "brier": [], "auc": [], "ap": []}
+    def record(name, y_val, p_val, y_te, p_te):
+        best_c = min(cutoff_candidates, key=lambda c: evaluate_cost_and_metrics(y_val, p_val, c)["cost"])
+        m = evaluate_cost_and_metrics(y_te, p_te, best_c)
+        for k in keys:
+            results[name][k].append(m[k])
+        return m
 
     for seed in range(n_seeds):
         tr, val, te = train_val_test_split(n_total, val_size=n_val, test_size=n_test, seed=2000 + seed)
+        y_tr, y_val, y_te = y_all[tr], y_all[val], y_all[te]
+        Z = scorecard_inputs(X_all, tr)
+        line = []
 
-        X_tr_np, y_tr_np = X_all[tr], y_all[tr]
-        X_val_np, y_val_np = X_all[val], y_all[val]
-        X_te_np, y_te_np = X_all[te], y_all[te]
+        # Constant rate: nobody is flagged at the Bayes cutoff
+        m_base = evaluate_cost_and_metrics(y_te, [float(np.mean(y_tr))] * len(y_te), 0.167)
+        for k in keys:
+            results["Constant Rate Baseline"][k].append(m_base[k])
+        results["Constant Rate Baseline"]["auc"][-1] = 0.5
+        results["Constant Rate Baseline"]["ap"][-1] = float(np.mean(y_te))
 
-        X_tr, y_tr = X_tr_np.tolist(), y_tr_np.tolist()
-        X_val, y_val = X_val_np.tolist(), y_val_np.tolist()
-        X_te, y_te = X_te_np.tolist(), y_te_np.tolist()
+        for name, spec in specs.items():
+            if spec is None:
+                continue
+            kind, build = spec
+            A = X_all if kind == "raw" else Z
+            model = build()
+            model.fit(A[tr].tolist(), y_tr.tolist(), col_names=features)
+            m = record(name, y_val, model.predict_proba(A[val].tolist()), y_te, model.predict_proba(A[te].tolist()))
+            line.append(f"{m['cost']:.4f}")
 
-        # Architecture 1: Constant Rate Baseline
-        prev_tr = float(np.mean(y_tr))
-        m_base = evaluate_cost_and_metrics(y_te, [prev_tr] * len(y_te), 0.167)
-        metrics_baseline["cost"].append(m_base["cost"])
-        metrics_baseline["queue"].append(m_base["queue_rate"])
-        metrics_baseline["brier"].append(m_base["brier"])
-        metrics_baseline["auc"].append(0.5000)
-        metrics_baseline["ap"].append(float(np.mean(y_te)))
-
-        # Architecture 2: Standardized, Clipped Logistic Regression
-        imp = SimpleImputer(strategy="median")
-        X_tr_imp = imp.fit_transform(X_tr_np)
-        q01 = np.nanpercentile(X_tr_imp, 1, axis=0)
-        q99 = np.nanpercentile(X_tr_imp, 99, axis=0)
-        X_tr_clip = np.clip(X_tr_imp, q01, q99)
-        scaler = StandardScaler()
-        X_tr_sc = scaler.fit_transform(X_tr_clip)
-
-        lr = LogisticRegression(max_iter=1000, random_state=42)
-        lr.fit(X_tr_sc, y_tr_np)
-
-        X_val_imp = imp.transform(X_val_np)
-        X_val_clip = np.clip(X_val_imp, q01, q99)
-        X_val_sc = scaler.transform(X_val_clip)
-        p_val_lr = lr.predict_proba(X_val_sc)[:, 1]
-
-        X_te_imp = imp.transform(X_te_np)
-        X_te_clip = np.clip(X_te_imp, q01, q99)
-        X_te_sc = scaler.transform(X_te_clip)
-        p_te_lr = lr.predict_proba(X_te_sc)[:, 1]
-
-        best_c_lr = min(cutoff_candidates, key=lambda c: evaluate_cost_and_metrics(y_val, p_val_lr, c)["cost"])
-        m_lr = evaluate_cost_and_metrics(y_te, p_te_lr, best_c_lr)
-        metrics_lr["cost"].append(m_lr["cost"])
-        metrics_lr["queue"].append(m_lr["queue_rate"])
-        metrics_lr["brier"].append(m_lr["brier"])
-        metrics_lr["auc"].append(m_lr["auc"])
-        metrics_lr["ap"].append(m_lr["ap"])
-
-        # Architecture 3: Glass-Box Tree (Depth 4, Unconstrained)
-        t_d4 = ModelTree(leaf="mean", leaf_family="binomial", gain="deviance", max_depth=4, min_rows=100, prune="none")
-        t_d4.fit(X_tr, y_tr, col_names=features)
-        p_val_d4 = t_d4.predict_proba(X_val)
-        p_te_d4 = t_d4.predict_proba(X_te)
-        best_c_d4 = min(cutoff_candidates, key=lambda c: evaluate_cost_and_metrics(y_val, p_val_d4, c)["cost"])
-        m_d4 = evaluate_cost_and_metrics(y_te, p_te_d4, best_c_d4)
-        metrics_tree_d4["cost"].append(m_d4["cost"])
-        metrics_tree_d4["queue"].append(m_d4["queue_rate"])
-        metrics_tree_d4["brier"].append(m_d4["brier"])
-        metrics_tree_d4["auc"].append(m_d4["auc"])
-        metrics_tree_d4["ap"].append(m_d4["ap"])
-
-        # Architecture 4: Monotone Glass-Box Tree (Depth 4)
-        t_mono = ModelTree(leaf="mean", leaf_family="binomial", gain="deviance", max_depth=4, min_rows=100, prune="none", monotone=monotone_vec)
-        t_mono.fit(X_tr, y_tr, col_names=features)
-        p_val_mono = t_mono.predict_proba(X_val)
-        p_te_mono = t_mono.predict_proba(X_te)
-        best_c_mono = min(cutoff_candidates, key=lambda c: evaluate_cost_and_metrics(y_val, p_val_mono, c)["cost"])
-        m_mono = evaluate_cost_and_metrics(y_te, p_te_mono, best_c_mono)
-        metrics_tree_mono["cost"].append(m_mono["cost"])
-        metrics_tree_mono["queue"].append(m_mono["queue_rate"])
-        metrics_tree_mono["brier"].append(m_mono["brier"])
-        metrics_tree_mono["auc"].append(m_mono["auc"])
-        metrics_tree_mono["ap"].append(m_mono["ap"])
-
-        # Architecture 5: Gradient Boosted Decision Trees (LightGBM GBDT)
-        lgb = LGBMClassifier(n_estimators=50, max_depth=4, num_leaves=15, n_jobs=1, verbose=-1, random_state=42)
-        lgb.fit(X_tr_np, y_tr_np)
-        p_val_gbdt = lgb.predict_proba(X_val_np)[:, 1]
-        p_te_gbdt = lgb.predict_proba(X_te_np)[:, 1]
-        best_c_gbdt = min(cutoff_candidates, key=lambda c: evaluate_cost_and_metrics(y_val, p_val_gbdt, c)["cost"])
-        m_gbdt = evaluate_cost_and_metrics(y_te, p_te_gbdt, best_c_gbdt)
-        metrics_gbdt["cost"].append(m_gbdt["cost"])
-        metrics_gbdt["queue"].append(m_gbdt["queue_rate"])
-        metrics_gbdt["brier"].append(m_gbdt["brier"])
-        metrics_gbdt["auc"].append(m_gbdt["auc"])
-        metrics_gbdt["ap"].append(m_gbdt["ap"])
-
-        print(f"  Seed {seed+1:2d}/{n_seeds}: Cost d4=${m_d4['cost']:.4f} mono=${m_mono['cost']:.4f} gbdt=${m_gbdt['cost']:.4f} | AUC d4={m_d4['auc']:.4f} mono={m_mono['auc']:.4f} gbdt={m_gbdt['auc']:.4f}")
+        booster = lgb.train(
+            {"objective": "binary", "max_depth": 4, "num_leaves": 15, "num_threads": 1, "verbose": -1, "seed": 42},
+            lgb.Dataset(X_all[tr], label=y_tr), num_boost_round=50,
+        )
+        m = record("LightGBM GBDT (50 Trees)", y_val, booster.predict(X_all[val]), y_te, booster.predict(X_all[te]))
+        line.append(f"{m['cost']:.4f}")
+        print(f"  Seed {seed+1:2d}/{n_seeds}: cost " + " ".join(line))
 
     print("\n" + "=" * 80)
     print(f"FINAL {n_seeds}-SEED BENCHMARK SUMMARY (N_TEST = {n_test:,})")
     print("=" * 80)
-    print(f"{'Architecture':<36s} | {'Expected Cost ($)':<18s} | {'Review Queue':<14s} | {'Brier Score':<14s} | {'AUROC':<14s} | {'Avg Precision':<14s}")
-    print("-" * 119)
+    print("| Model | Expected cost | Review queue | Recall | Brier | AUROC | Avg precision |")
+    print("| :--- | :---: | :---: | :---: | :---: | :---: | :---: |")
+    for name, met in results.items():
+        mean = {k: np.mean(met[k]) for k in keys}
+        sd = {k: np.std(met[k]) for k in keys}
+        print(f"| {name} | ${mean['cost']:.4f} ± ${sd['cost']:.4f} | {mean['queue_rate']:.1f}% ± {sd['queue_rate']:.1f}% "
+              f"| {mean['recall']:.1f}% ± {sd['recall']:.1f}% | {mean['brier']:.4f} ± {sd['brier']:.4f} "
+              f"| {mean['auc']:.4f} ± {sd['auc']:.4f} | {mean['ap']:.4f} ± {sd['ap']:.4f} |")
 
-    for name, met in [
-        ("Constant Rate Baseline", metrics_baseline),
-        ("Standardized Clipped Logistic", metrics_lr),
-        ("Unconstrained Tree (Depth 4)", metrics_tree_d4),
-        ("Monotone Glass-Box Tree (Depth 4)", metrics_tree_mono),
-        ("LightGBM GBDT (50 Trees)", metrics_gbdt),
-    ]:
-        cost_m, cost_s = np.mean(met["cost"]), np.std(met["cost"])
-        q_m, q_s = np.mean(met["queue"]), np.std(met["queue"])
-        brier_m, brier_s = np.mean(met["brier"]), np.std(met["brier"])
-        auc_m, auc_s = np.mean(met["auc"]), np.std(met["auc"])
-        ap_m, ap_s = np.mean(met["ap"]), np.std(met["ap"])
-        print(f"{name:<36s} | ${cost_m:.4f} ± ${cost_s:.4f} | {q_m:5.1f}% ± {q_s:4.1f}% | {brier_m:.4f} ± {brier_s:.4f} | {auc_m:.4f} ± {auc_s:.4f} | {ap_m:.4f} ± {ap_s:.4f}")
+    def paired(a, b, label):
+        print(f"\nPaired comparison, {label} ({n_seeds} seeds, difference = first minus second):")
+        for k, unit in (("cost", "$"), ("auc", "")):
+            d = np.array(results[a][k]) - np.array(results[b][k])
+            t, p = ttest_rel(results[a][k], results[b][k])
+            print(f"  - {k}: {unit}{np.mean(d):+.6f} ± {unit}{np.std(d):.6f} (t={t:.2f}, p={p:.4f}); "
+                  f"first lower on {int(np.sum(d < 0))}, tied on {int(np.sum(d == 0))}, higher on {int(np.sum(d > 0))}")
 
-    # Paired per-seed comparisons
-    diff_mono_vs_d4_cost = np.array(metrics_tree_mono["cost"]) - np.array(metrics_tree_d4["cost"])
-    diff_mono_vs_d4_auc = np.array(metrics_tree_mono["auc"]) - np.array(metrics_tree_d4["auc"])
-    t_stat_cost, p_val_cost = ttest_rel(metrics_tree_mono["cost"], metrics_tree_d4["cost"])
-    t_stat_auc, p_val_auc = ttest_rel(metrics_tree_mono["auc"], metrics_tree_d4["auc"])
-
-    wins_mono_cost = sum(1 for d in diff_mono_vs_d4_cost if d < 0)
-    ties_mono_cost = sum(1 for d in diff_mono_vs_d4_cost if d == 0)
-    losses_mono_cost = sum(1 for d in diff_mono_vs_d4_cost if d > 0)
-
-    print(f"\nPaired Same-Depth Comparison (Monotone Depth 4 vs Unconstrained Depth 4 across {n_seeds} seeds):")
-    print(f"  - Cost Difference (Mono - Uncon): ${np.mean(diff_mono_vs_d4_cost):.6f} ± ${np.std(diff_mono_vs_d4_cost):.6f} (t={t_stat_cost:.2f}, p={p_val_cost:.4f})")
-    print(f"  - Cost Win/Tie/Loss: {wins_mono_cost} wins, {ties_mono_cost} ties, {losses_mono_cost} losses")
-    print(f"  - AUROC Difference: {np.mean(diff_mono_vs_d4_auc):.6f} ± ${np.std(diff_mono_vs_d4_auc):.6f} (t={t_stat_auc:.2f}, p={p_val_auc:.4f})")
-    print("  Note: Greedy deviance splits at depth 4 already respect domain monotonicity; constraints produce virtually identical partitions.")
+    stump = "Stump Scorecard (logistic, depth 0)"
+    paired("Monotone Tree, probability leaves (depth 4)", "Tree, probability leaves (depth 4)", "monotone vs plain tree")
+    paired("Tree, probability leaves (depth 4)", stump, "probability-leaf tree vs stump")
+    paired("Tree, logistic leaves (depth 2)", stump, "logistic-leaf tree (depth 2) vs stump")
+    paired("Tree, logistic leaves (depth 3)", stump, "logistic-leaf tree (depth 3) vs stump")
+    paired("LightGBM GBDT (50 Trees)", "Tree, logistic leaves (depth 3)", "LightGBM vs logistic-leaf tree (depth 3)")
 
 
 if __name__ == "__main__":
