@@ -294,6 +294,62 @@ def download_dataset(name: str, target_dir: Path | None = None) -> Path:
     return out_path
 
 
+ONLINE_RETAIL_II_URL = "https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip"
+ONLINE_RETAIL_II_SHA256 = "572e36277c2390fbfde10664750731e0a86f55e33470d91919085f0408e67bfb"
+ONLINE_RETAIL_II_COLUMNS = (
+    "invoice", "stock_code", "description", "quantity", "invoice_date", "unit_price", "customer_id", "country",
+)
+
+
+def load_online_retail_ii(cache_dir: Path | None = None) -> dict[str, list]:
+    """Load UCI Online Retail II (id 502, CC BY 4.0) as plain columns, one list per column.
+
+    Downloads the official zip once into the cache directory and checks its pinned
+    SHA-256. Both yearly sheets are read in file order. Nothing is filtered, imputed
+    or dropped: cancellations, negative quantities and rows without a customer ID are
+    all returned, and missing cells are ``None``. Reading needs ``openpyxl`` (not a
+    package dependency) and takes a minute or two for about 1.07 million rows.
+    """
+    try:
+        import openpyxl
+    except ImportError as exc:
+        raise ImportError(
+            "load_online_retail_ii needs openpyxl to read the UCI xlsx file; "
+            "run with `uv run --with openpyxl python ...`"
+        ) from exc
+    import io
+    import zipfile
+
+    out_dir = cache_dir or _CACHE_DIR
+    archive = out_dir / "online_retail_ii.zip"
+    if not archive.exists():
+        if is_offline():
+            raise RuntimeError("Online Retail II is not cached and offline mode is enabled (MLTREELIB_OFFLINE=1)")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        part = archive.with_name(archive.name + ".part")
+        try:
+            urllib.request.urlretrieve(ONLINE_RETAIL_II_URL, part)
+            if _sha256(part) != ONLINE_RETAIL_II_SHA256:
+                raise ValueError("sha256 mismatch for Online Retail II download")
+            part.replace(archive)
+        except Exception as exc:
+            part.unlink(missing_ok=True)
+            raise RuntimeError(f"failed to download Online Retail II from {ONLINE_RETAIL_II_URL}: {exc}") from exc
+    elif _sha256(archive) != ONLINE_RETAIL_II_SHA256:
+        raise ValueError(f"cached Online Retail II archive failed sha256 verification: {archive}")
+
+    columns: dict[str, list] = {name: [] for name in ONLINE_RETAIL_II_COLUMNS}
+    with zipfile.ZipFile(archive) as zf:
+        payload = io.BytesIO(zf.read("online_retail_II.xlsx"))
+    book = openpyxl.load_workbook(payload, read_only=True, data_only=True)
+    for sheet in book.worksheets:
+        for row in sheet.iter_rows(min_row=2, values_only=True):
+            for name, value in zip(ONLINE_RETAIL_II_COLUMNS, row):
+                columns[name].append(value)
+    book.close()
+    return columns
+
+
 def _find_file(name: str, directory: Path) -> Path | None:
     aliases = (name, "flchain_rdatasets") if name == "flchain" else ((name, "flchain") if name == "flchain_rdatasets" else (name,))
     for candidate_name in aliases:
