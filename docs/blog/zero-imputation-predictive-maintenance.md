@@ -152,12 +152,12 @@ The following recorded diagnostics use the standalone script's held-out partitio
 
 
 
-The validation optimizer chooses **$\tau^* = 0.012$** (below the theoretical cutoff $\tau^* \approx 0.0196$):
-- **Total Fleet Cost**: **$14,040** on 13,000 test trucks.
-- **Missed Breakdowns (FN @ $500)**: Only **8 missed failures** out of 238 total distress cases (**96.6% recall**).
-- **Workshop Inspections (FP @ $10)**: **1,004 false workshop checks** across 12,762 healthy trucks (7.9% false alert rate).
-- **Inspection Load**: Routes **9.5% of the fleet** (1,234 trucks) to proactive workshop inspection.
-- **Discrimination**: AUROC reaches **0.9785**, Average Precision reaches **0.5985**, and Brier score is **0.0095**.
+The validation optimizer chooses **$\tau^* = 0.024$** (slightly above the theoretical cutoff $\tau^* \approx 0.0196$):
+- **Total Fleet Cost**: **$12,330** on 13,000 test trucks.
+- **Missed Breakdowns (FN @ $500)**: **14 missed failures** out of 238 total distress cases (**94.1% recall**).
+- **Workshop Inspections (FP @ $10)**: **533 false workshop checks** across 12,762 healthy trucks (4.2% false alert rate).
+- **Inspection Load**: Routes **5.8% of the fleet** (757 trucks) to proactive workshop inspection.
+- **Discrimination**: AUROC reaches **0.9840**, Average Precision reaches **0.6624**, and Brier score is **0.0088**.
 
 ![Scania Industrial Cost Curve and Telemetry Slices](../assets/predictive_maintenance_cost_curve.png)
 
@@ -225,7 +225,7 @@ Deploying automated predictive maintenance systems in live fleet operations requ
 2. **Missing-at-Random (MAR) vs Missing-Not-at-Random (MNAR)**:
    While native split routing leverages missingness effectively, catastrophic bus failures that drop all 170 channels simultaneously yield uninformative records. Telemetry health monitors must differentiate between isolated sensor faults and complete telemetry blackout.
 3. **Depot Mechanic Throughput Constraints**:
-   Triage thresholds that route 9.5% of the fleet to the workshop assume that service depots possess enough bays and certified technicians to process incoming inspections. If depot capacity is limited to 5% of the fleet, a constrained ranking policy (taking top $K$ highest-risk trucks) must supersede unconstrained thresholding.
+   Triage thresholds that route 5.8% of the fleet to the workshop assume that service depots possess enough bays and certified technicians to process incoming inspections. If depot capacity is limited to 5% of the fleet, a constrained ranking policy (taking top $K$ highest-risk trucks) must supersede unconstrained thresholding.
 
 ---
 
