@@ -190,7 +190,8 @@ Fitted leaf models with their empirical target distribution stats.
 Args: none.
 
 Returns: one dict per leaf with `cols`, `coef`, `na_coef`,
-`intercept`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
+`intercept`, `na_fallback` (secondary model dict with `cols`, `coef`,
+`intercept`, `n`, or None), `na_warnings`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
 `quantiles`, `fit_summary`.
 `fit_summary` is None unless a Gaussian linear leaf has valid statistics; else a dict with
 `penalty` (None, "ridge", "lasso", "elastic_net"), `residual_se`, `r_squared`,

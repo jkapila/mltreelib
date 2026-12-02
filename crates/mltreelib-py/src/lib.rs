@@ -2999,6 +2999,20 @@ impl PyLeafControl {
     ///     leaf_digest: whether to build and store t-digests.
     ///     tau: target quantile level when leaf is "quantile" (in [0, 1]).
     ///     leaf_features: optional list of column indices to use for leaf models.
+    ///     leaf_na_policy: missing values in linear-type leaf columns (splits route
+    ///        missing values separately). "drop_fallback" (default, never imputes):
+    ///        the primary model fits on the leaf's rows with no missing leaf
+    ///        column; when at least columns+2 rows were dropped, a secondary model
+    ///        fits on them using only the columns observed in all of them. A row
+    ///        with no missing leaf column uses the primary model; a row whose
+    ///        missing columns are all outside the secondary model uses it;
+    ///        any other row gets the leaf mean. A column missing in at least 90%
+    ///        of a leaf's rows, or a leaf that dropped 50% of its rows, is logged
+    ///        in `training_log()` and the leaf summary. "impute_local" (opt-in,
+    ///        model-internal imputation): fills each missing leaf column with that
+    ///        leaf's fit-time mean at fit and predict time. "indicator" (opt-in,
+    ///        not recommended for small leaves): adds a 1{missing} term per
+    ///        column, which inflates the leaf model.
     #[new]
     #[pyo3(signature = (
         leaf = "linear",
@@ -3992,6 +4006,20 @@ impl PyModelTree {
     ///     l1: lasso penalty on leaf coefficients (with l2 = elastic net).
     ///     l2: ridge penalty on leaf coefficients (intercept free).
     ///     leaf_cols: "all" (every column) or "path" (split-path columns).
+    ///     leaf_na_policy: missing values in linear-type leaf columns (splits route
+    ///        missing values separately). "drop_fallback" (default, never imputes):
+    ///        the primary model fits on the leaf's rows with no missing leaf
+    ///        column; when at least columns+2 rows were dropped, a secondary model
+    ///        fits on them using only the columns observed in all of them. A row
+    ///        with no missing leaf column uses the primary model; a row whose
+    ///        missing columns are all outside the secondary model uses it;
+    ///        any other row gets the leaf mean. A column missing in at least 90%
+    ///        of a leaf's rows, or a leaf that dropped 50% of its rows, is logged
+    ///        in `training_log()` and the leaf summary. "impute_local" (opt-in,
+    ///        model-internal imputation): fills each missing leaf column with that
+    ///        leaf's fit-time mean at fit and predict time. "indicator" (opt-in,
+    ///        not recommended for small leaves): adds a 1{missing} term per
+    ///        column, which inflates the leaf model.
     ///     leaf_digest: keep each leaf's empirical target t-digest (quantile
     ///        answers any tau post-fit; false = lean leaves).
     ///     mars_degree: maximum degree of interaction for MARS leaves (default 1).
@@ -5884,7 +5912,8 @@ impl PyModelTree {
     /// Args: none.
     ///
     /// Returns: one dict per leaf with `cols`, `coef`, `na_coef`,
-    /// `intercept`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
+    /// `intercept`, `na_fallback` (secondary model dict with `cols`, `coef`,
+    /// `intercept`, `n`, or None), `na_warnings`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
     /// `quantiles`, `fit_summary`.
     /// `fit_summary` is None unless a Gaussian linear leaf has valid statistics; else a dict with
     /// `penalty` (None, "ridge", "lasso", "elastic_net"), `residual_se`, `r_squared`,
@@ -5914,6 +5943,23 @@ impl PyModelTree {
             d.set_item("coef", coef)?;
             d.set_item("na_coef", na_coef)?;
             d.set_item("intercept", intercept)?;
+            // Secondary model for rows with missing leaf columns (drop_fallback).
+            let fallback = match &leaf.na_fallback {
+                Some(f) => {
+                    let m = PyDict::new(py);
+                    m.set_item("cols", f.model.cols.iter().map(|&j| t.col_names[j].clone()).collect::<Vec<_>>())?;
+                    m.set_item("coef", f.model.coef.clone())?;
+                    m.set_item("intercept", f.model.intercept)?;
+                    m.set_item("n", f.n)?;
+                    Some(m)
+                }
+                None => None,
+            };
+            d.set_item("na_fallback", fallback)?;
+            d.set_item(
+                "na_warnings",
+                leaf.na_notes.iter().map(|n| n.text(&t.col_names)).collect::<Vec<_>>(),
+            )?;
             // Gaussian OLS/ridge/lasso fit statistics; None when no summary is valid.
             let fit = match leaf.linear.as_ref().and_then(|m| m.summary.as_ref()) {
                 Some(s) if s.is_gaussian && t.params.shrinkage == 0.0 => {

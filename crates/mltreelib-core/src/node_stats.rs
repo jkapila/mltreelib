@@ -505,6 +505,14 @@ pub struct LinearModel {
     pub huber_info: Option<HuberFitSummary>,
 }
 
+/// Secondary linear model fitted on the rows dropped from the primary fit,
+/// using only columns observed in all of them.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct NaFallback {
+    pub model: LinearModel,
+    pub n: usize,
+}
+
 impl LinearModel {
     pub fn new(cols: Vec<usize>, coef: Vec<f64>, na_coef: Vec<f64>, intercept: f64) -> Self {
         Self {
@@ -813,9 +821,30 @@ pub struct LeafModel {
     /// Optimization problem declared by this leaf.
     #[serde(default)]
     pub leaf_problem_type: crate::leaf::LeafProblemType,
+    /// DropFallback secondary model for rows the primary model cannot score.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub na_fallback: Option<NaFallback>,
+    /// Missing-value warnings raised while fitting this leaf.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub na_notes: Vec<crate::leaf::LeafNaNote>,
 }
 
 impl LeafModel {
+    /// Linear model that scores a row: the primary model when it handles the
+    /// row's missing pattern (complete row, or indicator/impute terms), else
+    /// the secondary model when every column it uses is observed, else `None`
+    /// (the caller falls back to the leaf mean).
+    pub fn route_linear(&self, get: impl Fn(usize) -> Option<f64>) -> Option<&LinearModel> {
+        let m = self.linear.as_ref()?;
+        if m.cols.iter().all(|&j| get(j).is_some()) || !m.na_coef.is_empty() || !m.feature_means.is_empty() {
+            return Some(m);
+        }
+        self.na_fallback
+            .as_ref()
+            .filter(|f| f.model.cols.iter().all(|&j| get(j).is_some()))
+            .map(|f| &f.model)
+    }
+
     /// Hierarchical shrinkage of leaf coefficients toward an ancestor/parent leaf model:
     /// beta_shrunk = beta_parent + (N_t / (N_t + lambda)) * (beta_leaf - beta_parent)
     pub fn shrink_toward(&mut self, parent: &LeafModel, lambda: f64, n_samples: f64) {
@@ -905,10 +934,14 @@ impl LeafModel {
             return knn.predict(x, self.family);
         }
         if let (Some(mars), Some(chosen)) = (&self.mars, &self.mars_cols) {
-            let row_f64: Vec<f64> = chosen
+            // A missing basis column is never filled in: the leaf mean scores the row.
+            let Some(row_f64) = chosen
                 .iter()
-                .map(|&c| x.get(c).and_then(|&v| v).unwrap_or(0.0))
-                .collect();
+                .map(|&c| x.get(c).and_then(|&v| v))
+                .collect::<Option<Vec<f64>>>()
+            else {
+                return self.center.unwrap_or(self.stats.mean);
+            };
             return mars.predict_row(&row_f64);
         }
         match self.family {
@@ -947,17 +980,10 @@ impl LeafModel {
                 }
             }
             _ => match &self.linear {
-                Some(model) => {
-                    let has_na = model
-                        .cols
-                        .iter()
-                        .any(|&j| x.get(j).copied().flatten().is_none());
-                    if has_na && model.na_coef.is_empty() && model.feature_means.is_empty() {
-                        self.center.unwrap_or(self.stats.mean)
-                    } else {
-                        self.family.inverse_link(model.predict(x))
-                    }
-                }
+                Some(_) => match self.route_linear(|j| x.get(j).copied().flatten()) {
+                    Some(m) => self.family.inverse_link(m.predict(x)),
+                    None => self.center.unwrap_or(self.stats.mean),
+                },
                 None => self.center.unwrap_or(self.stats.mean),
             },
         }
@@ -1002,16 +1028,14 @@ impl LeafModel {
     /// or copying a row for every candidate leaf.
     pub(crate) fn predict_columns(&self, cols: &[Vec<Option<f64>>], r: usize) -> f64 {
         if let (Some(mars), Some(chosen)) = (&self.mars, &self.mars_cols) {
-            let row_f64: Vec<f64> = chosen.iter().map(|&c| cols[c][r].unwrap_or(0.0)).collect();
+            let Some(row_f64) = chosen.iter().map(|&c| cols[c][r]).collect::<Option<Vec<f64>>>() else {
+                return self.center.unwrap_or(self.stats.mean);
+            };
             return mars.predict_row(&row_f64);
         }
-        let Some(model) = &self.linear else {
+        let Some(model) = self.route_linear(|c| cols[c][r]) else {
             return self.center.unwrap_or(self.stats.mean);
         };
-        let has_na = model.cols.iter().any(|&c| cols[c][r].is_none());
-        if has_na && model.na_coef.is_empty() && model.feature_means.is_empty() {
-            return self.center.unwrap_or(self.stats.mean);
-        }
         let mut eta = model.intercept;
         for (k, &c) in model.cols.iter().enumerate() {
             match cols[c][r] {

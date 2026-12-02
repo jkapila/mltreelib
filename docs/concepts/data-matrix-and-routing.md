@@ -110,7 +110,7 @@ Fitted Tree Splits & Native Missing Direction:
   Split #2: Feature 'sensor_primary' <= 57.93 | Missing Rows Route -> LEFT
   Split #3: Feature 'temperature' <= 49.97 | Missing Rows Route -> LEFT
 
-Prediction for Missing Primary Reading (Backup=62.5, Temp=75.0): 0.885
+Prediction for Missing Primary Reading (Backup=62.5, Temp=75.0): 1.034
 ```
 
 ---

@@ -197,6 +197,7 @@ fn na_indicator_makes_missingness_predictive() {
         min_rows: 5,
         l1: 0.0,
         l2: 0.0,
+        leaf_na_policy: mltreelib_core::leaf::LeafNaPolicy::Indicator,
         ..Default::default()
     };
     let tree = ModelTree::fit(&x, &y, p).unwrap();
@@ -2285,6 +2286,7 @@ fn oracle_agrees_with_missing_weights_and_grid() {
         dtypes: dtypes.clone(),
         prune: PruneCost::None,
         split_eval: SplitEval::Exhaustive,
+        leaf_na_policy: mltreelib_core::leaf::LeafNaPolicy::Indicator,
         ..Default::default()
     };
     let yopt: Vec<Option<f64>> = y.iter().map(|&v| Some(v)).collect();
@@ -2494,6 +2496,7 @@ fn poisson_grouped_mle_recovers_log_rate_and_missing_indicator() {
         ModelTreeParams {
             max_depth: 0, min_rows: 1, l1: 0.0, l2: 0.0,
             leaf_family: LeafFamily::Poisson,
+            leaf_na_policy: mltreelib_core::leaf::LeafNaPolicy::Indicator,
             ..Default::default()
         },
     ).unwrap();
@@ -2791,7 +2794,7 @@ fn poisson_numeric_linear_deviance_refits_and_selects_missing_direction() {
         max_depth: 1, min_rows: 1, minprob: 0.0,
         l1: 0.0, l2: 0.0, split_cols: Some(vec![0]), split_precision: None,
         leaf_family: LeafFamily::Poisson, gain: GainFn::Deviance,
-        prune: PruneCost::None, split_eval: SplitEval::Exhaustive, ..Default::default()
+        prune: PruneCost::None, split_eval: SplitEval::Exhaustive, leaf_na_policy: mltreelib_core::leaf::LeafNaPolicy::Indicator, ..Default::default()
     }).unwrap();
     let splits = tree.splits();
     assert_eq!(splits.len(), 1);
@@ -4230,3 +4233,109 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
 
 
 
+
+// ---- leaf missing values: drop_fallback secondary model ----
+
+fn na_leaf_data(n_missing: usize) -> (Vec<Vec<Option<f64>>>, Vec<Option<f64>>) {
+    // y = 1 + 2*x1 + 3*x2 for complete rows; rows missing x2 follow y = 1 + 2*x1 + 9
+    // (the x2 effect is not recoverable from them), so the leaf mean is a poor stand-in.
+    let mut x = Vec::new();
+    let mut y = Vec::new();
+    for i in 0..60 {
+        let x1 = (i % 10) as f64 / 10.0;
+        let x2 = ((i * 7) % 13) as f64 / 13.0;
+        x.push(vec![Some(x1), Some(x2)]);
+        y.push(Some(1.0 + 2.0 * x1 + 3.0 * x2));
+    }
+    for i in 0..n_missing {
+        let x1 = (i % 10) as f64 / 10.0;
+        x.push(vec![Some(x1), None]);
+        y.push(Some(1.0 + 2.0 * x1 + 9.0));
+    }
+    (x, y)
+}
+
+fn na_params(policy: mltreelib_core::leaf::LeafNaPolicy) -> ModelTreeParams {
+    ModelTreeParams {
+        max_depth: 0,
+        min_rows: 5,
+        l1: 0.0,
+        l2: 0.0,
+        leaf_na_policy: policy,
+        ..Default::default()
+    }
+}
+
+#[test]
+fn rust_default_leaf_na_policy_is_drop_fallback() {
+    use mltreelib_core::leaf::{LeafControl, LeafNaPolicy};
+    assert_eq!(LeafControl::default().leaf_na_policy, LeafNaPolicy::DropFallback);
+    assert_eq!(ModelTreeParams::default().leaf_na_policy, LeafNaPolicy::DropFallback);
+}
+
+#[test]
+fn drop_fallback_secondary_model_scores_missing_rows() {
+    use mltreelib_core::leaf::LeafNaPolicy;
+    let (x, y) = na_leaf_data(40);
+    let tree = ModelTree::fit(&x, &y, na_params(LeafNaPolicy::DropFallback)).unwrap();
+    let leaf = tree.leaves()[0].0.clone();
+    let primary = leaf.linear.as_ref().unwrap();
+    assert_eq!(primary.cols, vec![0, 1], "primary fits on complete rows");
+    assert!((primary.coef[1] - 3.0).abs() < 1e-6);
+    let fb = leaf.na_fallback.as_ref().expect("secondary model");
+    assert_eq!(fb.n, 40);
+    assert_eq!(fb.model.cols, vec![0], "secondary drops the missing column");
+    let pred = tree.predict(&[vec![Some(0.5), None], vec![Some(0.5), Some(0.5)]]);
+    assert!((pred[0] - 11.0).abs() < 1e-6, "secondary model: {}", pred[0]);
+    assert!((pred[1] - 3.5).abs() < 1e-6, "primary model: {}", pred[1]);
+    // The leaf-mean fallback would be far off for the missing rows.
+    let mean = leaf.stats.mean;
+    assert!((pred[0] - 11.0).abs() < (mean - 11.0).abs() / 5.0);
+}
+
+#[test]
+fn drop_fallback_too_few_missing_rows_use_leaf_mean() {
+    use mltreelib_core::leaf::LeafNaPolicy;
+    let (x, y) = na_leaf_data(2);
+    let tree = ModelTree::fit(&x, &y, na_params(LeafNaPolicy::DropFallback)).unwrap();
+    let leaf = tree.leaves()[0].0.clone();
+    assert!(leaf.na_fallback.is_none(), "2 rows leave no residual degree of freedom for 1 column plus intercept");
+    let pred = tree.predict(&[vec![Some(0.5), None]]);
+    assert!((pred[0] - leaf.stats.mean).abs() < 1e-9);
+}
+
+#[test]
+fn drop_fallback_warns_on_almost_missing_column_and_logs_at_verbose_zero() {
+    use mltreelib_core::leaf::LeafNaPolicy;
+    let mut x = Vec::new();
+    let mut y = Vec::new();
+    for i in 0..50 {
+        let x1 = i as f64 / 50.0;
+        // x2 is observed in only 2 of 50 rows
+        let x2 = if i < 2 { Some(i as f64) } else { None };
+        x.push(vec![Some(x1), x2]);
+        y.push(Some(1.0 + x1));
+    }
+    let tree = ModelTree::fit(&x, &y, na_params(LeafNaPolicy::DropFallback)).unwrap();
+    assert!(
+        tree.trace.iter().any(|l| l.contains("[warning]") && l.contains("96% missing")),
+        "{:?}",
+        tree.trace
+    );
+    assert!(tree.leaf_summary(0).unwrap().contains("Warning:"));
+}
+
+#[test]
+fn impute_local_and_indicator_still_fit() {
+    use mltreelib_core::leaf::LeafNaPolicy;
+    let (x, y) = na_leaf_data(40);
+    let t = ModelTree::fit(&x, &y, na_params(LeafNaPolicy::ImputeLocal)).unwrap();
+    let leaf = t.leaves()[0].0.clone();
+    assert!(!leaf.linear.as_ref().unwrap().feature_means.is_empty());
+    assert!(leaf.na_fallback.is_none());
+    assert!(t.predict(&[vec![Some(0.5), None]])[0].is_finite());
+    let t = ModelTree::fit(&x, &y, na_params(LeafNaPolicy::Indicator)).unwrap();
+    let leaf = t.leaves()[0].0.clone();
+    assert_eq!(leaf.linear.as_ref().unwrap().na_coef.len(), 2);
+    assert!((t.predict(&[vec![Some(0.5), None]])[0] - 11.0).abs() < 1e-6);
+}

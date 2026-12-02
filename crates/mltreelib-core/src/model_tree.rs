@@ -447,7 +447,7 @@ impl Default for ModelTreeParams {
             knn_gamma: None,
             knn_p: 2.0,
             shrinkage: 0.0,
-            leaf_na_policy: LeafNaPolicy::Indicator,
+            leaf_na_policy: LeafNaPolicy::DropFallback,
             target_vectors: None,
             fairness_penalty: 0.0,
             protected_col: None,
@@ -1467,6 +1467,13 @@ impl ModelTree {
                             leaf_model.center = Some(self.nodes[i].stats.mean);
                         }
                     }
+                }
+                for note in &leaf_model.na_notes {
+                    self.trace.push(format!(
+                        "[warning] leaf (n={}): {}",
+                        rows.len(),
+                        note.text(data_col_names)
+                    ));
                 }
                 self.nodes[i].stats = FrameStats::from_ty(&yv, &wv, rows);
                 self.nodes[i].n = rows.len();
@@ -2675,7 +2682,34 @@ impl ModelTree {
     }
 
     /// Format a leaf's model as an R `summary(lm)` / Python `statsmodels`-style table.
+    /// Adds the secondary (missing-value) model and missing-value warnings when present.
     pub fn leaf_summary(&self, leaf_id: usize) -> Result<String, String> {
+        let mut out = self.leaf_summary_core(leaf_id)?;
+        let Some((leaf, _, _, _)) = self.leaf_entries().into_iter().find(|e| e.2 == leaf_id) else {
+            return Ok(out);
+        };
+        let name = |j: usize| self.col_names.get(j).cloned().unwrap_or_else(|| format!("x{j}"));
+        if let Some(fb) = &leaf.na_fallback {
+            let m = &fb.model;
+            out.push_str(&format!(
+                "\nSecondary model for rows with missing values (n={}, columns: {}):\n  {:<18} {:>12.4}\n",
+                fb.n,
+                m.cols.iter().map(|&j| name(j)).collect::<Vec<_>>().join(", "),
+                "(Intercept)",
+                m.intercept
+            ));
+            for (&j, &b) in m.cols.iter().zip(&m.coef) {
+                out.push_str(&format!("  {:<18} {:>12.4}\n", name(j), b));
+            }
+            out.push_str("Rows missing any other leaf column get the leaf mean.\n");
+        }
+        for note in &leaf.na_notes {
+            out.push_str(&format!("Warning: {}\n", note.text(&self.col_names)));
+        }
+        Ok(out)
+    }
+
+    fn leaf_summary_core(&self, leaf_id: usize) -> Result<String, String> {
         let entries = self.leaf_entries();
         for (leaf_model, n_rows, id, node_idx) in entries {
             if id == leaf_id {
@@ -3672,6 +3706,22 @@ impl<'a> Grower<'a> {
         self.nodes.len() - 1
     }
 
+    /// Record a leaf's missing-value warnings. Warnings are kept in the
+    /// training log at every verbosity level (printed only when `verbose > 0`).
+    fn log_leaf_notes(&mut self, leaf: &LeafModel, n_rows: usize) {
+        for note in &leaf.na_notes {
+            let msg = format!(
+                "[warning] leaf (n={}): {}",
+                n_rows,
+                note.text(self.col_names)
+            );
+            if self.params.verbose > 0 {
+                println!("{}", msg);
+            }
+            self.trace.push(msg);
+        }
+    }
+
     pub(crate) fn log(&mut self, level: u8, msg: &str) {
         if self.params.verbose >= level {
             println!("{}", msg);
@@ -3845,6 +3895,7 @@ impl<'a> Grower<'a> {
                         None => {
                             let t = Instant::now();
                             let mut leaf = self.make_leaf(self.leaf_rows(&rows, &est), &path);
+                            self.log_leaf_notes(&leaf, rows.len());
                             if self.params.shrinkage > 0.0 {
                                 if let Some(p_mean) = parent_mean {
                                     let n_samples = rows.len() as f64;
@@ -3855,6 +3906,12 @@ impl<'a> Grower<'a> {
                                             *c *= gamma;
                                         }
                                         for c in &mut lm.na_coef {
+                                            *c *= gamma;
+                                        }
+                                    }
+                                    if let Some(fb) = &mut leaf.na_fallback {
+                                        fb.model.intercept = p_mean + gamma * (fb.model.intercept - p_mean);
+                                        for c in &mut fb.model.coef {
                                             *c *= gamma;
                                         }
                                     }
@@ -4056,6 +4113,7 @@ impl<'a> Grower<'a> {
                         if leaf_c <= sub_c {
                             let t = Instant::now();
                             let leaf = self.make_leaf(self.leaf_rows(&rows, &est), &path);
+                            self.log_leaf_notes(&leaf, rows.len());
                             prof.leaf_ns += t.elapsed().as_nanos() as u64;
                             self.profiles.push(prof);
                             let node_idx = self.add(Node {

@@ -5,7 +5,7 @@ use crate::family::LeafFamily;
 use crate::model_tree::Grower;
 use crate::node_stats::{
     design_row, fit_glm_imputed, fit_linear, Gram, HeteroscedasticModel, LeafModel, LeafStats,
-    LinearModel, SoftmaxModel, SurvivalStats,
+    LinearModel, NaFallback, SoftmaxModel, SurvivalStats,
 };
 use crate::solver::generic::{Bounds, Objective, ObjectiveError, SmoothObjective};
 use crate::stats::{huber_location, w_median, w_quantile, w_sd};
@@ -19,19 +19,54 @@ pub enum LeafCols {
     PathUsed,
 }
 
-/// Missing value policy for leaf model fitting and prediction.
+/// Missing value policy for linear-type leaf fitting and prediction.
+///
+/// Splits route missing values separately and are unaffected by this policy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum LeafNaPolicy {
-    /// Drop rows with NAs in chosen features from leaf linear fit.
-    /// At prediction time, rows with NAs in active features fall back to 0D leaf center (Option A).
+    /// Default. Never imputes. The primary model fits on the leaf's rows with
+    /// no missing leaf column. A secondary model fits on the dropped rows using
+    /// only the columns observed in all of them (needs `p_sub + 2` rows, one residual degree of freedom). At predict time a
+    /// complete row uses the primary model, a row whose missing columns are all
+    /// outside the secondary model uses the secondary model, any other row gets
+    /// the leaf mean. A column with no observed value in the leaf is left out.
     #[default]
     DropFallback,
-    /// Impute missing feature values with leaf baseline means/modes.
-    /// If a feature is 100% missing in this leaf, drop it from the leaf fit (feature subsetting).
-    /// At prediction time, impute missing features with stored leaf baselines (Option B).
+    /// Opt-in model-internal imputation: fills each missing leaf column with the
+    /// leaf's fit-time weighted mean, at fit and at predict time. A column
+    /// missing in every row of the leaf is left out of the leaf model.
     ImputeLocal,
-    /// Expand design matrix with 1{NA} indicator coefficients (legacy).
+    /// Opt-in. Adds a `1{missing}` term per leaf column. Not recommended for
+    /// small leaves: the extra terms inflate the linear model.
     Indicator,
+}
+
+/// A leaf column missing in at least this share of the leaf's rows is logged.
+pub const NA_COLUMN_WARN_SHARE: f64 = 0.9;
+/// A leaf that dropped at least this share of its rows is logged.
+pub const NA_ROWS_WARN_SHARE: f64 = 0.5;
+
+/// A missing-value warning for one leaf (`col = None`: share of rows dropped).
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct LeafNaNote {
+    pub col: Option<usize>,
+    pub share: f64,
+}
+
+impl LeafNaNote {
+    pub fn text(&self, names: &[String]) -> String {
+        match self.col {
+            Some(c) => format!(
+                "leaf column '{}' is {:.0}% missing within this leaf",
+                names.get(c).map(String::as_str).unwrap_or("?"),
+                100.0 * self.share
+            ),
+            None => format!(
+                "{:.0}% of this leaf's rows have a missing leaf-model column and were dropped from the primary fit",
+                100.0 * self.share
+            ),
+        }
+    }
 }
 
 /// What the leaf model is.
@@ -558,7 +593,7 @@ impl Default for LeafControl {
             verbose: 0,
             shrinkage: 0.0,
             max_classes: 256,
-            leaf_na_policy: LeafNaPolicy::Indicator,
+            leaf_na_policy: LeafNaPolicy::DropFallback,
             aft_dist: crate::node_stats::AftDist::Weibull,
             cure_fraction: None,
             spline_knots: 3,
@@ -827,12 +862,16 @@ pub(crate) fn compute_leaf_design(
     (any_missing, dim)
 }
 
+#[derive(Default)]
 pub(crate) struct LeafDesignContext {
     pub chosen: Vec<usize>,
     pub rows: Vec<usize>,
     pub impute_means: Option<Vec<f64>>,
     pub with_indicators: bool,
     pub valid: bool,
+    /// DropFallback only: leaf rows left out of the primary fit.
+    pub dropped: Vec<usize>,
+    pub notes: Vec<LeafNaNote>,
 }
 
 pub(crate) fn prepare_leaf_design(
@@ -856,31 +895,44 @@ pub(crate) fn prepare_leaf_design(
             impute_means: None,
             with_indicators: false,
             valid: false,
+            ..Default::default()
         };
     }
     match control.leaf_na_policy {
         LeafNaPolicy::DropFallback => {
-            let complete_rows: Vec<usize> = rows
+            let n_rows = rows.len().max(1) as f64;
+            let mut notes = Vec::new();
+            let mut kept = Vec::with_capacity(chosen.len());
+            for &c in &chosen {
+                let miss = rows.iter().filter(|&&r| cols[c][r].is_none()).count();
+                let share = miss as f64 / n_rows;
+                if share >= NA_COLUMN_WARN_SHARE {
+                    notes.push(LeafNaNote { col: Some(c), share });
+                }
+                // A column with no observed value cannot enter any model.
+                if miss < rows.len() {
+                    kept.push(c);
+                }
+            }
+            let chosen = kept;
+            let (complete_rows, dropped): (Vec<usize>, Vec<usize>) = rows
                 .iter()
                 .copied()
-                .filter(|&r| chosen.iter().all(|&c| cols[c][r].is_some()))
-                .collect();
-            if complete_rows.is_empty() || complete_rows.len() < chosen.len() + 1 {
-                LeafDesignContext {
-                    chosen,
-                    rows: rows.to_vec(),
-                    impute_means: None,
-                    with_indicators: false,
-                    valid: false,
+                .partition(|&r| chosen.iter().all(|&c| cols[c][r].is_some()));
+            if !dropped.is_empty() && !complete_rows.is_empty() {
+                let share = dropped.len() as f64 / n_rows;
+                if share >= NA_ROWS_WARN_SHARE {
+                    notes.push(LeafNaNote { col: None, share });
                 }
-            } else {
-                LeafDesignContext {
-                    chosen,
-                    rows: complete_rows,
-                    impute_means: None,
-                    with_indicators: false,
-                    valid: true,
-                }
+            }
+            let valid = !chosen.is_empty() && complete_rows.len() > chosen.len();
+            LeafDesignContext {
+                rows: if valid { complete_rows } else { rows.to_vec() },
+                dropped: if valid { dropped } else { Vec::new() },
+                chosen,
+                valid,
+                notes,
+                ..Default::default()
             }
         }
         LeafNaPolicy::ImputeLocal => {
@@ -915,6 +967,7 @@ pub(crate) fn prepare_leaf_design(
                     impute_means: None,
                     with_indicators: false,
                     valid: false,
+                    ..Default::default()
                 }
             } else {
                 LeafDesignContext {
@@ -923,6 +976,7 @@ pub(crate) fn prepare_leaf_design(
                     impute_means: Some(means),
                     with_indicators: false,
                     valid: true,
+                    ..Default::default()
                 }
             }
         }
@@ -934,6 +988,7 @@ pub(crate) fn prepare_leaf_design(
                 impute_means: None,
                 with_indicators: any_missing,
                 valid: true,
+                ..Default::default()
             }
         }
     }
@@ -1133,7 +1188,7 @@ pub fn fit_leaf_model(
                         summary: None,
             quantile_info: None,
             huber_info: None,
-                    })
+                                })
                 }
                 _ => None,
             }
@@ -1246,7 +1301,7 @@ pub fn fit_leaf_model(
                         summary: None,
             quantile_info: None,
             huber_info: None,
-                    });
+                                });
                     models.push(lm);
                 }
                 Some(models)
@@ -1280,6 +1335,8 @@ pub fn fit_leaf_model(
             vector_mean: None,
             solver_used: solver_used.clone(),
             leaf_problem_type: leaf_problem_type.clone(),
+            na_fallback: None,
+            na_notes: Vec::new(),
         };
     }
 
@@ -1536,6 +1593,8 @@ pub fn fit_leaf_model(
             vector_mean: None,
             solver_used: solver_used.clone(),
             leaf_problem_type: leaf_problem_type.clone(),
+            na_fallback: None,
+            na_notes: Vec::new(),
         };
     }
 
@@ -1636,6 +1695,8 @@ pub fn fit_leaf_model(
             vector_mean: None,
             solver_used: solver_used.clone(),
             leaf_problem_type: leaf_problem_type.clone(),
+            na_fallback: None,
+            na_notes: Vec::new(),
         };
     }
 
@@ -1650,10 +1711,10 @@ pub fn fit_leaf_model(
         let mut y_vec: Vec<f64> = Vec::with_capacity(rows.len());
         let mut w_vec: Vec<f64> = Vec::with_capacity(rows.len());
         for &r in rows {
-            let mut row_vals = Vec::with_capacity(chosen.len());
-            for &c in &chosen {
-                row_vals.push(cols[c][r].unwrap_or(0.0));
-            }
+            // MARS fits on rows with every basis column observed; no zero-fill.
+            let Some(row_vals) = chosen.iter().map(|&c| cols[c][r]).collect::<Option<Vec<f64>>>() else {
+                continue;
+            };
             x_mat.push(row_vals);
             y_vec.push(y[r]);
             w_vec.push(w[r]);
@@ -1699,6 +1760,8 @@ pub fn fit_leaf_model(
             vector_mean: None,
             solver_used: solver_used.clone(),
             leaf_problem_type: leaf_problem_type.clone(),
+            na_fallback: None,
+            na_notes: Vec::new(),
         };
     }
 
@@ -1744,6 +1807,8 @@ pub fn fit_leaf_model(
             vector_mean: None,
             solver_used: solver_used.clone(),
             leaf_problem_type: leaf_problem_type.clone(),
+            na_fallback: None,
+            na_notes: Vec::new(),
         };
     }
 
@@ -1775,16 +1840,22 @@ pub fn fit_leaf_model(
             vector_mean: None,
             solver_used: solver_used.clone(),
             leaf_problem_type: leaf_problem_type.clone(),
+            na_fallback: None,
+            na_notes: Vec::new(),
         };
     }
+    let mut na_fallback: Option<NaFallback> = None;
+    let mut na_notes: Vec<LeafNaNote> = Vec::new();
     let linear = if control.leaf == LeafKind::Linear {
         let design_ctx = prepare_leaf_design(cols, w, rows, path, active, control);
+        na_notes = design_ctx.notes.clone();
         if !design_ctx.valid {
             None
         } else {
             let chosen = design_ctx.chosen;
             let actual_rows = design_ctx.rows;
             let any_missing = design_ctx.with_indicators;
+            let dropped = design_ctx.dropped;
             let impute_means = design_ctx.impute_means;
             let f_means: Vec<Option<f64>> = impute_means
                 .as_ref()
@@ -1849,7 +1920,7 @@ pub fn fit_leaf_model(
                                     summary: None,
             quantile_info: None,
             huber_info: None,
-                                })
+                                                        })
                             }
                         })
                     }
@@ -1876,11 +1947,55 @@ pub fn fit_leaf_model(
                                 summary: None,
             quantile_info: None,
             huber_info: None,
-                            })
+                                                })
                         }
                     }
                 }
             };
+            // Secondary model: dropped rows, columns observed in every one of them.
+            if lm.is_some() && !dropped.is_empty() {
+                let sub: Vec<usize> = chosen
+                    .iter()
+                    .copied()
+                    .filter(|&c| dropped.iter().all(|&r| cols[c][r].is_some()))
+                    .collect();
+                if !sub.is_empty() && dropped.len() >= sub.len() + 2 {
+                    let (sw, swy) = dropped
+                        .iter()
+                        .fold((0.0, 0.0), |a, &r| (a.0 + w[r], a.1 + w[r] * y[r]));
+                    let mean_d = if sw > 0.0 { swy / sw } else { stats.mean };
+                    if let Ok(out) = crate::solver::solve_leaf_problem(
+                        &crate::solver::LeafFitProblem::Linear(crate::solver::LeafLinearProblem {
+                            cols,
+                            y,
+                            w,
+                            rows: &dropped,
+                            chosen: &sub,
+                            with_indicators: false,
+                            impute_means: None,
+                            family,
+                            solver: control.solver,
+                            l1: control.l1,
+                            l2: control.l2,
+                            monotone: control.effective_leaf_monotone(),
+                            mean: mean_d,
+                            extra: Some(&control.extra),
+                            tweedie_p: control.tweedie_p,
+                            tobit_threshold: control.tobit_threshold,
+                            verbose: control.verbose,
+                            groups: control.groups.clone(),
+                            group_l2: control.group_l2,
+                            standardize: control.standardize,
+                        }),
+                    ) {
+                        if let Some(m2) = out.linear {
+                            if m2.intercept.is_finite() && m2.coef.iter().all(|c| c.is_finite()) {
+                                na_fallback = Some(NaFallback { model: m2, n: dropped.len() });
+                            }
+                        }
+                    }
+                }
+            }
             if let Some(ref m) = lm {
                 if control.verbose >= 3 {
                     println!(
@@ -2010,6 +2125,8 @@ pub fn fit_leaf_model(
         vector_mean: None,
         solver_used: solver_used.clone(),
         leaf_problem_type: leaf_problem_type.clone(),
+        na_fallback,
+        na_notes,
     }
 }
 

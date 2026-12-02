@@ -18,7 +18,7 @@ Standard tabular workflows apply global mean, median, or MICE imputation before 
 `mltreelib` eliminates imputation completely through **Native Rust-Level Missing Routing**:
 - **Learned Missing Direction (`missing_left`)**: During node partition search, candidate splits score sending missing records to the left branch versus the right branch, selecting the direction that minimizes node deviance or SSE.
 - **Surrogate Splits (`maxsurrogate=N`)**: When a primary split feature is missing at prediction time, the tree inspects pre-computed correlated surrogate features to route the sample along the optimal path.
-- **NA-Indicator Linear Leaves**: Linear leaves fit dedicated indicator coefficients $\beta_{\text{NA}, j}$ for absent features, preserving local linear slopes for observed predictors.
+- **Leaf missing-value policy (`leaf_na_policy`)**: the leaf models read missing values in their own columns under a separate setting. The default, `drop_fallback`, never imputes: it fits on observed rows and scores rows with gaps from a secondary model or the leaf mean (section 2.C).
 
 ```mermaid
 flowchart LR
@@ -77,12 +77,71 @@ $$\text{Agreement Ratio} = \frac{\lambda(s^*, s_k) - p_{\text{maj}}}{1 - p_{\tex
 
 Surrogates with $\text{Agreement Ratio} \le 0$ are discarded. At inference time, if feature $j$ is absent, the highest-ranking surrogate with an observed value decides the branch direction.
 
-### C. NA-Indicator Linear Leaves
-When fitting linear model leaves on partially observed partitions, standard OLS crashes on `NaN`. `mltreelib` augments the local design matrix with binary missingness indicators $m_{ij} = \mathbb{I}(x_{ij} \text{ is missing})$:
+### C. Missing Values Inside Leaf Models (`leaf_na_policy`)
 
-$$\hat{y}_i = \beta_0 + \sum_{j=1}^P \beta_j \cdot x_{ij} (1 - m_{ij}) + \sum_{j=1}^P \beta_{\text{NA}, j} \cdot m_{ij}$$
+Splits route missing values with the rules above, whatever the leaf type. A leaf model that reads feature columns (linear and GLM leaves) needs its own rule for a row with a gap in one of those columns. `leaf_na_policy` picks it. The default is `"drop_fallback"` on every surface (Rust, Python and `LeafControl`).
 
-Observed values contribute to continuous slopes $\beta_j$, while missing states contribute discrete level adjustments $\beta_{\text{NA}, j}$ without distorting gradient estimates.
+| Policy | Fit | Predict, row has a missing leaf column | Imputes? |
+|---|---|---|---|
+| `"drop_fallback"` (default) | Primary model on the leaf's rows with no missing leaf column. Secondary model on the dropped rows, using only the columns observed in all of them. | Secondary model when every column it uses is observed, else the leaf mean. | No |
+| `"impute_local"` (opt-in) | Fills each missing leaf column with the leaf's weighted mean, at fit time. A column with no observed value in the leaf is left out. | Fills the gap with the same stored fit-time mean. | Yes, model-internal: leaf means at fit and predict time |
+| `"indicator"` (opt-in, not recommended for small leaves) | Adds one $\mathbb{1}\{\text{missing}\}$ term per leaf column ($\beta_{\text{NA}, j}$). | Uses the indicator term. | No, but the extra terms inflate small leaves |
+
+**`drop_fallback` in detail.**
+
+- *Primary model:* fit on the leaf's rows that are observed in every leaf-model column. A column with no observed value in the leaf is left out first.
+- *Secondary model:* the rows that were dropped are the rows missing at least one leaf column. The secondary model uses the columns observed in all of those rows (the rule is one column set, so a leaf holds at most two models). It is fitted when those rows number at least `p_sub + 2` (`p_sub` columns plus the intercept plus one residual degree of freedom). With fewer rows, or no common observed column, the leaf has no secondary model.
+- *Predict:* a row with no missing leaf column uses the primary model. A row whose missing columns are all outside the secondary model uses the secondary model. Any other row gets the leaf mean.
+- *Warnings:* a leaf column missing in at least 90% of the leaf's rows, and a leaf that dropped at least 50% of its rows from the primary fit, add a `[warning]` line to `training_log()` (at every `verbose` level) and to that leaf's `leaf_summary()` and `leaves()["na_warnings"]`. The summary also prints the secondary model with its n and columns.
+
+**Worked example.** Sixty rows follow `y = 1 + 2*x1 + 3*x2`. Forty more rows miss `x2` and follow `y = 10 + 2*x1`. One leaf (`max_depth=0`) fits each policy. The row `[0.5, None]` has true value 11.
+
+<!-- run -->
+```python
+from mltreelib import ModelTree
+
+x = [[(i % 10) / 10, ((i * 7) % 13) / 13] for i in range(60)]
+y = [1 + 2 * a + 3 * b for a, b in x]
+x += [[(i % 10) / 10, None] for i in range(40)]
+y += [10 + 2 * (i % 10) / 10 for i in range(40)]
+
+for policy in ("drop_fallback", "impute_local", "indicator"):
+    tree = ModelTree(max_depth=0, min_rows=5, l1=0.0, l2=0.0, leaf_na_policy=policy)
+    tree.fit(x, y)
+    p_na, p_obs = tree.predict([[0.5, None], [0.5, 0.5]])
+    print(f"{policy:14s} missing-x2 row: {p_na:7.3f}   complete row: {p_obs:7.3f}")
+
+tree = ModelTree(max_depth=0, min_rows=5, l1=0.0, l2=0.0)
+tree.fit(x, y)
+leaf = tree.leaves()[0]
+print("leaf mean (the old fallback):", round(leaf["mean"], 3))
+print("secondary model:", leaf["na_fallback"]["cols"], "n =", leaf["na_fallback"]["n"])
+```
+
+<!-- output -->
+```text
+drop_fallback  missing-x2 row:  11.000   complete row:   3.500
+impute_local   missing-x2 row:   6.412   complete row:   6.558
+indicator      missing-x2 row:  11.000   complete row:   3.500
+leaf mean (the old fallback): 6.312
+secondary model: ['x0'] n = 40
+```
+
+`drop_fallback` scores the missing-`x2` row from its secondary model (11.000, the true value) and the complete row from the primary model. `impute_local` fills `x2` with the leaf's fit-time mean at fit and predict time, so both rows are pulled toward the pooled fit. `indicator` also recovers the missing row here because each regime is exactly linear, but it carries an extra term per column.
+
+**Other leaf kinds.** `leaf_na_policy` applies to linear-type leaves only. The table lists what every other leaf does with a missing value in a column it reads. No leaf imputes silently.
+
+| Leaf kind | Missing value in a column the leaf reads |
+|---|---|
+| mean, median, quantile, expectile, Huber, prob, odds (constant leaves) | Reads no feature columns: nothing to handle. |
+| Linear / GLM (Gaussian, binomial, Poisson, gamma, ...) | `leaf_na_policy`, as above. |
+| Softmax (multinomial) | Per-class linear models follow `leaf_na_policy` for fitting; at predict time a row with a gap gets the leaf class frequencies (no secondary model). |
+| Survival (Kaplan-Meier, Nelson-Aalen, competing risks) | Reads no feature columns: nothing to handle. |
+| Causal (uplift, CATE) | The difference-in-means effect reads no feature columns. The optional linear CATE follows `leaf_na_policy` per arm; at predict time a row with a gap gets the leaf's marginal effect. |
+| kNN | Distances use only the coordinates observed in both rows (Gower-style pairwise deletion). A row with no observed coordinate is at distance 0 from every sample, so its neighbours are arbitrary: the prediction is the leaf average. |
+| MARS | Fits on the leaf rows observed in every basis column. A row with a gap at predict time gets the leaf mean. (Before this change, MARS filled gaps with 0.) |
+| AFT and cure (uncured AFT) | The fit adds indicator columns whatever `leaf_na_policy` says. At predict time a missing column contributes 0 to the linear predictor, which is the same as filling the value with 0, and the fitted indicator term is ignored. This is a known gap and is not changed here; prefer complete columns for these leaves. |
+| Spline survival | Covariate coefficients are not fitted (they stay 0), so missing values have no effect. |
 
 **Next:** section 3 fits a `ModelTree` with native routing and two surrogates per node on the Scania data, using the surrogate setting described in section 2.B.
 
