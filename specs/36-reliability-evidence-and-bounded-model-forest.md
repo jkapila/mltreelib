@@ -351,6 +351,12 @@ scaling.
 - L-BFGS and Newton are allowed for smooth objectives (unpenalized and ridge) and must agree with the core.
 - Penalties they cannot handle (L1, elastic net, group) raise a clear error naming the supported solver. They are never silently ignored.
 - Evolutionary solvers (CMA-ES, SHADE, …) stay available for non-convex custom objectives only.
+- **Default `solver="auto"` picks the fastest correct solver** (maintainer, 2026-12-02: speed matters for benchmarks):
+  - unpenalized or ridge with few columns: Newton/IRLS with a cached Cholesky solve;
+  - many columns: L-BFGS;
+  - L1, elastic net or group penalties: coordinate descent with warm starts and active-set cycling.
+
+  Because every solver optimises the same objective and G6 checks agreement, the choice changes speed, not answers. Profile before choosing the thresholds: per-leaf fit time on representative leaf sizes (n 15–5,000, p 2–50) for each solver. Keep a timing benchmark in `check_benchmarks` so the default never regresses.
 
 ### G4. Convergence is data
 
