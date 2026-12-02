@@ -251,13 +251,44 @@ avoid adding to the backlog of open specifications.
 Every rule set reports, per rule and overall: coverage, precision (or mean
 outcome for regression) and **fidelity**, the share of rows where the rules
 agree with the model they explain. Fidelity answers "can I trust these rules
-for this model?" with a number.
+for this model?" with a number. Rule sets also report rule length, number of
+rules and, for resampled or forest rules, stability (Jaccard overlap of the
+rule set across resamples). Every rule report shows the ZeroR floor (majority
+class or mean) for comparison.
 
-### F4. RuleModel migration
+### F4. Direct rule learners: `RuleModel` keeps a job
 
-`RuleModel` stays until F1 to F3 reproduce its output (`kind="c50"` maps to
-`simplify="pessimistic"`). It is then deprecated with a warning for one minor
-release before removal.
+Research note (2026-12-02): `references/research/2026-12-02-rule-learners-for-part-f.md`.
+Tree-path rules never overlap and always cover every row, but they can be
+long. Direct rule learners optimise coverage and give short, ordered rule
+lists. Both are useful, so the split of roles is:
+
+- `.rules()` on any tree model: an explanation of that model (F1).
+- `explain_rules(model, X)`: an explanation of any model (F2).
+- `RuleModel(kind=...)`: one object for learners whose output *is* a rule
+  list. This follows the one-object-per-family rule (Part E2).
+
+Build order, smallest first:
+
+1. **ZeroR**: the floor in every rule report (F3).
+2. **OneR** (Holte 1993): the best single-feature rule set. Numeric features
+   are cut into buckets with a minimum class count (6 by default), and
+   adjacent buckets that predict the same class are merged. Missing values
+   form their own bucket and are never imputed. A mean-per-bucket regression
+   variant is an extension and is labelled as such. Used as a baseline and as
+   a one-feature explainer.
+3. **PART** (Frank & Witten 1998): an ordered rule list built from partial
+   trees. It reuses the existing tree code, so it gives the most value for its
+   size. It replaces today's `kind="c50"` path.
+4. **Later, after the forest slice:** SIRUS-style stable rules from forests,
+   and RuleFit only if a lasso solver already exists.
+
+Deferred, with reasons: CORELS, Bayesian Rule Lists and SLIPPER cost the most
+to build and their gains are narrow. RIPPER and CN2 stay candidates if PART
+falls short.
+
+`kind="c50"` keeps working until PART reproduces its use cases; then it
+becomes an alias with a one-release warning.
 
 Acceptance:
 - On a single tree, `rules(simplify="none")` reproduces today's path rules,
@@ -266,6 +297,9 @@ Acceptance:
   examples.
 - Fidelity equals an independent recomputation.
 - Missing values route in rules exactly as the model routes them.
+- OneR matches a hand computation on a small table (bucket boundaries, the
+  chosen feature, and missing values as their own bucket), and its accuracy is
+  never below ZeroR on training data.
 
 ## Out of Scope
 

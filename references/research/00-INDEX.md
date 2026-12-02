@@ -194,3 +194,4 @@ These 10 concrete implementations operationalize >85% of the theoretical advance
 - `2026-12-02-industry-pain-keyword-consolidation.md`: merges the measured keyword volumes (2026-11-16) with the business coverage map and current blog posts into a frozen list of 10 industry-pain topics for Spec 37; notes that no post mentions explainable AI.
 - `2026-12-02-blog-and-guides-audit.md`: validation of all 15 guides (runs, output, API, claims; verdicts and file:line fixes) and SEO audit of the 7 blog posts; flags that default l2=0.5 hides linear-leaf inference.
 - `2026-12-02-long-tail-keyword-volumes.csv`: measured US/India volumes for 57 business-intent phrases (Serpstat, 2026-12-02).
+- `2026-12-02-rule-learners-for-part-f.md`: OneR (Holte 1993) and the rule-learner family (PART, RIPPER, CORELS, SIRUS, RuleFit), explainability metrics, and the build order adopted in Spec 36 Part F.
