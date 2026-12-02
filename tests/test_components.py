@@ -1,7 +1,7 @@
 """Tests for ComponentModel and unified ModelReport."""
 
 import pytest
-from mltreelib.components import ComponentModel, ComponentResult
+from mltreelib.components import ComponentModel
 from mltreelib.report import ModelReport
 
 
@@ -86,7 +86,7 @@ def test_svd_component_model():
     assert len(scores) == 29
     assert len(scores[0]) == 1
 
-    recon = model.reconstruct(data)
+    model.reconstruct(data)
     errs = model.score_samples(data)
     assert max(errs) < 1e-6
 
@@ -119,7 +119,7 @@ def test_fastica_component_model():
     assert len(sources) == 100
     assert len(sources[0]) == 2
 
-    recon = model.reconstruct(mixed)
+    model.reconstruct(mixed)
     errs = model.score_samples(mixed)
     assert sum(errs) / 100.0 < 0.1
 
@@ -197,6 +197,53 @@ def test_pca_rotations_varimax_quartimax_promax():
     promax_pca = ComponentModel(kind="pca", n_components=2, rotation="promax", promax_m=4.0)
     promax_pca.fit(data)
     assert promax_pca.rotation_matrix_ is not None
+
+
+def test_varimax_uses_rotated_pca_basis_and_maximizes_numpy_criterion():
+    np = pytest.importorskip("numpy")
+    rng = np.random.default_rng(42)
+    factors = rng.multivariate_normal([0.0, 0.0], [[1.0, 0.35], [0.35, 1.0]], size=500)
+    quant, verbal = factors.T
+    data = np.column_stack(
+        [
+            500 + 100 * (weight * quant + rng.normal(0.0, noise, 500))
+            for weight, noise in ((0.85, 0.3), (0.80, 0.35), (0.75, 0.35), (0.70, 0.4))
+        ]
+        + [
+            500 + 100 * (weight * verbal + rng.normal(0.0, noise, 500))
+            for weight, noise in ((0.85, 0.3), (0.80, 0.35), (0.75, 0.35), (0.70, 0.4))
+        ]
+    ).tolist()
+
+    raw = ComponentModel(kind="pca", n_components=2, rotation="none").fit(data)
+    rotated = ComponentModel(kind="pca", n_components=2, rotation="varimax").fit(data)
+    raw_vectors = np.asarray(raw.components_, dtype=float).T
+    rotation = np.asarray(rotated.rotation_matrix_, dtype=float)
+    rotated_vectors = np.asarray(rotated.components_, dtype=float).T
+    np.testing.assert_allclose(rotated_vectors, raw_vectors @ rotation, atol=1e-12, rtol=1e-12)
+
+    def criterion(values):
+        p = values.shape[0]
+        return np.sum(values**4) - np.sum(np.sum(values**2, axis=0) ** 2) / p
+
+    def numpy_varimax(values, gamma=1.0, max_iter=1000, tol=1e-12):
+        p, k = values.shape
+        rotation = np.eye(k)
+        previous = 0.0
+        for _ in range(max_iter):
+            projected = values @ rotation
+            target = projected**3 - gamma / p * projected @ np.diag(np.diag(projected.T @ projected))
+            u, singular, vh = np.linalg.svd(values.T @ target)
+            rotation = u @ vh
+            current = singular.sum()
+            if current < previous * (1.0 + tol):
+                break
+            previous = current
+        return values @ rotation
+
+    expected = numpy_varimax(raw_vectors)
+    actual = rotated_vectors
+    assert criterion(actual) == pytest.approx(criterion(expected), rel=1e-12, abs=1e-14)
 
 
 def test_nmf_solvers_and_regularization():
