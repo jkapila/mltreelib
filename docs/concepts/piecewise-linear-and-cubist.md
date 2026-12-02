@@ -138,7 +138,7 @@ concrete_tree.fit(train)
 ruleset = concrete_tree.extract_rules()
 print(f"Extracted {len(ruleset.rules)} Transparent Rules:")
 for r in ruleset.rules:
-    print(f"  RULE #{r.id} (Cover: {r.cover} samples, Confidence: {r.confidence:.2f}):")
+    print(f"  RULE #{r.id} (Cover: {r.cover} samples):")
     print(f"    IF {' AND '.join(r.conditions)}")
     print(f"    THEN Leaf #{r.leaf_id} prediction = {r.prediction:.2f}")
 ```
@@ -146,25 +146,25 @@ for r in ruleset.rules:
 <!-- output -->
 ```text
 Extracted 7 Transparent Rules:
-  RULE #1 (Cover: 328 samples, Confidence: 0.95):
+  RULE #1 (Cover: 328 samples):
     IF Cement > 159.0000 AND Cement <= 356.0000 AND Age > 14.0000
     THEN Leaf #4 prediction = 39.96
-  RULE #2 (Cover: 140 samples, Confidence: 0.95):
+  RULE #2 (Cover: 140 samples):
     IF Cement <= 350.0000 AND Age <= 7.0000
     THEN Leaf #0 prediction = 15.55
-  RULE #3 (Cover: 86 samples, Confidence: 0.95):
+  RULE #3 (Cover: 86 samples):
     IF Cement <= 159.0000 AND Age > 14.0000
     THEN Leaf #3 prediction = 25.28
-  RULE #4 (Cover: 76 samples, Confidence: 0.95):
+  RULE #4 (Cover: 76 samples):
     IF Cement > 350.0000 AND Age <= 14.0000
     THEN Leaf #2 prediction = 36.09
-  RULE #5 (Cover: 74 samples, Confidence: 0.95):
+  RULE #5 (Cover: 74 samples):
     IF Cement > 356.0000 AND Water <= 181.1000 AND Age > 14.0000
     THEN Leaf #5 prediction = 64.02
-  RULE #6 (Cover: 51 samples, Confidence: 0.95):
+  RULE #6 (Cover: 51 samples):
     IF Cement <= 350.0000 AND Age > 7.0000 AND Age <= 14.0000
     THEN Leaf #1 prediction = 27.67
-  RULE #7 (Cover: 45 samples, Confidence: 0.95):
+  RULE #7 (Cover: 45 samples):
     IF Cement > 356.0000 AND Water > 181.1000 AND Age > 14.0000
     THEN Leaf #6 prediction = 46.42
 ```

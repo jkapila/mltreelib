@@ -24,7 +24,7 @@ class RuleResult:
     rules: list[str]
     predictions: list[float]
     default_prediction: float
-    default_confidence: float
+    default_confidence: float | None
     report: ModelReport
 
 
@@ -44,6 +44,9 @@ class RuleModel:
         Minimum leaf samples per rule.
     prune : bool, default=True
         Whether to greedily prune rule preconditions using pessimistic error bounds.
+    simplify : {"none", "pessimistic"}, optional
+        Overrides ``prune``: ``"none"`` keeps one rule per leaf (rules reproduce the
+        tree's predictions); ``"pessimistic"`` drops preconditions.
     cf : float, default=0.25
         Quinlan's confidence factor CF for pessimistic pruning (default 0.25).
     """
@@ -58,7 +61,12 @@ class RuleModel:
         min_rows: int = 20,
         prune: bool = True,
         cf: float = 0.25,
+        simplify: str | None = None,
     ) -> None:
+        if simplify is not None:
+            if simplify not in ("none", "pessimistic"):
+                raise ValueError("simplify must be 'none' or 'pessimistic'.")
+            prune = simplify == "pessimistic"
         self.kind = kind.lower().strip()
         self.max_depth = max_depth
         self.min_rows = min_rows
@@ -99,6 +107,8 @@ class RuleModel:
         tree.fit(x_dense, [float(v) for v in y])
         self._tree = tree
         self._ruleset = tree.extract_rules(
+            x_dense,
+            [float(v) for v in y],
             prune=self.prune,
             cf=self.cf,
         )
@@ -127,8 +137,8 @@ class RuleModel:
         return self._ruleset.default_prediction
 
     @property
-    def default_confidence_(self) -> float:
-        """Confidence of the default fallback rule."""
+    def default_confidence_(self) -> float | None:
+        """Share of training rows in the default class; ``None`` for regression or without data."""
         if not self._fitted or self._ruleset is None:
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
         return self._ruleset.default_confidence
@@ -150,7 +160,11 @@ class RuleModel:
             structure={
                 "rule_count": n_rules,
                 "default_prediction": f"{self.default_prediction_:.4f}",
-                "default_confidence": f"{self.default_confidence_ * 100.0:.1f}%",
+                "default_confidence": (
+                    "n/a"
+                    if self.default_confidence_ is None
+                    else f"{self.default_confidence_ * 100.0:.1f}%"
+                ),
             },
             nominal_complexity=n_rules,
             capabilities=["predict", "rules"],
@@ -169,6 +183,7 @@ class RuleModel:
             "min_rows": self.min_rows,
             "prune": self.prune,
             "cf": self.cf,
+            "simplify": "pessimistic" if self.prune else "none",
         }
 
     def to_json(self) -> str:

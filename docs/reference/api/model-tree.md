@@ -81,10 +81,14 @@ Explain a k-NN prediction for a single query row (neighbors, distances, targets,
 ### ModelTree.extract_rules
 
 ```python
-extract_rules(self, /, x=None, y=None, prune=True, cf=0.25)
+extract_rules(self, /, x=None, y=None, prune=True, cf=0.25, simplify=None)
 ```
 
 Extract a C5.0-style rule set from this fitted tree.
+
+`simplify="none"` keeps one rule per leaf (reproduces `predict`);
+`"pessimistic"` (default) drops preconditions by the pessimistic error
+bound and needs `x`, `y`. `prune` is the legacy boolean form.
 
 ### ModelTree.fast_interactions
 

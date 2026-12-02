@@ -5,8 +5,9 @@
 //! 2. Path Simplification: Multiple tests on the same feature are combined into tight intervals.
 //! 3. Rule Pruning: Preconditions are greedily pruned using Quinlan's pessimistic error
 //!    rate upper bounds with confidence factor CF (default 0.25).
-//! 4. Rule-Set Inference: Evaluates rules by highest-confidence vote, falling back to a default rule.
+//! 4. Rule-Set Inference: Evaluates rules by best rank (confidence, or lowest RMSE), falling back to a default rule.
 
+use crate::node_stats::LeafModel;
 use std::fmt;
 
 /// Relational operator in a rule condition.
@@ -38,9 +39,22 @@ pub struct RuleCondition {
     pub col_name: String,
     pub op: ConditionOp,
     pub threshold: f64,
+    /// Split-precision grid the tree compares on (`None` = raw values).
+    pub grid: Option<f64>,
 }
 
 impl RuleCondition {
+    /// The value as the tree compares it (rounded to the split-precision grid).
+    fn on_grid(&self, v: f64) -> f64 {
+        match self.grid {
+            Some(p) if p > 0.0 => {
+                let q = 1.0 / p;
+                (v * q).round() / q
+            }
+            _ => v,
+        }
+    }
+
     /// Evaluate whether this condition is satisfied by a feature vector.
     pub fn matches(&self, row: &[Option<f64>]) -> bool {
         let val = row.get(self.col).copied().flatten();
@@ -48,8 +62,8 @@ impl RuleCondition {
             (ConditionOp::IsMissing, None) => true,
             (ConditionOp::IsMissing, Some(_)) => false,
             (_, None) => false,
-            (ConditionOp::LessOrEqual, Some(v)) => v <= self.threshold,
-            (ConditionOp::GreaterThan, Some(v)) => v > self.threshold,
+            (ConditionOp::LessOrEqual, Some(v)) => self.on_grid(v) <= self.threshold,
+            (ConditionOp::GreaterThan, Some(v)) => self.on_grid(v) > self.threshold,
             (ConditionOp::InSet(set), Some(v)) => set.iter().any(|&item| (item - v).abs() < 1e-9),
             (ConditionOp::NotInSet(set), Some(v)) => !set.iter().any(|&item| (item - v).abs() < 1e-9),
         }
@@ -68,19 +82,92 @@ impl fmt::Display for RuleCondition {
     }
 }
 
+/// How rule errors are measured.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RuleTarget {
+    /// Continuous target: report MAE / RMSE on covered rows.
+    Regression,
+    /// Binary probability target: error = predicted class (p >= 0.5) differs.
+    Binary,
+    /// Class-index target: error = predicted class differs.
+    Class,
+}
+
+/// Statistics of one rule (or candidate condition set) on data.
+#[derive(Clone, Debug, Default)]
+pub struct RuleStats {
+    pub cover: usize,
+    pub errors: Option<usize>,
+    pub mae: Option<f64>,
+    pub rmse: Option<f64>,
+}
+
+/// Cover and error of `conds` on `(x, y)`, with predictions from `leaf`.
+pub fn rule_stats(
+    conds: &[RuleCondition],
+    leaf: &LeafModel,
+    x: &[Vec<Option<f64>>],
+    y: &[f64],
+    target: RuleTarget,
+) -> RuleStats {
+    let (mut cover, mut errors, mut sae, mut sse) = (0usize, 0usize, 0.0f64, 0.0f64);
+    for (row, &t) in x.iter().zip(y) {
+        if !conds.iter().all(|c| c.matches(row)) {
+            continue;
+        }
+        cover += 1;
+        let p = leaf.predict(row);
+        match target {
+            RuleTarget::Regression => {
+                sae += (p - t).abs();
+                sse += (p - t) * (p - t);
+            }
+            RuleTarget::Binary => errors += ((p >= 0.5) != (t >= 0.5)) as usize,
+            RuleTarget::Class => errors += ((p - t).abs() > 1e-9) as usize,
+        }
+    }
+    let reg = target == RuleTarget::Regression && cover > 0;
+    RuleStats {
+        cover,
+        errors: (target != RuleTarget::Regression).then_some(errors),
+        mae: reg.then(|| sae / cover as f64),
+        rmse: reg.then(|| (sse / cover as f64).sqrt()),
+    }
+}
+
 /// A single IF-THEN rule extracted from tree branches.
+///
+/// `prediction` is the nominal leaf response (mean / probability). The value a
+/// rule predicts for a row is `predict_row`: the leaf model applied to that row.
+/// `errors`, `confidence`, `mae` and `rmse` are `None` when no data was given
+/// (never invented); `mae`/`rmse` apply to regression, `errors`/`confidence`
+/// to classification.
 #[derive(Clone, Debug)]
 pub struct Rule {
     pub id: usize,
     pub conditions: Vec<RuleCondition>,
     pub prediction: f64,
     pub cover: usize,
-    pub errors: usize,
-    pub confidence: f64,
+    pub errors: Option<usize>,
+    pub confidence: Option<f64>,
+    pub mae: Option<f64>,
+    pub rmse: Option<f64>,
     pub leaf_id: usize,
+    pub leaf: Option<LeafModel>,
 }
 
 impl Rule {
+    /// Prediction for a row that matches this rule: the leaf model applied to it.
+    pub fn predict_row(&self, row: &[Option<f64>]) -> f64 {
+        self.leaf.as_ref().map_or(self.prediction, |l| l.predict(row))
+    }
+
+    /// Ordering key when several rules match (higher wins): confidence for
+    /// classification, negative RMSE for regression, lowest when unavailable.
+    pub fn rank(&self) -> f64 {
+        self.confidence.or(self.rmse.map(|r| -r)).unwrap_or(f64::NEG_INFINITY)
+    }
+
     /// Test if all preconditions match a row.
     pub fn matches(&self, row: &[Option<f64>]) -> bool {
         self.conditions.iter().all(|c| c.matches(row))
@@ -119,10 +206,9 @@ impl Rule {
                 }
             }
 
-            let name = self
-                .conditions
-                .iter()
-                .find(|c| c.col == col)
+            let first = self.conditions.iter().find(|c| c.col == col);
+            let grid = first.and_then(|c| c.grid);
+            let name = first
                 .map(|c| c.col_name.clone())
                 .unwrap_or_else(|| format!("x{}", col));
 
@@ -132,6 +218,7 @@ impl Rule {
                     col_name: name.clone(),
                     op: ConditionOp::GreaterThan,
                     threshold: gt,
+                    grid,
                 });
             }
             if let Some(le) = min_le {
@@ -140,6 +227,7 @@ impl Rule {
                     col_name: name,
                     op: ConditionOp::LessOrEqual,
                     threshold: le,
+                    grid,
                 });
             }
             simplified.extend(other_conds);
@@ -149,15 +237,18 @@ impl Rule {
     }
 }
 
+fn pct(v: Option<f64>) -> String {
+    v.map_or("n/a".into(), |c| format!("{:.1}%", c * 100.0))
+}
+
 impl fmt::Display for Rule {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let na = |v: Option<f64>| v.map_or("n/a".into(), |x| format!("{x:.4}"));
+        let err = self.errors.map_or("n/a".into(), |e| e.to_string());
         writeln!(
             f,
-            "Rule {} (cover: {}, errors: {}, confidence: {:.1}%):",
-            self.id,
-            self.cover,
-            self.errors,
-            self.confidence * 100.0
+            "Rule {} (cover: {}, errors: {}, confidence: {}, mae: {}, rmse: {}):",
+            self.id, self.cover, err, pct(self.confidence), na(self.mae), na(self.rmse)
         )?;
         if self.conditions.is_empty() {
             writeln!(f, "  IF (always true)")?;
@@ -170,7 +261,12 @@ impl fmt::Display for Rule {
                 }
             }
         }
-        write!(f, "  THEN prediction = {:.4}", self.prediction)
+        match &self.leaf {
+            Some(l) if l.linear.is_some() || l.mars.is_some() || l.knn.is_some() => {
+                write!(f, "  THEN leaf model (mean response {:.4})", self.prediction)
+            }
+            _ => write!(f, "  THEN prediction = {:.4}", self.prediction),
+        }
     }
 }
 
@@ -179,7 +275,7 @@ impl fmt::Display for Rule {
 pub struct RuleSet {
     pub rules: Vec<Rule>,
     pub default_prediction: f64,
-    pub default_confidence: f64,
+    pub default_confidence: Option<f64>,
     pub col_names: Vec<String>,
 }
 
@@ -202,13 +298,13 @@ impl RuleSet {
             if rule.matches(row) {
                 match best_rule {
                     None => best_rule = Some(rule),
-                    Some(b) if rule.confidence > b.confidence => best_rule = Some(rule),
+                    Some(b) if rule.rank() > b.rank() => best_rule = Some(rule),
                     _ => {}
                 }
             }
         }
         best_rule
-            .map(|r| r.prediction)
+            .map(|r| r.predict_row(row))
             .unwrap_or(self.default_prediction)
     }
 
@@ -221,18 +317,18 @@ impl RuleSet {
     pub fn to_text(&self) -> String {
         let mut out = String::new();
         out.push_str(&format!(
-            "RuleSet ({} rules, default prediction = {:.4}, default confidence = {:.1}%):\n\n",
+            "RuleSet ({} rules, default prediction = {:.4}, default confidence = {}):\n\n",
             self.rules.len(),
             self.default_prediction,
-            self.default_confidence * 100.0
+            pct(self.default_confidence)
         ));
         for rule in &self.rules {
             out.push_str(&format!("{}\n\n", rule));
         }
         out.push_str(&format!(
-            "Default Rule:\n  THEN prediction = {:.4} (confidence: {:.1}%)\n",
+            "Default Rule:\n  THEN prediction = {:.4} (confidence: {})\n",
             self.default_prediction,
-            self.default_confidence * 100.0
+            pct(self.default_confidence)
         ));
         out
     }
@@ -260,20 +356,9 @@ pub fn pessimistic_error_bound(errors: usize, n: usize, z: f64) -> f64 {
     (numerator / denominator).clamp(0.0, 1.0)
 }
 
-/// Convert confidence factor CF (e.g. 0.25) to standard normal z quantile.
+/// Upper-bound normal deviate for confidence factor CF as in C4.5:
+/// z = Phi^-1(1 - CF), so a smaller CF gives a larger z (more pessimistic).
+/// CF = 0.25 gives 0.6745. Monotone decreasing in CF.
 pub fn cf_to_z(cf: f64) -> f64 {
-    // Tabulated two-tailed standard normal quantiles for typical Quinlan CF values
-    if cf <= 0.01 {
-        2.326
-    } else if cf <= 0.05 {
-        1.645
-    } else if cf <= 0.10 {
-        1.282
-    } else if cf <= 0.25 {
-        0.674 // Quinlan's classic default CF=25%
-    } else if cf <= 0.50 {
-        0.000
-    } else {
-        0.674
-    }
+    crate::family::std_norm_inv_cdf(1.0 - cf)
 }

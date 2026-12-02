@@ -7,7 +7,7 @@ Quinlan C4.5 / C5.0 rule extraction, condition interval simplification, and pess
 ## RuleModel
 
 ```python
-class RuleModel(kind: 'str' = 'c50', *, max_depth: 'int' = 6, min_rows: 'int' = 20, prune: 'bool' = True, cf: 'float' = 0.25) -> 'None'
+class RuleModel(kind: 'str' = 'c50', *, max_depth: 'int' = 6, min_rows: 'int' = 20, prune: 'bool' = True, cf: 'float' = 0.25, simplify: 'str | None' = None) -> 'None'
 ```
 
 Unified Rule-Set Extraction and Pruning Model.
@@ -25,6 +25,9 @@ min_rows : int, default=20
     Minimum leaf samples per rule.
 prune : bool, default=True
     Whether to greedily prune rule preconditions using pessimistic error bounds.
+simplify : {"none", "pessimistic"}, optional
+    Overrides ``prune``: ``"none"`` keeps one rule per leaf (rules reproduce the
+    tree's predictions); ``"pessimistic"`` drops preconditions.
 cf : float, default=0.25
     Quinlan's confidence factor CF for pessimistic pruning (default 0.25).
 
@@ -98,7 +101,7 @@ Return fitted model snapshot as JSON string.
 @default_confidence_
 ```
 
-Confidence of the default fallback rule.
+Share of training rows in the default class; ``None`` for regression or without data.
 
 ### RuleModel.default_prediction_
 
@@ -127,7 +130,7 @@ Extracted IF-THEN rules.
 ## RuleResult
 
 ```python
-class RuleResult(rules: 'list[str]', predictions: 'list[float]', default_prediction: 'float', default_confidence: 'float', report: 'ModelReport') -> None
+class RuleResult(rules: 'list[str]', predictions: 'list[float]', default_prediction: 'float', default_confidence: 'float | None', report: 'ModelReport') -> None
 ```
 
 Fitted rule-set inference outputs.

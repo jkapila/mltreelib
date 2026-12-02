@@ -3512,14 +3512,28 @@ impl PyRule {
         self.inner.cover
     }
 
+    /// Misclassified covered rows (classification); `None` without data or for regression.
     #[getter]
-    fn errors(&self) -> usize {
+    fn errors(&self) -> Option<usize> {
         self.inner.errors
     }
 
+    /// 1 - pessimistic error bound; `None` without data or for regression.
     #[getter]
-    fn confidence(&self) -> f64 {
+    fn confidence(&self) -> Option<f64> {
         self.inner.confidence
+    }
+
+    /// Mean absolute error on covered rows (regression with data), else `None`.
+    #[getter]
+    fn mae(&self) -> Option<f64> {
+        self.inner.mae
+    }
+
+    /// Root mean squared error on covered rows (regression with data), else `None`.
+    #[getter]
+    fn rmse(&self) -> Option<f64> {
+        self.inner.rmse
     }
 
     #[getter]
@@ -3556,7 +3570,7 @@ impl PyRuleSet {
     }
 
     #[getter]
-    fn default_confidence(&self) -> f64 {
+    fn default_confidence(&self) -> Option<f64> {
         self.inner.default_confidence
     }
 
@@ -5698,14 +5712,33 @@ impl PyModelTree {
     }
 
     /// Extract a C5.0-style rule set from this fitted tree.
-    #[pyo3(signature = (x = None, y = None, prune = true, cf = 0.25))]
+    ///
+    /// `simplify="none"` keeps one rule per leaf (reproduces `predict`);
+    /// `"pessimistic"` (default) drops preconditions by the pessimistic error
+    /// bound and needs `x`, `y`. `prune` is the legacy boolean form.
+    #[pyo3(signature = (x = None, y = None, prune = true, cf = 0.25, simplify = None))]
     fn extract_rules(
         &mut self,
         x: Option<Vec<Vec<Option<Bound<'_, PyAny>>>>>,
         y: Option<Vec<f64>>,
         prune: Option<bool>,
         cf: Option<f64>,
+        simplify: Option<&str>,
     ) -> PyResult<PyRuleSet> {
+        let prune = match simplify {
+            Some("none") => false,
+            Some("pessimistic") => true,
+            Some(other) => {
+                return Err(PyValueError::new_err(format!(
+                    "simplify must be 'none' or 'pessimistic', got '{other}'"
+                )))
+            }
+            None => prune.unwrap_or(true),
+        };
+        let cf = cf.unwrap_or(0.25);
+        if !(cf > 0.0 && cf < 1.0) {
+            return Err(PyValueError::new_err("cf must be in (0, 1)"));
+        }
         let x_coerced = match x {
             Some(rows) => Some(coerce_rows(rows, &self.params.dtypes, &mut self.vocabs, false)?),
             None => None,
@@ -5714,8 +5747,8 @@ impl PyModelTree {
         let ruleset = t.extract_rules(
             x_coerced.as_deref(),
             y.as_deref(),
-            prune.unwrap_or(true),
-            cf.unwrap_or(0.25),
+            prune,
+            cf,
         );
         Ok(PyRuleSet { inner: ruleset })
     }

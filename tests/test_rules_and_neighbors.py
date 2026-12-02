@@ -37,7 +37,7 @@ def test_rule_extraction_c50():
     assert all(isinstance(r, Rule) for r in rules)
     first_rule = rules[0]
     assert first_rule.cover > 0
-    assert 0.0 <= first_rule.confidence <= 1.0
+    assert first_rule.confidence is None and first_rule.rmse >= 0.0  # regression: RMSE, not a hit rate
     assert len(first_rule.conditions) > 0
 
     # Test prediction

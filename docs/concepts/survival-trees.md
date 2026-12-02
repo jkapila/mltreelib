@@ -461,63 +461,63 @@ print(rules)
 
 <!-- output -->
 ```text
-RuleSet (4 rules, default prediction = 0.0000, default confidence = 50.0%):
+RuleSet (4 rules, default prediction = 1.3030, default confidence = n/a):
 
-Rule 1 (cover: 189, errors: 0, confidence: 95.0%):
+Rule 1 (cover: 189, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
   IF biomarker <= -0.5670
   THEN prediction = 1.6617
 
-Rule 2 (cover: 176, errors: 0, confidence: 95.0%):
+Rule 2 (cover: 176, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
   IF biomarker > -0.5670
      AND biomarker <= 0.2120
   THEN prediction = 1.3951
 
-Rule 3 (cover: 148, errors: 0, confidence: 95.0%):
+Rule 3 (cover: 148, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
   IF biomarker > 0.2120
      AND biomarker <= 0.9510
   THEN prediction = 1.0404
 
-Rule 4 (cover: 87, errors: 0, confidence: 95.0%):
+Rule 4 (cover: 87, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
   IF biomarker > 0.9510
   THEN prediction = 0.7843
 
 Default Rule:
-  THEN prediction = 0.0000 (confidence: 50.0%)
+  THEN prediction = 1.3030 (confidence: n/a)
 ```
 
 Console Output on Benchmark Cohort ($N=600$ training):
 
 ```text
-RuleSet (5 rules, default prediction = 0.0000, default confidence = 50.0%):
+RuleSet (5 rules, default prediction = 2.7142, default confidence = n/a):
 
-Rule 1 (cover: 161, errors: 0, confidence: 95.0%):
+Rule 1 (cover: 161, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
   IF biomarker <= -0.1550
      AND age > 5.7510
   THEN prediction = 1.9882
 
-Rule 2 (cover: 152, errors: 0, confidence: 95.0%):
+Rule 2 (cover: 152, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
   IF biomarker > -0.1550
      AND biomarker <= 1.4710
      AND age > 6.1680
   THEN prediction = 1.6175
 
-Rule 3 (cover: 135, errors: 0, confidence: 95.0%):
+Rule 3 (cover: 135, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
   IF biomarker > -0.1550
      AND biomarker <= 1.4710
      AND age <= 6.1680
   THEN prediction = 2.9680
 
-Rule 4 (cover: 111, errors: 0, confidence: 95.0%):
+Rule 4 (cover: 111, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
   IF biomarker <= -0.1550
      AND age <= 5.7510
   THEN prediction = 5.6830
 
-Rule 5 (cover: 41, errors: 0, confidence: 95.0%):
+Rule 5 (cover: 41, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
   IF biomarker > 1.4710
   THEN prediction = 0.7579
 
 Default Rule:
-  THEN prediction = 0.0000 (confidence: 50.0%)
+  THEN prediction = 2.7142 (confidence: n/a)
 ```
 
 ---

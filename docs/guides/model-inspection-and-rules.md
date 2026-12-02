@@ -78,9 +78,10 @@ Path("concrete_tree.dot").write_text(dot_str)
 print("Exported Graphviz DOT string (length:", len(dot_str), "chars)")
 
 # 4. Extract Quinlan-style IF-THEN rules.
-# For linear leaves, this scalar is a representative rule value, not a full
-# prediction equation. Use leaves() and predict() to inspect the local model.
-ruleset = tree.extract_rules(X.tolist(), y.tolist())
+# Each rule carries its leaf model: ruleset.predict(X) matches tree.predict(X).
+# For linear leaves, r.prediction is only the leaf's mean response; use
+# leaves() to inspect the local equation.
+ruleset = tree.extract_rules(X.tolist(), y.tolist(), simplify="none")
 print(f"\nExtracted {len(ruleset.rules)} Global Decision Rules:")
 for r in ruleset.rules:
     conditions_str = " AND ".join(r.conditions)
@@ -102,29 +103,32 @@ print("Local predictions:", [round(v, 2) for v in tree.predict(X[leaf_rows])])
 Exported Graphviz DOT string (length: 817 chars)
 
 Extracted 4 Global Decision Rules:
-  RULE #1 (Cover: 63 samples):
+  RULE #1 (Cover: 62 samples):
     IF Cement > 369.0130 AND Age > 28.0000
     THEN Leaf #3 representative prediction = 39.23
-  RULE #2 (Cover: 92 samples):
-    IF Cement <= 369.0130 AND Age > 28.0000
-    THEN Leaf #2 representative prediction = 26.86
-  RULE #3 (Cover: 244 samples):
-    IF Cement > 341.9010 AND Age <= 28.0000
-    THEN Leaf #1 representative prediction = 11.64
-  RULE #4 (Cover: 201 samples):
+  RULE #2 (Cover: 202 samples):
     IF Cement <= 341.9010 AND Age <= 28.0000
     THEN Leaf #0 representative prediction = 0.09
+  RULE #3 (Cover: 93 samples):
+    IF Cement <= 369.0130 AND Age > 28.0000
+    THEN Leaf #2 representative prediction = 26.86
+  RULE #4 (Cover: 243 samples):
+    IF Cement > 341.9010 AND Age <= 28.0000
+    THEN Leaf #1 representative prediction = 11.64
 
 Leaf #0 local linear model: -3.4443 + (0.0872 * Cement) + (-0.1427 * Water) + (0.3417 * Age)
 Local predictions: [5.22, 3.83]
 ```
 
-The rule extractor reports one scalar per path. For a linear leaf, the fitted
+Each rule carries its leaf model, so `ruleset.predict()` reproduces
+`tree.predict()`; `r.prediction` is the leaf's mean response. For a linear leaf, the fitted
 local equation lives in `tree.leaves()` as `intercept`, `cols`, and `coef`.
-Evaluate that equation through `tree.predict()` for actual rows. If you
-request rule confidence with training rows, it is an empirical
-extraction score, not a calibrated prediction interval or a guarantee of
-statistical certainty.
+Pass `x` and `y` to `extract_rules` to get statistics from data: cover, and for
+regression the rule's `mae` and `rmse`, for classification `errors` and a pessimistic
+`confidence`. Without data, only cover is reported and the other statistics are `None`
+(printed `n/a`). Use `simplify="none"` for exactly one rule per leaf; the default
+`"pessimistic"` drops preconditions when data is given. These are empirical
+scores, not calibrated prediction intervals.
 
 ### Production Deployment Checklist
 1. **Inputs Contract**: Record exact column names, data types, and unit scales.

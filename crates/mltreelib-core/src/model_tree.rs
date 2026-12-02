@@ -2361,10 +2361,15 @@ impl ModelTree {
 
     /// Extract a C5.0-style rule set from this fitted tree.
     ///
-    /// Each path from root to leaf becomes an IF-THEN rule.
-    /// When training data `x` and `y` are provided, empirical coverage and error
-    /// rates are computed, and preconditions can be greedily pruned using Quinlan's
-    /// pessimistic error rate upper bound (binomial confidence interval with `cf`).
+    /// Each root-to-leaf path becomes an IF-THEN rule that carries its leaf
+    /// model, so a rule predicts exactly what `predict` does for a row routed
+    /// to that leaf. With `prune = false` the rules are one per leaf and form a
+    /// partition (for rows without missing split values). With data `x`, `y`,
+    /// cover and errors come from the data (regression: MAE and RMSE) and
+    /// `prune = true` greedily drops preconditions using Quinlan's pessimistic
+    /// error bound (classification) or non-increasing RMSE (regression);
+    /// rules left with identical conditions are merged. Without data, cover is
+    /// the leaf size and error statistics are `None`.
     pub fn extract_rules(
         &self,
         x: Option<&[Vec<Option<f64>>]>,
@@ -2372,134 +2377,118 @@ impl ModelTree {
         prune: bool,
         cf: f64,
     ) -> crate::rules::RuleSet {
-        use crate::rules::{cf_to_z, pessimistic_error_bound, Rule, RuleCondition, RuleSet};
+        use crate::rules::{cf_to_z, pessimistic_error_bound, rule_stats, Rule, RuleCondition, RuleSet, RuleTarget};
 
         let mut raw_rules: Vec<Rule> = Vec::new();
         let mut path: Vec<RuleCondition> = Vec::new();
-
         self.traverse_for_rules(self.root, &mut path, &mut raw_rules);
 
-        let default_prediction = self.nodes[self.root]
-            .leaf
-            .as_ref()
-            .map(|l| l.predict(&[]))
-            .unwrap_or(0.0);
-
-        let z = cf_to_z(cf);
-
-        let mut final_rules: Vec<Rule> = Vec::new();
-        for (idx, mut rule) in raw_rules.into_iter().enumerate() {
-            rule.id = idx + 1;
-            rule.simplify_conditions();
-
-            if let (Some(x_data), Some(y_data)) = (x, y) {
-                let mut cover = 0;
-                let mut errors = 0;
-                let is_classifier = self.params.leaf_family == LeafFamily::Binomial
-                    || self.params.leaf_family == LeafFamily::Probit;
-
-                for (row, &target) in x_data.iter().zip(y_data.iter()) {
-                    if rule.matches(row) {
-                        cover += 1;
-                        if is_classifier {
-                            let pred_class: f64 = if rule.prediction >= 0.5 { 1.0 } else { 0.0 };
-                            let true_class: f64 = if target >= 0.5 { 1.0 } else { 0.0 };
-                            if (pred_class - true_class).abs() > 1e-9 {
-                                errors += 1;
-                            }
-                        } else {
-                            let tol = (rule.prediction * 0.15).abs().max(1.0);
-                            if (rule.prediction - target).abs() > tol {
-                                errors += 1;
-                            }
-                        }
+        let family = self.params.leaf_family;
+        let target = match family {
+            LeafFamily::Binomial | LeafFamily::Probit => RuleTarget::Binary,
+            LeafFamily::Softmax => RuleTarget::Class,
+            _ => RuleTarget::Regression,
+        };
+        // Default rule = the root prediction: training mean / probability from
+        // the root's stored stats; majority class (softmax) or cover-weighted
+        // median time (survival), whose root mean is not a prediction.
+        let default_prediction = match family {
+            LeafFamily::Softmax => {
+                let mut votes: Vec<(f64, usize)> = Vec::new();
+                for r in &raw_rules {
+                    match votes.iter_mut().find(|v| v.0 == r.prediction) {
+                        Some(v) => v.1 += r.cover,
+                        None => votes.push((r.prediction, r.cover)),
                     }
                 }
+                votes.iter().max_by_key(|v| v.1).map_or(0.0, |v| v.0)
+            }
+            LeafFamily::Survival => {
+                let n: usize = raw_rules.iter().map(|r| r.cover).sum();
+                raw_rules.iter().map(|r| r.prediction * r.cover as f64).sum::<f64>() / n.max(1) as f64
+            }
+            _ => self.nodes[self.root].stats.mean,
+        };
 
-                rule.cover = cover;
-                rule.errors = errors;
-                let base_pessimistic = pessimistic_error_bound(errors, cover, z);
-                rule.confidence = (1.0 - base_pessimistic).max(0.01);
-
-                // Precondition pruning: greedily test dropping individual conditions
-                if prune && rule.conditions.len() > 1 {
-                    let mut current_conditions = rule.conditions.clone();
-                    let mut current_err = base_pessimistic;
-
+        let z = cf_to_z(cf);
+        let data = x.zip(y);
+        let mut final_rules: Vec<Rule> = Vec::new();
+        for mut rule in raw_rules {
+            rule.simplify_conditions();
+            if let (Some((x_data, y_data)), Some(leaf)) = (data, rule.leaf.clone()) {
+                let apply = |rule: &mut Rule, st: crate::rules::RuleStats| {
+                    rule.cover = st.cover;
+                    rule.errors = st.errors;
+                    rule.mae = st.mae;
+                    rule.rmse = st.rmse;
+                    rule.confidence = st
+                        .errors
+                        .map(|e| (1.0 - pessimistic_error_bound(e, st.cover, z)).max(0.01));
+                };
+                let mut st = rule_stats(&rule.conditions, &leaf, x_data, y_data, target);
+                apply(&mut rule, st.clone());
+                if prune {
                     let mut i = 0;
-                    while i < current_conditions.len() {
-                        let mut trial_conditions = current_conditions.clone();
-                        trial_conditions.remove(i);
-
-                        let mut t_cover = 0;
-                        let mut t_errors = 0;
-                        for (row, &target) in x_data.iter().zip(y_data.iter()) {
-                            let matches = trial_conditions.iter().all(|c| c.matches(row));
-                            if matches {
-                                t_cover += 1;
-                                if is_classifier {
-                                    let pred_class: f64 = if rule.prediction >= 0.5 { 1.0 } else { 0.0 };
-                                    let true_class: f64 = if target >= 0.5 { 1.0 } else { 0.0 };
-                                    if (pred_class - true_class).abs() > 1e-9 {
-                                        t_errors += 1;
-                                    }
-                                } else {
-                                    let tol = (rule.prediction * 0.15).abs().max(1.0);
-                                    if (rule.prediction - target).abs() > tol {
-                                        t_errors += 1;
-                                    }
+                    while rule.conditions.len() > 1 && i < rule.conditions.len() {
+                        let mut trial = rule.conditions.clone();
+                        trial.remove(i);
+                        let t = rule_stats(&trial, &leaf, x_data, y_data, target);
+                        let better = t.cover > 0
+                            && match (t.errors, st.errors, t.rmse, st.rmse) {
+                                (Some(te), Some(se), _, _) => {
+                                    pessimistic_error_bound(te, t.cover, z)
+                                        <= pessimistic_error_bound(se, st.cover, z)
                                 }
-                            }
-                        }
-
-                        let trial_pessimistic = pessimistic_error_bound(t_errors, t_cover, z);
-                        if t_cover > 0 && trial_pessimistic <= current_err {
-                            current_conditions = trial_conditions;
-                            current_err = trial_pessimistic;
-                            rule.cover = t_cover;
-                            rule.errors = t_errors;
-                            rule.confidence = (1.0 - trial_pessimistic).max(0.01);
+                                (_, _, Some(tr), Some(sr)) => tr <= sr,
+                                _ => false,
+                            };
+                        if better {
+                            rule.conditions = trial;
+                            st = t.clone();
+                            apply(&mut rule, t);
                         } else {
                             i += 1;
                         }
                     }
-                    rule.conditions = current_conditions;
                 }
             }
-
             final_rules.push(rule);
         }
 
         final_rules.sort_by(|a, b| {
-            b.confidence
-                .partial_cmp(&a.confidence)
+            b.rank()
+                .partial_cmp(&a.rank())
                 .unwrap_or(std::cmp::Ordering::Equal)
                 .then_with(|| b.cover.cmp(&a.cover))
         });
-
+        // Pruning can reduce two leaves to the same conditions; keep the best.
+        let mut seen = std::collections::HashSet::new();
+        final_rules.retain(|r| {
+            let mut key: Vec<String> = r.conditions.iter().map(|c| format!("{c:?}")).collect();
+            key.sort();
+            seen.insert(key)
+        });
         for (i, r) in final_rules.iter_mut().enumerate() {
             r.id = i + 1;
         }
 
-        let default_conf = if let Some(y_data) = y {
-            let total = y_data.len();
-            if total > 0 {
-                let matches_default = y_data
-                    .iter()
-                    .filter(|&&val| (val - default_prediction).abs() < 0.5)
-                    .count();
-                matches_default as f64 / total as f64
-            } else {
-                0.5
+        let default_confidence = match (target, y) {
+            (RuleTarget::Regression, _) | (_, None) => None,
+            (_, Some(yd)) if yd.is_empty() => None,
+            (RuleTarget::Binary, Some(yd)) => {
+                let d = default_prediction >= 0.5;
+                Some(yd.iter().filter(|&&v| (v >= 0.5) == d).count() as f64 / yd.len() as f64)
             }
-        } else {
-            0.5
+            (RuleTarget::Class, Some(yd)) => Some(
+                yd.iter().filter(|&&v| (v - default_prediction).abs() < 1e-9).count() as f64
+                    / yd.len() as f64,
+            ),
         };
 
         RuleSet {
             rules: final_rules,
             default_prediction,
-            default_confidence: default_conf,
+            default_confidence,
             col_names: self.col_names.clone(),
         }
     }
@@ -2521,6 +2510,7 @@ impl ModelTree {
                     .cloned()
                     .unwrap_or_else(|| format!("x{}", sp.col));
 
+                let grid = crate::split::grid_of(&self.params.dtypes, self.params.split_precision, sp.col);
                 let left_cond = if let Some(cat_idx) = sp.cat {
                     let set = self.cat_parts.get(cat_idx).cloned().unwrap_or_default();
                     RuleCondition {
@@ -2528,6 +2518,7 @@ impl ModelTree {
                         col_name: col_name.clone(),
                         op: ConditionOp::InSet(set),
                         threshold: 0.0,
+                        grid: None,
                     }
                 } else {
                     RuleCondition {
@@ -2535,6 +2526,7 @@ impl ModelTree {
                         col_name: col_name.clone(),
                         op: ConditionOp::LessOrEqual,
                         threshold: sp.threshold,
+                        grid,
                     }
                 };
 
@@ -2545,6 +2537,7 @@ impl ModelTree {
                         col_name,
                         op: ConditionOp::NotInSet(set),
                         threshold: 0.0,
+                        grid: None,
                     }
                 } else {
                     RuleCondition {
@@ -2552,6 +2545,7 @@ impl ModelTree {
                         col_name,
                         op: ConditionOp::GreaterThan,
                         threshold: sp.threshold,
+                        grid,
                     }
                 };
 
@@ -2564,16 +2558,25 @@ impl ModelTree {
                 path.pop();
             }
             _ => {
-                let prediction = node.leaf.as_ref().map(|l| l.predict(&[])).unwrap_or(0.0);
-                let leaf_id = node.leaf_id.unwrap_or(0);
+                // Row-dependent leaf models have no single value: show the leaf mean.
+                let nominal = node.leaf.as_ref().map_or(node.stats.mean, |l| {
+                    if l.linear.is_some() || l.mars.is_some() || l.knn.is_some() {
+                        l.center.unwrap_or(l.stats.mean)
+                    } else {
+                        l.predict(&[])
+                    }
+                });
                 rules.push(Rule {
                     id: rules.len() + 1,
                     conditions: path.clone(),
-                    prediction,
+                    prediction: nominal,
                     cover: node.n,
-                    errors: 0,
-                    confidence: 0.95,
-                    leaf_id,
+                    errors: None,
+                    confidence: None,
+                    mae: None,
+                    rmse: None,
+                    leaf_id: node.leaf_id.unwrap_or(0),
+                    leaf: node.leaf.clone(),
                 });
             }
         }
