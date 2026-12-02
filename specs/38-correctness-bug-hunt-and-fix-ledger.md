@@ -102,4 +102,14 @@ New hunt findings become rows only after a reproduction or an independent check.
 
 - 2026-12-02: maintainer asked for every bug to be filed and fixed promptly, and for one place that shows fixed, tested and documented state.
 - 2026-12-02: the maintainer keeps the default survival split criterion (B-25). The two-stage aggregate-then-survival design exists because single-stage survival splitting is not enough, so tuning the single-stage default would defeat its purpose. The survival docs should point to the two-stage workflow and to `gain="logrank"`.
+- 2026-12-02 (leaf audit decisions):
+  - **Standardization.** Leaf models standardize features internally by default (`LeafControl` standardize = true) and report coefficients in original units, with a knob to opt out. The API docs must state every leaf default.
+  - **Missing values in leaves.** The single default on every surface is `drop_fallback`, with this intended behaviour for linear-type leaves:
+    - the primary model fits on the leaf's complete rows;
+    - when many rows were dropped, a secondary model is fitted without the missing column(s) on the rows that have them;
+    - at predict time, complete rows use the primary model and rows with missing values use the secondary model (no more than two or three models);
+    - a column that is (almost) entirely missing in a leaf logs a warning.
+  - **Indicator** stays an opt-in knob and is not recommended: indicator terms inflate small-leaf linear models.
+  - **`impute_local`** is never the default.
+  - Survival, causal and other non-linear leaves need their own stated behaviour; verify it.
 - 2026-12-02: maintainer considers summary statistics for penalized linear leaves basic functionality, so #48 is treated as a bug, not a feature.
