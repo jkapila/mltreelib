@@ -1,6 +1,6 @@
 ---
 title: "Technical Articles & Case Studies"
-description: "Real-data business case studies: credit review, predictive maintenance, causal uplift, customer churn, clinical missingness, anomaly queues, and constrained retail replenishment."
+description: "Real-data business case studies: credit review, predictive maintenance, causal uplift, customer segmentation, customer churn, clinical missingness, anomaly queues, and constrained retail replenishment."
 keywords:
   - decision tree case studies
   - glass box credit scoring
@@ -16,7 +16,7 @@ version: "0.4.20"
 
 # Technical Articles & Case Studies
 
-Seven business questions, with real records, runnable examples, and visual explanations. Each case separates the model's output from the action a team takes. Read the evaluation design and limitations alongside the results: historical benchmark evidence, surrogate outcomes, and assumed business costs are identified where they appear.
+Eight business questions, with real records, runnable examples, and visual explanations. Each case separates the model's output from the action a team takes. Read the evaluation design and limitations alongside the results: historical benchmark evidence, surrogate outcomes, and assumed business costs are identified where they appear.
 
 ---
 
@@ -34,15 +34,25 @@ Seven business questions, with real records, runnable examples, and visual expla
 
     [:octicons-arrow-right-24: Read Case Study](prescriptive-inventory-replenishment.md)
 
--   :lucide-users: __Customer Churn: Readable Segments First, Survival Curves Second__
+-   :lucide-users: __Customer Segmentation: Which RFM Segments Hold Up?__
 
     ---
 
-    Learn readable customer segments and refit leaf curves. Understand why tenure plus a churn flag is a surrogate survival exercise, not verified follow-up.
+    Two ways to segment customers on RFM, a churn curve per segment, and a test of which segmentation stays stable. Explainable rules in natural units.
 
-    **Dataset**: Bank Customer Churn (10,000 customers)
+    **Dataset**: UCI Online Retail II (4,276 customers)
 
     [:octicons-arrow-right-24: Read Case Study](segregate-first-two-stage-survival-trees.md)
+
+-   :lucide-hourglass: __Customer Churn Prediction: Who Leaves, and When?__
+
+    ---
+
+    Why three separate 30, 60 and 90 day classifiers contradict each other, and what one risk tree with a survival curve per leaf adds. Honest about ties and about honesty.
+
+    **Dataset**: UCI Online Retail II (4,276 customers)
+
+    [:octicons-arrow-right-24: Read Case Study](churn-prediction-who-leaves-and-when.md)
 
 -   :lucide-shield-alert: __Decision Trees for Credit Scoring__
 
@@ -103,7 +113,8 @@ Seven business questions, with real records, runnable examples, and visual expla
 | Business & Modeling Question | Case Study | Benchmark Dataset |
 | :--- | :--- | :--- |
 | How do forecasts translate into feasible orders under assumed resource limits? | [Prescriptive inventory replenishment](prescriptive-inventory-replenishment.md) | UCI Online Retail |
-| What can churn labels and tenure tell me about retention timing? | [Customer churn and two-stage trees](segregate-first-two-stage-survival-trees.md) | Bank Customer Churn; surrogate survival exercise |
+| Which customer segmentation stays stable, and how fast does each segment churn? | [Customer segmentation and RFM](segregate-first-two-stage-survival-trees.md) | UCI Online Retail II |
+| Who is likely to leave, and when, with one consistent answer per risk group? | [Customer churn prediction](churn-prediction-who-leaves-and-when.md) | UCI Online Retail II |
 | How do I audit a classifier and choose an operating threshold? | [Decision trees for credit scoring](why-credit-scoring-needs-glass-box-trees.md) | Give Me Some Credit |
 | Does an uplift model improve targeting without waking sleeping dogs? | [Causal trees for uplift modeling](uplift-modeling-with-causal-trees.md) | Hillstrom randomized trial (42,693 analyzed; 64,000 raw) |
 | Can a tree score industrial telemetry with missing sensor values without imputation? | [Decision trees and missing sensor data](zero-imputation-predictive-maintenance.md) | Scania APS Failure |

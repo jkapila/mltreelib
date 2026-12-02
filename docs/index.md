@@ -95,13 +95,15 @@ Explore our in-depth architectural and commercial case studies:
 
 1. **[Prescriptive Analytics: Predict-then-Optimize Inventory Replenishment](blog/prescriptive-inventory-replenishment.md)**
    *Supply Chain Optimization*: Predict-then-optimize multi-item replenishment using ModelTree per-leaf quantile curves and dual search optimization under warehouse capacity and working capital caps.
-2. **[Customer Churn: Readable Segments First, Survival Curves Second](blog/segregate-first-two-stage-survival-trees.md)**
-   *Retention Analytics*: Learn customer segments and refit leaf curves, with explicit limits on interpreting snapshot tenure as survival follow-up.
-3. **[Decision Trees for Credit Scoring](blog/why-credit-scoring-needs-glass-box-trees.md)**
+2. **[Customer Segmentation: Which RFM Segments Hold Up, and When Do They Churn?](blog/segregate-first-two-stage-survival-trees.md)**
+   *Retention Analytics*: Unsupervised and supervised segments on real retail data, a churn curve per segment, and a stability test.
+3. **[Customer Churn Prediction: Who Leaves, and When?](blog/churn-prediction-who-leaves-and-when.md)**
+   *Retention Analytics*: One risk tree with a survival curve per leaf against three separate 30/60/90 day classifiers.
+4. **[Decision Trees for Credit Scoring](blog/why-credit-scoring-needs-glass-box-trees.md)**
    *Credit Review*: Inspectable rules, training-only scorecard diagnostics, and validation-selected thresholds under illustrative error costs.
-4. **[Uplift Modeling with Causal Trees](blog/uplift-modeling-with-causal-trees.md)**
+5. **[Uplift Modeling with Causal Trees](blog/uplift-modeling-with-causal-trees.md)**
    *Commercial Decision Evaluation*: Honest sample splitting, treatment-effect ranking, policy value, and uncertainty on randomized campaign data.
-5. **[Zero-Imputation Predictive Maintenance for Industrial Sensor Feeds](blog/zero-imputation-predictive-maintenance.md)**
+6. **[Zero-Imputation Predictive Maintenance for Industrial Sensor Feeds](blog/zero-imputation-predictive-maintenance.md)**
    *Industrie 4.0 & Sensor Telemetry*: Native missing-data routing and surrogate splitting under severe asymmetric misclassification costs ($10 vs $500).
 
 !!! tip "Try it right now"

@@ -1,172 +1,148 @@
 ---
-title: "Customer Churn: Readable Segments First, Survival Curves Second"
-description: "A bank churn case study using ModelTree.retrain(): readable customer segments, a tenure-based survival demonstration, and the evidence needed before retention deployment."
+title: "Customer Segmentation: Which RFM Segments Hold Up, and When Do They Churn?"
+description: "Build customer segments from RFM, attach a churn curve to each, and test which segmentation stays stable over time. Real retail data, rules a manager can read."
 keywords:
+  - customer segmentation
+  - rfm segmentation
+  - customer segmentation model
+  - customer segmentation machine learning
+  - explainable AI
   - customer churn survival analysis
-  - customer retention segmentation
-  - two stage survival tree
-  - Kaplan Meier tree stratification
-  - model tree retrain
 date: "2026-11-19"
-updated: "2026-11-29"
+updated: "2026-12-02"
 version: "0.4.20"
 ---
 
-# Customer Churn: Readable Segments First, Survival Curves Second
+# Customer Segmentation: Which RFM Segments Hold Up, and When Do They Churn?
 
-A retention team can act on “customers above this age with more than two products.” A falling survival curve adds a different question: when does the risk emerge? Connecting those views is useful. Confusing a churn label with a recorded departure date is expensive.
+**Customer segmentation** is useful only if the segments are still there next month. This case study builds eight segments two ways on a real online retailer's customers, puts a churn curve on each segment, and tests which version you can reuse.
 
-This case study uses 10,000 Bank Customer Churn records to demonstrate a two-stage model: learn readable customer segments, freeze their boundaries, then fit a Kaplan–Meier curve inside each segment. The package keeps routing and leaf predictions in one `ModelTree` through `retrain()`.
+The honest result is mixed. The two segmentations predict churn equally well. The unsupervised one is far more stable, has more even sizes and states its rules in natural units, so it is the better base for reusable segments. The supervised one suits tiers defined by spend. If you only want the best churn prediction, skip segmenting and fit a single survival tree. Everything here is an association in past data, not a cause.
 
-There is a decisive limit. This benchmark supplies tenure and a churn label, not verified event dates and a documented follow-up protocol. Using tenure as duration makes this a **surrogate survival exercise**. Its curves are not established probabilities that a bank customer remains active for another five years. For a retention decision today, the observed churn labels support a classification problem more directly.
+Companion post: [Customer churn prediction: who leaves, and when](churn-prediction-who-leaves-and-when.md) treats churn alone.
 
-## 1. Start with the business decision and the observation clock
+## What are we building, and on which data?
 
-A churn prediction can support a service review, a retention call, or a capacity forecast. Those uses need different evidence. Ranking customers by a label is not the same job as estimating departures during a future quarter. Neither tells us whether contacting a customer prevents departure.
+We build two **customer segmentation models** and give each segment a survival curve (the share of customers still buying by day 30, 60, 90 and 180). The data is UCI Online Retail II (CC BY 4.0): 1,067,371 invoice lines from a UK online gift retailer, 2009-12-01 to 2011-12-09.
 
-For genuine survival analysis, define a starting point, an event, and the last date when each subject is known to remain event-free. A customer who remains active at the study cutoff contributes partial information: their event time exceeds their observed follow-up. That is right censoring. A churn flag alone does not reconstruct this history.
+- **Cleaning.** Cancellations (invoices starting with "C"), non-positive quantity or price and lines without a customer ID (243,007 lines) are dropped from purchases. Nothing is imputed. Cancellations of known customers feed only a return-share feature.
+- **Snapshot.** 2011-03-01. The population is every customer with at least one purchase in the 365 days up to that day: 4,276 customers.
+- **Features** look back from the snapshot only (recency, frequency, active days, monetary value, basket size, distinct products, return share, gap between purchases, tenure, orders in the last 90 days, UK flag). A unit test checks that adding future purchases changes no feature.
+- **Evaluation.** Customer-level split, 30% held out, repeated over 20 seeds. Stability is also checked across four snapshot dates (2010-12-01, 2011-01-10, 2011-02-05, 2011-03-01).
 
-The following distinction determines whether the rest of the workflow answers the intended question:
+## How is "churned" defined?
 
-```mermaid
-flowchart TD
-    A["Retention question: who leaves, and when?"] --> B{"What outcomes exist?"}
-    B --> C["Snapshot tenure and churn label"]
-    C --> D["Churn classification or an explicitly labelled survival demonstration"]
-    B --> E["Start date, departure date, last observed date"]
-    E --> F["Duration plus event indicator"]
-    F --> G["Survival evaluation with censoring assumptions"]
-    D --> H["Do not interpret tenure as observed follow-up"]
-    G --> I["Check leakage, censoring, and future performance"]
-```
+A customer churns after 90 consecutive days without a purchase, with the clock starting at the snapshot for everyone. Duration is the days from the snapshot to the last purchase before the first 90-day gap, and 0 if there is no purchase within 90 days of the snapshot. Customers with no gap observed before the data ends are censored at 193 days.
 
-The bank example follows the left path. Its `tenure` column ranges from zero to ten, but that range does not establish a ten-year longitudinal study. An active account's tenure and an exited account's tenure can reflect different recording processes. We cannot resolve that uncertainty by choosing a better tree.
+In this population 3,786 customers (88.5%) churn, 490 (11.5%) are censored, and 2,710 (63.4%) have duration 0. This is a high-churn, mostly one-off-buyer population. The [churn post](churn-prediction-who-leaves-and-when.md) explains why the clock starts at the snapshot and not at each customer's last purchase.
 
-With operational data, also freeze predictors at the scoring date. Current balance and current product count can contain information accumulated after the proposed prediction origin. Retrospective segmentation can still be informative, but it is not automatically a deployable forecast.
+## How does unsupervised customer segmentation on RFM work (Seg-U)?
 
-## 2. Separate the segment definition from the leaf model
+Seg-U is a clustering tree fitted on three RFM columns only: recency, frequency and monetary value. It never sees churn or spend. `ClusterModel(kind="pct")` splits on variance reduction, so the inputs must be on comparable scales. Seg-U needed log and z-scored RFM: frequency and monetary value are log-transformed (`log1p`), and all three are standardised. With raw features the tree split only on recency, the column with the largest variance. The back-transformed thresholds are exact, so the rules read in natural units.
 
-The first stage fits a small supervised tree to the churn indicator. Calling this “profile discovery” does not make it unsupervised: the observed outcome selects the boundaries. The result is a segmentation whose rules describe differences in that training label.
-
-The second stage routes training rows through those fixed boundaries and replaces the leaf models with survival estimators. The number and location of splits stay fixed. A single object can then return either leaf assignments or survival predictions; there is no separate Python routing registry to maintain.
-
-```mermaid
-flowchart LR
-    A["Training customer features"] --> B["Stage 1: fit tree using churn labels"]
-    C["Training churn labels"] --> B
-    B --> D["Freeze split boundaries"]
-    D --> E["Stage 2: route rows to existing leaves"]
-    F["Tenure and churn pairs: surrogate durations here"] --> E
-    E --> G["Fit a Kaplan–Meier curve per leaf"]
-    H["Held-out customer features"] --> I["Same routing, fitted leaf curve"]
-    G --> I
-```
-
-Inside leaf $k$, the Kaplan–Meier estimator multiplies conditional survival fractions at observed event times:
-
-$$
-\widehat S_k(t)=\prod_{t_j\leq t}\left(1-\frac{d_{jk}}{n_{jk}}\right).
-$$
-
-Here, $d_{jk}$ counts events at time $t_j$ and $n_{jk}$ counts subjects at risk immediately before that time. When the event-time data are valid, the product gives a non-increasing survival estimate. The staircase is a mathematical property, not evidence that the underlying timing data are valid.
-
-A curve per leaf does not impose one proportional hazard ratio across all segments. That flexibility can help when subgroup trajectories differ. It does not establish that a Cox model fails on this dataset, nor that a direct survival tree is biased. Those are empirical questions requiring valid outcomes and a fair comparison.
-
-## 3. A compact implementation on bank churn records
-
-The page uses [Bank Customer Churn, OpenML 46911](https://www.openml.org/d/46911). Five features describe the customer profile: credit score, age, balance, product count, and estimated salary. The code explicitly maps the dataset's churn labels to event indicators; that mapping is an analytical choice, not a data-helper default.
-
-The block below fits the segmentation on the training portion, retrains its leaves, then scores held-out rows. Its file-order split is a compact demonstration. It is not a calendar backtest: `time=True` without a selected ordering column uses row order, and file position has no established business meaning here.
-
-<!-- run -->
 ```python
-import pyarrow.parquet as pq
-from mltreelib import ModelTree, dataset_path
-from mltreelib.data import Dataset
-
-# 1. Load benchmark dataset
-table = pq.read_table(dataset_path("Bank_Customer_Churn"))
-cols = table.to_pydict()
-# Event coding is this page's choice: churn labels map to 1.0, everything else to 0.0
-cols["churn"] = [1.0 if str(v).lower() in ("1", "yes", "true") else 0.0 for v in cols["churn"]]
-
-feature_cols = ["credit_score", "age", "balance", "products_number", "estimated_salary"]
-ds = Dataset(cols, time="tenure", event="churn", features=feature_cols)
-
-# 70/30 split in file order (no shuffling): first 70% train, last 30% test
-train, test = ds.split(test_size=0.3, time=True)
-
-# Stage 1: Cohort Segmentation Tree (depth=2, 4 cohorts)
-tree = ModelTree(max_depth=2, min_rows=50)
-tree.fit(train.x, train.event, col_names=feature_cols)
-
-# Stage 2: In-place leaf retraining with non-parametric Kaplan-Meier curves
-tree.retrain(train.x, (train.time, train.event), leaf_family="survival")
-
-# Stage 3: Low-latency inference on held-out customers
-tenure_grid = [1.0, 3.0, 5.0, 8.0, 10.0]
-surv_curves = tree.predict(test, kind="survival", times=tenure_grid)
-risk_scores = tree.predict(test, kind="risk")
+cm = ClusterModel(kind="pct", max_depth=3, min_rows=100).fit(rfm_scaled, col_names=["recency_days", "frequency", "monetary"])
 ```
 
-Read `surv_curves` as predictions from the fitted tenure-based exercise. Each row contains survival estimates at the requested grid points. `risk_scores` supplies a scalar ranking for evaluation. Neither output changes the benchmark's outcome definition.
+This **explainable AI** table is the fitted model's own rule output (seed 0, all 4,276 customers routed; curves fitted on training customers). S(h) is the fitted share of customers still active at day h. Monetary value is the money spent in the 12 months before the snapshot, in the retailer's currency.
 
-The complete [supporting script](https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py) produces the measured figure and the historical comparison below. It uses a seed-0 shuffled split for the representative figure and twenty shuffled splits for the benchmark. Those are different partitions from this page's file-order block. The script also expects the local benchmark parquet file and optional plotting packages; it is not the same portable loading path as the snippet.
+| Seg | Rule | Share | Median recency | Median orders | S(90) | S(180) |
+| ---: | :--- | ---: | ---: | ---: | ---: | ---: |
+| 0 | frequency <= 3.47 AND recency_days <= 189 AND monetary <= 452 | 22.3% | 110 | 1 | 0.053 | 0.018 |
+| 1 | monetary > 452 AND frequency <= 3.47 AND recency_days <= 189 | 24.1% | 104 | 2 | 0.093 | 0.044 |
+| 2 | recency_days > 189 AND frequency <= 3.47 AND monetary <= 256 | 8.5% | 285 | 1 | 0.012 | 0.004 |
+| 3 | recency_days > 189 AND monetary > 256 AND frequency <= 3.47 | 10.7% | 264 | 1 | 0.057 | 0.015 |
+| 4 | 3.47 < frequency <= 9.49 AND recency_days <= 62 | 12.1% | 27 | 6 | 0.370 | 0.246 |
+| 5 | 3.47 < frequency <= 9.49 AND recency_days > 62 | 13.8% | 100 | 5 | 0.174 | 0.099 |
+| 6 | frequency > 9.49 AND monetary <= 7048 | 5.2% | 26 | 12 | 0.686 | 0.579 |
+| 7 | frequency > 9.49 AND monetary > 7048 | 3.3% | 14 | 20 | 0.850 | 0.770 |
 
-## 4. Read the existing benchmark without upgrading its claim
+A manager can read "4 to 9 orders AND last order within 62 days" without a data scientist. Segment 7 (143 customers) keeps 85% active at day 90. Segment 2 keeps 1.2%.
 
-The recorded comparison uses the full 10,000-customer dataset, with a 70/30 train/test partition for each of twenty seeds. The table preserves the published results. The values after ± are standard deviations across the script's repeated splits, not confidence intervals.
+## How does supervised customer segmentation work (Seg-S)?
 
-| Method | Harrell's C-index | Integrated Brier score | Fitted structure |
-| :--- | :--- | :--- | :--- |
-| Marginal Kaplan–Meier | 0.5000 ± 0.0000 | 0.1282 ± 0.0034 | One population curve |
-| Direct survival tree | 0.5031 ± 0.0084 | 0.1282 ± 0.0033 | Survival tree, depth limit 3 |
-| Two-stage tree | 0.6854 ± 0.0087 | 0.1163 ± 0.0030 | Churn tree, depth limit 2, then leaf retraining |
+Seg-S is a shallow `ModelTree` whose target is the customer's spend in the following 180 days, on a log scale because spend has a very long tail. The leaves are value tiers. Spend is the target, not churn, so the survival step is not fitted twice to the same outcome. A second version uses only the three RFM features so that the feature set is not what separates the two methods.
 
-Harrell's C-index compares risk ordering among comparable subjects. A value of 0.5 gives no ordering advantage. The integrated Brier score measures survival-probability error over a time grid, with lower values preferred. Their survival interpretation depends on the duration and censoring construction; a favorable score cannot repair a questionable endpoint.
-
-The recorded two-stage result beats the direct tree on C-index in all twenty splits. Its Brier score is about 9.3% lower than the marginal baseline: $(0.1282-0.1163)/0.1282$. This arithmetic describes the table, not a measured reduction in bank losses or customer departures.
-
-There are two reasons to resist a larger conclusion. First, the two-stage tree learns the churn flag directly before the same training outcomes enter its leaf estimates. That objective can favor the label structure in this particular surrogate task. Second, the comparison changes depth and other settings between methods. It does not isolate retraining as the only cause of the difference.
-
-Repeated random splits also reuse customers across runs. Twenty wins are useful robustness evidence for this setup, not twenty independent trials of a deployed retention system. The table cannot establish that administrative censoring caused the direct tree's weak result, because the dataset does not document that censoring process.
-
-## 5. What the customer segments can teach the business
-
-![Recorded bank churn segments and tenure-based leaf curves](../assets/two_stage_survival_cohorts.svg)
-
-The existing figure comes from `examples/guides/two_stage_survival.py`. Its left panel shows observed churn-label rates within the fitted training segments. The right panel shows curves fitted from training tenure/event pairs and assigned to held-out customers. Assigning a fitted curve to a test customer does not turn it into an independently estimated test-cohort curve.
-
-Age and product count make the segmentation readable. A relationship with more products can coincide with higher churn labels, which is a useful prompt for investigation: different product combinations, account closures, service problems, or recording rules can produce that pattern. The tree does not identify which explanation is correct.
-
-In particular, product count is not an intervention estimate. Removing a product from an account need not reduce churn. Nor does an age threshold establish a lawful or appropriate targeting rule. A bank needs a separate review of the intended use, protected attributes, and treatment of customers.
-
-The figure's cohort names are script annotations, not audited segment definitions. The script hard-codes an age boundary in those names, while the old article quoted a different boundary. Use the fitted model's actual split and rule output for operational documentation. A friendly label cannot substitute for the artifact it describes.
-
-Small segments deserve special attention. A dramatic curve based on few at-risk customers can move sharply after one event. Inspect leaf support, event counts, and uncertainty before deciding that a visually steep line represents a stable customer segment. Tail estimates are especially fragile when few subjects remain under observation.
-
-## 6. A retention evaluation that answers the operational question
-
-A useful next study starts with a time origin and ends with an action budget. Keep customer identity consistent across splits, build predictors from information available at the origin, and hold out a later period. If one customer contributes repeated records, random row splitting can leak that customer's history across training and evaluation.
-
-```mermaid
-flowchart TD
-    A["Define departure, time origin, and observation cutoff"] --> B["Build features available at the scoring date"]
-    B --> C["Separate customers and hold out a later period"]
-    C --> D["Fit candidate models on training data"]
-    D --> E["Choose horizon and operating rule on validation data"]
-    E --> F["Check held-out ranking, calibration, and uncertainty"]
-    F --> G["Test the retention action with a randomized holdout"]
+```python
+tree = ModelTree(max_depth=3, min_rows=100, prune="none")
+tree.fit(features, log_spend, col_names=names)
+tree.retrain(features, (duration, event), leaf_family="survival")
 ```
 
-For a real survival dataset, compare a population curve, a direct survival tree, and the two-stage construction under comparable tuning budgets. Check calibration at the actual planning horizon, not only a global ranking score. Track censoring by cohort and acquisition period. An apparently accurate model can still be unsuitable if the target horizon lies beyond reliable support.
+`retrain()` keeps the split boundaries and replaces each leaf with a Kaplan-Meier survival curve. For Seg-U, each cluster gets its own Kaplan-Meier curve through a depth-0 survival `ModelTree`. Seg-S rules (all features, seed 0):
 
-Training the segmentation and estimating its curves on the same observations introduces selection effects. A separate estimation sample, cross-fitting, or an explicit post-selection analysis can address different parts of that problem. `retrain()` freezes topology; it does not by itself make the estimation sample independent.
+| Seg | Rule | Share | Mean 6-month spend | S(90) | S(180) |
+| ---: | :--- | ---: | ---: | ---: | ---: |
+| 0 | active_days <= 1 AND monetary <= 1233 AND tenure_days <= 46 | 3.6% | 290 | 0.138 | 0.046 |
+| 1 | tenure_days > 46 AND active_days <= 1 AND monetary <= 1233 | 31.6% | 89 | 0.025 | 0.008 |
+| 2 | active_days > 1 AND monetary <= 419 | 7.2% | 85 | 0.077 | 0.024 |
+| 3 | active_days > 1 AND 419 < monetary <= 1233 | 23.6% | 226 | 0.106 | 0.050 |
+| 4 | 1233 < monetary <= 4329 AND recency_days <= 74 | 12.3% | 962 | 0.442 | 0.327 |
+| 5 | monetary > 4329 AND recency_days <= 74 | 6.2% | 6,259 | 0.783 | 0.672 |
+| 6 | recency_days > 74 AND monetary > 1233 AND distinct_products <= 99 | 10.0% | 592 | 0.135 | 0.073 |
+| 7 | recency_days > 74 AND monetary > 1233 AND distinct_products > 99 | 5.5% | 1,023 | 0.252 | 0.153 |
 
-Finally, evaluate the intervention. A churn model finds customers likely to leave. A retention campaign needs customers whose behavior the proposed action changes enough to justify its cost. Randomized contact and no-contact groups can measure that increment. Until then, prioritizing expensive offers by churn risk alone can reward customers who would stay anyway.
+The rules mix active days, tenure, distinct products and monetary value. One segment (31.6% of customers) holds the one-visit buyers who spend little.
 
-## Limits and the next evidence to collect
+## What does a survival curve per segment show?
 
-Kaplan–Meier estimation requires a defensible censoring assumption within the group being estimated. Missing departures, selective loss of observation, and business-driven account removal can violate it. Multiple reasons for leaving also need an explicit outcome definition; competing events cannot simply be renamed censoring without changing the question.
+It shows how fast each segment stops buying, not only whether it will. Segments 6 and 7 of Seg-U (the most frequent buyers) keep 69% and 85% of customers active at day 90; segments 0 to 3 keep 1% to 9%. Both segmentations separate high and low retention far better than a single curve (integrated Brier score 0.115 to 0.118 against 0.1557 for one curve, Table 1).
 
-The package mechanism remains useful: one readable partition, replaceable leaf models, one serving artifact. The bank benchmark demonstrates that mechanism and a recorded advantage on its constructed task. The next evidence to collect is a genuine follow-up dataset with departure dates, a documented observation cutoff, and a retention action that can be tested against a holdout.
+![Held-out survival curves per customer segment: Seg-U left, Seg-S right](../assets/two_stage_survival_cohorts.svg)
+
+Held-out calibration per segment is similar for all segmentations: the mean absolute gap between predicted and observed churn by day h is 0.02 to 0.03 at every horizon. Small segments (43 to 64 test customers) wander by up to 0.1, so check segment size before trusting one line.
+
+## Do the segmentations predict churn equally well?
+
+Yes. Accuracy ties, and none of the three beats the single survival tree on every measure. Table 1 gives held-out means and standard deviations over 20 seeds. C-index is Harrell's concordance (higher is better); IBS is the integrated Brier score over days 1 to 180 (lower is better).
+
+**Table 1.** Held-out results, mean +/- sd over 20 seeds (main snapshot).
+
+| Method | C-index | IBS (days 1-180) | Cal. err. 30d | Cal. err. 90d | Cal. err. 180d |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Seg-U: clustering tree on RFM | 0.7357 +/- 0.0117 | 0.1152 +/- 0.0046 | 0.0271 | 0.0233 | 0.0190 |
+| Seg-S: spend tree, all features | 0.7396 +/- 0.0103 | 0.1169 +/- 0.0048 | 0.0295 | 0.0231 | 0.0206 |
+| Seg-S: spend tree, RFM only | 0.7371 +/- 0.0094 | 0.1180 +/- 0.0039 | 0.0297 | 0.0235 | 0.0190 |
+| Reference: single-stage log-rank survival tree | 0.7392 +/- 0.0127 | 0.1133 +/- 0.0047 | 0.0274 | 0.0245 | 0.0209 |
+| Reference: one Kaplan-Meier curve | 0.5000 +/- 0.0000 | 0.1557 +/- 0.0046 | 0.0115 | 0.0100 | 0.0092 |
+
+Paired by seed, Seg-U has a lower IBS in 13 of 20 seeds against all-feature Seg-S and 16 of 20 against RFM-only Seg-S, by 0.002 to 0.003. Seg-S has the higher C-index in 13 and 11 of 20 seeds, by 0.001 to 0.004. Both gaps are smaller than the 0.01 spread across seeds. The one-curve row looks best on calibration error only because it is one group; that column does not compare across group counts. Seg-S built on spend does not add churn accuracy over Seg-U, and restricting it to RFM does not change that.
+
+## Which customer segmentation stays stable when the data change?
+
+Seg-U. This is where the two differ. The adjusted Rand index (ARI) measures whether two fits assign customers to the same segments: 1 is identical, 0 is chance.
+
+| Method | Segments | Effective segments | Smallest segment | Conditions per rule | ARI across seeds | ARI across snapshots |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Seg-U | 8.0 | 6.06 | 3.4% | 2.5 | 0.900 +/- 0.128 | 0.578 |
+| Seg-S, all features | 8.0 | 5.04 | 3.8% | 2.5 | 0.624 +/- 0.189 | 0.302 |
+| Seg-S, RFM only | 8.0 | 5.23 | 3.9% | 2.2 | 0.597 +/- 0.162 | 0.306 |
+| Single-stage survival tree | 8.0 | 4.21 | 3.5% | 2.7 | 0.614 +/- 0.139 | 0.355 |
+
+Across training splits Seg-U reaches an ARI of 0.90 against 0.62 for Seg-S. Across snapshot dates it is 0.58 against 0.30. The unsupervised clusters re-appear when the data change; the spend-supervised leaves move around. Seg-U also has more even sizes (6.1 effective segments against 5.0 to 5.2), and its rules use only recency, frequency and monetary value, in natural units.
+
+## Which customer segmentation model should you use?
+
+Use Seg-U when segments must be stable, explainable and reused across campaigns and months. Attach survival curves to them and refit the curves as new data arrive.
+
+- **Seg-U (RFM clustering tree):** reusable segments. Same accuracy, much higher stability, even sizes, rules in natural units.
+- **Seg-S (spend tree):** tiers defined by a value target, or segments that adapt to a particular outcome. Accept that they move more.
+- **A single survival tree:** if the only goal is the best churn prediction, skip segmenting. It has the lowest IBS in Table 1 and is as good on C-index.
+
+## What are the limits?
+
+- One retailer, one snapshot day (plus three more for stability), one churn definition. A high-churn, mostly one-off-buyer population.
+- Segments describe past behaviour. A segment with a low survival curve does not show that a retention offer would change anything; that needs a randomised test.
+- Small segments give noisy curves (43 to 64 test customers).
+- The Seg-U clusters depend on the log and z-score choice above.
+- Cancellations and missing customer IDs are handled by dropping rows from purchases, not by imputing. Customers without IDs are not in any segment.
+
+## How do I reproduce it?
+
+```bash
+uv run --with openpyxl --with matplotlib python examples/guides/two_stage_survival.py
+```
+
+The script downloads UCI Online Retail II once, through `mltreelib.datasets.load_online_retail_ii`, which returns the rows unchanged and checks a pinned SHA-256. Matplotlib only draws the figure. Cleaning, snapshot, features and the churn rule are in `examples/guides/retail_snapshot.py`. The full unedited output is in `references/research/2026-12-02-churn-segmentation-experiments.md`. Source: [two_stage_survival.py](https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py).
+
+Next: [Customer churn prediction: who leaves, and when](churn-prediction-who-leaves-and-when.md).
