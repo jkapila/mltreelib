@@ -11,10 +11,14 @@ from typing import Any
 
 from mltreelib._core import ModelTree as _CoreModelTree
 from mltreelib._core import RuleSet as _CoreRuleSet
+from mltreelib._core import rules_zeror as _rules_zeror
 from mltreelib._model_inputs import _numeric_rows
+from mltreelib._tables import to_rows
 from mltreelib.report import ModelReport, build_report
 
 __all__ = ["RuleModel", "RuleResult"]
+
+_BASELINES = ("zeror", "oner")
 
 
 @dataclass
@@ -37,7 +41,8 @@ class RuleModel:
     Parameters
     ----------
     kind : str, default="c50"
-        Rule mining family: ``"c50"``, ``"c45"``, or ``"tree"``.
+        Rule mining family: ``"c50"``, ``"c45"``, or ``"tree"`` (rules from a tree), or
+        the baselines ``"zeror"`` (majority class or mean, one rule) and ``"oner"``.
     max_depth : int, default=6
         Maximum tree depth for the underlying decision tree.
     min_rows : int, default=20
@@ -49,6 +54,9 @@ class RuleModel:
         tree's predictions); ``"pessimistic"`` drops preconditions.
     cf : float, default=0.25
         Quinlan's confidence factor CF for pessimistic pruning (default 0.25).
+    task : {"auto", "classification", "regression"}, default="auto"
+        Used by ``"zeror"`` and ``"oner"``. ``"auto"`` means classification when every
+        target is an integer and there are at most 10 distinct values, else regression.
     """
 
     _snapshot_format = "mltreelib.rule_model"
@@ -62,6 +70,7 @@ class RuleModel:
         prune: bool = True,
         cf: float = 0.25,
         simplify: str | None = None,
+        task: str = "auto",
     ) -> None:
         if simplify is not None:
             if simplify not in ("none", "pessimistic"):
@@ -72,6 +81,9 @@ class RuleModel:
         self.min_rows = min_rows
         self.prune = prune
         self.cf = cf
+        if task not in ("auto", "classification", "regression"):
+            raise ValueError("task must be 'auto', 'classification' or 'regression'.")
+        self.task = task
 
         self._fitted = False
         self._ruleset: _CoreRuleSet | None = None
@@ -83,8 +95,11 @@ class RuleModel:
         self,
         x: Sequence[Sequence[Any]] | _CoreModelTree,
         y: Sequence[float] | None = None,
+        col_names: Sequence[str] | None = None,
     ) -> RuleModel:
         """Fit rule set on training data (X, y) or extract rules from an existing tree."""
+        if self.kind in _BASELINES:
+            return self._fit_baseline(x, y, col_names)
         if hasattr(x, "extract_rules"):
             self._tree = x
             self._ruleset = x.extract_rules(prune=self.prune, cf=self.cf)
@@ -112,6 +127,25 @@ class RuleModel:
             prune=self.prune,
             cf=self.cf,
         )
+        self._fitted = True
+        return self
+
+    def _fit_baseline(self, x: Any, y: Sequence[float] | None, col_names: Sequence[str] | None) -> RuleModel:
+        if y is None:
+            raise ValueError("RuleModel.fit requires target values y when X is a feature matrix.")
+        dense = _numeric_rows(x)
+        yv = [float(v) for v in y]
+        if not dense or len(dense) != len(yv):
+            raise ValueError("RuleModel needs at least one row and as many targets as rows.")
+        self._n_samples, self._n_features = len(dense), len(dense[0])
+        names = list(col_names) if col_names is not None else to_rows(x)[1]
+        names = names or [f"x{j}" for j in range(self._n_features)]
+        if self.task == "auto":
+            self._regression = not (len(set(yv)) <= 10 and all(v == int(v) for v in yv))
+        else:
+            self._regression = self.task == "regression"
+        self._ruleset = _rules_zeror(yv, self._regression, names)
+        self._tree = None
         self._fitted = True
         return self
 
@@ -151,9 +185,17 @@ class RuleModel:
         n_rules = len(self._ruleset)
         return build_report(
             "Rule Set Model",
-            objective_name="Quinlan C4.5/C5.0 Rule Extraction and Pessimistic Pruning",
+            objective_name=(
+                "Baseline rule: majority class or mean (ZeroR), best single feature (OneR)"
+                if self.kind in _BASELINES
+                else "Quinlan C4.5/C5.0 Rule Extraction and Pessimistic Pruning"
+            ),
             objective_direction="minimize",
-            objective_form="min pessimistic_error_bound(e, n, z(CF))",
+            objective_form=(
+                "min training error of one rule per bucket"
+                if self.kind in _BASELINES
+                else "min pessimistic_error_bound(e, n, z(CF))"
+            ),
             learner_family="Rule Induction",
             learner_kind=f"Rule Set ({self.kind.upper()})",
             learner_representation="Conjunctive IF-THEN propositional rules with default fallback",
@@ -184,12 +226,15 @@ class RuleModel:
             "prune": self.prune,
             "cf": self.cf,
             "simplify": "pessimistic" if self.prune else "none",
+            "task": self.task,
         }
 
     def to_json(self) -> str:
         """Return fitted model snapshot as JSON string."""
-        if not self._fitted or self._tree is None:
+        if not self._fitted:
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
+        if self._tree is None:
+            raise NotImplementedError(f"Saving kind={self.kind!r} is not supported yet.")
         return json.dumps(
             {
                 "format": self._snapshot_format,

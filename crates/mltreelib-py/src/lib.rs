@@ -3661,6 +3661,16 @@ impl PyRuleSet {
     }
 }
 
+/// ZeroR rule set: the majority class or mean as one always-true rule.
+#[pyfunction]
+#[pyo3(signature = (y, regression = false, col_names = Vec::new()))]
+fn rules_zeror(y: Vec<f64>, regression: bool, col_names: Vec<String>) -> PyResult<PyRuleSet> {
+    if y.is_empty() {
+        return Err(PyValueError::new_err("ZeroR needs at least one target value"));
+    }
+    Ok(PyRuleSet { inner: mltreelib_core::rule_learners::zeror(&y, regression, col_names) })
+}
+
 /// Model tree: greedy splits with Gaussian, binomial-logit or Poisson-log
 /// leaves, NA-aware (learned split directions + NA-indicator leaf terms).
 /// Task: regression, binary probability estimation, or count modeling.
@@ -8509,6 +8519,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyWoEEncoder>()?;
     m.add_function(wrap_pyfunction!(calendar_features, m)?)?;
     m.add_function(wrap_pyfunction!(winnow, m)?)?;
+    m.add_function(wrap_pyfunction!(rules_zeror, m)?)?;
     m.add_function(wrap_pyfunction!(decomposed_transform, m)?)?;
     m.add_function(wrap_pyfunction!(generate, m)?)?;
     m.add_function(wrap_pyfunction!(grouped_scale, m)?)?;

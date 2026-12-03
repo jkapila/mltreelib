@@ -40,6 +40,7 @@ pub mod transform;
 pub mod trie_knn;
 pub mod mars;
 pub mod gam;
+pub mod rule_learners;
 pub mod rules;
 pub mod knn;
 pub mod solver;
