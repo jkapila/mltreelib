@@ -247,15 +247,13 @@ class AnomalyModel(_UnsupervisedSnapshot):
                 idx > 0 and sorted_scores[idx] == sorted_scores[idx - 1]
             )
             if k in ("pca", "nmf"):
-                scale = 0.0
+                noise_bound = 0.0  # per-feature roundoff: a huge column must not mask small ones
                 for column in zip(*_numeric_rows(x)):
                     values = [v for v in column if v is not None]
                     if values:
                         # PCA centers columns; constant offsets do not define its residual scale.
                         magnitude = max(values) - min(values) if k == "pca" else max(map(abs, values))
-                        scale = max(scale, magnitude)
-                roundoff = 64.0 * math.ulp(scale)
-                noise_bound = roundoff * roundoff * len(x[0])
+                        noise_bound += (64.0 * math.ulp(magnitude)) ** 2
                 if math.isfinite(noise_bound) and sorted_scores[-1] <= noise_bound:
                     self._threshold = sorted_scores[-1]
                     self._threshold_strict = True

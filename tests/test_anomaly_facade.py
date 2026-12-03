@@ -122,3 +122,10 @@ def test_native_unsupervised_snapshots_round_trip_and_reject_bad_topology():
     broken["native"]["model"]["nodes"][0]["left_child"] = 0
     with pytest.raises(ValueError, match="topology|node"):
         AnomalyTree.from_json(json.dumps(broken))
+
+
+def test_roundoff_guard_is_per_feature_not_global():
+    kind = "nmf"  # PCA explains this rank-1 data exactly, so only NMF has a real residual
+    data = [[1e12, 1.0]] * 99 + [[1e12, 1.01]]
+    model = AnomalyTree(kind=kind, n_components=1, contamination=0.01).fit(data)
+    assert model.predict(data)[-1] == 1
