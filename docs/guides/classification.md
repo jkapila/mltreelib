@@ -117,7 +117,10 @@ rng = random.Random(42)
 x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(60)]
 y = ["high" if r[0] + 0.5 * r[1] > 0 else "low" for r in x]
 
-tree = ModelTree(gain="gini", leaf="linear", family="binomial", max_depth=2, min_rows=15)
+tree = ModelTree(
+    gain="gini", leaf="linear", family="binomial",
+    max_depth=2, min_rows=15, prune="none",
+)
 tree.fit(x, y, col_names=["f0", "f1", "f2"])
 print("Classes:", tree.classes_)
 print("Sample predictions:", tree.predict(x[:4], kind="class"))
@@ -135,18 +138,18 @@ Model Report: ModelTree Report
 ------------------------------------------------------------------------------
   Target Goal:       Gini split + Linear Binomial leaf
   Direction:         minimize
-  Final Loss/Value:  18.030887 deviance
+  Final Loss/Value:  11.617878 deviance
 
 2. LEARNER
 ------------------------------------------------------------------------------
   Family:            ModelTree
   Method:            ModelTree(leaf=Linear, family=Binomial)
   Representation:    Decision tree with parametric or nonparametric leaves
-  Nominal Complexity: 1
+  Nominal Complexity: 3
   Structure:
     - active_features: 3
     - max_depth: 2
-    - n_leaves: 1
+    - n_leaves: 3
     - n_nodes: 5
   Capabilities:      predict, summary, leaf_summary, extract_rules, to_json
 
@@ -180,7 +183,7 @@ Model Report: ModelTree Report
     - minprob: 0.02
     - non_negative: false
     - non_negative_intercept: false
-    - prune: Cp
+    - prune: None
     - shrinkage: 0
     - split_alpha: 0.05
     - split_eval: Fast
@@ -191,12 +194,14 @@ Model Report: ModelTree Report
 ------------------------------------------------------------------------------
   Stop Reason:       Tree growth and leaf fitting completed
   Quality Metrics:
-    - n_leaves            : 1.000000
+    - n_leaves            : 3.000000
     - n_nodes             : 5.000000
     - n_train_rows        : 60.000000
 
 ==============================================================================
 ```
+
+Pass `prune="none"` here. With the default cost-complexity pruning (`prune="cp"`, shown as `Cp` in the report), this small, cleanly separable demo can collapse to a single leaf, which makes the report uninformative. The report separates two things: the split criterion (`gain="gini"` scores candidate splits) and the reported "Final Loss/Value", which is the deviance of the fitted binomial leaves, so the two numbers measure different objectives. `n_nodes` counts every node, internal and leaf, while `n_leaves` counts only the terminal ones; here 3 leaves in 5 nodes (a full depth-2 tree would have 4 leaves in 7 nodes).
 
 ## Next
 
