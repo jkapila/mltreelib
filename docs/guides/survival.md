@@ -193,6 +193,7 @@ When subjects can experience mutually exclusive event causes (e.g. disease relap
 
 Pass `risk_scores={cause: scores}` for every cause in `cif_curves`.
 The report raises `ValueError` when risk scores are missing.
+The example ranks each cause by its cumulative incidence at the final horizon.
 
 ```python
 from mltreelib import MetricsReport, ModelTree
@@ -213,8 +214,8 @@ rep = MetricsReport(
     events=events_test,
     cif_curves={1: cif_cause1, 2: cif_cause2},
     risk_scores={
-        1: tree.predict(X_test, kind="risk", cause=1),
-        2: tree.predict(X_test, kind="risk", cause=2),
+        1: [curve[-1] for curve in cif_cause1],
+        2: [curve[-1] for curve in cif_cause2],
     },
     times=times,
 )
