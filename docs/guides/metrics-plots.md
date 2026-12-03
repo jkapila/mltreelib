@@ -169,10 +169,10 @@ for row in rep.tables["hosmer_lemeshow"]:
 
 <!-- output -->
 ```text
-Hosmer-Lemeshow chi2 = 168.4170 (df=8, p=0.0000)
+Hosmer-Lemeshow chi2 = 117.4021 (df=8, p=0.0000)
 Group   n   MeanProb  ObsEvents  ExpEvents    Chi2
-    1 100     0.0010        4.0       0.10 152.252
-    2 100     0.0073        3.0       0.73   7.164
+    1 148     0.0010        4.0       0.15 100.356
+    2  52     0.0131        3.0       0.68   8.045
     3 100     0.0405        2.0       4.05   1.083
     4 100     0.0866        9.0       8.66   0.015
     5 100     0.1267       11.0      12.67   0.252

@@ -271,7 +271,7 @@ OneR chose a
 OneR accuracy 0.845 vs ZeroR floor 0.542
 
 Surrogate of a depth-4 tree: 3 rules, fidelity 0.928 (ZeroR floor 0.542)
-Surrogate of AnomalyModel: 3 rules, fidelity 0.992 (ZeroR floor 0.992)
+Surrogate of AnomalyModel: 6 rules, fidelity 0.962 (ZeroR floor 0.962)
 
 step    rules  length  test accuracy  fidelity
 zeror       1    0.00          0.539         -
