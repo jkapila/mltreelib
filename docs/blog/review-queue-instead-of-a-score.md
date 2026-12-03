@@ -8,7 +8,7 @@ keywords:
   - precision at k
   - seismic-bumps
 date: "2026-11-28"
-updated: "2026-11-29"
+updated: "2026-12-03"
 version: "0.4.21"
 ---
 

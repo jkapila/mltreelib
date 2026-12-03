@@ -10,7 +10,7 @@ keywords:
   - Hillstrom email benchmark
   - CATE estimation
 date: "2026-11-16"
-updated: "2026-11-29"
+updated: "2026-12-03"
 version: "0.4.21"
 ---
 
