@@ -198,6 +198,8 @@ Uplift by predicted-effect decile (decile 1 = highest):
 
 **What to read in the output:** `MetricsReport("uplift", ...)` reports four sections. `Overview` gives the overall ATE, Qini coefficient, normalized Qini, AUUC, top-decile uplift, and top-quintile uplift. `Policy` compares the validation-selected cutoff (`tau_pred > threshold`) against `treat_all` and `treat_none` by multiplying the treated-minus-control difference in the selected group by the selected population fraction, with approximate 95% normal confidence intervals. `Uplift by decile` ranks customers from highest predicted effect (decile 1) to lowest (decile 10) and shows the observed treated and control visit rates in each decile. If treatment has a cost, pass `cost=...` to both `uplift_threshold` and `MetricsReport`.
 
+The decile uplift is not monotone: decile 1 (predicted highest) shows 0.068, below deciles 2 to 5 (up to 0.106 in decile 4), and decile 10 is slightly negative (-0.012). Each decile has about 430 treated and 430 control customers, so the differences carry sampling noise. Read this as a weak ranking, not a clean ordering of customers by effect.
+
 ![Hillstrom Qini curve and decile uplift](../assets/guides/real-uplift-qini.svg)
 
 To plot the Qini curve and decile uplift directly from `mltreelib.plots`, call `plots.plot_qini(y_true, treatment, tau_pred)` and `plots.plot_uplift_deciles(y_true, treatment, tau_pred)`.
@@ -281,7 +283,7 @@ Right regime (x0 >= 0) - True tau = -5.0 | Estimated tau = -5.1823
 
 ---
 
-### 1. The Tuple Target Contract
+### 5.1 The Tuple Target Contract
 
 Causal inference requires both the observed response $Y_i$ and the binary treatment indicator $W_i \in \{0, 1\}$. Rather than bloating the covariate space $X$, `ModelTree` accepts target tuples:
 
@@ -298,7 +300,7 @@ tree.fit(X, y_tuple)
 
 ---
 
-### 2. $O(1)$ Causal Splitting Criterion
+### 5.2 $O(1)$ Causal Splitting Criterion
 
 Standard regression trees minimize variance: $\text{Gain} = \Delta \text{SSE}$. Causal trees maximize the squared difference in treatment effects between children (Athey & Imbens 2016):
 
@@ -320,7 +322,7 @@ Evaluate a targeting policy on an independent randomized holdout. Report treated
 
 ---
 
-### 3. Unified Uplift Predictions
+### 5.3 Unified Uplift Predictions
 
 Predictions remain unified through `predict(X, kind=...)`:
 
@@ -334,7 +336,7 @@ baseline_preds = tree.predict(X_test, kind="response")
 
 ---
 
-### 4. Benchmark & Numerical Validation
+### 5.4 Benchmark & Numerical Validation
 
 On the standard **Nie & Wager (2021) / CausalML Setup B** benchmark:
 - **Precision in Estimating Heterogeneous Effects (PEHE)**:
@@ -344,7 +346,7 @@ On the standard **Nie & Wager (2021) / CausalML Setup B** benchmark:
 
 ---
 
-### 5. Honest Survival Partitioning (Research Track)
+### 5.5 Honest Survival Partitioning (Research Track)
 
 > [!WARNING]
 > **Research Work Under Consideration**
@@ -380,7 +382,7 @@ Executable research script:
 
 ---
 
-### 6. Customer IDs, Group Columns, and Leaf Membership
+### 5.6 Customer IDs, Group Columns, and Leaf Membership
 
 Pass `id_col` or `group_col` to `fit` (or set `group=` on `Dataset` for grouped splits) so identifiers are excluded from splitting (`train_ids=False`, `train_groups=False` by default). After fitting, `tree.leaf_samples(x, id_col=...)` maps each terminal leaf back to the customer IDs assigned to it.
 
