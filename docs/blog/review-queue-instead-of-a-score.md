@@ -1,6 +1,6 @@
 ---
 title: "A Review Queue Instead of a Score: Anomaly Detection at a Fixed Reviewer Budget"
-description: "A real-data, held-out seismic-bumps case study: compare detectors by precision and recall at review capacity, inspect their limits, and separate unusual records from harmful events."
+description: "Anomaly detection machine learning at a fixed reviewer budget: precision and recall at review capacity on held-out seismic-bumps data, with limits."
 keywords:
   - anomaly detection
   - fraud detection workflow
@@ -8,19 +8,19 @@ keywords:
   - precision at k
   - seismic-bumps
 date: "2026-11-28"
-updated: "2026-11-29"
+updated: "2026-12-03"
 version: "0.4.21"
 ---
 
-# A Review Queue Instead of a Score: Anomaly Detection at a Fixed Reviewer Budget
+# How Do You Build an Anomaly Detection Review Queue at a Fixed Reviewer Budget?
 
-A reviewer can inspect 100 records. The model can score a million. The mismatch determines which metric matters.
+A reviewer can inspect 100 records. The model can score a million. The mismatch determines which metric matters. Anomaly detection machine learning only helps when reviewers can act on the queue, so this post treats explainable anomaly detection as evidence a reviewer can read, not a score alone.
 
 In this real-data example, an Extended Isolation Tree places **16 hazardous shifts among the first 100 reviews**, out of **42 hazards in 646 held-out shifts**. Random selection would find about 6.5 hazards on average. That is a useful concentration of cases, but it also leaves **26 hazards outside the queue**. Both facts belong in the decision.
 
 The dataset concerns mining safety, not payment fraud. It lets us demonstrate a review-capacity workflow on observed labels. Applying that workflow to fraud requires fraud-specific data, costs, delayed outcomes, and operational checks. We do not infer fraud performance from geophysical measurements.
 
-## 1. Define the queue before choosing the detector
+## How do you define the queue before choosing the detector?
 
 An anomaly score orders observations by the detector's notion of unusualness. It does not automatically estimate the probability of harm. A rare but legitimate transaction can score highly. A common harmful pattern can blend into the majority.
 
@@ -40,7 +40,7 @@ The operational output is the selected list, not a score histogram. A useful lis
 
 **Next:** connect the queue to a real outcome and keep that outcome out of fitting.
 
-## 2. Use observed shifts and a separate test cohort
+## Which shifts and which test cohort do we use?
 
 The [UCI seismic-bumps source](https://archive.ics.uci.edu/dataset/266/seismic%2Bbumps) describes a mining hazard problem. Its measurements summarize earlier shift activity, while the class concerns a high-energy bump in the next shift. We use the processed [OpenML dataset 46956](https://www.openml.org/d/46956) through the package's registered `seismic-bumps` loader.
 
@@ -65,7 +65,7 @@ This replaces the earlier in-sample comparison. Scoring training rows can descri
 
 **Next:** make precision and recall concrete enough to connect them to a team's workload.
 
-## 3. Read precision, recall, and lift at the same budget
+## How do you read precision, recall and lift at one budget?
 
 For a queue containing $k$ records:
 
@@ -88,7 +88,7 @@ The random baseline is an expectation under uniform selection without replacemen
 
 **Next:** compare detectors at the capacity you actually plan to use.
 
-## 4. Fit once, score held-out rows, then compare budgets
+## How do you fit once, score held-out rows and compare budgets?
 
 The runnable example below uses the registered dataset and keeps the target outside the model's feature matrix. A positive anomaly score is not interpreted as a calibrated hazard probability. We compare only the descending ranking.
 
@@ -132,7 +132,7 @@ uv run python examples/guides/review_queue_triage.py
 
 **Next:** use the full curve to see where a detector helps and where the ranking changes.
 
-## 5. The winner depends on capacity
+## Which detector wins at which capacity?
 
 | Detector | Precision@25 | Precision@50 | Precision@100 | Lift@100 | Recall@200 |
 |---|---:|---:|---:|---:|---:|
@@ -151,7 +151,7 @@ These are one-split observations with only 42 test hazards. One additional hazar
 
 **Next:** make the selected cases inspectable without overstating what the explanation means.
 
-## 6. Give reviewers evidence, not a causal story
+## What evidence should reviewers get, without a causal story?
 
 `AnomalyModel.summary()` includes a training-case review view for supported engines. It does not automatically become the held-out queue scored above. That distinction matters when a notebook prints a fitted summary immediately after evaluating new records.
 
@@ -169,7 +169,7 @@ A production handoff therefore needs a richer record:
 
 Keep source IDs alongside feature rows; the local row index used to break ties in this example is not an operational identifier. If a saved model is used, check score, schema, threshold, and report behavior after loading. The Spec 35 persistence audit identifies gaps that must close before promising a complete saved review workflow.
 
-## 7. Turn review outcomes into the next evaluation
+## How do review outcomes feed the next evaluation?
 
 A queue is useful only if people can act on it. Record investigation outcomes and review time, and distinguish a model false alarm from a case whose true outcome remains unknown. In fraud work, chargebacks or investigations can arrive long after scoring. A reviewed-only label set can also bias the next model toward yesterday's selection policy.
 

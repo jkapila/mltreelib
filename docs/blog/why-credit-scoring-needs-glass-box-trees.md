@@ -1,6 +1,6 @@
 ---
 title: "Why Credit Scoring Needs Glass-Box Trees: Asymmetric Cost Minimization and Monotonic Rules"
-description: "Explainable AI for credit scoring: a logistic scorecard stump versus trees with readable segments, under a 5:1 error cost, over 20 seeds, with no imputation."
+description: "Explainable AI for a credit scoring model: a logistic scorecard stump versus readable glass-box trees under a 5:1 error cost, over 20 seeds, no imputation."
 keywords:
   - credit scoring decision tree
   - glass box credit model
@@ -10,23 +10,23 @@ keywords:
   - Give Me Some Credit benchmark
   - credit risk probability calibration
 date: "2026-11-16"
-updated: "2026-12-02"
+updated: "2026-12-03"
 version: "0.4.21"
 ---
 
-# Why Credit Scoring Needs Glass-Box Trees: Asymmetric Cost Minimization and Monotonic Rules
+# How Do You Build a Credit Scoring Model Underwriters Can Read? Glass-Box Trees Under a 5:1 Error Cost
 
 A borrower crosses a utilization threshold and moves into a higher-risk cohort. The underwriter can inspect that boundary, but still needs to decide whether it justifies a review.
 
 That distinction matters. A probability estimates distress. A review policy combines that estimate with the costs of missed distress and unnecessary checks. Neither automatically supplies a compliant denial reason.
 
-Here the comparison stays inside one model family. The baseline is a **stump**: a depth-0 `ModelTree` with a logistic leaf, which is a single logistic regression, the classic scorecard. The challengers are trees of the same binomial family, with probability leaves or with a logistic scorecard inside each segment. A validation set selects the review cutoff under an illustrative **5:1 error-cost ratio**, and 20 seeded splits show what the tree buys you. The stump is the scorecard. The tree adds readable segments. Whether that earns its place is a question the numbers answer, and they don't all point the same way.
+Here the comparison for a credit scoring model stays inside one model family. The baseline is a **stump**: a depth-0 `ModelTree` with a logistic leaf, which is a single logistic regression, the classic scorecard. The challengers are trees of the same binomial family, with probability leaves or with a logistic scorecard inside each segment. A validation set selects the review cutoff under an illustrative **5:1 error-cost ratio**, and 20 seeded splits show what the tree buys you. The stump is the scorecard. The tree adds readable segments. Whether that earns its place is a question the numbers answer, and they don't all point the same way.
 
 The script that produced every benchmark number lives at [`examples/guides/credit_scoring.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/credit_scoring.py). It uses no scikit-learn and imputes nothing; the command to run it is at the end of this page.
 
 ---
 
-## 1. The Asymmetric Economics of Credit Underwriting
+## What are the asymmetric economics of credit underwriting?
 
 Credit defaults are rare and expensive. In consumer credit, approving a borrower who defaults within 24 months creates severe write-offs, while sending a solvent borrower to manual secondary review creates a modest operational handling cost.
 
@@ -60,7 +60,7 @@ $$\tau^* = \arg\min_{\tau \in (0, 1)} \frac{1}{|\mathcal{D}_{\text{val}}|} \sum_
 
 ---
 
-## 2. Dataset and Native Missing-Value Handling
+## How does the model handle missing values natively?
 
 We evaluate on the full 150,000 labeled borrower records from [Give Me Some Credit (OpenML 46929)](https://www.openml.org/d/46929).
 - **Target**: `FinancialDistressNextTwoYears` (10,026 positive events, 6.68% prevalence).
@@ -103,7 +103,7 @@ tree.fit(train)
 
 ---
 
-## 3. White-Box Rule Extraction
+## What rules can an underwriter read from the tree?
 
 This is explainable AI in its plainest form: every applicant lands in exactly one cohort, and the cohort is described by a short IF-THEN rule. The depth limit allows up to eight risk cohorts. The following rules describe the **training** population, not held-out outcomes. Read each leaf's support alongside its distress estimate: a small cohort needs more caution than a large one.
 
@@ -245,7 +245,7 @@ The diagram shows a scorecard preparation step, not a fitted points-based scorec
 
 ---
 
-## 4. Empirical Diagnostics: Thresholds and Calibration
+## Are the thresholds and calibration sound?
 
 On a single held-out evaluation split (100k train, 25k validation, 25k test; Seed 42), we evaluate the trade-off between review capacity and misclassification loss.
 
@@ -284,7 +284,7 @@ For an operating decision, report the queue size next to the loss. If a cheaper 
 
 ---
 
-## 5. Multi-Seed Rigorous Benchmark (20 Seeds)
+## What does a 20-seed benchmark show?
 
 The benchmark evaluates sensitivity to 20 seeded splits. These splits reuse borrowers, so they are not independent replications of lending performance. Each seed draws a partition of 100,000 training, 25,000 validation, and 25,000 test applicants, fits every model on the training rows, picks its own review cutoff on validation, and scores the test rows once.
 
@@ -342,7 +342,7 @@ Ten times the trees changes AUROC by -0.0004 and log-loss by -0.0012, both well 
 
 ---
 
-## 6. Regulatory and Operational Limitations
+## What are the regulatory and operational limits?
 
 While shallow model trees offer transparent credit decisions, real-world deployment requires addressing specific compliance boundaries:
 
