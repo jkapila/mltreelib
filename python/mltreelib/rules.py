@@ -101,6 +101,7 @@ class RuleModel:
         self.min_bucket = min_bucket
         self.categorical = list(categorical) if categorical is not None else None
         self.chosen_feature_: int | None = None
+        self._regression = True
 
         self._fitted = False
         self._ruleset: _CoreRuleSet | None = None
@@ -179,6 +180,19 @@ class RuleModel:
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
         dense = _numeric_rows(x)
         return self._ruleset.predict(dense)
+
+    def rule_metrics(self, x: Any, y: Sequence[float]) -> dict[str, Any]:
+        """Coverage, precision, rule length and the ZeroR floor of the rules on ``(x, y)``.
+
+        Precision is the hit rate of a rule's prediction on the rows it covers
+        (regression: their mean outcome). ``floor`` is the default prediction
+        scored the same way. Pass held-out data to score out of sample.
+        """
+        if not self._fitted or self._ruleset is None:
+            raise ValueError(f"{type(self).__name__} is not fitted yet.")
+        regression = self._regression if self.kind in _BASELINES else True
+        task = "regression" if regression else "class"
+        return self._ruleset.metrics(_numeric_rows(x), [float(v) for v in y], task)
 
     @property
     def rules_(self) -> list[str]:

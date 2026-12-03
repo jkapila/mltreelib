@@ -104,17 +104,15 @@ def test_rule_metrics_on_tree_rules_and_regression_mean_outcome():
     rng = random.Random(1)
     x = [[rng.uniform(0, 10), rng.uniform(0, 10)] for _ in range(300)]
     y = [3.0 * r[0] + rng.gauss(0, 1) for r in x]
-    tree = ModelTree(leaf="mean", max_depth=2, min_rows=20, seed=1).fit(x, y)
+    tree = ModelTree(leaf="mean", max_depth=2, min_rows=20, seed=1)
+    tree.fit(x, y, col_names=["x0", "x1"])
     rs = tree.extract_rules(x, y, simplify="none")
     rep = rs.metrics(x, y, "regression")
+    leaves = tree.apply(x)
     for r, rule in zip(rep["rules"], rs.rules):
-        ys = [t for row, t in zip(x, y) if r["cover"] and all(_holds(c, row) for c in rule.conditions)]
+        ys = [t for leaf, t in zip(leaves, y) if leaf == rule.leaf_id]
         assert r["cover"] == len(ys) == rule.cover
         assert r["precision"] == pytest.approx(sum(ys) / len(ys))
+    assert rep["coverage"] == 1.0
     assert rep["floor"]["rmse"] >= rep["rmse"]
 
-
-def _holds(cond: str, row):
-    name, op, val = cond.split()
-    v = row[int(name[1:])] if name.startswith("x") else row[0]
-    return v <= float(val) if op == "<=" else v > float(val)

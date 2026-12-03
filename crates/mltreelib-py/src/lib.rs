@@ -3659,6 +3659,53 @@ impl PyRuleSet {
     fn predict(&self, x: Vec<Vec<Option<f64>>>) -> Vec<f64> {
         self.inner.predict(&x)
     }
+
+    /// Coverage, precision (mean outcome for regression), rule length and the
+    /// ZeroR floor on `(x, y)`. `task` is "regression", "binary" (probability
+    /// rules, 0.5 cut) or "class" (label rules).
+    #[pyo3(signature = (x, y, task = "class"))]
+    fn metrics<'py>(
+        &self,
+        py: Python<'py>,
+        x: Vec<Vec<Option<f64>>>,
+        y: Vec<f64>,
+        task: &str,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        use mltreelib_core::rules::RuleTarget;
+        let target = match task {
+            "regression" => RuleTarget::Regression,
+            "binary" => RuleTarget::Binary,
+            "class" => RuleTarget::Class,
+            other => return Err(PyValueError::new_err(format!("task must be 'regression', 'binary' or 'class', got '{other}'"))),
+        };
+        if x.is_empty() || x.len() != y.len() {
+            return Err(PyValueError::new_err("metrics needs matching non-empty x and y"));
+        }
+        let rep = self.inner.report(&x, &y, target);
+        let reg = target == RuleTarget::Regression;
+        let (score_key, floor) = (if reg { "rmse" } else { "accuracy" }, PyDict::new(py));
+        floor.set_item("prediction", self.inner.default_prediction)?;
+        floor.set_item(score_key, rep.floor_score)?;
+        let rules = PyList::empty(py);
+        for r in &rep.rows {
+            let d = PyDict::new(py);
+            d.set_item("id", r.id)?;
+            d.set_item("length", r.length)?;
+            d.set_item("cover", r.cover)?;
+            d.set_item("coverage", r.coverage)?;
+            d.set_item("precision", r.precision)?;
+            rules.append(d)?;
+        }
+        let out = PyDict::new(py);
+        out.set_item("n_rules", rep.rows.len())?;
+        out.set_item("n", rep.n)?;
+        out.set_item("coverage", rep.coverage)?;
+        out.set_item("mean_length", rep.mean_length)?;
+        out.set_item(score_key, rep.score)?;
+        out.set_item("floor", floor)?;
+        out.set_item("rules", rules)?;
+        Ok(out)
+    }
 }
 
 /// ZeroR rule set: the majority class or mean as one always-true rule.
