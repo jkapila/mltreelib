@@ -309,6 +309,8 @@ tree = ModelTree(
 tree.fit(X, (durations, events))
 ```
 
+Under `honesty_fraction`, `leaves()['n']` counts the structure rows (the rows that grew the tree); each leaf's mean, standard deviation and coefficients come from the estimation rows.
+
 Executable research script:
 - [`examples/guides/survival_causal_survival_honest.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/survival_causal_survival_honest.py)
 
