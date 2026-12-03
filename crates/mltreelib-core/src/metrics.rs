@@ -2880,6 +2880,7 @@ pub fn hosmer_lemeshow(
 
     // Group tied predicted probabilities into runs so tie ordering cannot affect results.
     struct ProbRun {
+        prob: f64,
         count: usize,
         events: f64,
         prob_sum: f64,
@@ -2887,7 +2888,7 @@ pub fn hosmer_lemeshow(
     let mut runs: Vec<ProbRun> = Vec::new();
     for (p, y) in pairs {
         if let Some(last) = runs.last_mut() {
-            if (p - (last.prob_sum / last.count as f64)).abs() == 0.0 {
+            if p == last.prob {
                 last.count += 1;
                 last.events += y;
                 last.prob_sum += p;
@@ -2895,6 +2896,7 @@ pub fn hosmer_lemeshow(
             }
         }
         runs.push(ProbRun {
+            prob: p,
             count: 1,
             events: y,
             prob_sum: p,
