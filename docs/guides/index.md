@@ -53,7 +53,7 @@ flowchart TD
 ## How to use the documentation
 
 1. **Run one pathway.** Get its dataset and follow the analysis from split through evaluation.
-2. **Change one part.** The [example library](index.md) covers missing routing, alternative leaves, calibration diagnostics, retraining and other focused variations.
+2. **Change one part.** The [example library](../examples.md) covers missing routing, alternative leaves, calibration diagnostics, retraining and other focused variations.
 3. **Review the decision.** Use the [evaluation guide](evaluation.md), [visualization catalog](visualization.md) and [serving contract](serving-contract.md).
 
 The [dataset setup page](real-data.md) lists the downloads. Synthetic checks sit after the practical workflows. They make known effects and missing-data behavior easier to test.
