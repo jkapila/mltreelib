@@ -90,11 +90,17 @@ class _UnsupervisedSnapshot(ABC):
         return snapshot, configuration, kind
 
     @classmethod
+    def _construct_from_snapshot(
+        cls: type[_SnapshotT], configuration: dict[str, Any]
+    ) -> _SnapshotT:
+        return cls(**configuration)
+
+    @classmethod
     def from_json(cls: type[_SnapshotT], data: str) -> _SnapshotT:
         """Restore a fitted model from a versioned JSON string."""
         snapshot, configuration, _ = cls._parse_snapshot_envelope(data)
         try:
-            model = cls(**configuration)
+            model = cls._construct_from_snapshot(configuration)
             model._inner = model._inner._from_snapshot(
                 json.dumps(snapshot["native"], allow_nan=False),
                 snapshot["category_levels"],

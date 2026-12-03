@@ -31,7 +31,7 @@ flowchart LR
 
 Standard Isolation Forests construct trees by sampling orthogonal, axis-aligned cuts. On correlated or multi-modal feature distributions, axis-aligned splits produce artificial rectangular bands of low average path length, creating false-positive "ghost" anomalies in empty spaces between normal clusters.
 
-`AnomalyModel(kind="eif")` implements **Extended Isolation Forest (EIF)**, sampling random oblique hyperplanes whose normal vectors have Gaussian components on `extension_level` randomly chosen coordinates. At the default (full extension, all continuous coordinates) the normal direction is uniform on the sphere, so scoring contours are approximately rotation-invariant and avoid axis-aligned artifacts. With a smaller `extension_level` the cuts use fewer coordinates and the contours are not rotation-invariant; `extension_level=1` is the axis-aligned standard isolation forest.
+`AnomalyModel(kind="eif")` implements **Extended Isolation Forest (EIF)**, standardizing each continuous column by its training mean and standard deviation before sampling random oblique hyperplanes whose normal vectors have Gaussian components on `extension_level` randomly chosen coordinates (using the observed active subspace when some coordinates are missing). At the default (full extension, all continuous coordinates) the normal direction is uniform on the standardized sphere, so scoring contours are invariant to feature units and avoid axis-aligned artifacts. With a smaller `extension_level` the cuts use fewer coordinates and the contours are not rotation-invariant; `extension_level=1` is the axis-aligned standard isolation forest.
 
 ![Extended Isolation Forest vs Axis-Aligned Isolation Forest Density Contours](../assets/unsupervised_clusters_anomalies.png)
 
@@ -91,12 +91,12 @@ print(f"ROC-AUC            : {rep['auc']:.4f}")
 <!-- output -->
 ```text
 Review Budget Size : 150 records (Top 5%)
-Precision at Budget: 0.0333
-Recall at Budget   : 0.0820
-ROC-AUC            : 0.5614
+Precision at Budget: 0.2333
+Recall at Budget   : 0.5738
+ROC-AUC            : 0.9373
 ```
 
-**Reading the default result:** with the default full extension the ranking is weak here (ROC-AUC 0.5614). The same code with `extension_level=1` (axis-aligned cuts) gives precision 0.1867, recall 0.4590 and ROC-AUC 0.8154 on these six sparse count columns, so the oblique engine is not automatically better; compare both on your own data.
+**Reading the default result:** with per-column training standardization and observed-subspace projection, the default full extension reaches precision 0.2333, recall 0.5738 and ROC-AUC 0.9373 on these six sparse, differently scaled count columns. The same code with `extension_level=1` (axis-aligned cuts) gives precision 0.2133, recall 0.5246 and ROC-AUC 0.8354. Compare both on your own data, since high missingness or axis-aligned clusters can still shift which extension level works best.
 
 **What to read in the output:** precision and recall at the top-5% review budget measure how many true failures land in the 150 highest-scoring rows, and `ROC-AUC` summarizes ranking across all 3,000 test rows.
 
@@ -155,7 +155,7 @@ Model Report: Anomaly Detection Model
 1. OBJECTIVE
 ------------------------------------------------------------------------------
   Target Goal:       Unsupervised Anomaly & Novelty Scoring
-  Form:              score(x) >= threshold (calibrated)
+  Form:              score(x) > threshold (calibrated)
   Direction:         minimize
   Method:            Anomaly Model (EIF)
   Structure:         contamination=0.1000
@@ -165,22 +165,22 @@ Model Report: Anomaly Detection Model
   Converged:         Yes
   Stop Reason:       Tree construction & threshold calibration completed
   Quality Metrics:
-    - flagged_rate        : 0.100000
-    - n_flagged           : 6.000000
+    - flagged_rate        : 0.050000
+    - n_flagged           : 3.000000
     - threshold           : 0.685511
 
 Top-Cases Review Queue:
   Rank    Row      Score  Threshold     Pct  Standardized Deviations (|z|)
-     1     36     0.8280     0.6855  100.0%  f0(|z|=2.80), f1(|z|=0.80)
-     2     25     0.7534     0.6855   98.3%  f1(|z|=1.08), f0(|z|=1.07)
-     3     20     0.6855     0.6855   96.7%  f2(|z|=1.65), f0(|z|=1.47)
-     4     21     0.6855     0.6855   96.7%  f2(|z|=1.67), f1(|z|=1.08)
-     5     31     0.6855     0.6855   96.7%  f0(|z|=1.27), f1(|z|=1.02)
-     6     54     0.6855     0.6855   96.7%  f1(|z|=2.48), f0(|z|=0.19)
-     7     33     0.6238     0.6855   90.0%  f1(|z|=1.83), f0(|z|=0.54)
-     8     40     0.6238     0.6855   90.0%  f1(|z|=1.47), f0(|z|=0.03)
-     9     41     0.6238     0.6855   90.0%  f0(|z|=1.49), f1(|z|=1.00)
-    10     45     0.6238     0.6855   90.0%  f1(|z|=1.76), f0(|z|=0.53)
+     1     21     0.7534     0.6855  100.0%  f2(|z|=1.67), f1(|z|=1.08)
+     2     36     0.7534     0.6855  100.0%  f0(|z|=2.80), f1(|z|=0.80)
+     3     54     0.7534     0.6855  100.0%  f1(|z|=2.48), f0(|z|=0.19)
+     4     31     0.6855     0.6855   95.0%  f0(|z|=1.27), f1(|z|=1.02)
+     5     41     0.6855     0.6855   95.0%  f0(|z|=1.49), f1(|z|=1.00)
+     6     45     0.6855     0.6855   95.0%  f1(|z|=1.76), f0(|z|=0.53)
+     7     48     0.6855     0.6855   95.0%  f2(|z|=1.80), f0(|z|=0.82)
+     8     26     0.6238     0.6855   88.3%  f2(|z|=0.94), f1(|z|=0.84)
+     9     27     0.6238     0.6855   88.3%  f1(|z|=2.17), f2(|z|=1.30)
+    10     33     0.6238     0.6855   88.3%  f1(|z|=1.83), f0(|z|=0.54)
   Note: Standardized deviations rank marginal |x - mean| / std across numeric features, not engine attribution.
 
 ==============================================================================

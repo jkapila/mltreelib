@@ -55,6 +55,54 @@ fn test_eif_tree_categorical_and_numeric() {
 }
 
 #[test]
+fn test_eif_scale_invariance_and_missing_subspace() {
+    let mut x_unit = Vec::new();
+    let mut x_big = Vec::new();
+    // Deterministic pseudo-normal cloud in 4D where col 0 has large unit scale when multiplied by 1e6
+    for i in 0..200 {
+        let f = i as f64;
+        let row = vec![
+            ((f * 1.7).sin() + (f * 0.3).cos()) * 0.5,
+            ((f * 2.3).sin() + (f * 0.7).cos()) * 0.5,
+            ((f * 3.1).sin() + (f * 1.1).cos()) * 0.5,
+            ((f * 3.7).sin() + (f * 1.3).cos()) * 0.5,
+        ];
+        x_big.push(vec![row[0] * 1e6, row[1], row[2], row[3]]);
+        x_unit.push(row);
+    }
+    let test_unit = vec![
+        vec![0.0, 0.0, 0.0, 0.0],
+        vec![0.1, 0.1, -0.1, 0.1],
+        vec![0.0, 5.0, 0.0, 0.0], // outlier on col 1 only
+        vec![0.0, f64::NAN, 0.0, 5.0], // partial missing + outlier on col 3
+    ];
+    let test_big: Vec<Vec<f64>> = test_unit
+        .iter()
+        .map(|r| vec![r[0] * 1e6, r[1], r[2], r[3]])
+        .collect();
+
+    let col_names: Vec<String> = (0..4).map(|j| format!("c{j}")).collect();
+    let dtypes = vec![ColType::Float; 4];
+
+    let mut eif_unit = ExtendedIsolationTree::new(42).with_max_depth(10);
+    eif_unit.fit(&x_unit, &col_names, &dtypes);
+    let mut eif_big = ExtendedIsolationTree::new(42).with_max_depth(10);
+    eif_big.fit(&x_big, &col_names, &dtypes);
+
+    for (ru, rb) in test_unit.iter().zip(&test_big) {
+        let su = eif_unit.anomaly_score(ru);
+        let sb = eif_big.anomaly_score(rb);
+        assert!(
+            (su - sb).abs() < 1e-9,
+            "EIF score must be invariant to 1e6 column rescaling: unit={su} big={sb}"
+        );
+    }
+    // Outliers on non-dominant columns must score strictly higher than normal points
+    assert!(eif_big.anomaly_score(&test_big[2]) > eif_big.anomaly_score(&test_big[0]));
+    assert!(eif_big.anomaly_score(&test_big[3]) > eif_big.anomaly_score(&test_big[0]));
+}
+
+#[test]
 fn test_half_space_tree_mass_scoring() {
     let mut hst = HalfSpaceTree::new(6, 42);
     let mut data = Vec::new();

@@ -38,8 +38,54 @@ pub enum IsolationSplit {
 }
 
 impl IsolationSplit {
-    /// Test whether a feature vector satisfies the split (goes left).
-    pub fn goes_left(&self, row: &[f64]) -> bool {
+    pub(crate) fn oblique_projection(
+        cont_cols: &[usize],
+        cont_weights: &[f64],
+        cat_cols: &[usize],
+        cat_weights: &[HashMap<u64, f64>],
+        row: &[f64],
+        centers: &[f64],
+        scales: &[f64],
+    ) -> Option<f64> {
+        let mut proj = 0.0f64;
+        let mut obs = 0usize;
+        for (&col, &w) in cont_cols.iter().zip(cont_weights.iter()) {
+            let v = row.get(col).copied().unwrap_or(f64::NAN);
+            if v.is_finite() {
+                let c = centers.get(col).copied().unwrap_or(0.0);
+                let s = scales.get(col).copied().unwrap_or(1.0);
+                proj += w * ((v - c) / s);
+                obs += 1;
+            }
+        }
+        for (&col, weight_map) in cat_cols.iter().zip(cat_weights.iter()) {
+            let v = row.get(col).copied().unwrap_or(f64::NAN);
+            if v.is_finite() {
+                let key = v.round() as u64;
+                if let Some(&w) = weight_map.get(&key) {
+                    proj += w;
+                }
+                obs += 1;
+            }
+        }
+        if obs == 0 {
+            return None;
+        }
+        let n_active = cont_cols.len() + cat_cols.len();
+        Some(if obs < n_active {
+            proj * ((n_active as f64) / (obs as f64)).sqrt()
+        } else {
+            proj
+        })
+    }
+
+    /// Test whether a standardized feature vector satisfies the split (goes left).
+    pub(crate) fn goes_left_scaled(
+        &self,
+        row: &[f64],
+        centers: &[f64],
+        scales: &[f64],
+    ) -> bool {
         match self {
             IsolationSplit::Oblique {
                 cont_cols,
@@ -48,40 +94,34 @@ impl IsolationSplit {
                 cat_weights,
                 threshold,
                 missing_left,
-            } => {
-                let mut proj = 0.0f64;
-                for (&col, &w) in cont_cols.iter().zip(cont_weights.iter()) {
-                    let v = row[col];
-                    if v.is_nan() {
-                        return *missing_left;
-                    }
-                    proj += w * v;
-                }
-                for (&col, weight_map) in cat_cols.iter().zip(cat_weights.iter()) {
-                    let v = row[col];
-                    if v.is_nan() {
-                        return *missing_left;
-                    }
-                    let key = v.round() as u64;
-                    if let Some(&w) = weight_map.get(&key) {
-                        proj += w;
-                    }
-                }
-                proj <= *threshold
-            }
+            } => Self::oblique_projection(
+                cont_cols,
+                cont_weights,
+                cat_cols,
+                cat_weights,
+                row,
+                centers,
+                scales,
+            )
+            .map_or(*missing_left, |p| p <= *threshold),
             IsolationSplit::CategoricalSubset {
                 col,
                 left_levels,
                 missing_left,
             } => {
-                let v = row[*col];
-                if v.is_nan() {
+                let v = row.get(*col).copied().unwrap_or(f64::NAN);
+                if !v.is_finite() {
                     return *missing_left;
                 }
                 let key = v.round() as u64;
                 left_levels.contains(&key)
             }
         }
+    }
+
+    /// Test whether a feature vector satisfies the split (goes left).
+    pub fn goes_left(&self, row: &[f64]) -> bool {
+        self.goes_left_scaled(row, &[], &[])
     }
 }
 
@@ -114,6 +154,12 @@ pub struct ExtendedIsolationTree {
     pub n_train: usize,
     pub dtypes: Vec<ColType>,
     pub col_names: Vec<String>,
+    /// Training feature centers (mean for continuous columns) applied before oblique cuts.
+    #[serde(default, with = "crate::persistence::float")]
+    pub feature_centers: Vec<f64>,
+    /// Training feature scales (population std for continuous columns) applied before oblique cuts.
+    #[serde(default, with = "crate::persistence::float")]
+    pub feature_scales: Vec<f64>,
 }
 
 impl Default for ExtendedIsolationTree {
@@ -127,6 +173,8 @@ impl Default for ExtendedIsolationTree {
             n_train: 0,
             dtypes: Vec::new(),
             col_names: Vec::new(),
+            feature_centers: Vec::new(),
+            feature_scales: Vec::new(),
         }
     }
 }
@@ -164,6 +212,43 @@ impl ExtendedIsolationTree {
         self.dtypes = dtypes.to_vec();
         self.col_names = col_names.to_vec();
         self.nodes.clear();
+
+        let d = data[0].len();
+        self.feature_centers = vec![0.0; d];
+        self.feature_scales = vec![1.0; d];
+        for j in 0..d {
+            if self.dtypes.get(j) == Some(&ColType::Categorical) {
+                continue;
+            }
+            let mut sum = 0.0f64;
+            let mut count = 0usize;
+            for row in data {
+                let v = row[j];
+                if v.is_finite() {
+                    sum += v;
+                    count += 1;
+                }
+            }
+            if count == 0 {
+                continue;
+            }
+            let mean = sum / (count as f64);
+            let mut var_sum = 0.0f64;
+            for row in data {
+                let v = row[j];
+                if v.is_finite() {
+                    let diff = v - mean;
+                    var_sum += diff * diff;
+                }
+            }
+            let std = (var_sum / (count as f64)).sqrt();
+            self.feature_centers[j] = mean;
+            self.feature_scales[j] = if std.is_finite() && std > 1e-12 {
+                std
+            } else {
+                1.0
+            };
+        }
 
         let max_d = self.max_depth.unwrap_or_else(|| {
             (n as f64).log2().ceil() as usize
@@ -225,7 +310,12 @@ impl ExtendedIsolationTree {
             let first_idx = indices[0];
             for &idx in &indices[1..] {
                 for col in 0..d {
-                    if (data[idx][col] - data[first_idx][col]).abs() > 1e-9 {
+                    let a = data[idx][col];
+                    let b = data[first_idx][col];
+                    let scale = self.feature_scales.get(col).copied().unwrap_or(1.0);
+                    if a.is_finite() != b.is_finite()
+                        || (a.is_finite() && (a - b).abs() > 1e-9 * scale)
+                    {
                         has_variation = true;
                         break;
                     }
@@ -259,7 +349,7 @@ impl ExtendedIsolationTree {
                 let mut levels: Vec<u64> = indices
                     .iter()
                     .map(|&i| data[i][cat_col])
-                    .filter(|v| !v.is_nan())
+                    .filter(|v| v.is_finite())
                     .map(|v| v.round() as u64)
                     .collect();
                 levels.sort();
@@ -288,7 +378,11 @@ impl ExtendedIsolationTree {
                     let mut l = Vec::new();
                     let mut r = Vec::new();
                     for &idx in indices {
-                        if split.goes_left(&data[idx]) {
+                        if split.goes_left_scaled(
+                            &data[idx],
+                            &self.feature_centers,
+                            &self.feature_scales,
+                        ) {
                             l.push(idx);
                         } else {
                             r.push(idx);
@@ -326,7 +420,7 @@ impl ExtendedIsolationTree {
                 let mut levels: Vec<u64> = indices
                     .iter()
                     .map(|&i| data[i][cat_sample])
-                    .filter(|v| !v.is_nan())
+                    .filter(|v| v.is_finite())
                     .map(|v| v.round() as u64)
                     .collect();
                 levels.sort();
@@ -340,33 +434,26 @@ impl ExtendedIsolationTree {
                 cat_weight_maps.push(w_map);
             }
 
-            // Calculate projections
-            let mut projs: Vec<f64> = Vec::with_capacity(n);
+            // Calculate standardized projections on observed coordinates
             let mut min_p = f64::INFINITY;
             let mut max_p = f64::NEG_INFINITY;
 
             for &idx in indices {
-                let mut p = 0.0f64;
-                for (&c, &w) in active_cont.iter().zip(cont_weights.iter()) {
-                    let val = data[idx][c];
-                    if !val.is_nan() {
-                        p += w * val;
-                    }
+                if let Some(p) = IsolationSplit::oblique_projection(
+                    &active_cont,
+                    &cont_weights,
+                    &active_cats,
+                    &cat_weight_maps,
+                    &data[idx],
+                    &self.feature_centers,
+                    &self.feature_scales,
+                ) {
+                    if p < min_p { min_p = p; }
+                    if p > max_p { max_p = p; }
                 }
-                for (&c, w_map) in active_cats.iter().zip(cat_weight_maps.iter()) {
-                    let val = data[idx][c];
-                    if !val.is_nan() {
-                        if let Some(&w) = w_map.get(&(val.round() as u64)) {
-                            p += w;
-                        }
-                    }
-                }
-                projs.push(p);
-                if p < min_p { min_p = p; }
-                if p > max_p { max_p = p; }
             }
 
-            if (max_p - min_p) > 1e-9 {
+            if min_p.is_finite() && max_p.is_finite() && (max_p - min_p) > 1e-9 {
                 let threshold = min_p + rng.next_f64() * (max_p - min_p);
                 let split = IsolationSplit::Oblique {
                     cont_cols: active_cont,
@@ -379,11 +466,15 @@ impl ExtendedIsolationTree {
 
                 let mut l = Vec::new();
                 let mut r = Vec::new();
-                for (i, &p) in projs.iter().enumerate() {
-                    if p <= threshold {
-                        l.push(indices[i]);
+                for &idx in indices {
+                    if split.goes_left_scaled(
+                        &data[idx],
+                        &self.feature_centers,
+                        &self.feature_scales,
+                    ) {
+                        l.push(idx);
                     } else {
-                        r.push(indices[i]);
+                        r.push(idx);
                     }
                 }
 
@@ -443,7 +534,11 @@ impl ExtendedIsolationTree {
 
         while !self.nodes[curr].is_leaf {
             let split = self.nodes[curr].split.as_ref().unwrap();
-            let go_left = split.goes_left(row);
+            let go_left = split.goes_left_scaled(
+                row,
+                &self.feature_centers,
+                &self.feature_scales,
+            );
             curr = if go_left {
                 self.nodes[curr].left_child.unwrap()
             } else {

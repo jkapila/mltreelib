@@ -89,7 +89,7 @@ impl ClTree {
             let mut max_val = f64::NEG_INFINITY;
             for row in data {
                 let v = row[j];
-                if !v.is_nan() {
+                if v.is_finite() {
                     if v < min_val { min_val = v; }
                     if v > max_val { max_val = v; }
                 }
@@ -182,7 +182,7 @@ impl ClTree {
             let mut vals: Vec<(usize, f64)> = indices
                 .iter()
                 .map(|&i| (i, data[i][j]))
-                .filter(|(_, v)| !v.is_nan())
+                .filter(|(_, v)| v.is_finite())
                 .collect();
 
             if vals.len() < 2 * self.min_samples_leaf {
@@ -240,7 +240,7 @@ impl ClTree {
         // Partition indices
         for &i in indices {
             let v = data[i][best_dim];
-            if v.is_nan() || v <= best_val {
+            if !v.is_finite() || v <= best_val {
                 best_left_idxs.push(i);
             } else {
                 best_right_idxs.push(i);
@@ -331,7 +331,7 @@ impl ClTree {
 
         // Support check: if strictly outside initial bounds, it's noise
         for (j, &(lo, hi)) in self.bounds.iter().enumerate() {
-            if j < row.len() && !row[j].is_nan() && (row[j] < lo || row[j] > hi) {
+            if j < row.len() && row[j].is_finite() && (row[j] < lo || row[j] > hi) {
                 return None;
             }
         }
@@ -342,7 +342,7 @@ impl ClTree {
             let val = self.nodes[curr].split_val;
             let v = row.get(dim).copied().unwrap_or(f64::NAN);
 
-            curr = if v.is_nan() || v <= val {
+            curr = if !v.is_finite() || v <= val {
                 self.nodes[curr].left_child.unwrap()
             } else {
                 self.nodes[curr].right_child.unwrap()

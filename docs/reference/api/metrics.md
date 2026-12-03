@@ -195,6 +195,21 @@ Args:
 
 Returns: mean hinge loss.
 
+### Metrics.hosmer_lemeshow
+
+```python
+hosmer_lemeshow(self, /, y_true, probs, n_groups=10)
+```
+
+Hosmer-Lemeshow goodness-of-fit test for binary predicted probabilities.
+
+Args:
+    y_true: binary targets (0 or 1; None/NaN pairs are excluded).
+    probs: predicted positive-class probabilities in [0, 1].
+    n_groups: quantile group count (default 10, minimum 3).
+
+Returns: `{"statistic", "df", "p_value", "n_groups", "groups"}`.
+
 ### Metrics.ici
 
 ```python

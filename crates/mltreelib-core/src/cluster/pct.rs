@@ -148,7 +148,7 @@ impl PredictiveClusteringTree {
             let mut valid = 0.0f64;
             for r in &targets {
                 let v = r[t];
-                if !v.is_nan() {
+                if v.is_finite() {
                     sum += v;
                     sum_sq += v * v;
                     valid += 1.0;
@@ -254,7 +254,7 @@ impl PredictiveClusteringTree {
                 let mut levels: Vec<f64> = indices
                     .iter()
                     .map(|&i| x[i][j])
-                    .filter(|v| !v.is_nan())
+                    .filter(|v| v.is_finite())
                     .collect();
                 levels.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal));
                 levels.dedup();
@@ -269,7 +269,7 @@ impl PredictiveClusteringTree {
                     let mut right = Vec::new();
                     for &i in indices {
                         let v = x[i][j];
-                        if v.is_nan() || (v - cat).abs() < 1e-6 {
+                        if !v.is_finite() || (v - cat).abs() < 1e-6 {
                             left.push(i);
                         } else {
                             right.push(i);
@@ -297,31 +297,46 @@ impl PredictiveClusteringTree {
                     }
                 }
             } else {
-                // Numeric feature: sort and evaluate splits
+                // Numeric feature: sort and evaluate splits.
+                // Missing feature values route left, matching partitioning and prediction.
                 let mut vals: Vec<(usize, f64)> = indices
                     .iter()
                     .map(|&i| (i, x[i][j]))
-                    .filter(|(_, v)| !v.is_nan())
+                    .filter(|(_, v)| v.is_finite())
                     .collect();
 
-                if vals.len() < 2 * self.min_samples_leaf {
+                let missing_rows = n - vals.len();
+                if vals.len() < self.min_samples_leaf + 1
+                    || (missing_rows == 0 && vals.len() < 2 * self.min_samples_leaf)
+                {
                     continue;
                 }
 
                 vals.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(Ordering::Equal));
 
-                // Incremental running sums for O(1) variance evaluation
+                // Incremental running sums for O(1) variance evaluation across observed targets.
                 let t_dim = targets[0].len();
                 let mut left_sum = vec![0.0f64; t_dim];
                 let mut left_sum_sq = vec![0.0f64; t_dim];
+                let mut left_count = vec![0usize; t_dim];
                 let mut total_sum = vec![0.0f64; t_dim];
                 let mut total_sum_sq = vec![0.0f64; t_dim];
+                let mut total_count = vec![0usize; t_dim];
 
-                for &(idx, _) in &vals {
+                for &idx in indices {
+                    let is_missing_feat = !x[idx][j].is_finite();
                     for t in 0..t_dim {
                         let y_val = targets[idx][t];
-                        total_sum[t] += y_val;
-                        total_sum_sq[t] += y_val * y_val;
+                        if y_val.is_finite() {
+                            total_sum[t] += y_val;
+                            total_sum_sq[t] += y_val * y_val;
+                            total_count[t] += 1;
+                            if is_missing_feat {
+                                left_sum[t] += y_val;
+                                left_sum_sq[t] += y_val * y_val;
+                                left_count[t] += 1;
+                            }
+                        }
                     }
                 }
 
@@ -329,12 +344,15 @@ impl PredictiveClusteringTree {
                     let (idx, v_curr) = vals[i];
                     for t in 0..t_dim {
                         let y_val = targets[idx][t];
-                        left_sum[t] += y_val;
-                        left_sum_sq[t] += y_val * y_val;
+                        if y_val.is_finite() {
+                            left_sum[t] += y_val;
+                            left_sum_sq[t] += y_val * y_val;
+                            left_count[t] += 1;
+                        }
                     }
 
-                    let n_l = i + 1;
-                    let n_r = vals.len() - n_l;
+                    let n_l = i + 1 + missing_rows;
+                    let n_r = vals.len() - (i + 1);
                     if n_l < self.min_samples_leaf || n_r < self.min_samples_leaf {
                         continue;
                     }
@@ -347,13 +365,23 @@ impl PredictiveClusteringTree {
                     let mut var_l = 0.0f64;
                     let mut var_r = 0.0f64;
                     for t in 0..t_dim {
-                        let mean_l = left_sum[t] / (n_l as f64);
-                        let v_l = ((left_sum_sq[t] / (n_l as f64)) - (mean_l * mean_l)).max(0.0);
+                        let c_l = left_count[t];
+                        let v_l = if c_l > 1 {
+                            let mean_l = left_sum[t] / (c_l as f64);
+                            ((left_sum_sq[t] / (c_l as f64)) - (mean_l * mean_l)).max(0.0)
+                        } else {
+                            0.0
+                        };
 
-                        let right_sum_t = total_sum[t] - left_sum[t];
-                        let right_sum_sq_t = total_sum_sq[t] - left_sum_sq[t];
-                        let mean_r = right_sum_t / (n_r as f64);
-                        let v_r = ((right_sum_sq_t / (n_r as f64)) - (mean_r * mean_r)).max(0.0);
+                        let c_r = total_count[t] - c_l;
+                        let v_r = if c_r > 1 {
+                            let right_sum_t = total_sum[t] - left_sum[t];
+                            let right_sum_sq_t = total_sum_sq[t] - left_sum_sq[t];
+                            let mean_r = right_sum_t / (c_r as f64);
+                            ((right_sum_sq_t / (c_r as f64)) - (mean_r * mean_r)).max(0.0)
+                        } else {
+                            0.0
+                        };
 
                         var_l += weights[t] * (v_l / global_var[t]);
                         var_r += weights[t] * (v_r / global_var[t]);
@@ -387,7 +415,7 @@ impl PredictiveClusteringTree {
             best_right_idxs.clear();
             for &i in indices {
                 let v = x[i][best_split_col];
-                if v.is_nan() || v <= best_thresh {
+                if !v.is_finite() || v <= best_thresh {
                     best_left_idxs.push(i);
                 } else {
                     best_right_idxs.push(i);
@@ -496,7 +524,7 @@ impl PredictiveClusteringTree {
         for &i in indices {
             for t in 0..t_dim {
                 let v = targets[i][t];
-                if !v.is_nan() {
+                if v.is_finite() {
                     sums[t] += v;
                     counts[t] += 1.0;
                 }
@@ -505,7 +533,7 @@ impl PredictiveClusteringTree {
 
         sums.iter()
             .zip(counts.iter())
-            .map(|(&s, &c)| if c > 0.0 { s / c } else { 0.0 })
+            .map(|(&s, &c)| if c > 0.0 { s / c } else { f64::NAN })
             .collect()
     }
 
@@ -530,7 +558,7 @@ impl PredictiveClusteringTree {
             let mut valid = 0.0f64;
             for &i in indices {
                 let v = targets[i][t];
-                if !v.is_nan() {
+                if v.is_finite() {
                     let diff = v - mean;
                     sum_sq_diff += diff * diff;
                     valid += 1.0;
@@ -555,13 +583,13 @@ impl PredictiveClusteringTree {
             let col = self.nodes[curr].split_col;
             let val = row.get(col).copied().unwrap_or(f64::NAN);
             let go_left = if self.nodes[curr].is_categorical {
-                if val.is_nan() {
+                if !val.is_finite() {
                     true
                 } else {
                     self.nodes[curr].left_categories.iter().any(|cat| (val - cat).abs() < 1e-6)
                 }
             } else {
-                if val.is_nan() {
+                if !val.is_finite() {
                     true
                 } else {
                     val <= self.nodes[curr].threshold
@@ -588,13 +616,13 @@ impl PredictiveClusteringTree {
             let col = self.nodes[curr].split_col;
             let val = row.get(col).copied().unwrap_or(f64::NAN);
             let go_left = if self.nodes[curr].is_categorical {
-                if val.is_nan() {
+                if !val.is_finite() {
                     true
                 } else {
                     self.nodes[curr].left_categories.iter().any(|cat| (val - cat).abs() < 1e-6)
                 }
             } else {
-                if val.is_nan() {
+                if !val.is_finite() {
                     true
                 } else {
                     val <= self.nodes[curr].threshold
