@@ -62,6 +62,16 @@ impl ExtendedIsolationTree {
                 "expected a fitted isolation tree",
             ));
         }
+        if (!self.feature_centers.is_empty() || !self.feature_scales.is_empty())
+            && (self.feature_centers.len() != width
+                || self.feature_scales.len() != width
+                || self.feature_centers.iter().any(|c| !c.is_finite())
+                || self.feature_scales.iter().any(|s| !s.is_finite() || *s <= 0.0))
+        {
+            return Err(PersistenceError::Invalid(
+                "invalid isolation feature scaling",
+            ));
+        }
         validate_tree(self.nodes.len(), |index| {
             let node = &self.nodes[index];
             match (node.is_leaf, &node.split, node.left_child, node.right_child) {
