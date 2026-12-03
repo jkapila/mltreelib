@@ -138,3 +138,25 @@ def test_auto_integer_warning_ignores_missing_values(missing):
     y = [1, 2] * 29 + [missing, missing]
     with pytest.warns(UserWarning, match=r'task="classification".*leaf_family="poisson"'):
         ModelTree().fit(x, y)
+
+
+def test_numpy_scalar_targets_are_accepted():
+    np = pytest.importorskip("numpy")
+    x = [[float(i)] for i in range(40)]
+    ModelTree(max_depth=1, min_rows=2, prune="none").fit(x, list(np.arange(40)))
+    ModelTree(max_depth=1, min_rows=2, prune="none").fit(x, list(np.arange(40, dtype=np.float32)))
+    clf = ModelTree(task="classification", leaf="mean", max_depth=1, min_rows=2, prune="none")
+    clf.fit(x, list(np.arange(40) // 20))
+    assert clf.classes_ == [0, 1]
+
+
+def test_retrain_uses_stored_class_encoding():
+    x = [[float(i)] for i in range(20)]
+    y = [-1 if i < 10 else 1 for i in range(20)]
+    for mode in ("internal", "external"):
+        model = ModelTree(task="classification", leaf="mean", max_depth=1, min_rows=2, prune="none")
+        model.fit(x, y)
+        out = model.retrain(x, y, mode=mode)
+        assert set((out if mode == "external" else model).predict(x, kind="class")) == {-1, 1}
+    with pytest.raises(ValueError, match="not seen"):
+        model.retrain(x, [7] * 20)

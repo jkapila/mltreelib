@@ -4008,6 +4008,13 @@ fn target_scalar_kind(value: &Bound<'_, PyAny>) -> PyResult<TargetScalarKind> {
     if value.extract::<String>().is_ok() {
         return Ok(TargetScalarKind::String);
     }
+    // NumPy scalars: integer-likes via __index__, other reals via __float__.
+    if value.hasattr("__index__")? && value.extract::<i64>().is_ok() {
+        return Ok(TargetScalarKind::Integer);
+    }
+    if let Ok(f) = value.extract::<f64>() {
+        return Ok(if f.is_finite() { TargetScalarKind::Float } else { TargetScalarKind::Missing });
+    }
     Err(PyTypeError::new_err("target labels must be strings, booleans, integers or floats"))
 }
 
@@ -4088,6 +4095,31 @@ fn encode_class_target(
         })
         .collect::<PyResult<Vec<_>>>()?;
     Ok(Some((encoded, labels)))
+}
+
+fn encode_with_classes(
+    values: &Bound<'_, PyAny>,
+    classes: &[ClassValue],
+) -> PyResult<Vec<Option<f64>>> {
+    let items: Vec<Option<Bound<'_, PyAny>>> = values.extract()?;
+    items
+        .iter()
+        .map(|item| {
+            let Some(value) = item else { return Ok(None) };
+            if target_scalar_kind(value)? == TargetScalarKind::Missing {
+                return Ok(None);
+            }
+            let label = class_value_from_py(value)?;
+            classes
+                .iter()
+                .position(|known| *known == label)
+                .map(|i| Some(i as f64))
+                .ok_or_else(|| PyValueError::new_err(format!(
+                    "retrain target contains a label not seen at fit time: {}",
+                    value.str().map(|s| s.to_string()).unwrap_or_default()
+                )))
+        })
+        .collect()
 }
 
 fn is_small_integer_target(values: &Bound<'_, PyAny>) -> PyResult<bool> {
@@ -5372,8 +5404,11 @@ impl PyModelTree {
             }
         };
 
+        let stored_classes = slf.borrow().inner.as_ref().and_then(|t| t.class_values.clone());
         let (y_vec, events_vec): (Vec<Option<f64>>, Option<Vec<f64>>) =
-            if let Ok(tup) = y.extract::<(Vec<Option<f64>>, Vec<f64>)>() {
+            if let Some(classes) = stored_classes {
+                (encode_with_classes(&y, &classes)?, event)
+            } else if let Ok(tup) = y.extract::<(Vec<Option<f64>>, Vec<f64>)>() {
                 (tup.0, Some(tup.1))
             } else if let Ok(pairs) = y.extract::<Vec<(f64, f64)>>() {
                 let times = pairs.iter().map(|p| Some(p.0)).collect();
