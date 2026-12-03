@@ -78,3 +78,15 @@ fn softmax_nondefault_solvers_raise_and_default_summary_names_ovr() {
         assert!(error.contains("one-vs-rest") && error.contains("irls"), "{error}");
     }
 }
+
+#[test]
+fn stochastic_guard_covers_exact_twenty_predictor_fallback_leaves() {
+    let x: Vec<_> = (0..10).map(|i| (0..20).map(|j|
+        Some(((i + 1) as f64 * (j + 1) as f64 * 0.1).sin())).collect()).collect();
+    let y: Vec<_> = (0..10).map(|i| Some((i % 3) as f64)).collect();
+    let error = ModelTree::fit(&x, &y, ModelTreeParams {
+        leaf: LeafKind::Linear, leaf_solver: LeafSolver::CmaEs,
+        l2: 1.0, max_depth: 0, ..Default::default()
+    }).err().expect("fallback must not hide unsupported selected design");
+    assert!(error.contains("irls"), "{error}");
+}

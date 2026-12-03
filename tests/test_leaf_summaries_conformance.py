@@ -613,7 +613,7 @@ def test_faithful_family_summaries_and_knn_query_gam_python() -> None:
     msm = ModelTree(leaf="linear", family="softmax", leaf_cols="all", max_depth=0, min_rows=5, prune="none")
     msm.fit(x, y_sm, col_names=["f0", "f1"])
     ssm = msm.leaf_summary(0)
-    assert "over-parameterized K-class logits" in ssm
+    assert "normalized one-vs-rest binomial probabilities" in ssm
     assert "f0" in ssm and "f1" in ssm
 
     # Heteroscedastic: separate location + Harvey 1976 scale links & terms

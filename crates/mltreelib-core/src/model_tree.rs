@@ -1134,22 +1134,18 @@ impl ModelTree {
             ..
         } = grower;
         let control = LeafControl::from(&params);
-        for node in &nodes {
-            if let Some(model) = node.leaf.as_ref().and_then(|leaf| leaf.linear.as_ref()) {
-                control.validate_design(model.cols.len())?;
-            }
-        }
-        if let Some(groups) = &control.groups {
-            let mut stack = vec![(root, Vec::new())];
-            while let Some((i, mut path)) = stack.pop() {
-                let node = &nodes[i];
-                if let (Some(split), Some(left), Some(right)) = (&node.split, node.left, node.right) {
-                    path.push(split.col);
-                    stack.push((left, path.clone()));
-                    stack.push((right, path));
-                } else {
-                    let chosen = crate::leaf::chosen_cols_policy(control.leaf_cols,
-                        control.leaf_features.as_deref(), &active_cols, &path);
+        let mut stack = vec![(root, Vec::new())];
+        while let Some((i, mut path)) = stack.pop() {
+            let node = &nodes[i];
+            if let (Some(split), Some(left), Some(right)) = (&node.split, node.left, node.right) {
+                path.push(split.col);
+                stack.push((left, path.clone()));
+                stack.push((right, path));
+            } else {
+                let chosen = crate::leaf::chosen_cols_policy(control.leaf_cols,
+                    control.leaf_features.as_deref(), &active_cols, &path);
+                control.validate_design(chosen.len())?;
+                if let Some(groups) = &control.groups {
                     crate::solver::groups::validate_groups(groups, chosen.len() + 1, true, None)
                         .map_err(|error| error.to_string())?;
                 }
