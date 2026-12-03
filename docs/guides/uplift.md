@@ -346,43 +346,11 @@ On the standard **Nie & Wager (2021) / CausalML Setup B** benchmark:
 
 ---
 
-### 5.5 Honest Survival Partitioning (Research Track)
-
-> [!WARNING]
-> **Research Work Under Consideration**
-> Honest survival partitioning is experimental research. Use it to study partition and estimation behavior, not to claim a causal effect.
-
-With right-censored survival data $(T_i, E_i)$, this example fits a prognostic tree. It partitions covariates using a survival gain and reports each leaf's estimated median survival time. No treatment or intervention is supplied to `fit`, so this call does not identify a treated-versus-control contrast, a CATE, or an RMST treatment effect.
-
-#### Honest Sample Splitting
-Following the sample-splitting idea in Wager & Athey (2018) and Cui et al. (2023), `ModelTree(honesty=True, honesty_fraction=0.5)` partitions data into:
-- **Structure Set $S^{\text{tr}}$**: Selects partition boundaries with the survival split criterion. It also supplies leaf estimates when estimation support is insufficient.
-- **Estimation Set $S^{\text{est}}$**: Independent holdout used to fit leaf survival curves and estimate median survival when support is sufficient.
-
-This decoupling can reduce reuse of outcomes during partition selection. It does not create a treatment contrast or guarantee unbiasedness. If an estimation leaf lacks support, the implementation can fall back to structure rows. Treat that behavior as a limitation when interpreting results.
-
-```python
-from mltreelib import ModelTree
-
-# Honest survival partitioning
-tree = ModelTree(
-    max_depth=3,
-    min_rows=15,
-    gain="pseudo_value",     # or "rmst"
-    honesty=True,
-    honesty_fraction=0.5,
-    seed=42,
-)
-
-tree.fit(X, (durations, events))
-```
-
-Executable research script:
-- [`examples/guides/survival_causal_survival_honest.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/survival_causal_survival_honest.py)
+Honest survival partitioning, a research-track prognostic (not uplift) topic, is covered in the [survival guide](survival.md#honest-survival-partitioning-research-track).
 
 ---
 
-### 5.6 Customer IDs, Group Columns, and Leaf Membership
+### 5.5 Customer IDs, Group Columns, and Leaf Membership
 
 Pass `id_col` or `group_col` to `fit` (or set `group=` on `Dataset` for grouped splits) so identifiers are excluded from splitting (`train_ids=False`, `train_groups=False` by default). After fitting, `tree.leaf_samples(x, id_col=...)` maps each terminal leaf back to the customer IDs assigned to it.
 
