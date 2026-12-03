@@ -2824,3 +2824,157 @@ pub fn survival_threshold_opt(
         )
     })
 }
+
+/// One quantile group in the Hosmer-Lemeshow goodness-of-fit table.
+#[derive(Clone, Copy, Debug)]
+pub struct HosmerLemeshowGroup {
+    pub group: usize,
+    pub n: usize,
+    pub mean_prob: f64,
+    pub observed_events: f64,
+    pub expected_events: f64,
+    pub observed_non_events: f64,
+    pub expected_non_events: f64,
+    pub chi2_component: f64,
+}
+
+/// Hosmer-Lemeshow goodness-of-fit test result for binary predicted probabilities.
+#[derive(Clone, Debug)]
+pub struct HosmerLemeshowReport {
+    pub statistic: f64,
+    pub df: usize,
+    pub p_value: f64,
+    pub n_groups: usize,
+    pub groups: Vec<HosmerLemeshowGroup>,
+}
+
+/// Hosmer-Lemeshow goodness-of-fit test for binary outcomes (`y_true` in {0, 1})
+/// and predicted positive-class probabilities (`probs` in [0, 1]), partitioned
+/// into up to `n_groups` (default 10) quantile-ordered groups without splitting ties.
+pub fn hosmer_lemeshow(
+    y_true: &[f64],
+    probs: &[f64],
+    n_groups: usize,
+) -> Result<HosmerLemeshowReport, String> {
+    if n_groups < 3 {
+        return Err("hosmer_lemeshow requires n_groups >= 3 (so df = g - 2 >= 1)".into());
+    }
+    let (yt, pr) = filter_observed_pairs(y_true, probs)?;
+    for (&t, &p) in yt.iter().zip(pr.iter()) {
+        if !t.is_finite() || (t != 0.0 && t != 1.0) {
+            return Err("hosmer_lemeshow requires binary y_true in {0, 1}".into());
+        }
+        if !p.is_finite() || !(0.0..=1.0).contains(&p) {
+            return Err("hosmer_lemeshow requires probabilities in [0, 1]".into());
+        }
+    }
+    let n = yt.len();
+    if n < n_groups {
+        return Err(format!(
+            "hosmer_lemeshow needs at least {n_groups} observed pairs for {n_groups} groups, got {n}"
+        ));
+    }
+
+    let mut pairs: Vec<(f64, f64)> = pr.into_iter().zip(yt).collect();
+    pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
+
+    // Group tied predicted probabilities into runs so tie ordering cannot affect results.
+    struct ProbRun {
+        count: usize,
+        events: f64,
+        prob_sum: f64,
+    }
+    let mut runs: Vec<ProbRun> = Vec::new();
+    for (p, y) in pairs {
+        if let Some(last) = runs.last_mut() {
+            if (p - (last.prob_sum / last.count as f64)).abs() == 0.0 {
+                last.count += 1;
+                last.events += y;
+                last.prob_sum += p;
+                continue;
+            }
+        }
+        runs.push(ProbRun {
+            count: 1,
+            events: y,
+            prob_sum: p,
+        });
+    }
+    if runs.len() < 3 {
+        return Err("hosmer_lemeshow requires at least 3 distinct predicted probabilities".into());
+    }
+
+    let g_target = n_groups.min(runs.len());
+    let mut groups: Vec<HosmerLemeshowGroup> = Vec::with_capacity(g_target);
+    let mut run_idx = 0usize;
+    let mut cum = 0usize;
+    while run_idx < runs.len() {
+        let start_cum = cum;
+        let k = groups.len();
+        let target = ((k + 1) * n) as f64 / (g_target as f64);
+        let mut g_n = 0usize;
+        let mut o1 = 0.0f64;
+        let mut e1 = 0.0f64;
+        loop {
+            let run = &runs[run_idx];
+            g_n += run.count;
+            o1 += run.events;
+            e1 += run.prob_sum;
+            cum += run.count;
+            run_idx += 1;
+            if run_idx == runs.len() {
+                break;
+            }
+            let remaining_runs = runs.len() - run_idx;
+            let remaining_groups = g_target.saturating_sub(1 + k);
+            if remaining_groups == 0 {
+                continue;
+            }
+            if remaining_runs <= remaining_groups {
+                break;
+            }
+            let next_cum = cum + runs[run_idx].count;
+            if (cum as f64 - target).abs() <= (next_cum as f64 - target).abs() && cum > start_cum
+            {
+                break;
+            }
+        }
+        let g_nf = g_n as f64;
+        let o0 = g_nf - o1;
+        let e0 = g_nf - e1;
+        let diff = o1 - e1;
+        let c1 = if diff == 0.0 {
+            0.0
+        } else {
+            (diff * diff) / e1.max(1e-15)
+        };
+        let c0 = if diff == 0.0 {
+            0.0
+        } else {
+            (diff * diff) / e0.max(1e-15)
+        };
+        groups.push(HosmerLemeshowGroup {
+            group: k + 1,
+            n: g_n,
+            mean_prob: e1 / g_nf,
+            observed_events: o1,
+            expected_events: e1,
+            observed_non_events: o0,
+            expected_non_events: e0,
+            chi2_component: c1 + c0,
+        });
+    }
+
+    let n_groups_actual = groups.len();
+    let df = n_groups_actual - 2;
+    let statistic: f64 = groups.iter().map(|g| g.chi2_component).sum();
+    let p_value = crate::stats::chi2_sf(statistic, df as f64);
+
+    Ok(HosmerLemeshowReport {
+        statistic,
+        df,
+        p_value,
+        n_groups: n_groups_actual,
+        groups,
+    })
+}

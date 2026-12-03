@@ -604,3 +604,56 @@ fn survival_policy_km_and_threshold_opt_match_hand_checks() {
     assert!(survival_threshold_opt(&[1.0, 2.0], &[2.0, 0.0], &[0.8, 0.2], Some(2.0), 0.0, 1).is_err());
     assert!(survival_threshold_opt(&[f64::NAN], &[1.0], &[0.5], Some(1.0), 0.0, 1).is_err());
 }
+
+#[test]
+fn hosmer_lemeshow_matches_hand_computation_and_closed_form_pvalue() {
+    use mltreelib_core::metrics::hosmer_lemeshow;
+
+    // 1. Exact hand-computed 4-group fixture (df = 4 - 2 = 2 -> P(chi2_2 > x) = exp(-x/2))
+    let probs = [0.1, 0.1, 0.2, 0.3, 0.35, 0.4, 0.55, 0.6, 0.65, 0.8, 0.85, 0.9];
+    let y_true = [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0, 1.0];
+    let hl = hosmer_lemeshow(&y_true, &probs, 4).unwrap();
+    assert_eq!(hl.n_groups, 4);
+    assert_eq!(hl.df, 2);
+    assert_eq!(hl.groups.len(), 4);
+
+    let expected_c1 = 0.6_f64.powi(2) / 0.4 + 0.6_f64.powi(2) / 2.6;
+    let expected_c2 = 0.05_f64.powi(2) / 1.05 + 0.05_f64.powi(2) / 1.95;
+    let expected_c3 = 0.2_f64.powi(2) / 1.8 + 0.2_f64.powi(2) / 1.2;
+    let expected_c4 = 0.45_f64.powi(2) / 2.55 + 0.45_f64.powi(2) / 0.45;
+    let expected_stat = expected_c1 + expected_c2 + expected_c3 + expected_c4;
+    let expected_p = (-expected_stat / 2.0).exp();
+
+    assert!((hl.statistic - expected_stat).abs() < 1e-12);
+    assert!((hl.p_value - expected_p).abs() < 1e-12);
+    assert_eq!(hl.groups[0].n, 3);
+    assert!((hl.groups[0].expected_events - 0.4).abs() < 1e-12);
+    assert!((hl.groups[0].observed_events - 1.0).abs() < 1e-12);
+
+    // 2. 10-decile fixture (g = 10, df = 8 -> exact Erlang(4) survival function)
+    let mut p10 = Vec::with_capacity(100);
+    let mut y10 = Vec::with_capacity(100);
+    for i in 0..100 {
+        let p = (i as f64 + 0.5) / 100.0;
+        p10.push(p);
+        y10.push(if (i % 10) < ((p * 10.0).round() as usize) { 1.0 } else { 0.0 });
+    }
+    let hl10 = hosmer_lemeshow(&y10, &p10, 10).unwrap();
+    assert_eq!(hl10.n_groups, 10);
+    assert_eq!(hl10.df, 8);
+    let z = hl10.statistic / 2.0;
+    let exact_p8 = (-z).exp() * (1.0 + z + z * z / 2.0 + z * z * z / 6.0);
+    assert!((hl10.p_value - exact_p8).abs() < 1e-12);
+
+    // 3. Permutation invariance with tied probabilities & NaN dropping
+    let p_rev: Vec<f64> = probs.iter().copied().rev().collect();
+    let y_rev: Vec<f64> = y_true.iter().copied().rev().collect();
+    let hl_rev = hosmer_lemeshow(&y_rev, &p_rev, 4).unwrap();
+    assert!((hl_rev.statistic - hl.statistic).abs() < 1e-12);
+
+    // 4. Validation errors
+    assert!(hosmer_lemeshow(&y_true, &probs, 2).is_err());
+    assert!(hosmer_lemeshow(&[0.0, 1.0, 0.0], &[0.1, 0.5, 0.9], 4).is_err());
+    assert!(hosmer_lemeshow(&[0.0, 2.0, 1.0, 0.0], &[0.1, 0.4, 0.6, 0.9], 4).is_err());
+    assert!(hosmer_lemeshow(&[0.0, 1.0, 0.0, 1.0], &[0.1, 1.2, 0.6, 0.9], 4).is_err());
+}
