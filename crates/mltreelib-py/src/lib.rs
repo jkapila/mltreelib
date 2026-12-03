@@ -7630,7 +7630,7 @@ impl PyPredictiveClusteringTree {
     fn fit(
         &mut self,
         x: Vec<Vec<Option<Bound<'_, PyAny>>>>,
-        y: Option<Vec<Vec<f64>>>,
+        y: Option<Vec<Vec<Option<f64>>>>,
         col_names: Option<Vec<String>>,
         dtypes: Option<Vec<String>>,
         target_names: Option<Vec<String>>,
@@ -7669,12 +7669,17 @@ impl PyPredictiveClusteringTree {
 
         let data: Vec<Vec<f64>> = coerced
             .into_iter()
-            .map(|row| row.into_iter().map(|opt| opt.unwrap_or(f64::NAN)).collect())
+            .map(|row| {
+                row.into_iter()
+                    .map(|opt| opt.filter(|v| v.is_finite()).unwrap_or(f64::NAN))
+                    .collect()
+            })
             .collect();
 
+        let y_mat = y.map(numeric_rows).transpose()?;
         self.inner.fit(
             &data,
-            y.as_deref(),
+            y_mat.as_deref(),
             Some(&names),
             Some(&resolved_dtypes),
             target_names.as_deref(),
@@ -7687,7 +7692,11 @@ impl PyPredictiveClusteringTree {
         let coerced = coerce_rows(x, &self.dtypes, &mut vocabs, false)?;
         let data: Vec<Vec<f64>> = coerced
             .into_iter()
-            .map(|row| row.into_iter().map(|opt| opt.unwrap_or(f64::NAN)).collect())
+            .map(|row| {
+                row.into_iter()
+                    .map(|opt| opt.filter(|v| v.is_finite()).unwrap_or(f64::NAN))
+                    .collect()
+            })
             .collect();
         Ok(data.iter().map(|r| self.inner.predict_cluster(r)).collect())
     }
@@ -7697,7 +7706,11 @@ impl PyPredictiveClusteringTree {
         let coerced = coerce_rows(x, &self.dtypes, &mut vocabs, false)?;
         let data: Vec<Vec<f64>> = coerced
             .into_iter()
-            .map(|row| row.into_iter().map(|opt| opt.unwrap_or(f64::NAN)).collect())
+            .map(|row| {
+                row.into_iter()
+                    .map(|opt| opt.filter(|v| v.is_finite()).unwrap_or(f64::NAN))
+                    .collect()
+            })
             .collect();
         Ok(data.iter().map(|r| self.inner.predict_prototype(r)).collect())
     }

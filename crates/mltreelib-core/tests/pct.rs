@@ -76,3 +76,48 @@ fn test_pct_unsupervised_mode() {
     let c2 = pct.predict_cluster(&[50.0, 60.0]);
     assert_ne!(c1, c2, "Unsupervised clusters must separate dense groups");
 }
+
+#[test]
+fn test_pct_missing_values_route_and_never_coerce_to_zero() {
+    // 1. Unsupervised mode with NaN in numeric X must still split on col 0 and route NaN left.
+    // Col 1 is constant so only col 0 can separate [-10] from [+10].
+    let mut pct = PredictiveClusteringTree::new(1, 6, 2);
+    let mut x = Vec::new();
+    for i in 0..15 {
+        let v = if i == 0 { f64::NAN } else { -10.0 - (i as f64) * 0.05 };
+        x.push(vec![v, 0.0]);
+    }
+    for i in 0..15 {
+        x.push(vec![10.0 + (i as f64) * 0.05, 0.0]);
+    }
+    pct.fit(&x, None, None, None, None);
+    assert!(
+        pct.n_clusters >= 2,
+        "Unsupervised PCT must not collapse to 1 cluster when X contains NaN"
+    );
+    let c_neg = pct.predict_cluster(&[-10.0, 0.0]);
+    let c_pos = pct.predict_cluster(&[10.0, 0.0]);
+    assert_ne!(c_neg, c_pos);
+    assert_eq!(pct.predict_cluster(&[f64::NAN, 0.0]), c_neg);
+
+    // 2. All-missing target in a leaf must produce NaN prototype, never 0.0.
+    let mut pct_sup = PredictiveClusteringTree::new(2, 4, 2);
+    let mut sx = Vec::new();
+    let mut sy = Vec::new();
+    for _ in 0..10 {
+        sx.push(vec![-10.0]);
+        sy.push(vec![f64::NAN]);
+    }
+    for i in 0..10 {
+        sx.push(vec![10.0]);
+        sy.push(vec![50.0 + (i as f64)]);
+    }
+    pct_sup.fit(&sx, Some(&sy), None, None, None);
+    assert!(pct_sup.n_clusters >= 2);
+    let proto_miss = pct_sup.predict_prototype(&[-10.0]);
+    assert!(
+        proto_miss[0].is_nan(),
+        "All-missing leaf target prototype must be NaN, got {}",
+        proto_miss[0]
+    );
+}

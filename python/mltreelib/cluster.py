@@ -213,7 +213,7 @@ class ClusterModel(_UnsupervisedSnapshot):
             cnames = list(col_names) if col_names is not None else None
             dts = list(dtypes) if dtypes is not None else None
             tnames = list(target_names) if target_names is not None else None
-            y_mat = [list(r) for r in y] if y is not None else None
+            y_mat = _numeric_rows(y) if y is not None else None
             self._inner.fit(
                 x, y=y_mat, col_names=cnames, dtypes=dts, target_names=tnames
             )
