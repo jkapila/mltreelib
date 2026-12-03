@@ -41,16 +41,23 @@ def run_honesty_demo():
     std_leaves = standard.leaves()
     hon_leaves = honest.leaves()
 
+    # leaves()["n"] counts the STRUCTURE sample (the rows that grew the tree), while
+    # mean/std/coefficients are fitted on the ESTIMATION sample (the other rows).
     print(
-        f"  standard tree: {len(std_leaves)} leaves, total leaf rows: {sum(l['n'] for l in std_leaves)}"
+        f"  standard tree: {len(std_leaves)} leaves, sum of leaf n: {sum(l['n'] for l in std_leaves)} (all rows)"
     )
     print(
-        f"  honest tree  : {len(hon_leaves)} leaves, estimation leaf rows: {sum(l['n'] for l in hon_leaves)} (structure used 40%)"
+        f"  honest tree  : {len(hon_leaves)} leaves, sum of leaf n: {sum(l['n'] for l in hon_leaves)} "
+        "(= structure sample, 40% of 300; leaf means use the other 180 rows)"
     )
 
-    for idx, (sl, hl) in enumerate(zip(std_leaves, hon_leaves)):
+    # The two trees have different shapes, so compare predictions at the same x1 values.
+    print("  prediction at x1 (x0=0), true signal 3 * x1:")
+    for x1 in (0.0, 0.4, 0.8):
+        row = [[0.0, x1]]
         print(
-            f"    leaf {idx}: standard mean={sl['mean']:.3f} (n={sl['n']}) | honest mean={hl['mean']:.3f} (n={hl['n']})"
+            f"    x1={x1:.1f}: truth={3.0 * x1:.3f} | standard={standard.predict(row)[0]:.3f}"
+            f" | honest={honest.predict(row)[0]:.3f}"
         )
 
 
