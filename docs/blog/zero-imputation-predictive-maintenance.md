@@ -1,6 +1,6 @@
 ---
 title: "Zero-Imputation Predictive Maintenance: Native Missing-Value Decision Trees on 76,000 Scania Trucks"
-description: "Read a Scania APS maintenance study through error costs, workshop capacity and missing telemetry. Native routing removes median tables, with a measured but uncertain advantage over imputation."
+description: "Predictive maintenance machine learning without imputation: native missing-value decision trees on 76,000 Scania trucks, error costs and workshop capacity."
 keywords:
   - predictive maintenance decision tree
   - native missing value routing
@@ -14,13 +14,13 @@ updated: "2026-12-02"
 version: "0.4.21"
 ---
 
-# Zero-Imputation Predictive Maintenance: Native Missing-Value Decision Trees on 76,000 Scania Trucks
+# How Do You Run Predictive Maintenance Without Imputing Missing Telemetry? 76,000 Scania Trucks
 
 A truck arrives with an incomplete sensor record. The dispatcher still needs an answer: send it for inspection, or keep it on the road?
 
 Dropping incomplete records can leave an unrepresentative fleet. Median imputation keeps the records but adds fitted values that must travel with the model. Imputation fitted only on training data is not itself leakage; using validation or test values to fit it is.
 
-`mltreelib.ModelTree` offers another route: learn which branch a missing sensor value follows. The recorded Scania study reports a large improvement over a constant-risk baseline under the **50:1 challenge error-cost ratio**. Its advantage over a median-imputed tree is much smaller and uncertain. The useful engineering result is that missing values can reach the model without a separate table of feature medians.
+For predictive maintenance machine learning, `mltreelib.ModelTree` offers another route, an interpretable decision tree that can learn which branch a missing sensor value follows. The recorded Scania study reports a large improvement over a constant-risk baseline under the **50:1 challenge error-cost ratio**. Its advantage over a median-imputed tree is much smaller and uncertain. The useful engineering result is that missing values can reach the model without a separate table of feature medians.
 
 The source script for the recorded benchmark lives at [`examples/guides/predictive_maintenance.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/predictive_maintenance.py):
 
@@ -30,7 +30,7 @@ uv run python examples/guides/predictive_maintenance.py
 
 ---
 
-## 1. The Asymmetric Economics of Heavy Vehicle Breakdowns
+## What are the asymmetric economics of heavy vehicle breakdowns?
 
 A missed air pressure system failure can interrupt a route and require roadside work. An unnecessary depot visit consumes inspection capacity. The challenge expresses that imbalance as error costs; a fleet operator must supply local costs before using it as an operating policy.
 
@@ -64,7 +64,7 @@ This cutoff assumes calibrated probabilities and the stated error costs. A defau
 
 ---
 
-## 2. Telemetry Missingness: Noise vs Diagnostic Signal
+## Is telemetry missingness noise or diagnostic signal?
 
 We evaluate on the full 76,000 heavy Scania truck records from [APSFailure (OpenML 46908)](https://www.openml.org/d/46908):
 - **Fleet Size**: 76,000 trucks (1,375 confirmed APS failures, 1.81% fleet prevalence).
@@ -111,7 +111,7 @@ The core selects the partition that maximizes binomial deviance reduction. Missi
 
 ---
 
-## 3. Discovered Native Split Routes
+## Which native split routes did the tree discover?
 
 Fitting `ModelTree` with `max_depth=4` on 50,000 training trucks uncovers clear split conditions and learned missing-value routes:
 
@@ -146,7 +146,7 @@ Notice that the learned missing direction differs between splits. On `cn_002`, `
 
 ---
 
-## 4. Single-Seed Inspection Diagnostics (Seed 42)
+## What do single-seed diagnostics (seed 42) show?
 
 The following recorded diagnostics use the standalone script's held-out partition (50,000 train, 13,000 validation, 13,000 test records; seed 42). The snippet above uses a different split implementation and does not reproduce these numbers.
 
@@ -167,7 +167,7 @@ Panel B compares complete and incomplete telemetry groups in the recorded test s
 
 ---
 
-## 5. Multi-Seed Rigorous Benchmark (20 Seeds)
+## What does a 20-seed benchmark show?
 
 The recorded study compares 20 seeded partitions of 50,000 training, 13,000 validation, and 13,000 test records. Because these partitions reuse trucks, they measure sensitivity to splitting, not 20 independent fleet deployments.
 
@@ -216,7 +216,7 @@ Start with each operator's maintenance history and inspection capacity. Keep the
 
 ---
 
-## 6. Operational and Fleet Telemetry Limitations
+## What are the operational and telemetry limits?
 
 Deploying automated predictive maintenance systems in live fleet operations requires accounting for several production boundaries:
 
