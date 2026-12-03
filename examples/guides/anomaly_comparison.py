@@ -272,7 +272,7 @@ def main():
 
     # 8. NMF Reconstruction Anomaly via AnomalyModel
     t0 = time.perf_counter()
-    nmf_anom = AnomalyModel(kind="nmf", n_components=3, solver="hals", seed=42)
+    nmf_anom = AnomalyModel(kind="nmf", n_components=3, seed=42)
     nmf_anom.fit(data_norm)
     t_fit = (time.perf_counter() - t0) * 1000.0
 
