@@ -141,7 +141,7 @@ depth 2 first survival curve [0.7161803713527852, 0.44129424875964646, 0.2918735
 
 The depth-zero tree estimates one Kaplan–Meier curve for everyone. The deeper tree assigns a separate curve to each leaf.
 
-The split `gain` of 342113400.42 is not a log-rank statistic. This block does not set `gain`, so `ModelTree(leaf_family="survival")` uses its default, `gain="sse"`, a sum-of-squared-errors reduction on the time scale (days squared here), which is why the number is huge and only comparable between splits of the same tree. For a rank-based criterion pass `gain="logrank"` (a standardized statistic, so values are small; on a small synthetic check the same data gave `1539488.26` with the default and `30.89` with `logrank`). Other survival criteria are listed in [Survival trees](../concepts/survival-trees.md). Inspect early and late horizons separately because each has a different set of known outcomes.
+The split `gain` of 342113400.42 is not a log-rank statistic. This block does not set `gain`, so `ModelTree(leaf_family="survival")` uses its default, `gain="sse"`, a sum-of-squared-errors reduction on the time scale (days squared here), which is why the number is huge and only comparable between splits of the same tree. For a rank-based criterion pass `gain="logrank"` (a standardized statistic, so values are on a much smaller scale). Other survival criteria are listed in [Survival trees](../concepts/survival-trees.md). Inspect early and late horizons separately because each has a different set of known outcomes.
 
 **Next:** compare the tree with the global baseline at one, three and five years, using the held-out Brier scores printed in step 2.
 
