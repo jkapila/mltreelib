@@ -4,6 +4,12 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- Loading a saved non-URF `ClusterModel` created with `n_clusters` no longer re-emits the unused-parameter `UserWarning`, and subsample stability refits do not emit duplicate warnings (B-35).
+- Clustering missing values (Spec 22): PCT numeric splits now route missing values left without NaN target poisoning, Python `y` accepts `None`/`pd.NA`, and all-missing leaf target prototypes return `NaN` instead of `0.0` (**behaviour change**: all-missing PCT prototypes are `NaN`, not `0.0`) (B-37).
+- Extended Isolation Trees (`kind="eif"`) now standardize continuous columns by training mean/std (stored in snapshots) and project missing rows over observed active coordinates consistently at fit and predict (**behaviour change**: EIF scores and APSFailure default ROC-AUC change from 0.5614 to 0.9373) (B-34).
+- AFT, Cure, and Spline survival leaves now prune with the time-scale-invariant exponential deviance, matching `leaf_family="survival"` across 0.01x/1x/100x time units (**behaviour change**: pruned tree structures on these families may change) (B-26).
+- Binary `MetricsReport("classification", ..., proba=...)` and `Metrics.hosmer_lemeshow` now compute the Hosmer-Lemeshow goodness-of-fit test (`hosmer_lemeshow_stat`, `hosmer_lemeshow_df`, `hosmer_lemeshow_p`, and `hosmer_lemeshow` decile table; documented in `docs/guides/metrics-plots.md`) (#49, B-02).
+
 ## v0.4.21
 
 ### Summary
