@@ -326,6 +326,43 @@ def run_credit_study(n_seeds: int = 20, output_dir: str = "docs/assets"):
             print(f"  - {k}: {unit}{np.mean(d):+.6f} ± {unit}{np.std(d):.6f} (t={t:.2f}, p={p:.4f}); "
                   f"first lower on {int(np.sum(d < 0))}, tied on {int(np.sum(d == 0))}, higher on {int(np.sum(d > 0))}")
 
+    # 3. Missing-value handling and LightGBM size, same seeds and splits as the benchmark.
+    # The data already has missing values (MonthlyIncome, NumberOfDependents), so none are injected.
+    # Same depth-3 tree, same scorecard inputs (NaN passes through); only the leaf differs.
+    na_variants = {
+        "impute_local (fit-time leaf-mean fill)": dict(leaf="linear", leaf_na_policy="impute_local"),
+        "drop_fallback (default)": dict(leaf="linear", leaf_na_policy="drop_fallback"),
+        "Native routing only (constant leaf)": dict(leaf="mean"),
+    }
+    lgb_variants = {"LightGBM, 20 trees": 20, "LightGBM, 200 trees": 200}
+    mkeys = ("auc", "logloss", "brier")
+    cmp_res = {name: {k: [] for k in mkeys} for name in (*na_variants, *lgb_variants)}
+
+    def record_cmp(name, y_te, p_te):
+        s = MetricsReport("classification", y_true=[int(v) for v in y_te], proba=[float(v) for v in p_te]).scalars
+        for k in mkeys:
+            cmp_res[name][k].append(s[k])
+
+    for seed in range(n_seeds):
+        tr, _, te = train_val_test_split(n_total, val_size=n_val, test_size=n_test, seed=2000 + seed)
+        Z = scorecard_inputs(X_all, tr)
+        for name, kw in na_variants.items():
+            m = ModelTree(max_depth=3, leaf_family="binomial", gain="deviance", min_rows=1000, prune="none", **kw)
+            m.fit(Z[tr].tolist(), y_all[tr].tolist(), col_names=features)
+            record_cmp(name, y_all[te], m.predict_proba(Z[te].tolist()))
+        for name, n_trees in lgb_variants.items():
+            b = lgb.train({"objective": "binary", "seed": 42, "num_threads": 1, "verbose": -1},
+                          lgb.Dataset(X_all[tr], label=y_all[tr]), num_boost_round=n_trees)
+            record_cmp(name, y_all[te], b.predict(X_all[te]))
+
+    print("\n" + "=" * 80)
+    print(f"MISSING-VALUE HANDLING AND LIGHTGBM SIZE ({n_seeds} seeds, N_TEST = {n_test:,})")
+    print("=" * 80)
+    print("| Model | AUROC | Log-loss | Brier |")
+    print("| :--- | :---: | :---: | :---: |")
+    for name, met in cmp_res.items():
+        print(f"| {name} | " + " | ".join(f"{np.mean(met[k]):.4f} ± {np.std(met[k]):.4f}" for k in mkeys) + " |")
+
     stump = "Stump Scorecard (logistic, depth 0)"
     paired("Monotone Tree, probability leaves (depth 4)", "Tree, probability leaves (depth 4)", "monotone vs plain tree")
     paired("Tree, probability leaves (depth 4)", stump, "probability-leaf tree vs stump")
