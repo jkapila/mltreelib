@@ -34,7 +34,11 @@ In standard model trees, evaluating complex optimization problems at every candi
 
 Non-empty `groups` or positive `group_l2` require `leaf_solver="ccd"`. Other solvers raise a validation error.
 
-All seven choices apply to Gaussian linear leaves. Supported non-Gaussian linear GLMs use IRLS or L-BFGS.
+Negative-binomial L1 and elastic net raise until the penalized coefficient solver is available.
+Negative-binomial and softmax group penalties raise. Use Gaussian with `solver="ccd"` for group penalties.
+Penalized stochastic linear fits with 20 or more predictors raise. Use `solver="irls"` for those fits.
+
+All seven choices apply to Gaussian linear leaves with fewer than 20 predictors. Supported non-Gaussian linear GLMs use IRLS or L-BFGS.
 
 ```mermaid
 flowchart LR

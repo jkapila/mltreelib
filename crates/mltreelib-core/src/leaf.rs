@@ -741,6 +741,16 @@ impl crate::model_tree::ModelTreeParams {
 impl LeafControl {
     /// Check that an explicitly selected optimizer applies to this leaf.
     pub fn validate_solver(&self) -> Result<(), String> {
+        if self.leaf == LeafKind::Linear {
+            if self.family == LeafFamily::NegativeBinomial && self.l1 > 0.0 {
+                return Err("negative binomial L1 is unsupported; use l1=0 with solver=\"irls\" or a supported GLM family".into());
+            }
+            if (self.group_l2 > 0.0 || self.groups.as_ref().is_some_and(|g| !g.is_empty()))
+                && matches!(self.family, LeafFamily::NegativeBinomial | LeafFamily::Softmax)
+            {
+                return Err("group penalties require the gaussian family with solver=\"ccd\"".into());
+            }
+        }
         crate::solver::check_leaf_solver_compatibility(
             self.leaf,
             self.family,
@@ -751,6 +761,19 @@ impl LeafControl {
             },
         )
         .map(|_| ())
+    }
+
+    /// Check controls before fitting can replace an invalid solve with a fallback.
+    pub(crate) fn validate_design(&self, n_features: usize) -> Result<(), String> {
+        self.validate_solver()?;
+        if self.leaf == LeafKind::Linear && n_features >= 20
+            && (self.l1 > 0.0 || self.l2 > 0.0)
+            && matches!(self.solver, LeafSolver::CmaEs | LeafSolver::Shade
+                | LeafSolver::NaturalGradient | LeafSolver::GeneticAlgorithm)
+        {
+            return Err("penalized stochastic linear fits with p >= 20 are not certified; use solver=\"irls\"".into());
+        }
+        Ok(())
     }
 
     pub fn new() -> Self {

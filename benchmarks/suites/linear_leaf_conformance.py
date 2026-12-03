@@ -30,8 +30,8 @@ from scipy import optimize, stats
 from mltreelib import ModelTree
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT_CSV = ROOT / "benchmarks/results/part-g-conformance-v0.4.21.csv"
-OUT_MD = ROOT / "benchmarks/results/part-g-conformance-v0.4.21.md"
+OUT_CSV = ROOT / "benchmarks/results/part-g-conformance-v0.4.21-partg.csv"
+OUT_MD = ROOT / "benchmarks/results/part-g-conformance-v0.4.21-partg.md"
 
 N = 500
 FAMILIES = ["gaussian", "binomial", "poisson", "softmax", "probit", "gamma", "tweedie",
@@ -440,7 +440,7 @@ def softmax_cell(row, got, unpen, pen, l1, l2, gl2, Xs, y, p, scen, cache):
     return row
 
 
-SCALING_CSV = ROOT / "benchmarks/results/part-g-penalty-scaling-v0.4.21.csv"
+SCALING_CSV = ROOT / "benchmarks/results/part-g-penalty-scaling-v0.4.21-partg.csv"
 
 
 def scaling_probe():

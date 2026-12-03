@@ -695,6 +695,7 @@ impl ModelTree {
             params.groups.as_deref(),
             params.group_l2,
         )?;
+        LeafControl::from(&params).validate_design(0)?;
         let n_all = y.len();
         if x.len() != n_all || w.len() != n_all {
             return Err("x, y and w length mismatch".to_string());
@@ -1128,6 +1129,12 @@ impl ModelTree {
             mut trace,
             ..
         } = grower;
+        let control = LeafControl::from(&params);
+        for node in &nodes {
+            if let Some(model) = node.leaf.as_ref().and_then(|leaf| leaf.linear.as_ref()) {
+                control.validate_design(model.cols.len())?;
+            }
+        }
         if params.leaf_family != LeafFamily::Gaussian {
             let mut stack = vec![root];
             while let Some(i) = stack.pop() {
@@ -1312,6 +1319,7 @@ impl ModelTree {
             control.groups.as_deref(),
             control.group_l2,
         )?;
+        control.validate_design(0)?;
         let n_all = y.len();
         if x.len() != n_all || w.len() != n_all {
             return Err("x, y and w length mismatch".to_string());
@@ -1490,8 +1498,17 @@ impl ModelTree {
 
         let active_cols: Vec<usize> = (0..d).collect();
 
-        // 3. For each active leaf in the tree, refit its LeafModel
+        // Reject unsupported selected designs before changing any existing leaf.
         let reachable = self.reachable();
+        for (i, path) in node_paths.iter().enumerate() {
+            if reachable[i] && self.nodes[i].leaf.is_some() && leaf_rows_map.contains_key(&i) {
+                let chosen = crate::leaf::chosen_cols_policy(control.leaf_cols,
+                    control.leaf_features.as_deref(), &active_cols, path);
+                control.validate_design(chosen.len())?;
+            }
+        }
+
+        // 3. For each active leaf in the tree, refit its LeafModel
         for i in 0..self.nodes.len() {
             if !reachable[i] || self.nodes[i].leaf.is_none() {
                 continue;
