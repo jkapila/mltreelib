@@ -33,6 +33,8 @@ min_rows : int, default=20
 contamination : float, default=0.05
     Expected proportion of anomalies in the dataset (used to calibrate binary predictions).
     If the cutoff splits a group of equal scores, the entire group is labeled as inliers.
+    PCA and NMF treat roundoff-sized training residuals as tied without
+    raising the cutoff above observed training scores. Scores are unchanged.
 seed : int, default=42
     Random seed for stochastic engines (EIF, HST, RCT, Active).
 extension_level, subsample_size : int, optional
@@ -116,7 +118,7 @@ Restore a fitted model from a JSON snapshot string.
 ### AnomalyModel.load
 
 ```python
-load(path: str | pathlib.Path) -> ~_SnapshotT
+load(path: str | pathlib._local.Path) -> ~_SnapshotT
 ```
 
 Restore a fitted model from a JSON file.
@@ -143,7 +145,7 @@ Compute estimated probability density (only for density trees).
 ### AnomalyModel.save
 
 ```python
-save(self, path: str | pathlib.Path) -> None
+save(self, path: str | pathlib._local.Path) -> None
 ```
 
 Write the JSON snapshot, replacing the file after a complete write.

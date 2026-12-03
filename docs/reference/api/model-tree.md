@@ -89,6 +89,8 @@ Extract a C5.0-style rule set from this fitted tree.
 `simplify="none"` keeps one rule per leaf (reproduces `predict`);
 `"pessimistic"` (default) drops preconditions by the pessimistic error
 bound and needs `x`, `y`. `prune` is the legacy boolean form.
+Survival rule text reports the Kaplan-Meier median or states that it
+is not reached. Numeric rule predictions remain unchanged.
 
 ### ModelTree.fast_interactions
 
@@ -517,7 +519,7 @@ Defaults and meaning of every parameter:
 - `tau=0.5`, `huber_delta=1.345`, `expectile_tau=0.5`: quantile level, Huber constant, expectile level.
 - `non_negative=False`, `non_negative_intercept=False`: constrain slopes (and intercept) to be non-negative.
 - `nb_alpha=None`, `beta_phi=None`: fixed negative binomial dispersion or beta precision (estimated when None).
-- `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups.
+- `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups. Non-empty groups or positive group_l2 require `leaf_solver="ccd"`.
 - `leaf_features=None`, `leaf_monotone=None`, `monotone=None`: explicit leaf columns and monotone signs.
 - `mars_degree=1`, `mars_terms=10`, `mars_penalty=2.0`: MARS leaf interaction degree, term cap and GCV penalty.
 - `tweedie_p=1.5`, `tobit_threshold=0.0`: Tweedie power and Tobit censoring threshold.

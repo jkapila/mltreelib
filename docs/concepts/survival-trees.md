@@ -461,28 +461,28 @@ print(rules)
 
 <!-- output -->
 ```text
-RuleSet (4 rules, default prediction = 1.3030, default confidence = n/a):
+RuleSet (4 rules, default cover-weighted survival fallback = 1.3030, default confidence = n/a):
 
 Rule 1 (cover: 189, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
   IF biomarker <= -0.5670
-  THEN prediction = 1.6617
+  THEN survival median_time = 1.6617
 
 Rule 2 (cover: 176, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
   IF biomarker > -0.5670
      AND biomarker <= 0.2120
-  THEN prediction = 1.3951
+  THEN survival median_time = 1.3951
 
 Rule 3 (cover: 148, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
   IF biomarker > 0.2120
      AND biomarker <= 0.9510
-  THEN prediction = 1.0404
+  THEN survival median_time = 1.0404
 
 Rule 4 (cover: 87, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
   IF biomarker > 0.9510
-  THEN prediction = 0.7843
+  THEN survival median_time = 0.7843
 
 Default Rule:
-  THEN prediction = 1.3030 (confidence: n/a)
+  THEN cover-weighted survival fallback = 1.3030 (confidence: n/a)
 ```
 
 Console Output on Benchmark Cohort ($N=600$ training):
