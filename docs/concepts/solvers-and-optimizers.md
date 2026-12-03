@@ -33,6 +33,8 @@ In standard model trees, evaluating complex optimization problems at every candi
 2. **Leaf Optimization**: Once terminal regions are established, the compatible optimizer selected with `LeafControl(solver=...)` fits each local model.
 
 Non-empty `groups` or positive `group_l2` require `leaf_solver="ccd"`. Other solvers raise a validation error.
+Group members use 1-based predictor indices in the selected leaf design. Index 0 is the intercept and raises.
+Out-of-range indices also raise before fitting or changing an existing model during retraining.
 
 Negative-binomial L1 and elastic net raise until the penalized coefficient solver is available.
 Negative-binomial and softmax group penalties raise. Use Gaussian with `solver="ccd"` for group penalties.

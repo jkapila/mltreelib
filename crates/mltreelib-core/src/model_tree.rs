@@ -701,6 +701,10 @@ impl ModelTree {
             return Err("x, y and w length mismatch".to_string());
         }
         let d = col_names.len();
+        if let Some(groups) = &params.groups {
+            crate::solver::groups::validate_groups(groups, d + 1, true, Some(n_all))
+                .map_err(|error| error.to_string())?;
+        }
         if d == 0 {
             return Err("no predictor columns".to_string());
         }
@@ -1135,6 +1139,22 @@ impl ModelTree {
                 control.validate_design(model.cols.len())?;
             }
         }
+        if let Some(groups) = &control.groups {
+            let mut stack = vec![(root, Vec::new())];
+            while let Some((i, mut path)) = stack.pop() {
+                let node = &nodes[i];
+                if let (Some(split), Some(left), Some(right)) = (&node.split, node.left, node.right) {
+                    path.push(split.col);
+                    stack.push((left, path.clone()));
+                    stack.push((right, path));
+                } else {
+                    let chosen = crate::leaf::chosen_cols_policy(control.leaf_cols,
+                        control.leaf_features.as_deref(), &active_cols, &path);
+                    crate::solver::groups::validate_groups(groups, chosen.len() + 1, true, None)
+                        .map_err(|error| error.to_string())?;
+                }
+            }
+        }
         if params.leaf_family != LeafFamily::Gaussian {
             let mut stack = vec![root];
             while let Some(i) = stack.pop() {
@@ -1325,6 +1345,10 @@ impl ModelTree {
             return Err("x, y and w length mismatch".to_string());
         }
         let d = data_col_names.len();
+        if let Some(groups) = &control.groups {
+            crate::solver::groups::validate_groups(groups, d + 1, true, Some(n_all))
+                .map_err(|error| error.to_string())?;
+        }
         for r in x {
             if r.len() != d {
                 return Err("row width != number of data column names".to_string());
@@ -1505,6 +1529,10 @@ impl ModelTree {
                 let chosen = crate::leaf::chosen_cols_policy(control.leaf_cols,
                     control.leaf_features.as_deref(), &active_cols, path);
                 control.validate_design(chosen.len())?;
+                if let Some(groups) = &control.groups {
+                    crate::solver::groups::validate_groups(groups, chosen.len() + 1, true, None)
+                        .map_err(|error| error.to_string())?;
+                }
             }
         }
 
