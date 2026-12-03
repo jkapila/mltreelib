@@ -100,6 +100,9 @@ ROC-AUC            : 0.8154
 
 `kind="binary"` returns labels from the fitted threshold, and `kind="score"` returns the same scores as `score_samples()`. The extended isolation tree and its aliases also expose `kind="path_length"`.
 
+For PCA and NMF, roundoff-sized training residuals are treated as tied.
+The cutoff stays within observed training scores, so larger residuals remain detectable. Raw scores stay unchanged.
+
 For a fitted EIF, `tree.save("anomalies.json")` stores the model and fitted threshold. Use `AnomalyModel.load("anomalies.json")` to restore scoring and labels. The [API reference](../reference/api/anomaly.md) lists the JSON and byte methods.
 
 **Next:** the engine table lists the other `kind` values, to check whether a different engine suits your data better than the EIF used above.

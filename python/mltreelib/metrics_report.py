@@ -593,6 +593,8 @@ class MetricsReport:
     - ``survival``: ``durations``, ``events`` (1 = event, 0 = censored), ``risk``
       (higher = shorter expected survival), optional ``surv_curves`` (one row
       of S(t) per subject) and ``times`` (the grid those rows refer to).
+      Horizon scores live in ``rep.tables["brier_at_horizons"]`` as rows
+      with ``"time"`` and ``"brier"`` keys, not in the scalar lookup.
     - ``competing_risks``: ``durations``, ``events`` (0 = censored), ``times``,
       ``cif_curves`` and ``risk_scores`` mappings keyed by cause. Each cause
       requires risk scores, where higher scores mean earlier events.

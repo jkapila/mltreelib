@@ -717,6 +717,9 @@ impl ModelTree {
             params.protected_col = Some(protected_col);
             params.gain = *base_gain.clone();
         }
+        if params.leaf_family == LeafFamily::Survival && matches!(params.gain, GainFn::Deviance) {
+            return Err("gain=\"deviance\" is not supported for leaf_family=\"survival\"; use gain=\"logrank\" or the default gain".into());
+        }
         if params.prune == PruneCost::Mdl
             && (params.task == ModelTask::Regression
                 || (!matches!(params.leaf_family, LeafFamily::Binomial | LeafFamily::Probit | LeafFamily::Softmax)

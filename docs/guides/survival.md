@@ -145,6 +145,10 @@ The depth-zero tree estimates one Kaplan–Meier curve for everyone. The deeper 
 
 ## 3. Interpret the held-out results
 
+Survival trees reject `gain="deviance"`. Use the default gain or `gain="logrank"`.
+Read horizon scores from `report.tables["brier_at_horizons"]`; each row has `"time"` and `"brier"` keys.
+The bracket lookup, such as `report["harrell_c"]`, returns scalars only.
+
 | Horizon, days | Test at risk | Censoring survival, training estimate | Tree IPCW Brier | Global baseline |
 |---:|---:|---:|---:|---:|
 | 365 | 2,288 | 0.9920 | 0.0274 | 0.0292 |

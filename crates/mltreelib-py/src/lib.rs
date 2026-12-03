@@ -4173,6 +4173,7 @@ impl PyModelTree {
     ///        "absolute_error", "huber", "poisson", "entropy", "gini",
     ///        "gain_ratio", "sdr", "twoing" or a callable
     ///        `gain_fn(left_y, right_y) -> float` (higher = better).
+    ///        "deviance" is not supported with leaf_family="survival".
     ///        "deviance" scores fitted leaf-family deviance and is recommended
     ///        for binomial/Poisson; selecting a family does not change gain.
     ///     split_precision: float candidate grid for numeric columns;

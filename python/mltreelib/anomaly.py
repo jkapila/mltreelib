@@ -58,6 +58,8 @@ class AnomalyModel(_UnsupervisedSnapshot):
     contamination : float, default=0.05
         Expected proportion of anomalies in the dataset (used to calibrate binary predictions).
         If the cutoff splits a group of equal scores, the entire group is labeled as inliers.
+        PCA and NMF treat roundoff-sized training residuals as tied without
+        raising the cutoff above observed training scores. Scores are unchanged.
     seed : int, default=42
         Random seed for stochastic engines (EIF, HST, RCT, Active).
     extension_level, subsample_size : int, optional
@@ -244,6 +246,19 @@ class AnomalyModel(_UnsupervisedSnapshot):
             self._threshold_strict = (
                 idx > 0 and sorted_scores[idx] == sorted_scores[idx - 1]
             )
+            if k in ("pca", "nmf"):
+                scale = 0.0
+                for column in zip(*_numeric_rows(x)):
+                    values = [v for v in column if v is not None]
+                    if values:
+                        # PCA centers columns; constant offsets do not define its residual scale.
+                        magnitude = max(values) - min(values) if k == "pca" else max(map(abs, values))
+                        scale = max(scale, magnitude)
+                roundoff = 64.0 * math.ulp(scale)
+                noise_bound = roundoff * roundoff * len(x[0])
+                if math.isfinite(noise_bound) and sorted_scores[-1] <= noise_bound:
+                    self._threshold = sorted_scores[-1]
+                    self._threshold_strict = True
             self._compute_top_cases(x, scores)
         elif k not in ("context", "sequence"):
             scores = self.score_samples(x)

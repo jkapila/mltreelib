@@ -4,6 +4,47 @@ import pytest
 from mltreelib import AnomalyTree, ClusterTree
 
 
+@pytest.mark.parametrize("kind, scale", [
+    ("pca", 1.0), ("pca", 1e-8), ("pca", 1e8), ("nmf", 1.0),
+])
+def test_component_threshold_ignores_roundoff_but_detects_real_residuals(kind, scale):
+    data = [[scale * i, scale * 2 * i] for i in range(1, 21)]
+    model = AnomalyTree(kind=kind, n_components=1, contamination=0.05).fit(data)
+    assert model.predict(data) == [0] * len(data)
+    outlier = [[21 * scale, 0.0]]
+    assert model.predict(outlier) == [1]
+    restored = AnomalyTree.from_json(model.to_json())
+    assert restored.threshold == model.threshold
+    assert restored.score_samples(data) == model.score_samples(data)
+    assert restored.predict(data) == model.predict(data)
+    assert restored.predict(outlier) == [1]
+
+
+def test_pca_roundoff_guard_preserves_small_residual_beside_large_constant():
+    data = [[1e12, float(i), float(2 * i)] for i in range(1, 21)]
+    query = [[1e12, 21.0, 42.01]]
+    model = AnomalyTree(kind="pca", n_components=1, contamination=0.05).fit(data)
+    reference = AnomalyTree(kind="pca", n_components=1, contamination=0.05).fit(
+        [row[1:] for row in data]
+    )
+    assert model.predict(query) == reference.predict([query[0][1:]]) == [1]
+    assert model.predict(data) == [0] * len(data)
+    restored = AnomalyTree.from_json(model.to_json())
+    assert restored.threshold == model.threshold
+    assert restored.score_samples(query) == model.score_samples(query)
+    assert restored.predict(query) == [1]
+    assert restored.predict(data) == [0] * len(data)
+
+
+def test_pca_roundoff_guard_keeps_meaningful_training_residual_beside_large_constant():
+    data = [[1e12, float(i), float(2 * i)] for i in range(1, 101)]
+    data[-1][-1] += 0.01
+    model = AnomalyTree(kind="pca", n_components=1, contamination=0.05).fit(data)
+    assert model.predict(data)[-1] == 1
+    restored = AnomalyTree.from_json(model.to_json())
+    assert restored.predict(data) == model.predict(data)
+
+
 def test_anomaly_tree_context_surprise():
     ct = AnomalyTree(kind="context", max_depth=3)
     ct.fit([[1, 2, 3, 4, 1, 2, 3, 4]])
