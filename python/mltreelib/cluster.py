@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import numbers
 import random
+import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, overload
@@ -47,7 +48,8 @@ class ClusterModel(_UnsupervisedSnapshot):
     kind : str, default="pct"
         Clustering engine: ``"pct"``, ``"cltree"``, ``"hdbscan"``, or ``"urf"``.
     n_clusters : int, optional
-        Target cluster count (required for URF, auto-detected in HDBSCAN / CLTree).
+        Target cluster count for URF (default 2). Other engines determine their
+        own cluster count and warn if this parameter is supplied.
     max_depth : int, default=6
         Maximum tree depth for divisive clustering trees.
     min_rows : int, default=20
@@ -136,6 +138,14 @@ class ClusterModel(_UnsupervisedSnapshot):
         self._cluster_metrics: dict[str, float] = {}
 
         k = self.kind
+        if n_clusters is not None and k in (
+            "pct", "predictive", "clus", "cltree", "density", "hdbscan", "hierarchical"
+        ):
+            warnings.warn(
+                f"n_clusters is not used by kind={k!r}; only kind='urf' uses n_clusters.",
+                UserWarning,
+                stacklevel=2,
+            )
         if k in ("pct", "predictive", "clus"):
             self._inner = _PCT(
                 max_depth=self.max_depth,

@@ -7,6 +7,7 @@
 //!    rate upper bounds with confidence factor CF (default 0.25).
 //! 4. Rule-Set Inference: Evaluates rules by best rank (confidence, or lowest RMSE), falling back to a default rule.
 
+use crate::family::LeafFamily;
 use crate::node_stats::LeafModel;
 use std::fmt;
 
@@ -262,6 +263,14 @@ impl fmt::Display for Rule {
             }
         }
         match &self.leaf {
+            Some(LeafModel { family: LeafFamily::Survival, survival: Some(surv), .. }) => {
+                if surv.median_reached || surv.survival.iter().any(|&s| s <= 0.5) {
+                    write!(f, "  THEN survival median_time = {:.4}", surv.median_time)
+                } else {
+                    write!(f, "  THEN survival median_time = not reached (S_min={:.4})",
+                        surv.survival.last().copied().unwrap_or(1.0))
+                }
+            }
             Some(l) if l.linear.is_some() || l.mars.is_some() || l.knn.is_some() => {
                 write!(f, "  THEN leaf model (mean response {:.4})", self.prediction)
             }
@@ -316,9 +325,17 @@ impl RuleSet {
     /// Format the rule set as a human-readable text report.
     pub fn to_text(&self) -> String {
         let mut out = String::new();
+        let default_label = if !self.rules.is_empty()
+            && self.rules.iter().all(|r| r.leaf.as_ref().is_some_and(|l| l.family == LeafFamily::Survival))
+        {
+            "cover-weighted survival fallback"
+        } else {
+            "prediction"
+        };
         out.push_str(&format!(
-            "RuleSet ({} rules, default prediction = {:.4}, default confidence = {}):\n\n",
+            "RuleSet ({} rules, default {} = {:.4}, default confidence = {}):\n\n",
             self.rules.len(),
+            default_label,
             self.default_prediction,
             pct(self.default_confidence)
         ));
@@ -326,7 +343,8 @@ impl RuleSet {
             out.push_str(&format!("{}\n\n", rule));
         }
         out.push_str(&format!(
-            "Default Rule:\n  THEN prediction = {:.4} (confidence: {})\n",
+            "Default Rule:\n  THEN {} = {:.4} (confidence: {})\n",
+            default_label,
             self.default_prediction,
             pct(self.default_confidence)
         ));

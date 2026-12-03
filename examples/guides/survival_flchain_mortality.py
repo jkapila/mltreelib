@@ -12,12 +12,13 @@ Produces: docs/assets/guides/real-survival.svg
 
 from pathlib import Path
 from random import Random
+
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
-from mltreelib import ModelTree, Metrics, dataset_path
-
+from mltreelib import ModelTree, dataset_path
 
 DATA_PATH = dataset_path("flchain_rdatasets")
 OUT_DIR = Path("docs/assets/guides")
@@ -106,7 +107,10 @@ def run_flchain_survival():
     print("\nHorizon-Specific Brier Scores (Lower is Better):")
     tree_briers = []
     base_briers = []
-    for (t, bs_tree), (_, bs_base) in zip(report_tree["brier_at_horizons"], report_base["brier_at_horizons"]):
+    for tree_row, base_row in zip(
+        report_tree.tables["brier_at_horizons"], report_base.tables["brier_at_horizons"]
+    ):
+        t, bs_tree, bs_base = tree_row["time"], tree_row["brier"], base_row["brier"]
         tree_briers.append(bs_tree)
         base_briers.append(bs_base)
         print(f"  Day {int(t):4d} ({int(t/365)} yr): Tree = {bs_tree:.4f} | Baseline = {bs_base:.4f} (diff: {bs_base - bs_tree:+.4f})")
@@ -119,7 +123,7 @@ def run_flchain_survival():
     fine_grid = sorted({0.0, 1825.0, *(t for t, e in zip(t_train, e_train) if e and t <= 1825.0)})
     example_curves = model.predict([x_test[low_idx], x_test[high_idx]], kind="survival", times=fine_grid)
 
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.5), dpi=150)
+    _fig, axes = plt.subplots(1, 2, figsize=(11, 4.5), dpi=150)
 
     # Left: Brier score progression
     ax0 = axes[0]

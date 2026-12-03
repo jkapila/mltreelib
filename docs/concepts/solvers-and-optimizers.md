@@ -32,6 +32,8 @@ In standard model trees, evaluating complex optimization problems at every candi
 1. **Tree Search**: Fast scalar heuristics (Variance reduction, Chow test, Log-rank) discover spatial partition boundaries.
 2. **Leaf Optimization**: Once terminal regions are established, the compatible optimizer selected with `LeafControl(solver=...)` fits each local model.
 
+Non-empty `groups` or positive `group_l2` require `leaf_solver="ccd"`. Other solvers raise a validation error.
+
 All seven choices apply to Gaussian linear leaves. Supported non-Gaussian linear GLMs use IRLS or L-BFGS.
 
 ```mermaid

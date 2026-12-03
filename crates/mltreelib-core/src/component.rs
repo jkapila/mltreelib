@@ -363,28 +363,8 @@ impl PcaModel {
             }
         }
 
-        // Apply rotation if requested (on loadings L = V * diag(s/sqrt(df)) or directions V)
-        let (final_v_mat, rot_mat_opt) = if rot_method != RotationMethod::None && k >= 2 {
-            // Compute loadings
-            let mut loadings = DMatrix::zeros(p, k);
-            for j in 0..p {
-                for comp_idx in 0..k {
-                    loadings[(j, comp_idx)] = v_mat[(j, comp_idx)] * (s[comp_idx] / df.sqrt());
-                }
-            }
-            let (rot_loadings, t_mat) = rotate_loadings(&loadings, rot_method, true, 1000, 1e-5)?;
-            // Recalculate component directions from rotated loadings
-            let mut rot_v = DMatrix::zeros(p, k);
-            for comp_idx in 0..k {
-                let col_norm = (0..p).map(|j| rot_loadings[(j, comp_idx)].powi(2)).sum::<f64>().sqrt();
-                let denom = if col_norm > 1e-12 { col_norm } else { 1.0 };
-                for j in 0..p {
-                    rot_v[(j, comp_idx)] = rot_loadings[(j, comp_idx)] / denom;
-                }
-            }
-            (rot_v, Some(matrix_to_rows(&t_mat)))
-        } else {
-            // Sign determinism for unrotated components
+        // Use the same deterministic signs for unrotated PCA and Varimax input.
+        if rot_method == RotationMethod::Varimax || rot_method == RotationMethod::None || k < 2 {
             for comp_idx in 0..k {
                 let mut max_val = 0.0;
                 let mut max_abs = 0.0;
@@ -401,6 +381,34 @@ impl PcaModel {
                     }
                 }
             }
+        }
+
+        // Apply rotation if requested (on loadings L = V * diag(s/sqrt(df)) or directions V)
+        let (final_v_mat, rot_mat_opt) = if rot_method != RotationMethod::None && k >= 2 {
+            let (rot_v, t_mat) = if rot_method == RotationMethod::Varimax {
+                // Varimax optimizes the plain eigenvector basis V.
+                rotate_loadings(&v_mat, rot_method, false, 1000, 1e-12)?
+            } else {
+                // Other rotations retain the existing scaled-loading behavior.
+                let mut loadings = DMatrix::zeros(p, k);
+                for j in 0..p {
+                    for comp_idx in 0..k {
+                        loadings[(j, comp_idx)] = v_mat[(j, comp_idx)] * (s[comp_idx] / df.sqrt());
+                    }
+                }
+                let (rot_loadings, t_mat) = rotate_loadings(&loadings, rot_method, true, 1000, 1e-5)?;
+                let mut normalized = DMatrix::zeros(p, k);
+                for comp_idx in 0..k {
+                    let col_norm = (0..p).map(|j| rot_loadings[(j, comp_idx)].powi(2)).sum::<f64>().sqrt();
+                    let denom = if col_norm > 1e-12 { col_norm } else { 1.0 };
+                    for j in 0..p {
+                        normalized[(j, comp_idx)] = rot_loadings[(j, comp_idx)] / denom;
+                    }
+                }
+                (normalized, t_mat)
+            };
+            (rot_v, Some(matrix_to_rows(&t_mat)))
+        } else {
             (v_mat, None)
         };
 

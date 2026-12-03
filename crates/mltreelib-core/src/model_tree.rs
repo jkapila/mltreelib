@@ -66,9 +66,33 @@ fn default_expectile_tau() -> f64 {
     0.5
 }
 
+/// Target handling policy selected at the model boundary.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum ModelTask {
+    /// Infer the task from the target representation.
+    #[default]
+    Auto,
+    /// Fit a numeric regression target.
+    Regression,
+    /// Encode nominal labels and fit binomial or softmax leaves.
+    Classification,
+}
+
+/// A class label that can round-trip through the Python binding and model JSON.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum ClassValue {
+    String(String),
+    Integer(i64),
+    Boolean(bool),
+    Float(#[serde(with = "crate::persistence::float")] f64),
+}
+
 /// Growth and leaf parameters.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct ModelTreeParams {
+    /// Target handling policy. The Python boundary performs representation-aware encoding.
+    #[serde(default)]
+    pub task: ModelTask,
     /// Maximum tree depth (0 = a single leaf).
     pub max_depth: usize,
     /// Minimum rows per child side at a split (and per leaf).
@@ -367,6 +391,7 @@ pub enum PurityMetric {
 impl Default for ModelTreeParams {
     fn default() -> Self {
         Self {
+            task: ModelTask::Auto,
             // Defaults rebaked 2026-10-30 (candidate C, the robust
             // winner of the 18-dataset sweep: C 10 - coarse-NEW 4 - old 3).
             // Scale-aware leaves (min_rows floor + minprob share), fine
@@ -577,6 +602,10 @@ pub struct ModelTree {
     /// Optional sorted string class labels when fitted on string targets.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub class_labels: Option<Vec<String>>,
+    /// Optional typed class labels for Python restoration. `class_labels` remains
+    /// the string-only compatibility field used by summaries and old models.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class_values: Option<Vec<ClassValue>>,
     pub params: ModelTreeParams,
     /// Columns that survived pre-selection (original indices).
     pub active_cols: Vec<usize>,
@@ -661,6 +690,11 @@ impl ModelTree {
         w: &[f64],
         params: ModelTreeParams,
     ) -> Result<Self, String> {
+        crate::solver::check_group_solver(
+            params.leaf_solver,
+            params.groups.as_deref(),
+            params.group_l2,
+        )?;
         let n_all = y.len();
         if x.len() != n_all || w.len() != n_all {
             return Err("x, y and w length mismatch".to_string());
@@ -682,6 +716,19 @@ impl ModelTree {
             params.fairness_penalty = lambda;
             params.protected_col = Some(protected_col);
             params.gain = *base_gain.clone();
+        }
+        if params.leaf_family == LeafFamily::Survival && matches!(params.gain, GainFn::Deviance) {
+            return Err("gain=\"deviance\" is not supported for leaf_family=\"survival\"; use gain=\"logrank\" or the default gain".into());
+        }
+        if params.prune == PruneCost::Mdl
+            && (params.task == ModelTask::Regression
+                || (!matches!(params.leaf_family, LeafFamily::Binomial | LeafFamily::Probit | LeafFamily::Softmax)
+                    && !(params.leaf_family == LeafFamily::Gaussian
+                        && (crate::split::uses_class_histogram(&params.gain)
+                            || matches!(params.gain, GainFn::Hellinger)
+                            || matches!(params.leaf, LeafKind::Prob | LeafKind::Odds | LeafKind::LogOdds)))))
+        {
+            return Err("prune=\"mdl\" supports classification targets only; use prune=\"bic\", \"cp\", or \"none\" for regression".into());
         }
         if params.split_eval == SplitEval::Histogram
             && (!crate::split::uses_histogram_split(&params.gain) || params.extratrees)
@@ -1135,6 +1182,7 @@ impl ModelTree {
             col_names,
             category_levels: Vec::new(),
             class_labels: None,
+            class_values: None,
             params,
             active_cols,
             nodes,
@@ -1259,6 +1307,11 @@ impl ModelTree {
         w: &[f64],
         control: LeafControl,
     ) -> Result<(), String> {
+        crate::solver::check_group_solver(
+            control.solver,
+            control.groups.as_deref(),
+            control.group_l2,
+        )?;
         let n_all = y.len();
         if x.len() != n_all || w.len() != n_all {
             return Err("x, y and w length mismatch".to_string());
@@ -2385,6 +2438,8 @@ impl ModelTree {
     /// error bound (classification) or non-increasing RMSE (regression);
     /// rules left with identical conditions are merged. Without data, cover is
     /// the leaf size and error statistics are `None`.
+    /// Survival rule text shows the stored Kaplan-Meier median, or states
+    /// that it is not reached; numeric prediction behavior is unchanged.
     pub fn extract_rules(
         &self,
         x: Option<&[Vec<Option<f64>>]>,

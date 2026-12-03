@@ -52,7 +52,7 @@ use mltreelib_core::criteria::{CustomGain, GainFn, LogRankWeight};
 use mltreelib_core::family::LeafFamily;
 use mltreelib_core::gate::SplitTest;
 use mltreelib_core::leaf::{LeafCols, LeafKind, LeafSolver};
-use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, PurityMetric};
+use mltreelib_core::model_tree::{ClassValue, ModelTask, ModelTree, ModelTreeParams, PurityMetric};
 use mltreelib_core::prune::PruneCost;
 use mltreelib_core::solver::EvolutionaryKind;
 use mltreelib_core::split::{CatOrder, CatSearch, ColType, SplitEval};
@@ -2486,6 +2486,17 @@ fn select_alias<'a>(
     Ok(canonical.or(legacy))
 }
 
+fn parse_model_task(task: &str) -> PyResult<ModelTask> {
+    match task.to_lowercase().as_str() {
+        "auto" => Ok(ModelTask::Auto),
+        "regression" => Ok(ModelTask::Regression),
+        "classification" => Ok(ModelTask::Classification),
+        other => Err(PyValueError::new_err(format!(
+            "task must be 'auto', 'regression' or 'classification', got {other:?}"
+        ))),
+    }
+}
+
 fn parse_group_specs(
     groups_obj: &Bound<'_, PyAny>,
 ) -> PyResult<Vec<mltreelib_core::solver::groups::GroupSpec>> {
@@ -2966,7 +2977,7 @@ fn extract_leaf_control<'py>(
 /// - `tau=0.5`, `huber_delta=1.345`, `expectile_tau=0.5`: quantile level, Huber constant, expectile level.
 /// - `non_negative=False`, `non_negative_intercept=False`: constrain slopes (and intercept) to be non-negative.
 /// - `nb_alpha=None`, `beta_phi=None`: fixed negative binomial dispersion or beta precision (estimated when None).
-/// - `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups.
+/// - `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups. Non-empty groups or positive group_l2 require `leaf_solver="ccd"`.
 /// - `leaf_features=None`, `leaf_monotone=None`, `monotone=None`: explicit leaf columns and monotone signs.
 /// - `mars_degree=1`, `mars_terms=10`, `mars_penalty=2.0`: MARS leaf interaction degree, term cap and GCV penalty.
 /// - `tweedie_p=1.5`, `tobit_threshold=0.0`: Tweedie power and Tobit censoring threshold.
@@ -3656,6 +3667,14 @@ impl PyRuleSet {
 /// Hyperparameters as a dict (shared by `config()` and `core_defaults()`).
 fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>> {
     let d = PyDict::new(py);
+    d.set_item(
+        "task",
+        match p.task {
+            ModelTask::Auto => "auto",
+            ModelTask::Regression => "regression",
+            ModelTask::Classification => "classification",
+        },
+    )?;
     d.set_item("max_depth", p.max_depth)?;
     d.set_item("min_rows", p.min_rows)?;
     d.set_item("minsplit", p.minsplit)?;
@@ -3960,6 +3979,206 @@ fn coerce_rows(
     Ok(out)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TargetScalarKind {
+    Missing,
+    String,
+    Boolean,
+    Integer,
+    Float,
+}
+
+fn target_scalar_kind(value: &Bound<'_, PyAny>) -> PyResult<TargetScalarKind> {
+    if value.is_none() {
+        return Ok(TargetScalarKind::Missing);
+    }
+    if value.is_instance_of::<pyo3::types::PyBool>() {
+        return Ok(TargetScalarKind::Boolean);
+    }
+    if value.is_instance_of::<pyo3::types::PyFloat>() {
+        return Ok(if value.extract::<f64>()?.is_finite() {
+            TargetScalarKind::Float
+        } else {
+            TargetScalarKind::Missing
+        });
+    }
+    if value.is_instance_of::<pyo3::types::PyInt>() {
+        return Ok(TargetScalarKind::Integer);
+    }
+    if value.extract::<String>().is_ok() {
+        return Ok(TargetScalarKind::String);
+    }
+    if value.getattr("dtype").and_then(|d| d.getattr("kind")?.extract::<String>()).is_ok_and(|k| k == "b") {
+        return Ok(TargetScalarKind::Boolean);
+    }
+    // NumPy scalars: integer-likes via __index__, other reals via __float__.
+    if value.hasattr("__index__")? && value.extract::<i64>().is_ok() {
+        return Ok(TargetScalarKind::Integer);
+    }
+    if let Ok(f) = value.extract::<f64>() {
+        return Ok(if f.is_finite() { TargetScalarKind::Float } else { TargetScalarKind::Missing });
+    }
+    Err(PyTypeError::new_err("target labels must be strings, booleans, integers or floats"))
+}
+
+fn class_value_from_py(value: &Bound<'_, PyAny>) -> PyResult<ClassValue> {
+    match target_scalar_kind(value)? {
+        TargetScalarKind::String => Ok(ClassValue::String(value.extract::<String>()?)),
+        TargetScalarKind::Boolean => Ok(ClassValue::Boolean(value.extract::<bool>()?)),
+        TargetScalarKind::Integer => Ok(ClassValue::Integer(value.extract::<i64>()?)),
+        TargetScalarKind::Float => Ok(ClassValue::Float(value.extract::<f64>()?)),
+        TargetScalarKind::Missing => Err(PyValueError::new_err("missing target label")),
+    }
+}
+
+fn encode_class_target(
+    values: &Bound<'_, PyAny>,
+    requested: ModelTask,
+) -> PyResult<Option<(Vec<Option<f64>>, Vec<ClassValue>)>> {
+    let items: Vec<Option<Bound<'_, PyAny>>> = values.extract()?;
+    let mut kinds = items
+        .iter()
+        .filter_map(|v| v.as_ref())
+        .map(target_scalar_kind)
+        .collect::<PyResult<Vec<_>>>()?;
+    kinds.retain(|k| *k != TargetScalarKind::Missing);
+    let kind = kinds.first().copied().unwrap_or(TargetScalarKind::Missing);
+    let same_kind = kinds.iter().all(|k| *k == kind);
+    let classification = match requested {
+        ModelTask::Classification => true,
+        ModelTask::Regression => false,
+        ModelTask::Auto => matches!(kind, TargetScalarKind::String | TargetScalarKind::Boolean),
+    };
+    if !same_kind && classification {
+        return Err(PyTypeError::new_err("classification labels must have one consistent type"));
+    }
+    if !classification {
+        if requested == ModelTask::Regression && matches!(kind, TargetScalarKind::String) {
+            return Err(PyTypeError::new_err("task='regression' requires numeric targets"));
+        }
+        return Ok(None);
+    }
+    if kind == TargetScalarKind::Missing {
+        return Err(PyValueError::new_err("Classification targets require at least 2 distinct classes"));
+    }
+    let mut labels = Vec::new();
+    for item in items.iter().flatten() {
+        if target_scalar_kind(item)? == TargetScalarKind::Missing {
+            continue;
+        }
+        let value = class_value_from_py(item)?;
+        if !labels.iter().any(|known| *known == value) {
+            labels.push(value);
+        }
+    }
+    labels.sort_by(|a, b| match (a, b) {
+        (ClassValue::String(a), ClassValue::String(b)) => a.cmp(b),
+        (ClassValue::Integer(a), ClassValue::Integer(b)) => a.to_string().cmp(&b.to_string()),
+        (ClassValue::Boolean(a), ClassValue::Boolean(b)) => a.cmp(b),
+        (ClassValue::Float(a), ClassValue::Float(b)) => a.total_cmp(b),
+        _ => std::cmp::Ordering::Equal,
+    });
+    if labels.len() < 2 {
+        return Err(PyValueError::new_err("Classification labels require at least 2 distinct classes"));
+    }
+    let encoded = items
+        .iter()
+        .map(|item| {
+            item.as_ref().map_or(Ok(None), |value| {
+                if target_scalar_kind(value)? == TargetScalarKind::Missing {
+                    return Ok(None);
+                }
+                let label = class_value_from_py(value)?;
+                let index = labels
+                    .iter()
+                    .position(|known| *known == label)
+                    .ok_or_else(|| PyValueError::new_err("failed to encode classification label"))?;
+                Ok(Some(index as f64))
+            })
+        })
+        .collect::<PyResult<Vec<_>>>()?;
+    Ok(Some((encoded, labels)))
+}
+
+fn encode_with_classes(
+    values: &Bound<'_, PyAny>,
+    classes: &[ClassValue],
+) -> PyResult<Vec<Option<f64>>> {
+    let items: Vec<Option<Bound<'_, PyAny>>> = values.extract()?;
+    items
+        .iter()
+        .map(|item| {
+            let Some(value) = item else { return Ok(None) };
+            if target_scalar_kind(value)? == TargetScalarKind::Missing {
+                return Ok(None);
+            }
+            let label = class_value_from_py(value)?;
+            classes
+                .iter()
+                .position(|known| *known == label)
+                .map(|i| Some(i as f64))
+                .ok_or_else(|| PyValueError::new_err(format!(
+                    "retrain target contains a label not seen at fit time: {}",
+                    value.str().map(|s| s.to_string()).unwrap_or_default()
+                )))
+        })
+        .collect()
+}
+
+fn is_small_integer_target(values: &Bound<'_, PyAny>) -> PyResult<bool> {
+    let items: Vec<Option<Bound<'_, PyAny>>> = values.extract()?;
+    let mut labels = std::collections::BTreeSet::new();
+    let mut seen = false;
+    for item in items.iter().flatten() {
+        match target_scalar_kind(item)? {
+            TargetScalarKind::Missing => continue,
+            TargetScalarKind::Integer => {},
+            _ => return Ok(false),
+        }
+        seen = true;
+        labels.insert(item.extract::<i64>()?);
+    }
+    Ok(seen && labels.len() <= 20)
+}
+
+fn is_categorical_target(value: &Bound<'_, PyAny>) -> PyResult<bool> {
+    let dtype = match value.getattr("dtype") {
+        Ok(dtype) => dtype,
+        Err(_) => return Ok(false),
+    };
+    let name = dtype
+        .getattr("name")
+        .ok()
+        .and_then(|name| name.extract::<String>().ok())
+        .unwrap_or_default()
+        .to_lowercase();
+    Ok(name == "category" || name.contains("categorical"))
+}
+
+fn class_value_to_py<'py>(py: Python<'py>, value: &ClassValue) -> PyResult<Py<PyAny>> {
+    match value {
+        ClassValue::String(v) => v.clone().into_py_any(py),
+        ClassValue::Integer(v) => (*v).into_py_any(py),
+        ClassValue::Boolean(v) => (*v).into_py_any(py),
+        ClassValue::Float(v) => (*v).into_py_any(py),
+    }
+}
+
+fn class_values_to_py<'py>(
+    py: Python<'py>,
+    values: &[ClassValue],
+    indices: impl IntoIterator<Item = usize>,
+) -> PyResult<Py<PyAny>> {
+    let out = PyList::empty(py);
+    for index in indices {
+        let value = values
+            .get(index.min(values.len().saturating_sub(1)))
+            .ok_or_else(|| PyValueError::new_err("classification prediction has no class labels"))?;
+        out.append(class_value_to_py(py, value)?.bind(py))?;
+    }
+    Ok(out.into_any().unbind())
+}
+
 #[pymethods]
 impl PyModelTree {
     /// Create an unfitted model tree for regression, binary probabilities,
@@ -3967,6 +4186,10 @@ impl PyModelTree {
     /// — the three data handlers, no preprocessing.
     ///
     /// Args (grouped by family):
+    ///   TASK
+    ///     task: "auto" (default), "regression" or "classification". Auto
+    ///       classifies strings and booleans, keeps floats as regression, and
+    ///       warns for small-cardinality integer targets.
     ///   GROWTH
     ///     max_depth: maximum tree depth (0 = a single leaf).
     ///     min_rows: minimum rows per child side at a split.
@@ -3985,8 +4208,12 @@ impl PyModelTree {
     ///        "absolute_error", "huber", "poisson", "entropy", "gini",
     ///        "gain_ratio", "sdr", "twoing" or a callable
     ///        `gain_fn(left_y, right_y) -> float` (higher = better).
+    ///        "deviance" is not supported with leaf_family="survival".
     ///        "deviance" scores fitted leaf-family deviance and is recommended
     ///        for binomial/Poisson; selecting a family does not change gain.
+    ///        Survival also accepts "logrank" and "gray". "tobit" is a hurdle
+    ///        criterion (binomial deviance on y > tobit_threshold plus SSE
+    ///        among y > tobit_threshold), not a Tobit likelihood.
     ///     split_precision: float candidate grid for numeric columns;
     ///        None = exact unique-value scan.
     ///     split_cols: column indices eligible for the split search (None =
@@ -4040,7 +4267,7 @@ impl PyModelTree {
     ///     imbalance_penalty: subtract this * (1/n_left + 1/n_right) from
     ///        the gain (grf-style).
     ///   PRUNING
-    ///     prune: "none", "bic", "mdl" or "cp" (cost-complexity).
+    ///     prune: "none", "bic", "mdl" (classification only) or "cp" (cost-complexity).
     ///     cp_alpha: absolute per-leaf penalty with prune="cp" (target units).
     ///     cp: scale-free penalty with prune="cp", as a fraction of the root
     ///         cost (rpart `cp`). Overrides cp_alpha when set.
@@ -4108,7 +4335,7 @@ impl PyModelTree {
         maxsurrogate = 0,
         split_test = "none", split_alpha = 0.05, bonferroni = false,
         preselect = "none", min_relevance = None,
-        verbose = 0, leaf_family = None, leaf_solver = None, split_eval = "fast",
+        verbose = 0, task = "auto", leaf_family = None, leaf_solver = None, split_eval = "fast",
         presort = false, events = None, treatments = None, train_groups = true, train_ids = false, n_classes = None,
         tweedie_p = 1.5, tobit_threshold = 0.0,
         mars_degree = 1, mars_terms = 10, mars_penalty = 2.0,
@@ -4176,6 +4403,7 @@ impl PyModelTree {
         preselect: &str,
         min_relevance: Option<f64>,
         verbose: u8,
+        task: &str,
         leaf_family: Option<&str>,
         leaf_solver: Option<&str>,
         split_eval: &str,
@@ -4221,6 +4449,7 @@ impl PyModelTree {
         solver: Option<&str>,
     ) -> PyResult<Self> {
         let strict_solver = solver.is_some();
+        let task = parse_model_task(task)?;
         let leaf_solver = select_alias(solver, leaf_solver, "solver")?;
         let leaf_family = select_alias(family, leaf_family, "family")?.unwrap_or("gaussian");
         let mut max_depth = max_depth;
@@ -4529,6 +4758,7 @@ impl PyModelTree {
         let knn_met = mltreelib_core::knn::DistanceMetric::from_str(knn_metric, Some(knn_p)).map_err(PyValueError::new_err)?;
 
         let mut params = ModelTreeParams {
+            task,
             max_depth,
             min_rows,
             min_gain,
@@ -4918,6 +5148,7 @@ impl PyModelTree {
             fit_params.interaction_groups = resolved;
         }
         let mut string_class_labels: Option<Vec<String>> = None;
+        let mut typed_class_values: Option<Vec<ClassValue>> = None;
         let (y_vec, aux_vec): (Vec<Option<f64>>, Option<Vec<f64>>) =
             if let Ok(tup) = y.extract::<(Vec<Option<f64>>, Vec<f64>)>() {
                 (tup.0, Some(tup.1))
@@ -4929,54 +5160,71 @@ impl PyModelTree {
                 let y_first: Vec<Option<f64>> = multi.iter().map(|v| v.first().copied()).collect();
                 fit_params.target_vectors = Some(multi);
                 (y_first, None)
-            } else if let Ok(single) = y.extract::<Vec<Option<f64>>>() {
-                (single, None)
             } else {
                 let py = y.py();
+                let categorical_target = is_categorical_target(&y)?;
                 let converted = py
                     .import("mltreelib._tables")?
                     .getattr("to_target_list")?
                     .call1((y.clone(),));
                 if let Ok(list_obj) = converted {
-                    if let Ok(single) = list_obj.extract::<Vec<Option<f64>>>() {
-                        (single, None)
-                    } else if let Ok(str_labels) = list_obj.extract::<Vec<Option<String>>>() {
-                        let mut uniq = std::collections::BTreeSet::new();
-                        for s in str_labels.iter().flatten() {
-                            uniq.insert(s.clone());
-                        }
-                        if uniq.len() < 2 {
-                            return Err(PyValueError::new_err(
-                                "String class labels require at least 2 distinct classes",
-                            ));
-                        }
-                        let labels: Vec<String> = uniq.into_iter().collect();
-                        let encoded: Vec<Option<f64>> = str_labels
-                            .iter()
-                            .map(|item| {
-                                item.as_ref()
-                                    .map(|s| labels.binary_search(s).unwrap() as f64)
-                            })
-                            .collect();
+                    let requested_task = if categorical_target && fit_params.task == ModelTask::Auto {
+                        ModelTask::Classification
+                    } else {
+                        fit_params.task
+                    };
+                    if requested_task == ModelTask::Auto
+                        && matches!(fit_params.leaf_family, LeafFamily::Gaussian)
+                        && is_small_integer_target(&list_obj)?
+                    {
+                        let warnings = py.import("warnings")?;
+                        let user_warning = py.import("builtins")?.getattr("UserWarning")?;
+                        warnings.call_method1(
+                            "warn",
+                            (
+                                "Integer target has <= 20 distinct values; auto task keeps regression. Use task=\"classification\" for class labels or leaf_family=\"poisson\" for counts.",
+                                user_warning,
+                                2usize,
+                            ),
+                        )?;
+                    }
+                    if let Some((encoded, labels)) = encode_class_target(&list_obj, requested_task)? {
                         if fit_params.n_classes.is_none() {
                             fit_params.n_classes = Some(labels.len());
                         }
-                        if labels.len() > 2 && matches!(fit_params.leaf_family, LeafFamily::Gaussian) {
-                            fit_params.leaf_family = LeafFamily::Softmax;
-                            if matches!(fit_params.gain, GainFn::Sse) {
-                                fit_params.gain = GainFn::Gini;
-                            }
-                        } else if labels.len() == 2 && matches!(fit_params.leaf_family, LeafFamily::Gaussian) {
-                            fit_params.leaf_family = LeafFamily::Binomial;
+                        let family_ok = match labels.len() {
+                            2 => matches!(fit_params.leaf_family, LeafFamily::Gaussian | LeafFamily::Binomial | LeafFamily::Probit),
+                            _ => matches!(fit_params.leaf_family, LeafFamily::Gaussian | LeafFamily::Softmax),
+                        };
+                        if fit_params.task == ModelTask::Classification && !family_ok {
+                            return Err(PyValueError::new_err(format!(
+                                "task='classification' requires leaf_family='binomial' or 'probit' for two classes, or 'softmax' for more classes; got {:?}",
+                                fit_params.leaf_family
+                            )));
+                        }
+                        if matches!(fit_params.leaf_family, LeafFamily::Gaussian) {
+                            fit_params.leaf_family = if labels.len() == 2 {
+                                LeafFamily::Binomial
+                            } else {
+                                LeafFamily::Softmax
+                            };
                             if matches!(fit_params.gain, GainFn::Sse) {
                                 fit_params.gain = GainFn::Gini;
                             }
                         }
-                        string_class_labels = Some(labels);
+                        if labels.iter().all(|v| matches!(v, ClassValue::String(_))) {
+                            string_class_labels = Some(labels.iter().map(|v| match v {
+                                ClassValue::String(s) => s.clone(),
+                                _ => unreachable!(),
+                            }).collect());
+                        }
+                        typed_class_values = Some(labels);
                         (encoded, None)
+                    } else if let Ok(single) = list_obj.extract::<Vec<Option<f64>>>() {
+                        (single, None)
                     } else {
                         return Err(PyTypeError::new_err(
-                            "y must be numeric (floats/ints, or 2-tuple (values, aux)) or string class labels",
+                            "y must be numeric (floats/ints, or 2-tuple (values, aux)) or class labels",
                         ));
                     }
                 } else {
@@ -5078,6 +5326,7 @@ impl PyModelTree {
             .map(|levels| levels.as_ref().map(|levels| levels.clone().into_iter().collect()))
             .collect();
         tree.class_labels = string_class_labels;
+        tree.class_values = typed_class_values;
 
         self.dropped_indices = fit_dropped_indices;
         self.dropped_names = fit_dropped_names;
@@ -5158,8 +5407,11 @@ impl PyModelTree {
             }
         };
 
+        let stored_classes = slf.borrow().inner.as_ref().and_then(|t| t.class_values.clone());
         let (y_vec, events_vec): (Vec<Option<f64>>, Option<Vec<f64>>) =
-            if let Ok(tup) = y.extract::<(Vec<Option<f64>>, Vec<f64>)>() {
+            if let Some(classes) = stored_classes {
+                (encode_with_classes(&y, &classes)?, event)
+            } else if let Ok(tup) = y.extract::<(Vec<Option<f64>>, Vec<f64>)>() {
                 (tup.0, Some(tup.1))
             } else if let Ok(pairs) = y.extract::<Vec<(f64, f64)>>() {
                 let times = pairs.iter().map(|p| Some(p.0)).collect();
@@ -5287,10 +5539,18 @@ impl PyModelTree {
         Ok(self.tree()?.trace.clone())
     }
 
-    /// Sorted class labels when fitted on string targets, else None.
+    /// Sorted class labels when fitted on classification targets, else None.
     #[getter]
-    fn classes_(&self) -> PyResult<Option<Vec<String>>> {
-        Ok(self.tree()?.class_labels.clone())
+    fn classes_(&self, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+        let tree = self.tree()?;
+        if let Some(values) = tree.class_values.as_ref() {
+            return Ok(Some(class_values_to_py(py, values, 0..values.len())?));
+        }
+        Ok(tree
+            .class_labels
+            .as_ref()
+            .map(|labels| labels.clone().into_py_any(py))
+            .transpose()?)
     }
 
     /// Serialize the fitted model as versioned JSON.
@@ -5439,7 +5699,13 @@ impl PyModelTree {
         let t = self.tree()?;
         match kind.unwrap_or("response") {
             "response" => {
-                if let Some(ref labels) = t.class_labels {
+                if t.class_values.is_some() || t.class_labels.is_some() {
+                    let labels_len = t
+                        .class_values
+                        .as_ref()
+                        .map(|v| v.len())
+                        .or_else(|| t.class_labels.as_ref().map(|v| v.len()))
+                        .unwrap_or(0);
                     let indices: Vec<usize> = match t.params.leaf_family {
                         LeafFamily::Softmax => {
                             let mat = t.predict_proba_matrix(&x).map_err(PyValueError::new_err)?;
@@ -5460,9 +5726,13 @@ impl PyModelTree {
                         _ => t
                             .predict(&x)
                             .into_iter()
-                            .map(|v| (v.round() as isize).clamp(0, labels.len() as isize - 1) as usize)
+                            .map(|v| (v.round() as isize).clamp(0, labels_len as isize - 1) as usize)
                             .collect(),
                     };
+                    if let Some(values) = t.class_values.as_ref() {
+                        return class_values_to_py(py, values, indices);
+                    }
+                    let labels = t.class_labels.as_ref().expect("class labels checked above");
                     let mapped: Vec<String> = indices
                         .into_iter()
                         .map(|i| labels[i.min(labels.len() - 1)].clone())
@@ -5505,7 +5775,9 @@ impl PyModelTree {
                         .map(|v| v.round().max(0.0) as usize)
                         .collect(),
                 };
-                if let Some(ref labels) = t.class_labels {
+                if let Some(values) = t.class_values.as_ref() {
+                    class_values_to_py(py, values, indices)
+                } else if let Some(ref labels) = t.class_labels {
                     let mapped: Vec<String> = indices
                         .into_iter()
                         .map(|i| labels[i.min(labels.len() - 1)].clone())
@@ -5786,6 +6058,8 @@ impl PyModelTree {
     /// `simplify="none"` keeps one rule per leaf (reproduces `predict`);
     /// `"pessimistic"` (default) drops preconditions by the pessimistic error
     /// bound and needs `x`, `y`. `prune` is the legacy boolean form.
+    /// Survival rule text reports the Kaplan-Meier median or states that it
+    /// is not reached. Numeric rule predictions remain unchanged.
     #[pyo3(signature = (x = None, y = None, prune = true, cf = 0.25, simplify = None))]
     fn extract_rules(
         &mut self,

@@ -33,10 +33,8 @@ Run:
 
 from __future__ import annotations
 
-import math
 import numpy as np
 import pandas as pd
-
 from mltreelib.components import ComponentModel
 
 
@@ -141,25 +139,25 @@ def run_educational_demonstration() -> None:
     # 2. Varimax Orthogonal Rotation (stats::varimax)
     # -------------------------------------------------------------------------
     print("-" * 80)
-    print("2. VARIMAX ROTATION (Kaiser-Normalized Orthogonal Simple Structure, gamma=1.0)")
+    print("2. VARIMAX ROTATION (Orthogonal Simple Structure, gamma=1.0)")
     print("-" * 80)
     pca_varimax = ComponentModel(kind="pca", n_components=2, standardize=True, rotation="varimax")
     pca_varimax.fit(data)
 
     print(f"Variance Explained: Retains exact same {sum(pca_varimax.explained_variance_ratio_):.1%} total subspace variance!\n")
-    print(format_loadings_table(pca_varimax.components_, features, ["Factor 1 (Verbal)", "Factor 2 (Quant)"]))
+    print(format_loadings_table(pca_varimax.components_, features, ["Factor 1 (Quant)", "Factor 2 (Verbal)"]))
 
     rot_m = pca_varimax.rotation_matrix_
-    print(f"\nOrthogonal Rotation Matrix T (2x2):")
+    print("\nOrthogonal Rotation Matrix T (2x2):")
     print(f"  [[{rot_m[0][0]:+.4f}, {rot_m[0][1]:+.4f}],")
     print(f"   [{rot_m[1][0]:+.4f}, {rot_m[1][1]:+.4f}]]")
     print(f"Orthogonality Check: T^T T approx I (dot product = {rot_m[0][0]*rot_m[0][1] + rot_m[1][0]*rot_m[1][1]:.2e})")
 
     print("\nObservation on Varimax:")
     print("- Thurstone's Simple Structure is achieved cleanly!")
-    print("- Factor 1 isolates Verbal tests (Reading, Essay, Vocab, Grammar: loadings > 0.40).")
-    print("- Factor 2 isolates Quantitative tests (Math, Physics, Logic, Coding: loadings > 0.40).")
-    print("- Cross-domain loadings drop close to zero. The factors now possess undeniable business meaning.\n")
+    print("- Factor 1 isolates Quantitative tests (Math, Physics, Logic, Coding: loadings > 0.40).")
+    print("- Factor 2 isolates Verbal tests (Reading, Essay, Vocab, Grammar: loadings > 0.40).")
+    print("- Cross-domain loadings drop close to zero. The factors recover the generated feature groups.\n")
 
     # -------------------------------------------------------------------------
     # 3. Promax Oblique Rotation (stats::promax)
@@ -170,7 +168,7 @@ def run_educational_demonstration() -> None:
     pca_promax = ComponentModel(kind="pca", n_components=2, standardize=True, rotation="promax", promax_m=4.0)
     pca_promax.fit(data)
 
-    print(format_loadings_table(pca_promax.components_, features, ["Factor 1 (Verbal)", "Factor 2 (Quant)"]))
+    print(format_loadings_table(pca_promax.components_, features, ["Factor 1 (Quant)", "Factor 2 (Verbal)"]))
 
     print("\nObservation on Promax:")
     print("- By relaxing the rigid 90-degree orthogonality constraint, Promax accommodates the natural")

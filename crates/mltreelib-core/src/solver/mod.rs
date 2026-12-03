@@ -199,6 +199,7 @@ pub fn fit_model<D: DesignMatrix>(
             (sol, None)
         }
     } else {
+        check_group_solver(LeafSolver::Lbfgs, options.groups.as_deref(), options.group_l2)?;
         if has_l1 || has_groups {
             return Err("L1/Group regularization currently supported for Gaussian family. Use L2 with GLM families.".to_string());
         }
@@ -523,6 +524,17 @@ pub fn leaf_solver_diagnostic(
     }
 }
 
+pub(crate) fn check_group_solver(
+    solver: LeafSolver,
+    groups: Option<&[GroupSpec]>,
+    group_l2: f64,
+) -> Result<(), String> {
+    if solver != LeafSolver::Ccd && (groups.is_some_and(|g| !g.is_empty()) || group_l2 > 0.0) {
+        return Err("groups and group_l2 require solver=\"ccd\"".into());
+    }
+    Ok(())
+}
+
 pub(crate) fn solve_iterative<D: DesignMatrix>(
     design: &D,
     solver: LeafSolver,
@@ -530,6 +542,7 @@ pub(crate) fn solve_iterative<D: DesignMatrix>(
     seed: u64,
     warm_start: Option<&[f64]>,
 ) -> Result<(Vec<f64>, Convergence), String> {
+    check_group_solver(solver, options.groups.as_deref(), options.group_l2)?;
     match solver {
         LeafSolver::Ccd => ccd::solve_ccd_report(
             design,
@@ -641,6 +654,7 @@ pub(crate) fn solve_leaf_problem(problem: &LeafFitProblem<'_>) -> Result<LeafSol
 }
 
 fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput, String> {
+    check_group_solver(problem.solver, problem.groups.as_deref(), problem.group_l2)?;
     check_leaf_solver_compatibility(
         crate::leaf::LeafKind::Linear,
         problem.family,

@@ -117,7 +117,6 @@ def run_competing_risks_showcase():
     cif1_pred = tree_gray.predict(X_test, kind="cif", times=eval_horizons, cause=1)
     cif2_pred = tree_gray.predict(X_test, kind="cif", times=eval_horizons, cause=2)
     surv_pred = tree_gray.predict(X_test, kind="survival", times=eval_horizons)
-    risk_pred = tree_gray.predict(X_test, kind="risk")
 
     # Verify probability simplex invariant across all test rows and horizons
     max_simplex_err = 0.0
@@ -137,7 +136,8 @@ def run_competing_risks_showcase():
         durations=t_test,
         events=e_test,
         cif_curves={1: cif1_pred, 2: cif2_pred},
-        risk_scores={1: risk_pred, 2: [-r for r in risk_pred]},
+        # per-cause risk = that cause's own predicted CIF at the 10-year horizon (not a negated cause-1 risk)
+        risk_scores={1: [row[2] for row in cif1_pred], 2: [row[2] for row in cif2_pred]},
         times=eval_horizons,
     )
     print(rep)

@@ -286,7 +286,7 @@ In *Multiple-Factor Analysis* (1947), Louis Leon Thurstone formalized five crite
 4. For every pair of factors, a large fraction of variables must have near-zero loadings on both factors (when $k \ge 4$).
 5. Only a small fraction of variables should have high loadings on both factors.
 
-PCA rotations mathematically maximize these criteria.
+The Orthomax objective encourages simple loading patterns rather than enforcing all five criteria.
 
 ---
 
@@ -296,7 +296,7 @@ The **Orthomax** family defines a general criterion parameterized by $\gamma$:
 
 $$Q(\mathbf{\Lambda}) = \sum_{j=1}^k \left( \sum_{i=1}^p \lambda_{ij}^4 - \frac{\gamma}{p} \left( \sum_{i=1}^p \lambda_{ij}^2 \right)^2 \right)$$
 
-where $\mathbf{\Lambda} = \mathbf{V}^* = \mathbf{V} \mathbf{T}$ is the rotated loading matrix, and $\mathbf{T}^T \mathbf{T} = \mathbf{I}$. `mltreelib` solves this via Kaiser's (1958) planar Jacobi rotations until convergence ($\Delta < 10^{-6}$).
+where $\mathbf{\Lambda} = \mathbf{V}^* = \mathbf{V} \mathbf{T}$ is the rotated loading matrix, and $\mathbf{T}^T \mathbf{T} = \mathbf{I}$. PCA Varimax rotates the unscaled eigenvector basis without Kaiser normalization. The Rust solver uses SVD updates with a relative convergence tolerance of $10^{-12}$. Other rotation variants retain their existing scaled-loading normalization.
 
 #### Supported Orthomax Variants:
 - **Varimax ($\gamma = 1.0$)**: The gold standard in applied statistics and R's default (`stats::varimax`). Maximizes the variance of squared loadings within each column. Forces each factor to have either high or near-zero loadings on each variable.
@@ -335,10 +335,10 @@ pca_vari.fit(X)
 
 # 3. Transform to factor scores and inspect rotated loadings
 Z_scores = pca_vari.transform(X)
-loadings = np.array(pca_vari.components_)
+loadings = np.array(pca_vari.components_).T
 
 print("Varimax Rotated Factor Loadings (Simple Structure):")
-print(f"{'Test':12} | {'Factor 1 (Verbal)':18} | {'Factor 2 (Math)':18}")
+print(f"{'Test':12} | {'Factor 1':18} | {'Factor 2':18}".rstrip())
 print("-" * 54)
 for name, row in zip(feature_names, loadings):
     print(f"{name:12} | {row[0]:+18.3f} | {row[1]:+18.3f}")
@@ -347,10 +347,14 @@ for name, row in zip(feature_names, loadings):
 <!-- output -->
 ```text
 Varimax Rotated Factor Loadings (Simple Structure):
-Test         | Factor 1 (Verbal)  | Factor 2 (Math)   
+Test         | Factor 1           | Factor 2
 ------------------------------------------------------
-Reading      |             +0.172 |             +0.170
-Vocab        |             +0.571 |             +0.563
+Reading      |             +0.023 |             +0.576
+Vocab        |             +0.023 |             +0.569
+Grammar      |             -0.001 |             +0.586
+Geometry     |             +0.575 |             -0.019
+Arithmetic   |             +0.577 |             -0.022
+Algebra      |             +0.579 |             -0.003
 ```
 
 ---
@@ -385,32 +389,9 @@ phi = pca_promax.factor_correlations_
 
 ### 3. Cognitive Aptitude Battery Case Study
 
-To illustrate how rotation transforms uninterpretable mathematical eigenvectors into distinct psychological concepts, consider an 8-variable cognitive aptitude battery (1,200 individuals):
-- **Verbal Tests**: `ReadingComp`, `Vocabulary`, `GrammarUsage`
-- **Quantitative & Spatial Tests**: `GeometryProof`, `ArithmeticSpeed`, `Algebra`, `BlockDesign`, `ObjectAssembly`
+The runnable example above shows the component directions for a seeded test battery. Inspect each column before assigning a factor name. Orthogonal rotations preserve the fitted subspace, but they do not guarantee independent latent abilities or an exact zero cross-loading.
 
-#### Empirical Loadings Comparison
-
-```text
-======================================================================================================
-Variable            Raw PC1 (g)  Raw PC2 (Bipolar) | Varimax F1 (Verbal)  Varimax F2 (Math/Spatial)
-======================================================================================================
-ReadingComp             0.354           -0.341    |       0.892                  0.084
-Vocabulary              0.362           -0.330    |       0.874                  0.091
-GrammarUsage            0.348           -0.352    |       0.841                  0.118
-GeometryProof           0.368            0.312    |       0.098                  0.852
-ArithmeticSpeed         0.339            0.345    |       0.076                  0.814
-Algebra                 0.375            0.320    |       0.112                  0.881
-BlockDesign             0.341            0.338    |       0.065                  0.763
-ObjectAssembly          0.331            0.340    |       0.089                  0.749
-======================================================================================================
-Thurstone Sparsity (< 0.15):   0 of 16 (0.0%)     |              8 of 16 (50.0%)
-```
-
-#### Interpretation of Results:
-1. **Raw PCA**: PC1 places roughly equal weight ($0.33 - 0.38$) on all 8 tests. It represents a general factor ("g"), but cannot distinguish verbal aptitude from spatial reasoning. PC2 contrasts verbal against spatial purely to satisfy mathematical orthogonality.
-2. **Varimax**: Rotates axes to maximize column variance. Factor 1 isolates Verbal Ability (0.84 to 0.89 on verbal tests, $< 0.12$ on math/spatial). Factor 2 isolates Quantitative/Spatial Ability (0.75 to 0.88 on math/spatial, $< 0.10$ on verbal). Sparsity improves from 0.0% to 50.0%.
-3. **Promax**: Discovers the true oblique structure and reveals that Verbal and Quantitative/Spatial abilities share an empirical correlation of $\rho = 0.428$, consistent with psychometric literature.
+The repository example `examples/guides/pca_rotations_educational.py` expands this comparison to eight tests. It prints the fitted coefficients and rotation matrix. Its quantitative and verbal labels refer to the known synthetic groups, not a claim about real psychological measurements.
 
 ---
 

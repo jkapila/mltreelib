@@ -231,6 +231,21 @@ fn test_pca_rotations() {
     assert!((dot_col1 - 1.0).abs() < 1e-4, "Orthogonal col 1 norm: {}", dot_col1);
     assert!(dot_cross.abs() < 1e-4, "Orthogonal cross product: {}", dot_cross);
 
+    // Rotated PCA directions must equal the raw basis multiplied by T.
+    for feature in 0..4 {
+        for component in 0..2 {
+            let expected: f64 = (0..2)
+                .map(|source| pca_raw.components[source][feature] * rot_m[source][component])
+                .sum();
+            assert!(
+                (pca_varimax.components[component][feature] - expected).abs() < 1e-12,
+                "Varimax basis mismatch at feature {}, component {}",
+                feature,
+                component
+            );
+        }
+    }
+
     // Quartimax, Equamax, Parsimax, Biquartimax
     let _pca_quarti = PcaModel::fit(&data, Some(2), true, Some(RotationMethod::Quartimax)).expect("fit quartimax");
     let _pca_equa = PcaModel::fit(&data, Some(2), true, Some(RotationMethod::Equamax)).expect("fit equamax");

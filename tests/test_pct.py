@@ -2,7 +2,38 @@
 Multi-target variance reduction clustering tree with rule extraction.
 """
 
-from mltreelib import PredictiveClusteringTree
+import warnings
+
+import pytest
+from mltreelib import ClusterModel, PredictiveClusteringTree
+
+
+@pytest.mark.parametrize(
+    "kind", ["pct", "predictive", "clus", "cltree", "density", "hdbscan", "hierarchical"]
+)
+def test_cluster_warns_when_kind_does_not_use_n_clusters(kind):
+    with pytest.warns(UserWarning, match="n_clusters.*not used.*" + kind):
+        ClusterModel(kind=kind, n_clusters=2)
+
+
+@pytest.mark.parametrize("kind", ["pct", "cltree", "hdbscan", "urf"])
+def test_cluster_omitted_n_clusters_does_not_warn(kind):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        ClusterModel(kind=kind)
+    assert not caught
+
+
+@pytest.mark.parametrize("kind", ["urf", "proximity", "forest"])
+def test_urf_still_uses_requested_cluster_count(kind):
+    x = [[float(i), float(i % 3)] for i in range(24)]
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        model = ClusterModel(kind=kind, n_clusters=3, n_trees=5, max_depth=3, min_rows=2)
+        model.fit(x)
+    assert not caught
+    assert model.n_clusters_ == 3
+    assert len(set(model.labels_)) == 3
 
 
 def test_pct_multi_target_clustering():

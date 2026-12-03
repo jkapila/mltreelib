@@ -54,7 +54,7 @@ The balance between model bias and variance is tuned via recursive growth contro
 | `max_depth` | `int` | `6` | Hard ceiling on recursive partitioning depth. |
 | `min_rows` | `int` | `15` | Minimum rows on each side of a split. |
 | `min_gain` | `float` | `1e-9` | Minimum reduction in split deviance required to accept a partition. |
-| `prune` | `str` | `"cp"` | Post-pruning: `"cp"` (cost-complexity), `"bic"`, `"mdl"` or `"none"`. |
+| `prune` | `str` | `"cp"` | Post-pruning: `"cp"` (cost-complexity), `"bic"`, `"mdl"` (classification only) or `"none"`. Regression with `"mdl"` raises `ValueError`. |
 | `cp_alpha` | `float` | `5.0` | Absolute per-leaf penalty in target units (squared-error units for a Gaussian leaf). Depends on the target's scale. |
 | `cp` | `float` | `None` | Scale-free penalty as a fraction of the root cost, as in rpart. When set it overrides `cp_alpha`. |
 

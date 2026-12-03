@@ -225,6 +225,7 @@ def test_metrics_report_competing_risks():
         durations=dur,
         events=ev,
         cif_curves={1: cif1, 2: cif2},
+        risk_scores={1: [row[-1] for row in cif1], 2: [row[-1] for row in cif2]},
         times=times,
     )
     assert rep["causes"] == 2
@@ -241,6 +242,7 @@ def test_metrics_report_competing_risks():
         durations=dur_na,
         events=ev_na,
         cif_curves={1: c1_na, 2: c2_na},
+        risk_scores={1: [row[-1] for row in c1_na], 2: [row[-1] for row in c2_na]},
         times=times,
     )
     assert rep_na["causes"] == 2
@@ -250,6 +252,7 @@ def test_metrics_report_competing_risks():
             durations=dur_na,
             events=ev_na,
             cif_curves={1: c1_na, 2: c2_na},
+            risk_scores={1: [row[-1] for row in c1_na], 2: [row[-1] for row in c2_na]},
             times=times,
             on_missing="error",
         )

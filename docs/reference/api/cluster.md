@@ -24,7 +24,8 @@ Parameters
 kind : str, default="pct"
     Clustering engine: ``"pct"``, ``"cltree"``, ``"hdbscan"``, or ``"urf"``.
 n_clusters : int, optional
-    Target cluster count (required for URF, auto-detected in HDBSCAN / CLTree).
+    Target cluster count for URF (default 2). Other engines determine their
+    own cluster count and warn if this parameter is supplied.
 max_depth : int, default=6
     Maximum tree depth for divisive clustering trees.
 min_rows : int, default=20
@@ -113,7 +114,7 @@ Restore a fitted model from a JSON snapshot string.
 ### ClusterModel.load
 
 ```python
-load(path: str | pathlib.Path) -> ~_SnapshotT
+load(path: str | pathlib._local.Path) -> ~_SnapshotT
 ```
 
 Restore a fitted model from a JSON file.
@@ -137,7 +138,7 @@ Extract interpretable cluster rule descriptions (PCT / CLTree).
 ### ClusterModel.save
 
 ```python
-save(self, path: str | pathlib.Path) -> None
+save(self, path: str | pathlib._local.Path) -> None
 ```
 
 Write the JSON snapshot, replacing the file after a complete write.

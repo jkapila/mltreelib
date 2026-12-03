@@ -12,7 +12,8 @@ pub enum PruneCost {
     /// Gaussian, `family deviance + k·ln(n)` (k = fitted parameter count)
     /// for distributional families.
     Bic,
-    /// Mehta/Rissanen/Agrawal MDL node cost over y-as-class-labels.
+    /// Mehta/Rissanen/Agrawal MDL node cost over class labels.
+    /// Regression targets are unsupported and return a fit error.
     Mdl,
     /// Cost-complexity (rpart `cp` / sklearn `ccp_alpha` semantics):
     /// node deviance + `cp_alpha` per leaf, greedy bottom-up (the

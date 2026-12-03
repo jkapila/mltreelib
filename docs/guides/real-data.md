@@ -14,7 +14,7 @@ For an OpenML source below, open its dataset page and download the Parquet file.
 | Diamonds | [OpenML 46923](https://www.openml.org/d/46923) | `datasets/diamonds.parquet` | [Regression](regression.md) |
 | Give Me Some Credit | [OpenML 46929](https://www.openml.org/d/46929) | `datasets/GiveMeSomeCredit.parquet` | [Classification](classification.md) |
 | Wine Quality | [OpenML 46964](https://www.openml.org/d/46964) | `datasets/wine_quality.parquet` | [Clustering](clustering.md) |
-| Statlog Shuttle | [UCI 148](https://archive.ics.uci.edu/dataset/148/statlog+shuttle) | `datasets/external/shuttle/` | [Anomaly detection and archive setup](anomaly.md) |
+| Statlog Shuttle | [UCI 148](https://archive.ics.uci.edu/dataset/148/statlog+shuttle) | `datasets/external/shuttle/` | [Anomaly detection, Shuttle section](anomaly.md#shuttle-benchmark-optional-needs-a-manual-download) |
 | FLCHAIN | [Rdatasets CSV](https://vincentarelbundock.github.io/Rdatasets/csv/survival/flchain.csv) | `dataset_path("flchain_rdatasets")` (downloaded on demand) | [Survival](survival.md) |
 | Hillstrom | [MineThatData CSV](http://www.minethatdata.com/Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv) | `dataset_path("hillstrom_email")` (downloaded on demand) | [Uplift and source checks](uplift.md) |
 | APS Failure | [OpenML 46908](https://www.openml.org/d/46908) | `datasets/APSFailure.parquet` | [Missing sensor data](../blog/zero-imputation-predictive-maintenance.md) |

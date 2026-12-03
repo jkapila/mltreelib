@@ -34,7 +34,7 @@ _REQUIRED: dict[str, tuple[str, ...]] = {
     "classification": ("y_true",),
     "time_series": ("y_true", "y_pred"),
     "survival": ("durations", "events", "risk"),
-    "competing_risks": ("durations", "events", "cif_curves", "times"),
+    "competing_risks": ("durations", "events", "cif_curves", "risk_scores", "times"),
     "uplift": ("y_true", "treatment", "tau_pred"),
 }
 # Columns that print as whole numbers.
@@ -593,6 +593,11 @@ class MetricsReport:
     - ``survival``: ``durations``, ``events`` (1 = event, 0 = censored), ``risk``
       (higher = shorter expected survival), optional ``surv_curves`` (one row
       of S(t) per subject) and ``times`` (the grid those rows refer to).
+      Horizon scores live in ``rep.tables["brier_at_horizons"]`` as rows
+      with ``"time"`` and ``"brier"`` keys, not in the scalar lookup.
+    - ``competing_risks``: ``durations``, ``events`` (0 = censored), ``times``,
+      ``cif_curves`` and ``risk_scores`` mappings keyed by cause. Each cause
+      requires risk scores, where higher scores mean earlier events.
     - ``uplift``: ``y_true`` (outcome), ``treatment`` (0/1), ``tau_pred``,
       optional ``threshold`` (default ``cost``) and ``cost`` (default 0.0).
 
@@ -1041,6 +1046,12 @@ class MetricsReport:
             )
 
     def _build_competing_risks(self, c: dict[str, Any]) -> None:
+        causes = set(c["cif_curves"]) | {int(e) for e in c["events"] if not _missing(e) and e > 0}
+        missing_causes = sorted(causes - set(c["risk_scores"]))
+        if missing_causes:
+            raise ValueError(
+                f"competing_risks report: risk_scores requires scores for causes {missing_causes}"
+            )
         r = self._run(
             "competing_risks",
             c["durations"],

@@ -396,8 +396,8 @@ def main():
     print("=" * 95)
     pct_rules = results["PCT (CLUS)"]["model"].rules()
     for idx, rule in enumerate(pct_rules[:3]):
-        pred = rule.get("predicate", "root")
-        n_pts = rule.get("n", 0)
+        pred = rule.get("rule", "root")
+        n_pts = rule.get("size", 0)
         print(f"  Cluster {idx} (Support n={n_pts}): {pred}")
 
     print("\n" + "=" * 95)

@@ -188,6 +188,48 @@ def test_survival_overview_matches_metrics_and_horizon_table():
     ]
 
 
+@pytest.mark.parametrize(
+    "inputs",
+    [{}, {"risk_scores": None}, {"risk_scores": {}},
+     {"risk_scores": {1: [4.0, 3.0, 2.0, 1.0]}}],
+)
+def test_competing_risks_requires_risk_scores_for_every_cause(inputs):
+    with pytest.raises(ValueError, match="risk_scores"):
+        MetricsReport(
+            "competing_risks",
+            durations=[1.0, 2.0, 3.0, 4.0],
+            events=[1, 2, 1, 2],
+            cif_curves={1: [[0.2]] * 4, 2: [[0.1]] * 4},
+            times=[2.0],
+            **inputs,
+        )
+
+
+def test_competing_risks_supplied_scores_preserve_cause_specific_ranking():
+    report = MetricsReport(
+        "competing_risks",
+        durations=[1.0, 2.0, 3.0, 4.0],
+        events=[1, 2, 1, 2],
+        cif_curves={1: [[0.2]] * 4, 2: [[0.1]] * 4},
+        risk_scores={1: [4.0, 3.0, 2.0, 1.0], 2: [1.0, 2.0, 3.0, 4.0]},
+        times=[2.0],
+    )
+    assert report["cause_1_c_index"] == 1.0
+    assert report["cause_2_c_index"] == 0.0
+
+
+def test_competing_risks_requires_scores_for_observed_causes_without_cif():
+    with pytest.raises(ValueError, match="risk_scores.*2"):
+        MetricsReport(
+            "competing_risks",
+            durations=[1.0, 2.0, 3.0, 4.0],
+            events=[1, 2, 1, 2],
+            cif_curves={1: [[0.2]] * 4},
+            risk_scores={1: [4.0, 3.0, 2.0, 1.0]},
+            times=[2.0],
+        )
+
+
 def test_uplift_overview_matches_metrics():
     y = [1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 0.0]
     t = [1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0]

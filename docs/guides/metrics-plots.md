@@ -13,16 +13,16 @@ keywords:
 
 A model score without diagnostic verification is an operational liability. A high AUC can disguise severe probability miscalibration, and an acceptable test RMSE can hide heteroscedastic residual explosions or catastrophic drift.
 
-`mltreelib.Metrics` and `mltreelib.plots` provide an evaluation and visualization engine implemented with pure numeric precision, independent of heavy visualization dependencies (matplotlib is an optional extra: `pip install mltreelib[plotting]`).
+`mltreelib.Metrics` and `mltreelib.plots` provide an evaluation and visualization engine implemented with pure numeric precision, with the numeric metrics computed in the Rust core. The chart functions in `mltreelib.plots` and the code example below need matplotlib, which is an optional extra (`pip install mltreelib[plotting]`); the metrics themselves do not.
 
 ```mermaid
 flowchart LR
     A["Fitted Model Predictions\nScores y_hat vs Truth y"] --> B{"Task Type"}
 
     B -- "Classification / Risk" --> C["Discrimination\nROC AUC, PR AUC, KS Statistic"]
-    B -- "Regression / Amounts" --> D["Loss Surface & Residuals\nRMSE, MAE, MedAE, Pinball Loss"]
+    B -- "Regression / Amounts" --> D["Loss Surface & Residuals\nRMSE, MAE, MAPE, R2"]
 
-    C --> E["Reliability Calibration\nDecile Brier Score & Hosmer-Lemeshow"]
+    C --> E["Reliability Calibration\nBrier Score, Log Loss, Calibration Curve"]
     E --> F["Operational Triage\nCumulative Gain & Lift @ Budget"]
     F --> G["Stability & Drift\nPopulation Stability Index (PSI)"]
 
@@ -60,10 +60,10 @@ In credit triage, fraud detection, and medical diagnosis, ranking alone is insuf
 | Diagnostic Chart | Core Question Answered | Failure Mode Diagnosed |
 | :--- | :--- | :--- |
 | **`plot_roc`** / **`plot_pr`** | Can the model rank positive instances ahead of negatives? | High ROC with low PR indicates severe false-positive flooding under class imbalance. |
-| **`plot_calibration`** | Does a predicted score of 0.20 correspond to exactly 20% empirical event rate? | S-shaped curve indicates over-confidence; inverted curve indicates mis-specified link function. |
+| **`plot_calibration`** | Does a predicted score of 0.20 correspond to exactly 20% empirical event rate? | A curve flatter than the diagonal suggests over-confident scores and a steeper one under-confident scores. Read it with the bin counts, since sparse bins are noisy. |
 | **`plot_ks`** | What is the maximum separation distance between default and non-default distributions? | Identifies the optimal cutoff threshold $\tau^*$ maximizing operational divergence. |
 | **`plot_double_lift`** | When comparing Model A vs Model B, which model captures more true events across deciles? | Reveals regions where a challenger model outperforms a production champion. |
-| **`plot_psi`** | Did the score distribution shift between training (baseline) and inference (current)? | PSI $> 0.25$ signals severe population drift requiring immediate model retraining. |
+| **`plot_psi`** | Did the score distribution shift between training (baseline) and inference (current)? | Common rules of thumb read PSI below 0.10 as stable and above 0.25 as a large shift worth investigating; they are conventions, not tests, and depend on the binning. Check the cause before deciding to retrain. |
 
 ### Visual Examples
 
@@ -117,7 +117,7 @@ rep = MetricsReport("classification", y_true=y_true, proba=y_prob_champ)
 print("Champion Model Performance:")
 print(f"  ROC-AUC: {rep['auc']:.4f}")
 print(f"  Average Precision (PR-AUC): {rep['average_precision']:.4f}")
-print(f"  Brier Reliability Score: {rep['brier']:.4f}")
+print(f"  Brier score (total proper score, lower is better): {rep['brier']:.4f}")
 print(f"  Kolmogorov-Smirnov (KS): {rep['ks']:.4f} (Score @ KS cutoff = {rep['score_at_ks']:.3f})")
 
 # 3. Population Stability Index (PSI) Drift Check against subsequent test cohort
@@ -141,7 +141,7 @@ plt.close(fig)
 Champion Model Performance:
   ROC-AUC: 0.7700
   Average Precision (PR-AUC): 0.4528
-  Brier Reliability Score: 0.1196
+  Brier score (total proper score, lower is better): 0.1196
   Kolmogorov-Smirnov (KS): 0.4392 (Score @ KS cutoff = 0.175)
   Population Stability Index (PSI): 0.0273 (Stable)
 ```

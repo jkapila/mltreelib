@@ -25,6 +25,8 @@ Controls how deep and wide the tree can grow before termination.
 
 Set the classification class count with `GrowthControl(n_classes=...)`. Existing calls can supply `n_classes` as a flat constructor keyword, a fit keyword, or a legacy `LeafControl` setting.
 
+`task="auto"` is the default. It detects string, boolean and categorical labels as classification. Float targets remain regression. Integer targets with at most 20 distinct values remain regression and emit a warning naming `task="classification"` for classes and `leaf_family="poisson"` for counts. Explicit `task="regression"` disables inference. Use `task="classification"` to preserve integer class labels.
+
 | Parameter | Type | Default | Valid Range | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | **`max_depth`** | `int` | `5` | `[1, 64]` | Maximum tree depth from root to any leaf. Set to `1` for decision stumps; increase to `8-12` to capture deep multi-way interactions. |
@@ -33,6 +35,7 @@ Set the classification class count with `GrowthControl(n_classes=...)`. Existing
 | **`minsplit`** | `int \| None` | `None` | `[2, \infty)` | Minimum number of samples required to attempt a split. If `None`, defaults to `2 * min_rows`. |
 | **`minprob`** | `float` | `0.02` | `(0.0, 0.5)` | Minimum fraction of training rows required in a terminal node ($N_{\text{leaf}} / N \ge \text{minprob}$). Safeguards against isolated slivers. |
 | **`min_gain`** | `float` | `1e-9` | `[0.0, \infty)` | Minimum impurity reduction required to justify creating child nodes. Analogous to `min_split_gain` in LightGBM or `gamma` in XGBoost. |
+| **`task`** | `str` | `"auto"` | `"auto"`, `"regression"`, `"classification"` | Target handling policy. Classification preserves string, boolean and integer labels. Auto warns for small-cardinality integer targets and names the classification and Poisson alternatives. |
 
 ---
 
@@ -101,7 +104,7 @@ Controls post-fit pruning, missing value handling, and sample splitting.
 
 | Parameter | Type | Default | Options | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **`prune`** | `str` | `"cp"` | `"cp"`, `"bic"`, `"mdl"`, `"none"` | Post-pruning, bottom-up with one penalty. `"cp"` is cost-complexity pruning in the CART/rpart family; `"bic"` and `"mdl"` use encoding-cost criteria. There is no cross-validated choice of the penalty. |
+| **`prune`** | `str` | `"cp"` | `"cp"`, `"bic"`, `"mdl"`, `"none"` | Post-pruning, bottom-up with one penalty. `"cp"` is cost-complexity pruning in the CART/rpart family; `"bic"` and `"mdl"` use encoding-cost criteria. MDL supports classification only. Regression fits with `prune="mdl"` raise `ValueError`; use `"bic"`, `"cp"`, or `"none"`. There is no cross-validated choice of the penalty. |
 | **`cp_alpha`** | `float` | `5.0` | `[0.0, \infty)` | Absolute per-leaf penalty for `prune="cp"`, in target units (squared-error or deviance units). A split is kept only if its error reduction exceeds the penalty, so the effect depends on the target's scale. Overridden by `cp`. |
 | **`cp`** | `float` | `None` | `[0.0, \infty)` | Scale-free penalty for `prune="cp"` as a fraction of the root cost (rpart's `cp`). When set it overrides `cp_alpha`. `cp=0.01` means a split must reduce the total error by at least 1% of the root error. |
 | **`honesty`** | `bool` | `False` | `True`, `False` | Enables honest estimation (Wager & Athey 2018). Tree splits are learned on a training sub-sample, while leaf models are fitted on a held-out estimation sub-sample. Guarantees asymptotic normality. |
@@ -130,7 +133,7 @@ Defines the parametric or non-parametric local model fitted within each terminal
 | **`l2`** | `float` | `0.5` | `[0.0, \infty)` | Ridge regularization penalty on leaf linear coefficients. Stabilizes collinear inversion matrices in high-dimensional leaves. |
 | **`tau`** | `float` | `0.5` | `(0.0, 1.0)` | Quantile level when `leaf="quantile"`. Optimizes asymmetric pinball loss for conditional quantile forecasting. |
 | **`tweedie_p`** | `float` | `1.5` | `[1.0, 2.0]` | Power parameter $p$ for Tweedie exponential dispersion modeling. Ideal for zero-inflated insurance claims ($1 < p < 2$). |
-| **`tobit_threshold`** | `float` | `0.0` | $\mathbb{R}$ | Censoring threshold $y_c$ when `leaf_family="tobit"`. Models left-censored Gaussian variables via expectation-maximization. |
+| **`tobit_threshold`** | `float` | `0.0` | $\mathbb{R}$ | Censoring threshold $y_c$ when `leaf_family="tobit"`. Models left-censored Gaussian variables via expectation-maximization. Also the threshold used by the `gain="tobit"` split criterion, which is a hurdle criterion (see [splitting criteria](../concepts/statistical-and-metric-splitting.md#the-tobit-gain-is-a-hurdle-criterion)). |
 | **`leaf_digest`** | `bool` | `True` | `True`, `False` | Maintains streaming $t$-digests in leaves. Enables fast empirical prediction intervals (`predict_interval(coverage=0.9)`) without distributional assumptions. |
 | **`mars_degree`** | `int` | `1` | `[1, 3]` | Maximum interaction degree for MARS spline hinge functions within leaves. |
 | **`mars_terms`** | `int` | `10` | `[2, 50]` | Maximum number of basis terms retained in leaf spline models. |
