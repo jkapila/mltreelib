@@ -534,6 +534,12 @@ Phase 12I    | EBM FAST Interaction Tree        | Scalar     | Pair: score&tier_
 
 ---
 
+## `gain="tobit"` is a hurdle criterion
+
+Despite the name, `gain="tobit"` does not score a censored-normal likelihood. It is a two-part hurdle criterion: the split gain is the sum of (1) the reduction in binomial deviance of the indicator `y > tobit_threshold` (does the outcome clear the threshold?) and (2) the reduction in SSE among rows with `y > tobit_threshold` (how large is it, given that it clears?). Rows at or below the threshold contribute only to the first part. The API name is kept for compatibility. To fit censored-normal leaves, use `leaf_family="tobit"` instead; the two options are independent.
+
+---
+
 ## References
 
 - Zeileis, A., Hothorn, T., & Hornik, K. (2008). "Model-based recursive partitioning." *Journal of Computational and Graphical Statistics*, 17(2), 492-514.

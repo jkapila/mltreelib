@@ -11,7 +11,7 @@ Use charts to answer a question at each step. The plots below come from the same
 | What happens at the chosen threshold? | Confusion matrix | Read actual classes by row and predicted classes by column. |
 | How does the fitted tree partition data? | Tree diagram and split importance | Review conditions, names, support and missing routing. |
 
-## Reproduce the charts
+## 1. Reproduce the charts
 
 ```bash
 uv run python examples/guides/data_metrics_pathway.py
@@ -95,6 +95,8 @@ The public `mltreelib.plots` module exposes the functions below. `y_true` is the
 | Where do numeric predictions miss? | `plot_residuals(y_true, y_pred)` | [Residuals](../assets/plots/residuals.png) |
 | Which features contributed split gain? | `plot_importance(model.feature_importance())` | [Importance](../assets/plots/importance.png) |
 | How does one prediction decompose along its path? | `plot_breakdown(model.break_down(row))` | [Break-down](../assets/plots/breakdown.png) |
+| How do observed outcomes rank by predicted treatment effect? | `plot_qini(y_true, treatment, tau_pred)` | Qini curve against random targeting; see the [uplift guide](uplift.md) |
+| What is the observed treated-minus-control uplift by predicted decile? | `plot_uplift_deciles(y_true, treatment, tau_pred)` | Bar chart by decile; see the [uplift guide](uplift.md) |
 | What signal components did the generator realize? | `plot_variance_shares(shares)` | [Variance shares](../assets/plots/variance_shares.png) |
 | How does a series decompose? | `plot_decomposition(values, trend, detrended, deseason, residual, dates=None, axes=None)` | [Decomposition](../assets/plots/decomposition.png) |
 

@@ -1,21 +1,21 @@
 ---
-title: "Model Inspection, Quinlan Rules & Explainable Stumps"
-description: "White-box auditing and model transparency in mltreelib: Graphviz DOT tree exports, Quinlan IF-THEN rule extraction, explainable stumps with retrained leaves, and k-NN local smoothing."
+title: "Model Inspection, Path Rules & Explainable Stumps"
+description: "White-box auditing and model transparency in mltreelib: Graphviz DOT tree exports, IF-THEN path-rule extraction, explainable stumps with retrained leaves, and k-NN local smoothing."
 keywords:
   - decision tree inspection
-  - Quinlan rules
+  - path rules
   - explainable stumps
   - tree to dot graphviz
   - k-NN leaf smoothing
 ---
 
-# Model Inspection, Quinlan Rules & Explainable Stumps
+# Model Inspection, Path Rules & Explainable Stumps
 
 In regulated lending, healthcare, and safety-critical engineering, stakeholders often need inspectable model behavior. This guide shows how to trace decision paths, boundary conditions, and local predictions. Inspection does not by itself prove regulatory compliance or causal explanations.
 
 `mltreelib` provides a **white-box inspection surface**:
-- **Graphviz DOT Serialization**: Visualizes full tree topologies with sample counts, impurity gains, and leaf equations.
-- **Quinlan Rule Extraction**: Converts recursive binary trees into flat, disjunctive IF-THEN rulesets.
+- **Graphviz DOT Serialization**: Visualizes full tree topologies with split labels, sample counts, node deviance and leaf means. Leaf equations are not in the export; read them from `tree.leaves()`.
+- **Path Rule Extraction**: Converts each root-to-leaf path into a flat IF-THEN rule (plain path rules, not Quinlan or Cubist rule models).
 - **Explainable Decision Stumps**: Fits depth-1 or depth-2 trees with locally retrained leaves.
 - **k-Nearest Neighbor (k-NN) Leaf Adjustments**: Adds local neighbor adjustment to tree predictions.
 
@@ -24,11 +24,11 @@ flowchart LR
     A["Fitted ModelTree Object"] --> B["Inspection & Export Surface"]
 
     B --> C["Graphviz DOT Export\ntree.to_dot()"]
-    B --> D["Quinlan Rule Extraction\ntree.extract_rules()"]
+    B --> D["Path Rule Extraction\ntree.extract_rules()"]
     B --> E["Explainable Stumps\nSingle Split + High-Capacity Leaf"]
     B --> F["Local k-NN Adjustments\ntree.predict_adjusted(X)"]
 
-    C --> G["Auditable SVG Diagram\nExact Node Thresholds & Fallbacks"]
+    C --> G["Auditable SVG Diagram\nNode Thresholds, n, deviance, leaf mean"]
     D --> H["Inspectable IF-THEN paths\nwith representative predictions"]
     E --> I["Inspectable split and leaf behavior"]
     F --> J["Neighbor-adjusted predictions\nfor local comparison"]
@@ -42,15 +42,18 @@ flowchart LR
     class G,H,I,J greenBox;
 ```
 
-![Auditable Graphviz Decision Tree Export with Local Equations](../assets/guides/real-concrete-tree.svg)
+![Auditable Graphviz Decision Tree Export](../assets/guides/real-concrete-tree.svg)
 
 ---
 
 ## 1. Graphviz DOT Export and Rule Extraction
 
+The DOT export labels each split (`Cement <= 341.9`), and each node with `n`, the deviance `dev` (internal nodes) or the leaf mean `yval`. Categorical splits print the integer codes of the level set (`col in {0,2}`), not the level names; map codes back with your own encoding. Rendering is left to Graphviz.
+
 <!-- run -->
 ```python
 import numpy as np
+import tempfile
 from pathlib import Path
 from mltreelib import ModelTree
 
@@ -74,10 +77,11 @@ tree.fit(X, y.tolist(), col_names=feature_names)
 
 # 3. Export Graphviz DOT format for visual auditing
 dot_str = tree.to_dot()
-Path("concrete_tree.dot").write_text(dot_str)
+dot_path = Path(tempfile.mkdtemp()) / "concrete_tree.dot"
+dot_path.write_text(dot_str)
 print("Exported Graphviz DOT string (length:", len(dot_str), "chars)")
 
-# 4. Extract Quinlan-style IF-THEN rules.
+# 4. Extract IF-THEN path rules.
 # Each rule carries its leaf model: ruleset.predict(X) matches tree.predict(X).
 # For linear leaves, r.prediction is only the leaf's mean response; use
 # leaves() to inspect the local equation.
@@ -120,14 +124,14 @@ Leaf #0 local linear model: -3.4344 + (0.0869 * Cement) + (-0.1423 * Water) + (0
 Local predictions: [5.2, 3.82]
 ```
 
-Each rule carries its leaf model, so `ruleset.predict()` reproduces
+These are plain path rules (one per leaf, conditions along the path), not Quinlan or Cubist rule models. Each rule carries its leaf model, so `ruleset.predict()` reproduces
 `tree.predict()`; `r.prediction` is the leaf's mean response. For a linear leaf, the fitted
 local equation lives in `tree.leaves()` as `intercept`, `cols`, and `coef`.
 Pass `x` and `y` to `extract_rules` to get statistics from data: cover, and for
 regression the rule's `mae` and `rmse`, for classification `errors` and a pessimistic
 `confidence`. Without data, only cover is reported and the other statistics are `None`
 (printed `n/a`). Use `simplify="none"` for exactly one rule per leaf; the default
-`"pessimistic"` drops preconditions when data is given. These are empirical
+`"pessimistic"` drops preconditions when data is given, so rules may overlap or lose exactness. Use `"none"` whenever the rules must match `predict` exactly. These are empirical
 scores, not calibrated prediction intervals.
 
 For survival leaves, rule text shows the Kaplan-Meier `median_time`, or `not reached` when the curve stays above 0.5.
@@ -148,7 +152,7 @@ These labels do not change `ruleset.predict()` or `r.prediction`.
 
 Can a single split (a depth-1 decision stump) deliver competitive accuracy when paired with high-capacity leaves?
 
-The following seeded example fits one split and inspects its boundary. It does not measure held-out accuracy. The linked figures show separate stump comparisons, rather than results from this synthetic inspection fixture.
+The seeded example below fits a stump and a depth-2 tree on the first 400 rows and compares held-out MAE on the last 200. The linked figures show separate stump comparisons, not this fixture.
 
 ![Explainable Decision Stumps with Leaf Retraining](../assets/stump_leaf_retrain.png)
 
@@ -166,20 +170,33 @@ stump.fit(X, y.tolist(), col_names=feature_names)
 
 split = stump.splits()[0]
 print(f"Global Regime Partition: Feature '{split['col']}' at threshold {split['threshold']:.2f}")
+
+# Held-out comparison: stump vs the depth-2 tree, same settings otherwise
+yl = np.asarray(y)
+cmp = {}
+for name, depth in [("stump (depth 1)", 1), ("tree (depth 2)", 2)]:
+    m = ModelTree(leaf="linear", max_depth=depth, min_rows=50)
+    m.fit(X[:400], yl[:400].tolist(), col_names=feature_names)
+    cmp[name] = float(np.mean(np.abs(np.asarray(m.predict(X[400:])) - yl[400:])))
+    print(f"{name}: held-out MAE = {cmp[name]:.3f}")
 ```
 
 <!-- output -->
 ```text
 Global Regime Partition: Feature 'Age' at threshold 28.00
+stump (depth 1): held-out MAE = 2.222
+tree (depth 2): held-out MAE = 2.261
 ```
+
+On this synthetic fixture the response is linear in the inputs, so the stump with linear leaves is as accurate as the deeper tree (the 0.04 MAE gap is within noise for one split). That is a property of the fixture, not a general result.
 
 **Next:** section 3 goes back to the full depth-2 `tree` from section 1, not the stump, because the k-NN smoothing runs on that fitted tree.
 
 ---
 
-## 3. Cubist-Style k-NN Leaf Neighbor Adjustments
+## 3. k-NN Neighbor Adjustment of Predictions
 
-When moving across split boundaries, predictions from pure decision trees can exhibit sharp discontinuities. `mltreelib` implements Quinlan's Cubist **sample neighbor adjustment** via `tree.predict_adjusted(X)`:
+When moving across split boundaries, predictions from pure decision trees can exhibit sharp discontinuities. `mltreelib` implements a Cubist-style **sample neighbor adjustment** via `tree.predict_adjusted(X, neighbors=5)` (`neighbors` is the k; default 5). Only the adjustment is Cubist-style; the rules above are not Cubist rules:
 
 <!-- run -->
 ```python

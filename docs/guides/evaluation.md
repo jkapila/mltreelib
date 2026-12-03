@@ -90,8 +90,8 @@ The tree is rendered from `ModelTree.to_dot()`. Node conditions describe the fit
 
 Split importance summarizes gain used by the fitted tree. It is not a causal effect and does not measure every source of predictive value. The [visualization guide](visualization.md) shows how to select and render each view.
 
-## What remains
+## Other tasks
 
-The current metrics guide catalogs many report functions, but it does not provide a complete task-by-task evaluation workflow. Survival, uplift, clustering and anomaly examples still need validated task-specific evaluation and uncertainty examples. Check the API before assuming that a recommended metric is implemented by this package.
+This page runs the regression and classification examples. For the other tasks in the table above, use the task guide: [clustering](clustering.md), [anomaly detection](anomaly.md), [survival](survival.md) and [uplift](uplift.md). Confirm in the [metrics reference](../reference/metrics.md) that a metric exists before relying on it.
 
 [Metrics and plots](metrics-plots.md) · [Metrics reference](../reference/metrics.md) · [Model pathways](index.md)

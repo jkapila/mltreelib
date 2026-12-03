@@ -31,7 +31,7 @@ def format_cubist_rules(tree, col_names):
 
     # For a depth-1 stump, split 0 partitions left (rule 1) vs right (rule 2)
     sp = splits[0] if splits else None
-    split_col = sp["col"] if sp else "none"
+    split_col = col_names[int(str(sp["col"]).lstrip("x"))] if sp else "none"  # splits() reports "x<index>"
 
     for i, leaf in enumerate(leaves):
         condition = f"{split_col} in {{no}}" if i == 0 else f"{split_col} in {{yes}}"

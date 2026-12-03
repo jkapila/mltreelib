@@ -30,7 +30,7 @@ sequenceDiagram
     Normalizer->>Core: Fast Vector Traversal [x1, x2, ..., xk]
     Note over Core: Traverse internal split nodes using learned missing_left and surrogates
     Core->>Leaf: Deliver to Terminal Leaf Node
-    Note over Leaf: Evaluate local linear model: y_hat = b0 + sum(bj * xj)
+    Note over Leaf: Evaluate the leaf model (a mean, or a fitted linear/GLM equation)
     Leaf->>Decision: Continuous Raw Score / Probability
     Note over Decision: Apply calibrated threshold (e.g. p >= 0.20 -> Review Queue)
     Decision-->>Client: Final Actionable Prediction & Audit Path
@@ -101,7 +101,7 @@ assert pickle.loads(pickle.dumps(model)).predict([row]) == expected
 
 Persistence rejects Python callbacks in the model configuration. Keep the package version with each artifact and check predictions before upgrading the serving environment. Use `extract_rules()` for rule inspection and load pickle data only from trusted sources.
 
-The artifact contains the training rows and targets retained for neighbor adjustments. Apply the same access controls you use for training data.
+Every saved `ModelTree` stores the training rows and targets (used for neighbor adjustments), so the artifact contains training data. Apply the same access controls you use for training data.
 
 **Next:** section 4 lists the release checks, starting with a comparison of the in-process prediction against the intended serving path, which needs the reloaded model from section 3.
 
@@ -136,7 +136,31 @@ The DOT export in the checked build labels numeric branches as `<=` and `>`.
 Use the fitted model to check predictions below, at, and above a threshold
 before translating a diagram into executable rules.
 
+<!-- run -->
+```python
+from mltreelib import ModelTree
+
+xs = [[float(v)] for v in range(40)]
+ys = [0.0] * 20 + [10.0] * 20
+stump = ModelTree(max_depth=1, min_rows=5, leaf="mean")
+stump.fit(xs, ys, col_names=["v"])
+t = stump.splits()[0]["threshold"]
+for label, v in [("below", t - 0.5), ("at", t), ("above", t + 0.5)]:
+    print(f"{label} threshold {t:g}: x={v:g} -> {stump.predict([[v]])[0]}")
+```
+
+<!-- output -->
+```text
+below threshold 19: x=18.5 -> 0.0
+at threshold 19: x=19 -> 0.0
+above threshold 19: x=19.5 -> 10.0
+```
+
+The value at the threshold follows the `<=` branch, and the value above it follows the `>` branch. Repeat this check for every threshold you copy into a rule.
+
 ## Numerical reproducibility
+
+This section matters for the checks above: it says how closely a reloaded or re-served model should match the in-process result.
 
 Results are computed in IEEE 754 double precision and are reproducible to about 12 significant digits on the same platform, build, BLAS/LAPACK and thread settings. The test suite checks this at a relative tolerance of 1e-12. We make no guarantee of bit-identical output across operating systems, CPUs, BLAS or LAPACK implementations, thread counts or library versions; differences in the last digits are expected. Randomized procedures are reproducible given the same seed and RNG kind; the seed-to-stream mapping may change across versions.
 

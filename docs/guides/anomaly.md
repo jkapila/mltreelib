@@ -31,7 +31,7 @@ flowchart LR
 
 Standard Isolation Forests construct trees by sampling orthogonal, axis-aligned cuts. On correlated or multi-modal feature distributions, axis-aligned splits produce artificial rectangular bands of low average path length, creating false-positive "ghost" anomalies in empty spaces between normal clusters.
 
-`AnomalyModel(kind="eif")` implements **Extended Isolation Forest (EIF)**, sampling random oblique hyperplanes with uniformly distributed normal vectors. This achieves rotationally invariant scoring contours that isolate true anomalies without axis-aligned artifacts.
+`AnomalyModel(kind="eif")` implements **Extended Isolation Forest (EIF)**, sampling random oblique hyperplanes whose normal vectors have Gaussian components on `extension_level` randomly chosen coordinates. At the default (full extension, all continuous coordinates) the normal direction is uniform on the sphere, so scoring contours are approximately rotation-invariant and avoid axis-aligned artifacts. With a smaller `extension_level` the cuts use fewer coordinates and the contours are not rotation-invariant; `extension_level=1` is the axis-aligned standard isolation forest.
 
 ![Extended Isolation Forest vs Axis-Aligned Isolation Forest Density Contours](../assets/unsupervised_clusters_anomalies.png)
 
@@ -41,7 +41,7 @@ Standard Isolation Forests construct trees by sampling orthogonal, axis-aligned 
 
 ## 2. Fit the Reference Model and Score New Rows
 
-You can evaluate on industrial telemetry using `load_dataset("APSFailure")` or the UCI Statlog Shuttle benchmark:
+The example below uses `Dataset.load("APSFailure")`. A Shuttle variant is described at the end of this page.
 
 This snippet loads the first 10,000 rows of `APSFailure` into a `Dataset`, splits them in row order into 7,000 training and 3,000 test rows, fits an `AnomalyModel` (`kind="eif"`, `max_depth=10`) on the normal training rows, and evaluates the top 5% review budget and ROC-AUC with `MetricsReport`.
 
@@ -65,7 +65,7 @@ X_train = [x for x, label in zip(train.x, y_train) if label == 0]  # Fit referen
 X_test = test.x
 
 # 2. Fit Extended Isolation Forest (oblique cuts, depth=10)
-tree = AnomalyModel(kind="eif", max_depth=10, extension_level=1, seed=42)
+tree = AnomalyModel(kind="eif", max_depth=10, seed=42)
 tree.fit(X_train, col_names=features)
 
 # 3. Score held-out telemetry
@@ -83,18 +83,20 @@ print(f"Recall at Budget   : {hits / max(1, total_anomalies):.4f}")
 
 cutoff = scores[order[budget - 1]]
 y_pred = [1 if s >= cutoff else 0 for s in scores]
-probs = [1.0 / (1.0 + 2.718281828 ** (-s)) for s in scores]
-rep = MetricsReport("classification", y_true=y_test, y_pred=y_pred, proba=probs)
+# EIF scores lie in [0, 1] and rank rows; they are not calibrated probabilities
+rep = MetricsReport("classification", y_true=y_test, y_pred=y_pred, proba=scores)
 print(f"ROC-AUC            : {rep['auc']:.4f}")
 ```
 
 <!-- output -->
 ```text
 Review Budget Size : 150 records (Top 5%)
-Precision at Budget: 0.1867
-Recall at Budget   : 0.4590
-ROC-AUC            : 0.8154
+Precision at Budget: 0.0333
+Recall at Budget   : 0.0820
+ROC-AUC            : 0.5614
 ```
+
+**Reading the default result:** with the default full extension the ranking is weak here (ROC-AUC 0.5614). The same code with `extension_level=1` (axis-aligned cuts) gives precision 0.1867, recall 0.4590 and ROC-AUC 0.8154 on these six sparse count columns, so the oblique engine is not automatically better; compare both on your own data.
 
 **What to read in the output:** precision and recall at the top-5% review budget measure how many true failures land in the 150 highest-scoring rows, and `ROC-AUC` summarizes ranking across all 3,000 test rows.
 
@@ -115,15 +117,19 @@ For a fitted EIF, `tree.save("anomalies.json")` stores the model and fitted thre
 
 | Engine (`kind`) | Core Mechanism | Best Used For |
 |---|---|---|
-| **`"eif"`** | Oblique random hyperplanes with uniform normals | Multi-modal, correlated continuous telemetry without ghost artifacts |
-| **`"isolation"`** | Standard axis-aligned recursive bisection | Fast baseline on uncorrelated low-dimensional features |
-| **`"det"`** | Density Estimation Trees (piecewise constant density) | Estimating exact probability density distributions |
+| **`"eif"`** | Oblique random hyperplanes with Gaussian normals on `extension_level` coordinates | Multi-modal, correlated continuous telemetry without ghost artifacts |
+| **`"isolation"`** | Alias of `"eif"` (same engine). For axis-aligned cuts set `extension_level=1` | Same as `"eif"` |
+| **`"det"`** | Density Estimation Trees (piecewise constant density) | Piecewise-constant density estimate; scores are step functions of the leaf, not an exact density |
 | **`"hst"`** | Streaming Half-Space Trees with mass-based scoring | Online, real-time sliding window data streams |
 | **`"rct"`** | Robust Random Cut Trees (co-displacement scoring) | Dynamic time-series streams with concept drift |
 | **`"active"`** | Active learning tree with expert feedback loops | Human-in-the-loop analyst triage queues |
 
 > [!NOTE]
 > `AnomalyModel` defaults to `max_depth=10` and `min_rows=20` (unlike `ModelTree`, which defaults to `max_depth=6` and `min_rows=15`).
+
+## Shuttle benchmark (optional, needs a manual download)
+
+The UCI Statlog Shuttle data is not bundled. Place `shuttle.trn` and `shuttle.tst` in `datasets/external/shuttle/`, then run [`examples/guides/anomaly_shuttle_evaluation.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/anomaly_shuttle_evaluation.py) with `uv run python`. It fits an EIF on class-1 training rows and treats the other classes as an anomaly proxy, printing precision and recall at 1%, 5% and 10% review budgets. This page does not show its output. It needs matplotlib for the figure.
 
 ## Reviewing top cases (`summary()` and `report`)
 
