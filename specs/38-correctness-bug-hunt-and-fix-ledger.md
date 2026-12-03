@@ -34,14 +34,14 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 |---|---|---|---|---|---|---|---|
 | B-01 | #48 | core summary | Ridge/lasso linear leaves print estimates only; default `l2=0.5` hides inference | Fixed | ☑ | ☑ | see #48 |
 | B-24 | — | core summary | Follow-up to #48: penalized GLM leaves and the Ccd/Lbfgs/genetic solvers still print "Inference unavailable"; ridge leaves print no F-statistic; fits with missing-value indicator terms never report SE or p-values (`model_tree.rs` around L3124), so the credit stump scorecard shows estimates only | Open | ☐ | ☐ | |
-| B-02 | #49 | metrics | Hosmer-Lemeshow advertised but absent; MedAE, pinball, decile Brier unverified; Brier mislabelled | Open | ☐ | ☐ | |
-| B-03 | #50 | anomaly | `extension_level=1` is axis-aligned; `"isolation"` is an EIF alias; EIF and `det` wording; Shuttle example exists in `examples/guides/anomaly_shuttle_evaluation.py` but is not wired into the guide | Open | ☐ | ☐ | |
-| B-04 | #51 | inspection | DOT export lacks leaf equations; categorical splits print codes; rule cover differs from leaf sizes | Open | ☐ | ☐ | |
-| B-05 | — | survival guide | Competing-risks snippet omits `risk_scores=`, so the cause-specific C-index silently reports 0.5; the snippet is not runnable | Open | ☐ | ☐ | |
+| B-02 | #49 | metrics | Hosmer-Lemeshow advertised but absent; MedAE, pinball, decile Brier unverified; Brier mislabelled | Open (docs fixed; Hosmer-Lemeshow is a later feature) | ☐ | ☑ | 9412f62 |
+| B-03 | #50 | anomaly | `extension_level=1` is axis-aligned; `"isolation"` is an EIF alias; EIF and `det` wording; Shuttle example exists in `examples/guides/anomaly_shuttle_evaluation.py` but is not wired into the guide | Fixed | ☑ | ☑ | 2ae6d11 |
+| B-04 | #51 | inspection | DOT export lacks leaf equations; categorical splits print codes; rule cover differs from leaf sizes | Open (docs fixed; DOT leaf equations are a later feature) | ☐ | ☑ | 3936129 |
+| B-05 | — | survival guide | Competing-risks snippet omits `risk_scores=`, so the cause-specific C-index silently reports 0.5; the snippet is not runnable | Fixed | ☑ | ☑ | 3e9e0a8, e602d4d |
 | B-06 | #57 | metrics API | Competing-risk reports require risk scores for every reported or observed cause instead of silently returning 0.5 | Fixed | ☑ | ☑ | e602d4d, f721ed7 |
-| B-07 | #57 | clustering | Explicit unused `n_clusters` now warns for PCT/CLTree/HDBSCAN and aliases; remaining guide `rules()` claim is item 13 | Open (partial) | ☑ | ☐ | c7aa2d8 |
-| B-08 | — | classification | String-label demo collapses to one leaf; report shows `n_leaves: 1` with `n_nodes: 5`; objective text says deviance under gini | Open | ☐ | ☐ | |
-| B-09 | — | guides (minor) | uplift, evaluation, serving-contract, visualization, real-data and index fixes listed in the audit | Open | ☐ | ☐ | |
+| B-07 | #57 | clustering | Explicit unused `n_clusters` now warns for PCT/CLTree/HDBSCAN and aliases; remaining guide `rules()` claim is item 13 | Fixed | ☑ | ☑ | c7aa2d8, a390be0 |
+| B-08 | — | classification | String-label demo collapses to one leaf; report shows `n_leaves: 1` with `n_nodes: 5`; objective text says deviance under gini | Fixed | ☑ | ☑ | 43b94dd |
+| B-09 | — | guides (minor) | uplift, evaluation, serving-contract, visualization, real-data and index fixes listed in the audit | Fixed | ☑ | ☑ | e0a355a, cb503aa, bbe9a44 |
 | B-10 | — | blog | No post names explainable AI; no question headings; review-queue keyword mismatch (Spec 37) | Open | ☐ | ☐ | |
 
 **From the example-script hunt (half A, 2026-12-02):**
@@ -50,11 +50,11 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 |---|---|---|---|---|---|---|---|
 | B-11 | #52 | clustering (Rust) | URF degenerate: exact column permutation gives zero split gain, so proximity is all 1.0 and outlier scores are all 0 | Fixed | ☑ | ☑ | see #52 |
 | B-12 | #53 | pruning (Rust) | Classification-only MDL rejects regression targets, including explicit regression with a classification gain; BIC/CP remain supported | Fixed | ☑ | ☑ | 6979ec5 |
-| B-13 | #57 | missing values | `missing_routing` §3 claims NA-indicator coefficients, but the default `leaf_na_policy` is `DropFallback` (`na_coef=[]`, unstable missing-row predictions); needs `leaf_na_policy="indicator"` or a retitle | Open | ☐ | ☐ | |
-| B-14 | — | honesty | `leaves()['n']` appears to report structure-sample counts, not estimation counts (unconfirmed); example compares a 4-leaf tree with a 3-leaf tree | Open (verify) | ☐ | ☐ | |
-| B-15 | #57 | anomaly API | `AnomalyModel(kind="nmf", solver=...)` raises TypeError; the NMF solver cannot be set; `anomaly_comparison.py` crashes | Open | ☐ | ☐ | |
-| B-16 | #57 | examples | `credit_scoring.py` imports scipy (not a dependency); `clustering_comparison.py:399` reads wrong rule keys; CLTree region boxes fall outside the data range | Open | ☐ | ☐ | |
-| B-17 | — | criteria naming | `gain="tobit"` is a hurdle criterion, not a censored likelihood; Tobit and Tweedie "exact" checks in `leaf_family` are degenerate or not exact | Open | ☐ | ☐ | |
+| B-13 | #57 | missing values | `missing_routing` §3 claims NA-indicator coefficients, but the default `leaf_na_policy` is `DropFallback` (`na_coef=[]`, unstable missing-row predictions); needs `leaf_na_policy="indicator"` or a retitle | Fixed | ☑ | ☑ | 22a1077 |
+| B-14 | — | honesty | `leaves()['n']` appears to report structure-sample counts, not estimation counts (unconfirmed); example compares a 4-leaf tree with a 3-leaf tree | Fixed: `n` = structure rows; stats from estimation rows (Rust test model_tree.rs:1328) | ☑ | ☑ | 7e3be87, 4d7d4f1 |
+| B-15 | #57 | anomaly API | `AnomalyModel(kind="nmf", solver=...)` raises TypeError; the NMF solver cannot be set; `anomaly_comparison.py` crashes | Fixed | ☑ | ☑ | 13d8536 |
+| B-16 | #57 | examples | `credit_scoring.py` imports scipy (not a dependency); `clustering_comparison.py:399` reads wrong rule keys; CLTree region boxes fall outside the data range | Open (partial: rule keys fixed; scipy runs via `--with`; CLTree boxes unchecked) | ☐ | ☐ | a19201a |
+| B-17 | — | criteria naming | `gain="tobit"` is a hurdle criterion, not a censored likelihood; Tobit and Tweedie "exact" checks in `leaf_family` are degenerate or not exact | Open (docs fixed; degenerate Tobit/Tweedie exact checks remain) | ☐ | ☑ | ff0f8d9 |
 
 **From the example-script hunt (half B, 2026-12-02):**
 
@@ -67,7 +67,7 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 | B-19 | #55 | rules (Rust) | Rule stats hard-coded (confidence 0.95, errors 0); default rule 0.0; linear leaves reduced to intercepts; overlapping rules disagree with `predict`; `cf_to_z` non-monotonic | Fixed | ☑ | ☑ | see #55 |
 | B-20 | #56 | components | Varimax rotates the canonical eigenvector basis, matches a NumPy criterion reference, and reports a consistent rotation matrix; example factor labels corrected | Fixed | ☑ | ☑ | df71b88 |
 | B-21 | #57 | API footguns | Fixed survival/deviance validation, documented Brier table access and repaired example, required competing-risk scores, warned on unused cluster counts, guarded near-zero anomaly labels; NMF solver access remains item 16 | Open (partial) | ☑ | ☐ | e602d4d, c7aa2d8, 44cb6cd |
-| B-22 | #57 | examples | `plot_sklearn_comparisons.py` imports scikit-learn (credit_scoring.py fixed in e8478a5: stump scorecard vs trees, no scikit-learn) (rule violation; credit also uses `SimpleImputer`, which goes against the no-imputation rule, so its baselines must be rebuilt with mltreelib, e.g. a depth-0 binomial ModelTree as the logistic scorecard); `credit_scoring.py` imports scipy; wrong rule keys; cause-2 scoring; `missing_routing` policy; label printing | Open | ☐ | ☐ | |
+| B-22 | #57 | examples | `plot_sklearn_comparisons.py` imports scikit-learn (credit_scoring.py fixed in e8478a5: stump scorecard vs trees, no scikit-learn) (rule violation; credit also uses `SimpleImputer`, which goes against the no-imputation rule, so its baselines must be rebuilt with mltreelib, e.g. a depth-0 binomial ModelTree as the logistic scorecard); `credit_scoring.py` imports scipy; wrong rule keys; cause-2 scoring; `missing_routing` policy; label printing | Fixed (script deleted) | ☑ | ☑ | 47f7d87 |
 
 | B-28 | — | blog numbers | Predictive-maintenance post single-seed figures were stale (cost $14,040 → $12,330, FP 1,004 → 533, AUROC 0.9785 → 0.9840); inventory post verified (22 figures, 0 mismatches) | Fixed | ☑ | ☑ | 154feb2 |
 | B-29 | #59 | leaf solver | Binomial logistic leaf on raw, unscaled features returns all-zero coefficients (silent intercept-only model). Root cause: the default L-BFGS solver discards its convergence reason (`solver/mod.rs` around L1122) and returns the start point; fix = convergence check + internal standardization with back-transform (scaling knob); credit example works around it by clipping and standardizing | Fixed | ☑ | ☑ | see #59 |
@@ -75,6 +75,7 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 | B-31 | #61 | leaf missing values | Rust default `Indicator` vs Python default `drop_fallback` (breaks the one-defaults rule); `impute_local` imputes, against the docs' promise | Fixed | ☑ | ☑ | see #61 |
 | B-32 | — | rules (survival) | Rule text reports the stored KM median or not reached, with an honest weighted default label; numeric predictions remain unchanged | Fixed | ☑ | ☑ | 4aad5e9 |
 | B-33 | — | API consistency | `ModelTree.fit` returns None while `ClusterModel.fit` returns self (Spec 36 Part E2 consistency) | Open | ☐ | ☐ | |
+| B-34 | — | anomaly (Rust) | Default full-extension EIF ranks poorly on unscaled sparse count columns (APSFailure 6 cols: ROC-AUC 0.56 vs 0.82 at `extension_level=1`); likely oblique normals dominated by the largest-scale column. Investigate standardising before cuts | Open (verify) | ☐ | ☐ | |
 | B-23 | — | churn example and post | `two_stage_survival.py` and the churn post do not show the intended design. They fit a classifier on the churn event and then retrain survival on the same one-row-per-customer data. Intended design: stage 1 is a tree on ID-level aggregated features; stage 2 retrains survival on each segment's own spell data. The engine supports this (verified 2026-12-02: 752 spell rows routed by their ID's aggregated columns, 0 mismatches, segment survival curves match truth), so the example needs rebuilding on longitudinal data. Chosen data: UCI Online Retail II (id 502, CC BY 4.0, about 1.07M invoice lines, 2009-12 to 2011-12). Its two-year window leaves room for an early feature window plus a 90-day no-purchase churn definition. It needs a pinned-hash loader in `datasets.py`, modelled on the Online Retail (352) download in `scripts/prescriptive_replenishment.py`. The single-stage baseline is also affected by B-18 | Fixed | ☑ | ☑ | 43749d5 |
 
 New hunt findings become rows only after a reproduction or an independent check. A hunt finding becomes a row only after a reproduction or an independent check.

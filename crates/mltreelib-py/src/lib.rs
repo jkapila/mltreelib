@@ -4176,6 +4176,9 @@ impl PyModelTree {
     ///        "deviance" is not supported with leaf_family="survival".
     ///        "deviance" scores fitted leaf-family deviance and is recommended
     ///        for binomial/Poisson; selecting a family does not change gain.
+    ///        Survival also accepts "logrank" and "gray". "tobit" is a hurdle
+    ///        criterion (binomial deviance on y > tobit_threshold plus SSE
+    ///        among y > tobit_threshold), not a Tobit likelihood.
     ///     split_precision: float candidate grid for numeric columns;
     ///        None = exact unique-value scan.
     ///     split_cols: column indices eligible for the split search (None =
