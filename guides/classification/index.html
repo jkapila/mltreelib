@@ -28,7 +28,7 @@
     
     
       
-        <title>3. Classification - mltreelib v0.4.20</title>
+        <title>3. Classification - mltreelib v0.4.21</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -962,7 +962,34 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
 
     
   </span>
@@ -1357,10 +1384,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#string-class-labels-summary-and-report" class="md-nav__link">
+  <a href="#class-labels-summary-and-report" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        String class labels, <code>summary()</code> and <code>report()</code>
+        Class labels, <code>summary()</code> and <code>report()</code>
       </span>
     </span>
   </a>
@@ -2586,10 +2613,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#string-class-labels-summary-and-report" class="md-nav__link">
+  <a href="#class-labels-summary-and-report" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        String class labels, <code>summary()</code> and <code>report()</code>
+        Class labels, <code>summary()</code> and <code>report()</code>
       </span>
     </span>
   </a>
@@ -2726,8 +2753,11 @@
 <p><strong>Next:</strong> review the splits and leaf support behind these alerts, because the metrics in step 3 come from one random historical split.</p>
 <h2 id="4-review-the-model-before-acting">4. Review the model before acting<a class="headerlink" href="#4-review-the-model-before-acting" title="Permanent link">&para;</a></h2>
 <p>Use <code>tree.splits()</code> to see the original feature names and <code>tree.leaves()</code> to check support. Evaluate calibration, decision cost and review volume on realistic future records. This random historical split demonstrates a workflow. An underwriting decision needs time-based validation, group analysis, documented data provenance and governance.</p>
-<h2 id="string-class-labels-summary-and-report">String class labels, <code>summary()</code> and <code>report()</code><a class="headerlink" href="#string-class-labels-summary-and-report" title="Permanent link">&para;</a></h2>
-<p><code>ModelTree</code> accepts string class labels directly (<code>classes_</code> stores the sorted label list), and <code>summary()</code> / <code>report()</code> expose per-leaf models alongside the four-section model report.</p>
+<h2 id="class-labels-summary-and-report">Class labels, <code>summary()</code> and <code>report()</code><a class="headerlink" href="#class-labels-summary-and-report" title="Permanent link">&para;</a></h2>
+<p><code>ModelTree</code> accepts string, boolean and integer class labels directly. Pass
+<code>task="classification"</code> for integer labels. <code>classes_</code> preserves the label
+type, and <code>summary()</code> / <code>report()</code> expose per-leaf models alongside the
+four-section model report.</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span>
@@ -2736,11 +2766,14 @@
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">x</span> <span class="o">=</span> <span class="p">[[</span><span class="n">rng</span><span class="o">.</span><span class="n">gauss</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)]</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">60</span><span class="p">)]</span>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">y</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"high"</span> <span class="k">if</span> <span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">r</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="s2">"low"</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">x</span><span class="p">]</span>
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">gain</span><span class="o">=</span><span class="s2">"gini"</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span> <span class="n">family</span><span class="o">=</span><span class="s2">"binomial"</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"f0"</span><span class="p">,</span> <span class="s2">"f1"</span><span class="p">,</span> <span class="s2">"f2"</span><span class="p">])</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Classes:"</span><span class="p">,</span> <span class="n">tree</span><span class="o">.</span><span class="n">classes_</span><span class="p">)</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Sample predictions:"</span><span class="p">,</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">x</span><span class="p">[:</span><span class="mi">4</span><span class="p">],</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"class"</span><span class="p">))</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="nb">print</span><span class="p">(</span><span class="n">tree</span><span class="o">.</span><span class="n">report</span><span class="p">())</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="n">gain</span><span class="o">=</span><span class="s2">"gini"</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span> <span class="n">family</span><span class="o">=</span><span class="s2">"binomial"</span><span class="p">,</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="n">max_depth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">prune</span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="p">)</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"f0"</span><span class="p">,</span> <span class="s2">"f1"</span><span class="p">,</span> <span class="s2">"f2"</span><span class="p">])</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Classes:"</span><span class="p">,</span> <span class="n">tree</span><span class="o">.</span><span class="n">classes_</span><span class="p">)</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Sample predictions:"</span><span class="p">,</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">x</span><span class="p">[:</span><span class="mi">4</span><span class="p">],</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"class"</span><span class="p">))</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="nb">print</span><span class="p">(</span><span class="n">tree</span><span class="o">.</span><span class="n">report</span><span class="p">())</span>
 </span></code></pre></div>
 <!-- output -->
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Classes: ['high', 'low']
@@ -2752,18 +2785,18 @@
 </span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>------------------------------------------------------------------------------
 </span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>  Target Goal:       Gini split + Linear Binomial leaf
 </span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>  Direction:         minimize
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>  Final Loss/Value:  19.563560 deviance
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>  Final Loss/Value:  11.617878 deviance
 </span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
 </span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>2. LEARNER
 </span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>------------------------------------------------------------------------------
 </span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>  Family:            ModelTree
 </span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>  Method:            ModelTree(leaf=Linear, family=Binomial)
 </span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>  Representation:    Decision tree with parametric or nonparametric leaves
-</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>  Nominal Complexity: 1
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>  Nominal Complexity: 3
 </span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>  Structure:
 </span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>    - active_features: 3
 </span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>    - max_depth: 2
-</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>    - n_leaves: 1
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>    - n_leaves: 3
 </span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>    - n_nodes: 5
 </span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>  Capabilities:      predict, summary, leaf_summary, extract_rules, to_json
 </span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>
@@ -2797,7 +2830,7 @@
 </span><span id="__span-4-52"><a id="__codelineno-4-52" name="__codelineno-4-52" href="#__codelineno-4-52"></a>    - minprob: 0.02
 </span><span id="__span-4-53"><a id="__codelineno-4-53" name="__codelineno-4-53" href="#__codelineno-4-53"></a>    - non_negative: false
 </span><span id="__span-4-54"><a id="__codelineno-4-54" name="__codelineno-4-54" href="#__codelineno-4-54"></a>    - non_negative_intercept: false
-</span><span id="__span-4-55"><a id="__codelineno-4-55" name="__codelineno-4-55" href="#__codelineno-4-55"></a>    - prune: Cp
+</span><span id="__span-4-55"><a id="__codelineno-4-55" name="__codelineno-4-55" href="#__codelineno-4-55"></a>    - prune: None
 </span><span id="__span-4-56"><a id="__codelineno-4-56" name="__codelineno-4-56" href="#__codelineno-4-56"></a>    - shrinkage: 0
 </span><span id="__span-4-57"><a id="__codelineno-4-57" name="__codelineno-4-57" href="#__codelineno-4-57"></a>    - split_alpha: 0.05
 </span><span id="__span-4-58"><a id="__codelineno-4-58" name="__codelineno-4-58" href="#__codelineno-4-58"></a>    - split_eval: Fast
@@ -2808,12 +2841,13 @@
 </span><span id="__span-4-63"><a id="__codelineno-4-63" name="__codelineno-4-63" href="#__codelineno-4-63"></a>------------------------------------------------------------------------------
 </span><span id="__span-4-64"><a id="__codelineno-4-64" name="__codelineno-4-64" href="#__codelineno-4-64"></a>  Stop Reason:       Tree growth and leaf fitting completed
 </span><span id="__span-4-65"><a id="__codelineno-4-65" name="__codelineno-4-65" href="#__codelineno-4-65"></a>  Quality Metrics:
-</span><span id="__span-4-66"><a id="__codelineno-4-66" name="__codelineno-4-66" href="#__codelineno-4-66"></a>    - n_leaves            : 1.000000
+</span><span id="__span-4-66"><a id="__codelineno-4-66" name="__codelineno-4-66" href="#__codelineno-4-66"></a>    - n_leaves            : 3.000000
 </span><span id="__span-4-67"><a id="__codelineno-4-67" name="__codelineno-4-67" href="#__codelineno-4-67"></a>    - n_nodes             : 5.000000
 </span><span id="__span-4-68"><a id="__codelineno-4-68" name="__codelineno-4-68" href="#__codelineno-4-68"></a>    - n_train_rows        : 60.000000
 </span><span id="__span-4-69"><a id="__codelineno-4-69" name="__codelineno-4-69" href="#__codelineno-4-69"></a>
 </span><span id="__span-4-70"><a id="__codelineno-4-70" name="__codelineno-4-70" href="#__codelineno-4-70"></a>==============================================================================
 </span></code></pre></div>
+<p>Pass <code>prune="none"</code> here. With the default cost-complexity pruning (<code>prune="cp"</code>, shown as <code>Cp</code> in the report), this small, cleanly separable demo can collapse to a single leaf, which makes the report uninformative. The report separates two things: the split criterion (<code>gain="gini"</code> scores candidate splits) and the reported "Final Loss/Value", which is the deviance of the fitted binomial leaves, so the two numbers measure different objectives. <code>n_nodes</code> counts every node, internal and leaf, while <code>n_leaves</code> counts only the terminal ones; here 3 leaves in 5 nodes (a full depth-2 tree would have 4 leaves in 7 nodes).</p>
 <h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <p>Read the <a href="../../blog/why-credit-scoring-needs-glass-box-trees/">credit article</a> for a deeper walkthrough of explanation and threshold choice. Use the <a href="../evaluation/">evaluation guide</a> for the differences between probability, ranking and decision metrics.</p>
 

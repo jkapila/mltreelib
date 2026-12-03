@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Build an auditable credit review policy under a 5:1 error-cost assumption. Compare tree rules, scorecard diagnostics and validation-selected thresholds without leaking test outcomes.">
+        <meta name="description" content="Explainable AI for credit scoring: a logistic scorecard stump versus trees with readable segments, under a 5:1 error cost, over 20 seeds, with no imputation.">
       
       
       
@@ -14,7 +14,7 @@
       
       
       
-        <link rel="prev" href="../segregate-first-two-stage-survival-trees/">
+        <link rel="prev" href="../churn-prediction-who-leaves-and-when/">
       
       
         <link rel="next" href="../uplift-modeling-with-causal-trees/">
@@ -28,7 +28,7 @@
     
     
       
-        <title>Why Credit Scoring Needs Glass-Box Trees: Asymmetric Cost Minimization and Monotonic Rules - mltreelib v0.4.20</title>
+        <title>Why Credit Scoring Needs Glass-Box Trees: Asymmetric Cost Minimization and Monotonic Rules - mltreelib v0.4.21</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-11-16"
-    ,"dateModified": "2026-11-29"
+    ,"dateModified": "2026-12-02"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -964,7 +964,34 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
 
     
   </span>
@@ -1088,6 +1115,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-stump-the-same-family-as-a-scorecard" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The stump: the same family as a scorecard
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#where-a-scorecard-still-helps-woe-and-information-value" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1138,10 +1176,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#head-to-head-interpretation" class="md-nav__link">
+  <a href="#what-the-tree-buys-you" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Head-to-head interpretation:
+        What the tree buys you
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-was-dropped" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What was dropped
       </span>
     </span>
   </a>
@@ -1165,10 +1214,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#reproduce-the-package-native-examples" class="md-nav__link">
+  <a href="#reproduce-the-examples" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Reproduce the package-native examples
+        Reproduce the examples
       </span>
     </span>
   </a>
@@ -2654,6 +2703,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-stump-the-same-family-as-a-scorecard" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The stump: the same family as a scorecard
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#where-a-scorecard-still-helps-woe-and-information-value" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2704,10 +2764,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#head-to-head-interpretation" class="md-nav__link">
+  <a href="#what-the-tree-buys-you" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Head-to-head interpretation:
+        What the tree buys you
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-was-dropped" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What was dropped
       </span>
     </span>
   </a>
@@ -2731,10 +2802,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#reproduce-the-package-native-examples" class="md-nav__link">
+  <a href="#reproduce-the-examples" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Reproduce the package-native examples
+        Reproduce the examples
       </span>
     </span>
   </a>
@@ -2758,8 +2829,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-11-16</span>
-      <span> · Updated: 2026-11-29</span>
-      <span> · mltreelib v0.4.20</span>
+      <span> · Updated: 2026-12-02</span>
+      <span> · mltreelib v0.4.21</span>
     </div>
   
   
@@ -2772,9 +2843,8 @@
 <h1 id="why-credit-scoring-needs-glass-box-trees-asymmetric-cost-minimization-and-monotonic-rules">Why Credit Scoring Needs Glass-Box Trees: Asymmetric Cost Minimization and Monotonic Rules<a class="headerlink" href="#why-credit-scoring-needs-glass-box-trees-asymmetric-cost-minimization-and-monotonic-rules" title="Permanent link">&para;</a></h1>
 <p>A borrower crosses a utilization threshold and moves into a higher-risk cohort. The underwriter can inspect that boundary, but still needs to decide whether it justifies a review.</p>
 <p>That distinction matters. A probability estimates distress. A review policy combines that estimate with the costs of missed distress and unnecessary checks. Neither automatically supplies a compliant denial reason.</p>
-<p>Here, a shallow tree learns risk cohorts, then a validation set selects the review cutoff under an illustrative <strong>5:1 error-cost ratio</strong>. The reported multi-seed tree result improves on a constant-risk baseline, while logistic regression and boosting remain stronger comparators. The business question is whether a small, inspectable rule set earns its accuracy trade-off.</p>
-<p>The source script for the recorded benchmark lives at <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/credit_scoring.py"><code>examples/guides/credit_scoring.py</code></a>:</p>
-<p>The historical script still imports an external baseline that violates the repository's current dependency rule. Its baseline needs migration before that benchmark becomes a supported reproduction path. The runnable package-native snippets below provide the current evidence.</p>
+<p>Here the comparison stays inside one model family. The baseline is a <strong>stump</strong>: a depth-0 <code>ModelTree</code> with a logistic leaf, which is a single logistic regression, the classic scorecard. The challengers are trees of the same binomial family, with probability leaves or with a logistic scorecard inside each segment. A validation set selects the review cutoff under an illustrative <strong>5:1 error-cost ratio</strong>, and 20 seeded splits show what the tree buys you. The stump is the scorecard. The tree adds readable segments. Whether that earns its place is a question the numbers answer, and they don't all point the same way.</p>
+<p>The script that produced every benchmark number lives at <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/credit_scoring.py"><code>examples/guides/credit_scoring.py</code></a>. It uses no scikit-learn and imputes nothing; the command to run it is at the end of this page.</p>
 <hr />
 <h2 id="1-the-asymmetric-economics-of-credit-underwriting">1. The Asymmetric Economics of Credit Underwriting<a class="headerlink" href="#1-the-asymmetric-economics-of-credit-underwriting" title="Permanent link">&para;</a></h2>
 <p>Credit defaults are rare and expensive. In consumer credit, approving a borrower who defaults within 24 months creates severe write-offs, while sending a solvent borrower to manual secondary review creates a modest operational handling cost.</p>
@@ -2803,7 +2873,7 @@
 - <strong>Predictors</strong>: 10 financial attributes including revolving credit line utilization, borrower age, delinquency frequency across aging buckets (30–59 days, 60–89 days, 90+ days past due), debt ratio, monthly income, and dependent count.
 - <strong>Missing Data</strong>: 29,731 applicants (19.82%) have unrecorded monthly income, and 3,924 applicants (2.62%) have missing dependent counts.</p>
 <p><code>mltreelib.ModelTree</code> learns a direction for missing values at each split. It does not require filling missing income with a median. This example uses that learned direction, not an auxiliary surrogate model. Missing income can reflect a collection process rather than financial distress, so its meaning needs checking before deployment.</p>
-<p>The split happens <strong>before fitting</strong>. Only the training applicants teach the tree; validation and test applicants stay outside the fit.</p>
+<p>The split happens <strong>before fitting</strong>. Only the training applicants teach the model; validation and test applicants stay outside the fit. The scorecard in the next section handles the same gaps differently: with a missing-value indicator term, not a routing direction.</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span><span class="p">,</span> <span class="n">dataset_path</span>
@@ -2834,7 +2904,7 @@
 </span></code></pre></div>
 <hr />
 <h2 id="3-white-box-rule-extraction">3. White-Box Rule Extraction<a class="headerlink" href="#3-white-box-rule-extraction" title="Permanent link">&para;</a></h2>
-<p>The depth limit allows up to eight risk cohorts. The following rules describe the <strong>training</strong> population, not held-out outcomes. Read each leaf's support alongside its distress estimate: a small cohort needs more caution than a large one.</p>
+<p>This is explainable AI in its plainest form: every applicant lands in exactly one cohort, and the cohort is described by a short IF-THEN rule. The depth limit allows up to eight risk cohorts. The following rules describe the <strong>training</strong> population, not held-out outcomes. Read each leaf's support alongside its distress estimate: a small cohort needs more caution than a large one.</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">rules</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">extract_rules</span><span class="p">()</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rules</span><span class="o">.</span><span class="n">rules</span><span class="p">:</span>
@@ -2850,38 +2920,85 @@
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>Leaf 6 (n=1057): IF NumberOfTimes90DaysLate &gt; 1.0000 AND NumberOfTime60-89DaysPastDueNotWorse &lt;= 0.0000 -&gt; P(Distress) = 0.4910
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>Leaf 7 (n=990): IF NumberOfTimes90DaysLate &gt; 1.0000 AND NumberOfTime60-89DaysPastDueNotWorse &gt; 0.0000 -&gt; P(Distress) = 0.6253
 </span></code></pre></div>
-<p><img alt="Archived credit tree illustration with named splits and leaf probabilities" src="../../assets/credit_scoring_tree.svg" /></p>
-<p>The figure is an earlier structural illustration from the standalone study. Its leaf counts and thresholds are not the output of the runnable snippet above. Use the generated rule table for the current fit.</p>
+<p><img alt="Credit tree with named splits and leaf probabilities" src="../../assets/credit_scoring_tree.svg" /></p>
+<p>The figure is drawn by the benchmark script from the same seed-42 split and the same monotone depth-3 settings as the snippet above, so its leaf counts and thresholds match the rule table.</p>
 <h3 id="what-an-underwriter-can-learn-from-a-path">What an underwriter can learn from a path<a class="headerlink" href="#what-an-underwriter-can-learn-from-a-path" title="Permanent link">&para;</a></h3>
 <p>A utilization split asks a different question from a delinquency split. Utilization describes current credit pressure; delinquency records past payment behavior. A tree can combine them, so the same utilization can imply different risk within different delinquency cohorts. That interaction is the reason to inspect the whole path rather than turn one threshold into a universal lending rule.</p>
 <p>A leaf probability is a cohort average. It does not prove why one borrower will default. Nor does the absence of age or income from a particular path prove that those fields lack predictive value elsewhere.</p>
+<h3 id="the-stump-the-same-family-as-a-scorecard">The stump: the same family as a scorecard<a class="headerlink" href="#the-stump-the-same-family-as-a-scorecard" title="Permanent link">&para;</a></h3>
+<p>Before asking what a tree adds, fit what it replaces. Set <code>max_depth=0</code> and the tree has one leaf. Give that leaf a binomial <code>linear</code> model and you have a logistic regression, a scorecard whose coefficients can be read, audited and signed off. Missing values are not imputed. With <code>leaf_na_policy="indicator"</code> each feature gets a missing-value indicator term, and the model learns how much the gap itself moves the odds, as classic scorecards do with a "missing" band.</p>
+<p>The logistic leaf needs conditioned inputs, because debt ratio reaches 329,664 and utilization reaches 50,708. The snippet clips each column at the training 1<sup>st</sup> and 99<sup>th</sup> percentiles and standardizes it. <code>NaN</code> passes straight through both steps, so a missing income stays missing.</p>
+<!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">X_tr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanpercentile</span><span class="p">(</span><span class="n">X_tr</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">99</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">clipped</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">X_tr</span><span class="p">,</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">)</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">mu</span><span class="p">,</span> <span class="n">sd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">clipped</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nanstd</span><span class="p">(</span><span class="n">clipped</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">stump</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span> <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"binomial"</span><span class="p">,</span> <span class="n">leaf_na_policy</span><span class="o">=</span><span class="s2">"indicator"</span><span class="p">)</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">stump</span><span class="o">.</span><span class="n">fit</span><span class="p">(((</span><span class="n">clipped</span> <span class="o">-</span> <span class="n">mu</span><span class="p">)</span> <span class="o">/</span> <span class="n">sd</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">train</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="n">train</span><span class="o">.</span><span class="n">names</span><span class="p">)</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="n">text</span> <span class="o">=</span> <span class="n">stump</span><span class="o">.</span><span class="n">summary</span><span class="p">()</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">text</span><span class="p">[</span><span class="n">text</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"Binomial Linear"</span><span class="p">):])</span>
+</span></code></pre></div>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Binomial Linear leaf model (link=logit, response_scale=probability P(Y=1|X), n=100000)
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>                       Estimate
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>(Intercept)             -3.3222
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>RevolvingUtilizationOfUnsecuredLines       0.7173
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>age                     -0.2359
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>NumberOfTime30-59DaysPastDueNotWorse       0.2821
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>DebtRatio               -0.1280
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>MonthlyIncome           -0.2013
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>NumberOfOpenCreditLinesAndLoans       0.2174
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>NumberOfTimes90DaysLate       0.3144
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>NumberRealEstateLoansOrLines       0.1053
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>NumberOfTime60-89DaysPastDueNotWorse       0.1875
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>NumberOfDependents       0.0569
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>is_na(RevolvingUtilizationOfUnsecuredLines)       0.0000
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>is_na(age)              -0.0000
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>is_na(NumberOfTime30-59DaysPastDueNotWorse)      -0.0000
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>is_na(DebtRatio)         0.0000
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>is_na(MonthlyIncome)       0.2963
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>is_na(NumberOfOpenCreditLinesAndLoans)      -0.0000
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>is_na(NumberOfTimes90DaysLate)       0.0000
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>is_na(NumberRealEstateLoansOrLines)      -0.0000
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>is_na(NumberOfTime60-89DaysPastDueNotWorse)      -0.0000
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>is_na(NumberOfDependents)      -0.2203
+</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>
+</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage &gt; 0); estimates only.
+</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>======================================================================
+</span></code></pre></div>
+<p>The table is the explainable scorecard: one coefficient per feature, in log-odds per standard deviation. Higher utilization and more past-due events raise risk; age and income lower it. The negative debt-ratio sign is not what a credit officer expects, and a signal worth a review: debt ratio is heavily skewed and correlated with income, and a coefficient read alone can mislead. The <code>is_na(MonthlyIncome)</code> term says that, given everything else, an applicant with no recorded income sits higher in log-odds than the observed-income baseline, and <code>is_na(NumberOfDependents)</code> sits lower. Those are associations with the way the data was collected, not facts about borrowers. The zero rows are indicator terms for columns with no missing values.</p>
+<p>One gap, stated plainly: this summary prints estimates but not standard errors or p-values. The summary reports inference only for fits without missing-value indicator terms, and the default fit carries a small ridge penalty too. If your review process needs coefficient p-values today, fit the same model in a statistics package and compare coefficients. The stump here is a fair scorecard comparator, not yet a full audit table.</p>
 <h3 id="where-a-scorecard-still-helps-woe-and-information-value">Where a scorecard still helps: WOE and information value<a class="headerlink" href="#where-a-scorecard-still-helps-woe-and-information-value" title="Permanent link">&para;</a></h3>
 <p>A traditional scorecard groups each variable into bands, assigns each band evidence about distress, and combines those contributions in a fitted model. The tree groups borrowers jointly across variables instead. Both approaches need support counts, stable definitions and an honest evaluation split.</p>
 <p><strong>Weight of evidence (WOE)</strong> compares a band's share of distress events with its share of non-events. Here the convention is <code>log(event share / non-event share)</code>: positive WOE means the band contains relatively more distress. Some scorecard implementations reverse that sign, so copying coefficients across conventions is unsafe.</p>
 <p><strong>Information value (IV)</strong> adds the bands' separation contributions for one feature. It is a training diagnostic, not a measure of causal importance or held-out model quality. Correlated delinquency variables can each show strong IV without adding independent information to a model. A suspiciously high value also deserves a leakage check.</p>
 <p>This diagnostic uses training rows only. <code>iv_bins</code> reports monthly income bands and a separate missing bin; it does not fill income values or change <code>train</code>.</p>
 <!-- run -->
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">iv_bins</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">income</span> <span class="o">=</span> <span class="n">iv_bins</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">columns</span><span class="p">[</span><span class="s2">"MonthlyIncome"</span><span class="p">],</span> <span class="n">train</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="n">n_bins</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Monthly income: training-only diagnostic"</span><span class="p">)</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Band | Applicants | Distress rate | WOE"</span><span class="p">)</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="k">for</span> <span class="n">band</span> <span class="ow">in</span> <span class="n">income</span><span class="p">[</span><span class="s2">"bins"</span><span class="p">]:</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">band</span><span class="p">[</span><span class="s1">'lo'</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">band</span><span class="p">[</span><span class="s1">'hi'</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">] | </span><span class="si">{</span><span class="n">band</span><span class="p">[</span><span class="s1">'n'</span><span class="p">]</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">band</span><span class="p">[</span><span class="s1">'event_rate'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">band</span><span class="p">[</span><span class="s1">'woe'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">missing</span> <span class="o">=</span> <span class="n">income</span><span class="p">[</span><span class="s2">"missing_bin"</span><span class="p">]</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Missing income | </span><span class="si">{</span><span class="n">missing</span><span class="p">[</span><span class="s1">'n'</span><span class="p">]</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">missing</span><span class="p">[</span><span class="s1">'event_rate'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">missing</span><span class="p">[</span><span class="s1">'woe'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Income IV, including missing: </span><span class="si">{</span><span class="n">income</span><span class="p">[</span><span class="s1">'iv'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">iv_bins</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">income</span> <span class="o">=</span> <span class="n">iv_bins</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">columns</span><span class="p">[</span><span class="s2">"MonthlyIncome"</span><span class="p">],</span> <span class="n">train</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="n">n_bins</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Monthly income: training-only diagnostic"</span><span class="p">)</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Band | Applicants | Distress rate | WOE"</span><span class="p">)</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">for</span> <span class="n">band</span> <span class="ow">in</span> <span class="n">income</span><span class="p">[</span><span class="s2">"bins"</span><span class="p">]:</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">band</span><span class="p">[</span><span class="s1">'lo'</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">band</span><span class="p">[</span><span class="s1">'hi'</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">] | </span><span class="si">{</span><span class="n">band</span><span class="p">[</span><span class="s1">'n'</span><span class="p">]</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">band</span><span class="p">[</span><span class="s1">'event_rate'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">band</span><span class="p">[</span><span class="s1">'woe'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">missing</span> <span class="o">=</span> <span class="n">income</span><span class="p">[</span><span class="s2">"missing_bin"</span><span class="p">]</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Missing income | </span><span class="si">{</span><span class="n">missing</span><span class="p">[</span><span class="s1">'n'</span><span class="p">]</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">missing</span><span class="p">[</span><span class="s1">'event_rate'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">missing</span><span class="p">[</span><span class="s1">'woe'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Income IV, including missing: </span><span class="si">{</span><span class="n">income</span><span class="p">[</span><span class="s1">'iv'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></code></pre></div>
 <!-- output -->
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Monthly income: training-only diagnostic
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Band | Applicants | Distress rate | WOE
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>(-inf, 3000] | 16767 | 0.0914 | 0.3428
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>(3000, 4533] | 15360 | 0.0863 | 0.2806
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>(4533, 6300] | 16120 | 0.0692 | 0.0404
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>(6300, 9095] | 16000 | 0.0534 | -0.2342
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>(9095, inf] | 16062 | 0.0443 | -0.4320
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>Missing income | 19691 | 0.0570 | -0.1664
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>Income IV, including missing: 0.0748
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Monthly income: training-only diagnostic
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>Band | Applicants | Distress rate | WOE
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>(-inf, 3000] | 16767 | 0.0914 | 0.3428
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>(3000, 4533] | 15360 | 0.0863 | 0.2806
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>(4533, 6300] | 16120 | 0.0692 | 0.0404
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>(6300, 9095] | 16000 | 0.0534 | -0.2342
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>(9095, inf] | 16062 | 0.0443 | -0.4320
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>Missing income | 19691 | 0.0570 | -0.1664
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>Income IV, including missing: 0.0748
 </span></code></pre></div>
 <p>Look for populated bands with different distress rates, then inspect the missing group separately. Smoothing keeps WOE finite when a cell has no events. A monotone trend can be requested for domain review, but it does not establish fairness or make a variable safe to use.</p>
 <pre class="mermaid"><code>flowchart LR
@@ -2891,106 +3008,134 @@
     C --&gt; D
     D --&gt; E["Review support and leakage"]
     E --&gt; F["Freeze approved bands before later evaluation"]</code></pre>
-<p>The diagram shows a scorecard preparation step, not a fitted points-based scorecard. This article does not convert WOE into points or compare a WOE model against the tree. The logistic benchmark below uses clipped, standardized inputs instead.</p>
+<p>The diagram shows a scorecard preparation step, not a fitted points-based scorecard. This article does not convert WOE into points. The stump above uses clipped, standardized inputs and indicator terms instead.</p>
 <hr />
 <h2 id="4-empirical-diagnostics-thresholds-and-calibration">4. Empirical Diagnostics: Thresholds and Calibration<a class="headerlink" href="#4-empirical-diagnostics-thresholds-and-calibration" title="Permanent link">&para;</a></h2>
 <p>On a single held-out evaluation split (100k train, 25k validation, 25k test; Seed 42), we evaluate the trade-off between review capacity and misclassification loss.</p>
 <!-- run -->
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">evaluate_cost</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_prob</span><span class="p">,</span> <span class="n">threshold</span><span class="p">,</span> <span class="n">c_fp</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">c_fn</span><span class="o">=</span><span class="mf">5.0</span><span class="p">):</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="n">fn</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">yt</span><span class="p">,</span> <span class="n">yp</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_prob</span><span class="p">)</span> <span class="k">if</span> <span class="n">yt</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">yp</span> <span class="o">&lt;</span> <span class="n">threshold</span><span class="p">)</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">fp</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">yt</span><span class="p">,</span> <span class="n">yp</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_prob</span><span class="p">)</span> <span class="k">if</span> <span class="n">yt</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">yp</span> <span class="o">&gt;=</span> <span class="n">threshold</span><span class="p">)</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="k">return</span> <span class="p">(</span><span class="n">c_fp</span> <span class="o">*</span> <span class="n">fp</span> <span class="o">+</span> <span class="n">c_fn</span> <span class="o">*</span> <span class="n">fn</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="c1"># Split 150k borrowers: 100k train, 25k validation, 25k test (Seed 42)</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">X_val</span><span class="p">,</span> <span class="n">y_val</span> <span class="o">=</span> <span class="n">validation</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">validation</span><span class="o">.</span><span class="n">y</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">X_te</span><span class="p">,</span> <span class="n">y_te</span> <span class="o">=</span> <span class="n">test</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">test</span><span class="o">.</span><span class="n">y</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">p_val</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">X_val</span><span class="p">)</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">p_te</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">X_te</span><span class="p">)</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="c1"># Evaluate threshold sweep</span>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="n">cutoff_candidates</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.08</span><span class="p">,</span> <span class="mf">0.09</span><span class="p">,</span> <span class="mf">0.10</span><span class="p">,</span> <span class="mf">0.12</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="mf">0.167</span><span class="p">,</span> <span class="mf">0.20</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.30</span><span class="p">,</span> <span class="mf">0.40</span><span class="p">]</span>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="n">best_cutoff</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">cutoff_candidates</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="n">evaluate_cost</span><span class="p">(</span><span class="n">y_val</span><span class="p">,</span> <span class="n">p_val</span><span class="p">,</span> <span class="n">c</span><span class="p">))</span>
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="n">test_cost</span> <span class="o">=</span> <span class="n">evaluate_cost</span><span class="p">(</span><span class="n">y_te</span><span class="p">,</span> <span class="n">p_te</span><span class="p">,</span> <span class="n">best_cutoff</span><span class="p">)</span>
-</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Optimal validation cutoff: </span><span class="si">{</span><span class="n">best_cutoff</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> | Test expected cost: $</span><span class="si">{</span><span class="n">test_cost</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> / applicant"</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">evaluate_cost</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_prob</span><span class="p">,</span> <span class="n">threshold</span><span class="p">,</span> <span class="n">c_fp</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">c_fn</span><span class="o">=</span><span class="mf">5.0</span><span class="p">):</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">fn</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">yt</span><span class="p">,</span> <span class="n">yp</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_prob</span><span class="p">)</span> <span class="k">if</span> <span class="n">yt</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">yp</span> <span class="o">&lt;</span> <span class="n">threshold</span><span class="p">)</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">fp</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">yt</span><span class="p">,</span> <span class="n">yp</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_prob</span><span class="p">)</span> <span class="k">if</span> <span class="n">yt</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">yp</span> <span class="o">&gt;=</span> <span class="n">threshold</span><span class="p">)</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="k">return</span> <span class="p">(</span><span class="n">c_fp</span> <span class="o">*</span> <span class="n">fp</span> <span class="o">+</span> <span class="n">c_fn</span> <span class="o">*</span> <span class="n">fn</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="c1"># Split 150k borrowers: 100k train, 25k validation, 25k test (Seed 42)</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">X_val</span><span class="p">,</span> <span class="n">y_val</span> <span class="o">=</span> <span class="n">validation</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">validation</span><span class="o">.</span><span class="n">y</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">X_te</span><span class="p">,</span> <span class="n">y_te</span> <span class="o">=</span> <span class="n">test</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">test</span><span class="o">.</span><span class="n">y</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="n">p_val</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">X_val</span><span class="p">)</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="n">p_te</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">X_te</span><span class="p">)</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="c1"># Evaluate threshold sweep</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="n">cutoff_candidates</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.08</span><span class="p">,</span> <span class="mf">0.09</span><span class="p">,</span> <span class="mf">0.10</span><span class="p">,</span> <span class="mf">0.12</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="mf">0.167</span><span class="p">,</span> <span class="mf">0.20</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.30</span><span class="p">,</span> <span class="mf">0.40</span><span class="p">]</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="n">best_cutoff</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">cutoff_candidates</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">c</span><span class="p">:</span> <span class="n">evaluate_cost</span><span class="p">(</span><span class="n">y_val</span><span class="p">,</span> <span class="n">p_val</span><span class="p">,</span> <span class="n">c</span><span class="p">))</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="n">test_cost</span> <span class="o">=</span> <span class="n">evaluate_cost</span><span class="p">(</span><span class="n">y_te</span><span class="p">,</span> <span class="n">p_te</span><span class="p">,</span> <span class="n">best_cutoff</span><span class="p">)</span>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Optimal validation cutoff: </span><span class="si">{</span><span class="n">best_cutoff</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> | Test expected cost: $</span><span class="si">{</span><span class="n">test_cost</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> / applicant"</span><span class="p">)</span>
 </span></code></pre></div>
 <!-- output -->
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Optimal validation cutoff: 0.090 | Test expected cost: $0.2233 / applicant
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>Optimal validation cutoff: 0.090 | Test expected cost: $0.2233 / applicant
 </span></code></pre></div>
 <p>The printed test cost comes from applicants that did not teach the tree or select its cutoff. It is an <strong>error-cost estimate</strong>, not an observed change in loan profitability. The grid is deliberately explicit: the best candidate is not necessarily the exact optimum over every possible cutoff.</p>
-<p><img alt="Archived misclassification cost, queue volume, and probability calibration" src="../../assets/credit_scoring_calibration_queue.png" /></p>
-<p>This diagnostic figure belongs to the earlier standalone study, with its own tree settings and cutoff grid. Its cost curve and queue curve show why a lower cutoff can capture more distress while consuming more review capacity. The calibration panel is a visual check, not proof that recalibration is unnecessary. Its plotted x-coordinates use band midpoints rather than each band's actual mean prediction, so do not read it as a precise calibration estimate.</p>
+<p><img alt="Misclassification cost, queue volume, and probability calibration" src="../../assets/credit_scoring_calibration_queue.png" /></p>
+<p>The benchmark script draws this figure from the seed-42 monotone depth-3 tree, with a 40-point cutoff grid between 0.01 and 0.40. Its cost curve and queue curve show why a lower cutoff can capture more distress while consuming more review capacity. The calibration panel is a visual check, not proof that recalibration is unnecessary. Its plotted x-coordinates use band midpoints rather than each band's actual mean prediction, so do not read it as a precise calibration estimate.</p>
 <p>For an operating decision, report the queue size next to the loss. If a cheaper threshold overwhelms reviewers, the nominal loss improvement is not deliverable. Choose capacity and cost assumptions on validation data, then evaluate the fixed policy once on test data.</p>
 <hr />
 <h2 id="5-multi-seed-rigorous-benchmark-20-seeds">5. Multi-Seed Rigorous Benchmark (20 Seeds)<a class="headerlink" href="#5-multi-seed-rigorous-benchmark-20-seeds" title="Permanent link">&para;</a></h2>
-<p>The following recorded study evaluates sensitivity to 20 seeded splits. These splits reuse borrowers, so they are not independent replications of lending performance. Each seed draws a partition of 100,000 training, 25,000 validation, and 25,000 test applicants.</p>
-<p>We compare five distinct architectures:
-1. <strong>Constant Rate Baseline</strong>: Predicts training prevalence rate <span class="arithmatex">\(\bar{y}_{\text{train}} \approx 0.0668\)</span>. Under the 5:1 loss and optimal Bayes threshold <span class="arithmatex">\(\tau^* = 0.1667\)</span>, no applicants are flagged (<span class="arithmatex">\(\text{Queue} = 0\%\)</span>), incurring full default losses ($0.3349 / applicant).
-2. <strong>Standardized Clipped Logistic Regression</strong>: A linear logistic comparator with median imputation for missing values, 1<sup>st</sup>/99<sup>th</sup> percentile clipping on ratio outliers, and standard scaling.
-3. <strong>Unconstrained Glass-Box Tree (Depth 4)</strong>: Pure piecewise-constant decision tree with up to 16 terminal leaves and deviance split gains.
-4. <strong>Monotone Glass-Box Tree (Depth 4)</strong>: Enforces domain-specified directional constraints (<code>monotone=[1, -1, 1, 1, -1, 0, 1, 0, 1, 0]</code>) to ensure risk never decreases when debt or delinquencies rise.
-5. <strong>LightGBM GBDT (50 Trees, Depth 4)</strong>: Unconstrained gradient-boosted decision tree ensemble for comparison.</p>
+<p>The benchmark evaluates sensitivity to 20 seeded splits. These splits reuse borrowers, so they are not independent replications of lending performance. Each seed draws a partition of 100,000 training, 25,000 validation, and 25,000 test applicants, fits every model on the training rows, picks its own review cutoff on validation, and scores the test rows once.</p>
+<p>All the mltreelib models share the binomial family, so the comparison isolates one thing: what a tree adds to a logistic scorecard.
+1. <strong>Constant Rate Baseline</strong>: Predicts the training prevalence. Under the 5:1 loss and Bayes cutoff <span class="arithmatex">\(\tau^* = 0.1667\)</span> nobody is flagged, so every missed distress is paid for.
+2. <strong>Stump Scorecard (depth 0)</strong>: <code>ModelTree(max_depth=0, leaf="linear", leaf_family="binomial", leaf_na_policy="indicator")</code>. One logistic regression on clipped, standardized inputs with missing-value indicator terms.
+3. <strong>Tree, probability leaves (depth 4)</strong>: Up to 16 segments, each predicting its training distress rate. Missing values follow the learned routing direction. No imputation.
+4. <strong>Monotone Tree, probability leaves (depth 4)</strong>: The same tree with <code>monotone=[1, -1, 1, 1, -1, 0, 1, 0, 1, 0]</code>, so risk never falls when debt or delinquencies rise.
+5. <strong>Tree, logistic leaves (depth 2 and 3)</strong>: Four or eight segments, each with its own scorecard (<code>leaf="linear"</code>, <code>min_rows=1000</code>, indicator terms). Splits route missing values natively, and leaf models handle the rest with indicators.
+6. <strong>LightGBM GBDT (50 Trees, depth 4)</strong>: Gradient boosting, the black-box ceiling.</p>
 <h3 id="recorded-benchmark-results-across-20-seeds-n_texttest-25000">Recorded benchmark results across 20 seeds (<span class="arithmatex">\(N_{\text{test}} = 25,000\)</span>):<a class="headerlink" href="#recorded-benchmark-results-across-20-seeds-n_texttest-25000" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
-<th style="text-align: left;">Architecture</th>
-<th style="text-align: center;">Expected Cost ($ / app)</th>
-<th style="text-align: center;">Review Queue (%)</th>
-<th style="text-align: center;">Brier Score</th>
+<th style="text-align: left;">Model</th>
+<th style="text-align: center;">Expected cost ($ / app)</th>
+<th style="text-align: center;">Review queue</th>
+<th style="text-align: center;">Recall</th>
+<th style="text-align: center;">Brier</th>
 <th style="text-align: center;">AUROC</th>
-<th style="text-align: center;">Avg Precision</th>
+<th style="text-align: center;">Avg precision</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><strong>Constant Rate Baseline</strong></td>
-<td style="text-align: center;">$0.3349 ± $0.0083</td>
+<td style="text-align: left;">Constant Rate Baseline</td>
+<td style="text-align: center;">$0.3383 ± $0.0074</td>
 <td style="text-align: center;">0.0% ± 0.0%</td>
-<td style="text-align: center;">0.0625 ± 0.0014</td>
+<td style="text-align: center;">0.0% ± 0.0%</td>
+<td style="text-align: center;">0.0631 ± 0.0013</td>
 <td style="text-align: center;">0.5000 ± 0.0000</td>
-<td style="text-align: center;">0.0670 ± 0.0017</td>
+<td style="text-align: center;">0.0677 ± 0.0015</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Standardized Clipped Logistic</strong></td>
-<td style="text-align: center;">$0.2241 ± $0.0051</td>
-<td style="text-align: center;">9.0% ± 0.9%</td>
-<td style="text-align: center;">0.0507 ± 0.0010</td>
-<td style="text-align: center;">0.8524 ± 0.0053</td>
-<td style="text-align: center;">0.3773 ± 0.0138</td>
+<td style="text-align: left;"><strong>Stump Scorecard (depth 0)</strong></td>
+<td style="text-align: center;">$0.2235 ± $0.0051</td>
+<td style="text-align: center;">8.9% ± 0.4%</td>
+<td style="text-align: center;">50.1% ± 1.4%</td>
+<td style="text-align: center;">0.0510 ± 0.0011</td>
+<td style="text-align: center;">0.8524 ± 0.0049</td>
+<td style="text-align: center;">0.3817 ± 0.0108</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Unconstrained Tree (Depth 4)</strong></td>
-<td style="text-align: center;">$0.2255 ± $0.0051</td>
-<td style="text-align: center;">12.4% ± 0.4%</td>
-<td style="text-align: center;">0.0509 ± 0.0010</td>
-<td style="text-align: center;">0.8370 ± 0.0052</td>
-<td style="text-align: center;">0.3317 ± 0.0120</td>
+<td style="text-align: left;">Tree, probability leaves (depth 4)</td>
+<td style="text-align: center;">$0.2258 ± $0.0048</td>
+<td style="text-align: center;">12.5% ± 0.4%</td>
+<td style="text-align: center;">58.6% ± 1.5%</td>
+<td style="text-align: center;">0.0512 ± 0.0009</td>
+<td style="text-align: center;">0.8360 ± 0.0062</td>
+<td style="text-align: center;">0.3345 ± 0.0096</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Monotone Glass-Box Tree (Depth 4)</strong></td>
-<td style="text-align: center;">$0.2255 ± $0.0051</td>
-<td style="text-align: center;">12.4% ± 0.4%</td>
-<td style="text-align: center;">0.0509 ± 0.0010</td>
-<td style="text-align: center;">0.8370 ± 0.0052</td>
-<td style="text-align: center;">0.3318 ± 0.0121</td>
+<td style="text-align: left;">Monotone Tree, probability leaves (depth 4)</td>
+<td style="text-align: center;">$0.2258 ± $0.0048</td>
+<td style="text-align: center;">12.5% ± 0.4%</td>
+<td style="text-align: center;">58.6% ± 1.5%</td>
+<td style="text-align: center;">0.0512 ± 0.0009</td>
+<td style="text-align: center;">0.8360 ± 0.0062</td>
+<td style="text-align: center;">0.3347 ± 0.0096</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>LightGBM GBDT (50 Trees)</strong></td>
-<td style="text-align: center;"><strong>$0.2155 ± $0.0049</strong></td>
-<td style="text-align: center;"><strong>10.5% ± 0.5%</strong></td>
-<td style="text-align: center;"><strong>0.0493 ± 0.0010</strong></td>
-<td style="text-align: center;"><strong>0.8636 ± 0.0048</strong></td>
-<td style="text-align: center;"><strong>0.3999 ± 0.0128</strong></td>
+<td style="text-align: left;">Tree, logistic leaves (depth 2)</td>
+<td style="text-align: center;">$0.2190 ± $0.0047</td>
+<td style="text-align: center;">10.1% ± 0.5%</td>
+<td style="text-align: center;">54.3% ± 1.6%</td>
+<td style="text-align: center;">0.0501 ± 0.0010</td>
+<td style="text-align: center;">0.8577 ± 0.0046</td>
+<td style="text-align: center;">0.3842 ± 0.0091</td>
+</tr>
+<tr>
+<td style="text-align: left;">Tree, logistic leaves (depth 3)</td>
+<td style="text-align: center;">$0.2184 ± $0.0050</td>
+<td style="text-align: center;">10.3% ± 0.7%</td>
+<td style="text-align: center;">54.9% ± 2.1%</td>
+<td style="text-align: center;">0.0499 ± 0.0010</td>
+<td style="text-align: center;">0.8596 ± 0.0045</td>
+<td style="text-align: center;">0.3910 ± 0.0096</td>
+</tr>
+<tr>
+<td style="text-align: left;">LightGBM GBDT (50 Trees)</td>
+<td style="text-align: center;"><strong>$0.2160 ± $0.0044</strong></td>
+<td style="text-align: center;">10.5% ± 0.5%</td>
+<td style="text-align: center;">55.9% ± 1.5%</td>
+<td style="text-align: center;"><strong>0.0495 ± 0.0010</strong></td>
+<td style="text-align: center;"><strong>0.8637 ± 0.0045</strong></td>
+<td style="text-align: center;"><strong>0.4040 ± 0.0100</strong></td>
 </tr>
 </tbody>
 </table>
-<p>The reported ± values are standard deviations across seeds, not confidence intervals. This table is retained from the earlier study; the snippets above do not rerun its external comparators.</p>
-<h3 id="head-to-head-interpretation">Head-to-head interpretation:<a class="headerlink" href="#head-to-head-interpretation" title="Permanent link">&para;</a></h3>
+<p>The reported ± values are standard deviations across seeds, not confidence intervals. Recall is the share of distress events inside the review queue at the validation-selected cutoff. Every number comes from <code>examples/guides/credit_scoring.py</code>; the snippets above do not rerun it.</p>
+<h3 id="what-the-tree-buys-you">What the tree buys you<a class="headerlink" href="#what-the-tree-buys-you" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Same-Depth Monotone vs Unconstrained (Depth 4)</strong>: Comparing the monotone tree against the unconstrained tree at the <em>same</em> depth across all 20 seeds reveals <strong>0 wins, 20 ties, and 0 losses</strong> on expected cost ($0.000000 difference) and an AUROC difference of <span class="arithmatex">\(+0.000000 ± 0.000001\)</span> (<span class="arithmatex">\(t=1.00, p=0.33\)</span>). These runs produce virtually identical partitions. That is evidence about this comparison, not proof that utilization and delinquency always increase risk in every population. Prior claims of cost advantages attributed to monotonicity were actually driven by comparing depth 4 against depth 3.</li>
-<li><strong>Glass-Box Tree vs Linear Scorecard</strong>: The 16-leaf glass-box tree (<span class="arithmatex">\(0.2255) is competitive with standardized logistic regression (\)</span>0.2241), trading a slight cost difference of $0.0014 / applicant for native non-linear interaction rules and zero reliance on offline median imputation or percentile clipping pipelines.</li>
-<li><strong>Glass-Box Tree vs Gradient Boosting (GBDT)</strong>: The LightGBM ensemble achieves lower cost ($0.2155 vs $0.2255) and higher ranking power (AUROC 0.8636 vs 0.8370). The shallow glass-box tree deliberately accepts this 0.0266 AUROC performance gap in exchange for 16 exact, inspectable IF-THEN rules and a short path to inspect. A compliant adverse-action explanation still needs review and reason mapping.</li>
+<li><strong>A probability-leaf tree does not beat the scorecard.</strong> The depth-4 tree costs $0.2258 against the stump's <span class="arithmatex">\(0.2235. The paired difference is +\)</span>0.0023 ± <span class="arithmatex">\(0.0027 per applicant (\)</span>t=3.71$, <span class="arithmatex">\(p=0.0015\)</span>), and the stump is cheaper on 14 of 20 seeds. Tree AUROC is lower by 0.0165 on all 20 seeds. What the tree does give is reach: it flags 12.5% of applicants and catches 58.6% of distress, where the stump flags 8.9% and catches 50.1%. Cost per applicant decides the winner here, and the winner is the stump.</li>
+<li><strong>Put a scorecard inside each segment and the tree wins.</strong> The depth-2 tree with logistic leaves costs $0.2190, which is $0.0046 ± <span class="arithmatex">\(0.0022 below the stump on all 20 seeds (\)</span>t=-8.94$), and lifts AUROC by 0.0053 on all 20. Depth 3 costs $0.2184, $0.0052 below the stump (lower on 19 of 20 seeds) with AUROC up by 0.0072 on all 20. Four or eight readable segments, each with its own coefficients, recover most of the gap to boosting.</li>
+<li><strong>Monotone constraints change nothing at depth 4.</strong> Against the unconstrained tree at the same depth the cost difference is exactly <span class="arithmatex">\(0.000000 on all 20 seeds, and the AUROC difference is +0.000003 ± 0.000013 (\)</span>t=0.89$, <span class="arithmatex">\(p=0.39\)</span>). Greedy deviance splits already respect domain direction on this data, so the constraint is a guarantee, not an accuracy gain. That is evidence about this dataset, not proof that every population behaves that way.</li>
+<li><strong>Boosting is still ahead.</strong> LightGBM costs $0.2160, below the depth-3 logistic-leaf tree by $0.0023 ± $0.0018 (lower on 17 of 20 seeds), with AUROC higher by 0.0041 on all 20. The depth-3 tree gives up that margin for eight segments you can read, each a scorecard you can audit. A compliant adverse-action explanation still needs review and reason mapping.</li>
 </ul>
+<h3 id="what-was-dropped">What was dropped<a class="headerlink" href="#what-was-dropped" title="Permanent link">&para;</a></h3>
+<p>The earlier version of this study used scikit-learn for a median imputer, a scaler and its logistic regression. mltreelib forbids scikit-learn, and a median imputer breaks the no-imputation rule, so that baseline is gone. The stump replaces it, with missing values as indicator terms and the same clipping and scaling done in plain NumPy. The old median-imputed logistic regression cannot be reproduced without scikit-learn and is not reported. The paired t-tests use SciPy, and LightGBM provides the boosting comparator; both load for a single run and are not project dependencies.</p>
 <hr />
 <h2 id="6-regulatory-and-operational-limitations">6. Regulatory and Operational Limitations<a class="headerlink" href="#6-regulatory-and-operational-limitations" title="Permanent link">&para;</a></h2>
 <p>While shallow model trees offer transparent credit decisions, real-world deployment requires addressing specific compliance boundaries:</p>
@@ -3003,9 +3148,11 @@
    A decision tree's leaf probabilities reflect empirical rates observed during the training window. Under macroeconomic contractions (e.g., benchmark rate hikes), portfolio default prevalence shifts upward without individual applicant behavior changing. Credit risk teams must dynamically recalculate the operational cutoff <span class="arithmatex">\(\tau^*\)</span> on rolling validation windows rather than fixing static probability thresholds.</li>
 </ol>
 <hr />
-<h2 id="reproduce-the-package-native-examples">Reproduce the package-native examples<a class="headerlink" href="#reproduce-the-package-native-examples" title="Permanent link">&para;</a></h2>
-<p>The marked snippets on this page load the dataset, split before fitting, print the fitted rules, inspect income WOE/IV, and evaluate the validation-selected cutoff. They do not rerun the archived multi-seed comparison.</p>
-<p>The <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/credit_scoring.py">historical comparator script</a> records the original comparison design and figure generation. It is not a dependency-free reproduction path: its external baseline requires migration before the benchmark becomes supported under the current repository rules. A fresh supported run is needed before claiming exact reproduction on a later package version.</p>
+<h2 id="reproduce-the-examples">Reproduce the examples<a class="headerlink" href="#reproduce-the-examples" title="Permanent link">&para;</a></h2>
+<p>The marked snippets on this page load the dataset, split before fitting, print the fitted rules and the stump scorecard, inspect income WOE/IV, and evaluate the validation-selected cutoff. The full 20-seed benchmark, the figures and the paired tests come from one script. SciPy and LightGBM load just for that run, without touching the project environment:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--with<span class="w"> </span>scipy<span class="w"> </span>--with<span class="w"> </span>lightgbm<span class="w"> </span>python<span class="w"> </span>examples/guides/credit_scoring.py
+</span></code></pre></div>
+<p>The script reads <code>datasets/GiveMeSomeCredit.parquet</code>, which <code>dataset_path("GiveMeSomeCredit")</code> fetches on first use. Numbers on a later package version can differ, so rerun before quoting them.</p>
 
 
 
@@ -3049,7 +3196,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../segregate-first-two-stage-survival-trees/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Customer Churn &amp; Survival">
+          <a href="../churn-prediction-who-leaves-and-when/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Customer Churn Prediction">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -3059,7 +3206,7 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Customer Churn & Survival
+                Customer Churn Prediction
               </div>
             </div>
           </a>

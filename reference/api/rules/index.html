@@ -28,7 +28,7 @@
     
     
       
-        <title>Rule-set models - mltreelib v0.4.20</title>
+        <title>Rule-set models - mltreelib v0.4.21</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -962,7 +962,34 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
 
     
   </span>
@@ -2944,7 +2971,7 @@
 
 <p>Quinlan C4.5 / C5.0 rule extraction, condition interval simplification, and pessimistic error rate pruning.</p>
 <h2 id="rulemodel">RuleModel<a class="headerlink" href="#rulemodel" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">RuleModel</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">'c50'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_depth</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">6</span><span class="p">,</span> <span class="n">min_rows</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span> <span class="n">prune</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">cf</span><span class="p">:</span> <span class="s1">'float'</span> <span class="o">=</span> <span class="mf">0.25</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">RuleModel</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">'c50'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_depth</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">6</span><span class="p">,</span> <span class="n">min_rows</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span> <span class="n">prune</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">cf</span><span class="p">:</span> <span class="s1">'float'</span> <span class="o">=</span> <span class="mf">0.25</span><span class="p">,</span> <span class="n">simplify</span><span class="p">:</span> <span class="s1">'str | None'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span>
 </span></code></pre></div>
 <p>Unified Rule-Set Extraction and Pruning Model.</p>
 <p>Extracts, simplifies, and prunes transparent modular IF-THEN rules from decision trees
@@ -2958,6 +2985,9 @@ min_rows : int, default=20
     Minimum leaf samples per rule.
 prune : bool, default=True
     Whether to greedily prune rule preconditions using pessimistic error bounds.
+simplify : {"none", "pessimistic"}, optional
+    Overrides <code>prune</code>: <code>"none"</code> keeps one rule per leaf (rules reproduce the
+    tree's predictions); <code>"pessimistic"</code> drops preconditions.
 cf : float, default=0.25
     Quinlan's confidence factor CF for pessimistic pruning (default 0.25).</p>
 <h3 id="rulemodelconfig">RuleModel.config<a class="headerlink" href="#rulemodelconfig" title="Permanent link">&para;</a></h3>
@@ -2995,7 +3025,7 @@ cf : float, default=0.25
 <h3 id="rulemodeldefault_confidence_">RuleModel.default_confidence_<a class="headerlink" href="#rulemodeldefault_confidence_" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nd">@default_confidence_</span>
 </span></code></pre></div>
-<p>Confidence of the default fallback rule.</p>
+<p>Share of training rows in the default class; <code>None</code> for regression or without data.</p>
 <h3 id="rulemodeldefault_prediction_">RuleModel.default_prediction_<a class="headerlink" href="#rulemodeldefault_prediction_" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nd">@default_prediction_</span>
 </span></code></pre></div>
@@ -3009,7 +3039,7 @@ cf : float, default=0.25
 </span></code></pre></div>
 <p>Extracted IF-THEN rules.</p>
 <h2 id="ruleresult">RuleResult<a class="headerlink" href="#ruleresult" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">RuleResult</span><span class="p">(</span><span class="n">rules</span><span class="p">:</span> <span class="s1">'list[str]'</span><span class="p">,</span> <span class="n">predictions</span><span class="p">:</span> <span class="s1">'list[float]'</span><span class="p">,</span> <span class="n">default_prediction</span><span class="p">:</span> <span class="s1">'float'</span><span class="p">,</span> <span class="n">default_confidence</span><span class="p">:</span> <span class="s1">'float'</span><span class="p">,</span> <span class="n">report</span><span class="p">:</span> <span class="s1">'ModelReport'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">RuleResult</span><span class="p">(</span><span class="n">rules</span><span class="p">:</span> <span class="s1">'list[str]'</span><span class="p">,</span> <span class="n">predictions</span><span class="p">:</span> <span class="s1">'list[float]'</span><span class="p">,</span> <span class="n">default_prediction</span><span class="p">:</span> <span class="s1">'float'</span><span class="p">,</span> <span class="n">default_confidence</span><span class="p">:</span> <span class="s1">'float | None'</span><span class="p">,</span> <span class="n">report</span><span class="p">:</span> <span class="s1">'ModelReport'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
 <p>Fitted rule-set inference outputs.</p>
 <h2 id="ruleset">RuleSet<a class="headerlink" href="#ruleset" title="Permanent link">&para;</a></h2>

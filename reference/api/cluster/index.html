@@ -28,7 +28,7 @@
     
     
       
-        <title>Clustering trees - mltreelib v0.4.20</title>
+        <title>Clustering trees - mltreelib v0.4.21</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -962,7 +962,34 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
 
     
   </span>
@@ -3533,7 +3560,8 @@
 <p>kind : str, default="pct"
     Clustering engine: <code>"pct"</code>, <code>"cltree"</code>, <code>"hdbscan"</code>, or <code>"urf"</code>.
 n_clusters : int, optional
-    Target cluster count (required for URF, auto-detected in HDBSCAN / CLTree).
+    Target cluster count for URF (default 2). Other engines determine their
+    own cluster count and warn if this parameter is supplied.
 max_depth : int, default=6
     Maximum tree depth for divisive clustering trees.
 min_rows : int, default=20
@@ -3594,7 +3622,7 @@ coordinates and treats rows with too few comparable neighbors as noise.</p>
 </span></code></pre></div>
 <p>Restore a fitted model from a JSON snapshot string.</p>
 <h3 id="clustermodelload">ClusterModel.load<a class="headerlink" href="#clustermodelload" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">load</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="o">~</span><span class="n">_SnapshotT</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">load</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">_local</span><span class="o">.</span><span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="o">~</span><span class="n">_SnapshotT</span>
 </span></code></pre></div>
 <p>Restore a fitted model from a JSON file.</p>
 <h3 id="clustermodelpredict">ClusterModel.predict<a class="headerlink" href="#clustermodelpredict" title="Permanent link">&para;</a></h3>
@@ -3606,7 +3634,7 @@ coordinates and treats rows with too few comparable neighbors as noise.</p>
 </span></code></pre></div>
 <p>Extract interpretable cluster rule descriptions (PCT / CLTree).</p>
 <h3 id="clustermodelsave">ClusterModel.save<a class="headerlink" href="#clustermodelsave" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">_local</span><span class="o">.</span><span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
 <p>Write the JSON snapshot, replacing the file after a complete write.</p>
 <h3 id="clustermodelsnapshot">ClusterModel.snapshot<a class="headerlink" href="#clustermodelsnapshot" title="Permanent link">&para;</a></h3>

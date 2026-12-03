@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A bank churn case study using ModelTree.retrain(): readable customer segments, a tenure-based survival demonstration, and the evidence needed before retention deployment.">
+        <meta name="description" content="Build customer segments from RFM, attach a churn curve to each, and test which segmentation stays stable over time. Real retail data, rules a manager can read.">
       
       
       
@@ -17,7 +17,7 @@
         <link rel="prev" href="../prescriptive-inventory-replenishment/">
       
       
-        <link rel="next" href="../why-credit-scoring-needs-glass-box-trees/">
+        <link rel="next" href="../churn-prediction-who-leaves-and-when/">
       
       
         
@@ -28,7 +28,7 @@
     
     
       
-        <title>Customer Churn: Readable Segments First, Survival Curves Second - mltreelib v0.4.20</title>
+        <title>Customer Segmentation: Which RFM Segments Hold Up, and When Do They Churn? - mltreelib v0.4.21</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-11-19"
-    ,"dateModified": "2026-11-29"
+    ,"dateModified": "2026-12-02"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,13 +140,13 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Customer Churn: Readable Segments First, Survival Curves Second
+              Customer Segmentation: Which RFM Segments Hold Up, and When Do They Churn?
             
           </span>
         </div>
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -973,7 +973,7 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
 
     
   </span>
@@ -990,7 +990,7 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
 
     
   </span>
@@ -1016,10 +1016,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-start-with-the-business-decision-and-the-observation-clock" class="md-nav__link">
+  <a href="#what-are-we-building-and-on-which-data" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Start with the business decision and the observation clock
+        What are we building, and on which data?
       </span>
     </span>
   </a>
@@ -1027,10 +1027,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-separate-the-segment-definition-from-the-leaf-model" class="md-nav__link">
+  <a href="#how-is-churned-defined" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Separate the segment definition from the leaf model
+        How is "churned" defined?
       </span>
     </span>
   </a>
@@ -1038,10 +1038,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-a-compact-implementation-on-bank-churn-records" class="md-nav__link">
+  <a href="#how-does-unsupervised-customer-segmentation-on-rfm-work-seg-u" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. A compact implementation on bank churn records
+        How does unsupervised customer segmentation on RFM work (Seg-U)?
       </span>
     </span>
   </a>
@@ -1049,10 +1049,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-read-the-existing-benchmark-without-upgrading-its-claim" class="md-nav__link">
+  <a href="#how-does-supervised-customer-segmentation-work-seg-s" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Read the existing benchmark without upgrading its claim
+        How does supervised customer segmentation work (Seg-S)?
       </span>
     </span>
   </a>
@@ -1060,10 +1060,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-what-the-customer-segments-can-teach-the-business" class="md-nav__link">
+  <a href="#what-does-a-survival-curve-per-segment-show" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. What the customer segments can teach the business
+        What does a survival curve per segment show?
       </span>
     </span>
   </a>
@@ -1071,10 +1071,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-a-retention-evaluation-that-answers-the-operational-question" class="md-nav__link">
+  <a href="#do-the-segmentations-predict-churn-equally-well" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. A retention evaluation that answers the operational question
+        Do the segmentations predict churn equally well?
       </span>
     </span>
   </a>
@@ -1082,10 +1082,43 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#limits-and-the-next-evidence-to-collect" class="md-nav__link">
+  <a href="#which-customer-segmentation-stays-stable-when-the-data-change" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Limits and the next evidence to collect
+        Which customer segmentation stays stable when the data change?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-customer-segmentation-model-should-you-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which customer segmentation model should you use?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-are-the-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What are the limits?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-do-i-reproduce-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How do I reproduce it?
       </span>
     </span>
   </a>
@@ -1096,6 +1129,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2553,10 +2613,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-start-with-the-business-decision-and-the-observation-clock" class="md-nav__link">
+  <a href="#what-are-we-building-and-on-which-data" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Start with the business decision and the observation clock
+        What are we building, and on which data?
       </span>
     </span>
   </a>
@@ -2564,10 +2624,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-separate-the-segment-definition-from-the-leaf-model" class="md-nav__link">
+  <a href="#how-is-churned-defined" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Separate the segment definition from the leaf model
+        How is "churned" defined?
       </span>
     </span>
   </a>
@@ -2575,10 +2635,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-a-compact-implementation-on-bank-churn-records" class="md-nav__link">
+  <a href="#how-does-unsupervised-customer-segmentation-on-rfm-work-seg-u" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. A compact implementation on bank churn records
+        How does unsupervised customer segmentation on RFM work (Seg-U)?
       </span>
     </span>
   </a>
@@ -2586,10 +2646,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-read-the-existing-benchmark-without-upgrading-its-claim" class="md-nav__link">
+  <a href="#how-does-supervised-customer-segmentation-work-seg-s" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Read the existing benchmark without upgrading its claim
+        How does supervised customer segmentation work (Seg-S)?
       </span>
     </span>
   </a>
@@ -2597,10 +2657,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-what-the-customer-segments-can-teach-the-business" class="md-nav__link">
+  <a href="#what-does-a-survival-curve-per-segment-show" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. What the customer segments can teach the business
+        What does a survival curve per segment show?
       </span>
     </span>
   </a>
@@ -2608,10 +2668,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-a-retention-evaluation-that-answers-the-operational-question" class="md-nav__link">
+  <a href="#do-the-segmentations-predict-churn-equally-well" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. A retention evaluation that answers the operational question
+        Do the segmentations predict churn equally well?
       </span>
     </span>
   </a>
@@ -2619,10 +2679,43 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#limits-and-the-next-evidence-to-collect" class="md-nav__link">
+  <a href="#which-customer-segmentation-stays-stable-when-the-data-change" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Limits and the next evidence to collect
+        Which customer segmentation stays stable when the data change?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-customer-segmentation-model-should-you-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which customer segmentation model should you use?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-are-the-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What are the limits?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-do-i-reproduce-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How do I reproduce it?
       </span>
     </span>
   </a>
@@ -2646,8 +2739,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-11-19</span>
-      <span> · Updated: 2026-11-29</span>
-      <span> · mltreelib v0.4.20</span>
+      <span> · Updated: 2026-12-02</span>
+      <span> · mltreelib v0.4.21</span>
     </div>
   
   
@@ -2657,135 +2750,336 @@
   
 
 
-<h1 id="customer-churn-readable-segments-first-survival-curves-second">Customer Churn: Readable Segments First, Survival Curves Second<a class="headerlink" href="#customer-churn-readable-segments-first-survival-curves-second" title="Permanent link">&para;</a></h1>
-<p>A retention team can act on “customers above this age with more than two products.” A falling survival curve adds a different question: when does the risk emerge? Connecting those views is useful. Confusing a churn label with a recorded departure date is expensive.</p>
-<p>This case study uses 10,000 Bank Customer Churn records to demonstrate a two-stage model: learn readable customer segments, freeze their boundaries, then fit a Kaplan–Meier curve inside each segment. The package keeps routing and leaf predictions in one <code>ModelTree</code> through <code>retrain()</code>.</p>
-<p>There is a decisive limit. This benchmark supplies tenure and a churn label, not verified event dates and a documented follow-up protocol. Using tenure as duration makes this a <strong>surrogate survival exercise</strong>. Its curves are not established probabilities that a bank customer remains active for another five years. For a retention decision today, the observed churn labels support a classification problem more directly.</p>
-<h2 id="1-start-with-the-business-decision-and-the-observation-clock">1. Start with the business decision and the observation clock<a class="headerlink" href="#1-start-with-the-business-decision-and-the-observation-clock" title="Permanent link">&para;</a></h2>
-<p>A churn prediction can support a service review, a retention call, or a capacity forecast. Those uses need different evidence. Ranking customers by a label is not the same job as estimating departures during a future quarter. Neither tells us whether contacting a customer prevents departure.</p>
-<p>For genuine survival analysis, define a starting point, an event, and the last date when each subject is known to remain event-free. A customer who remains active at the study cutoff contributes partial information: their event time exceeds their observed follow-up. That is right censoring. A churn flag alone does not reconstruct this history.</p>
-<p>The following distinction determines whether the rest of the workflow answers the intended question:</p>
-<pre class="mermaid"><code>flowchart TD
-    A["Retention question: who leaves, and when?"] --&gt; B{"What outcomes exist?"}
-    B --&gt; C["Snapshot tenure and churn label"]
-    C --&gt; D["Churn classification or an explicitly labelled survival demonstration"]
-    B --&gt; E["Start date, departure date, last observed date"]
-    E --&gt; F["Duration plus event indicator"]
-    F --&gt; G["Survival evaluation with censoring assumptions"]
-    D --&gt; H["Do not interpret tenure as observed follow-up"]
-    G --&gt; I["Check leakage, censoring, and future performance"]</code></pre>
-<p>The bank example follows the left path. Its <code>tenure</code> column ranges from zero to ten, but that range does not establish a ten-year longitudinal study. An active account's tenure and an exited account's tenure can reflect different recording processes. We cannot resolve that uncertainty by choosing a better tree.</p>
-<p>With operational data, also freeze predictors at the scoring date. Current balance and current product count can contain information accumulated after the proposed prediction origin. Retrospective segmentation can still be informative, but it is not automatically a deployable forecast.</p>
-<h2 id="2-separate-the-segment-definition-from-the-leaf-model">2. Separate the segment definition from the leaf model<a class="headerlink" href="#2-separate-the-segment-definition-from-the-leaf-model" title="Permanent link">&para;</a></h2>
-<p>The first stage fits a small supervised tree to the churn indicator. Calling this “profile discovery” does not make it unsupervised: the observed outcome selects the boundaries. The result is a segmentation whose rules describe differences in that training label.</p>
-<p>The second stage routes training rows through those fixed boundaries and replaces the leaf models with survival estimators. The number and location of splits stay fixed. A single object can then return either leaf assignments or survival predictions; there is no separate Python routing registry to maintain.</p>
-<pre class="mermaid"><code>flowchart LR
-    A["Training customer features"] --&gt; B["Stage 1: fit tree using churn labels"]
-    C["Training churn labels"] --&gt; B
-    B --&gt; D["Freeze split boundaries"]
-    D --&gt; E["Stage 2: route rows to existing leaves"]
-    F["Tenure and churn pairs: surrogate durations here"] --&gt; E
-    E --&gt; G["Fit a Kaplan–Meier curve per leaf"]
-    H["Held-out customer features"] --&gt; I["Same routing, fitted leaf curve"]
-    G --&gt; I</code></pre>
-<p>Inside leaf <span class="arithmatex">\(k\)</span>, the Kaplan–Meier estimator multiplies conditional survival fractions at observed event times:</p>
-<div class="arithmatex">\[
-\widehat S_k(t)=\prod_{t_j\leq t}\left(1-\frac{d_{jk}}{n_{jk}}\right).
-\]</div>
-<p>Here, <span class="arithmatex">\(d_{jk}\)</span> counts events at time <span class="arithmatex">\(t_j\)</span> and <span class="arithmatex">\(n_{jk}\)</span> counts subjects at risk immediately before that time. When the event-time data are valid, the product gives a non-increasing survival estimate. The staircase is a mathematical property, not evidence that the underlying timing data are valid.</p>
-<p>A curve per leaf does not impose one proportional hazard ratio across all segments. That flexibility can help when subgroup trajectories differ. It does not establish that a Cox model fails on this dataset, nor that a direct survival tree is biased. Those are empirical questions requiring valid outcomes and a fair comparison.</p>
-<h2 id="3-a-compact-implementation-on-bank-churn-records">3. A compact implementation on bank churn records<a class="headerlink" href="#3-a-compact-implementation-on-bank-churn-records" title="Permanent link">&para;</a></h2>
-<p>The page uses <a href="https://www.openml.org/d/46911">Bank Customer Churn, OpenML 46911</a>. Five features describe the customer profile: credit score, age, balance, product count, and estimated salary. The code explicitly maps the dataset's churn labels to event indicators; that mapping is an analytical choice, not a data-helper default.</p>
-<p>The block below fits the segmentation on the training portion, retrains its leaves, then scores held-out rows. Its file-order split is a compact demonstration. It is not a calendar backtest: <code>time=True</code> without a selected ordering column uses row order, and file position has no established business meaning here.</p>
-<!-- run -->
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow.parquet</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pq</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span><span class="p">,</span> <span class="n">dataset_path</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># 1. Load benchmark dataset</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">table</span> <span class="o">=</span> <span class="n">pq</span><span class="o">.</span><span class="n">read_table</span><span class="p">(</span><span class="n">dataset_path</span><span class="p">(</span><span class="s2">"Bank_Customer_Churn"</span><span class="p">))</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">cols</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">to_pydict</span><span class="p">()</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1"># Event coding is this page's choice: churn labels map to 1.0, everything else to 0.0</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">cols</span><span class="p">[</span><span class="s2">"churn"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.0</span> <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"1"</span><span class="p">,</span> <span class="s2">"yes"</span><span class="p">,</span> <span class="s2">"true"</span><span class="p">)</span> <span class="k">else</span> <span class="mf">0.0</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">cols</span><span class="p">[</span><span class="s2">"churn"</span><span class="p">]]</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="n">feature_cols</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"credit_score"</span><span class="p">,</span> <span class="s2">"age"</span><span class="p">,</span> <span class="s2">"balance"</span><span class="p">,</span> <span class="s2">"products_number"</span><span class="p">,</span> <span class="s2">"estimated_salary"</span><span class="p">]</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="p">(</span><span class="n">cols</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="s2">"tenure"</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="s2">"churn"</span><span class="p">,</span> <span class="n">features</span><span class="o">=</span><span class="n">feature_cols</span><span class="p">)</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="c1"># 70/30 split in file order (no shuffling): first 70% train, last 30% test</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">test_size</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="c1"># Stage 1: Cohort Segmentation Tree (depth=2, 4 cohorts)</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">train</span><span class="o">.</span><span class="n">event</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="n">feature_cols</span><span class="p">)</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="c1"># Stage 2: In-place leaf retraining with non-parametric Kaplan-Meier curves</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="n">tree</span><span class="o">.</span><span class="n">retrain</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">time</span><span class="p">,</span> <span class="n">train</span><span class="o">.</span><span class="n">event</span><span class="p">),</span> <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">)</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="c1"># Stage 3: Low-latency inference on held-out customers</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="n">tenure_grid</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">]</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="n">surv_curves</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">test</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">,</span> <span class="n">times</span><span class="o">=</span><span class="n">tenure_grid</span><span class="p">)</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="n">risk_scores</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">test</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"risk"</span><span class="p">)</span>
+<h1 id="customer-segmentation-which-rfm-segments-hold-up-and-when-do-they-churn">Customer Segmentation: Which RFM Segments Hold Up, and When Do They Churn?<a class="headerlink" href="#customer-segmentation-which-rfm-segments-hold-up-and-when-do-they-churn" title="Permanent link">&para;</a></h1>
+<p><strong>Customer segmentation</strong> is useful only if the segments are still there next month. This case study builds eight segments two ways on a real online retailer's customers, puts a churn curve on each segment, and tests which version you can reuse.</p>
+<p>The honest result is mixed. The two segmentations predict churn equally well. The unsupervised one is far more stable, has more even sizes and states its rules in natural units, so it is the better base for reusable segments. The supervised one suits tiers defined by spend. If you only want the best churn prediction, skip segmenting and fit a single survival tree. Everything here is an association in past data, not a cause.</p>
+<p>Companion post: <a href="../churn-prediction-who-leaves-and-when/">Customer churn prediction: who leaves, and when</a> treats churn alone.</p>
+<h2 id="what-are-we-building-and-on-which-data">What are we building, and on which data?<a class="headerlink" href="#what-are-we-building-and-on-which-data" title="Permanent link">&para;</a></h2>
+<p>We build two <strong>customer segmentation models</strong> and give each segment a survival curve (the share of customers still buying by day 30, 60, 90 and 180). The data is UCI Online Retail II (CC BY 4.0): 1,067,371 invoice lines from a UK online gift retailer, 2009-12-01 to 2011-12-09.</p>
+<ul>
+<li><strong>Cleaning.</strong> Cancellations (invoices starting with "C"), non-positive quantity or price and lines without a customer ID (243,007 lines) are dropped from purchases. Nothing is imputed. Cancellations of known customers feed only a return-share feature.</li>
+<li><strong>Snapshot.</strong> 2011-03-01. The population is every customer with at least one purchase in the 365 days up to that day: 4,276 customers.</li>
+<li><strong>Features</strong> look back from the snapshot only (recency, frequency, active days, monetary value, basket size, distinct products, return share, gap between purchases, tenure, orders in the last 90 days, UK flag). A unit test checks that adding future purchases changes no feature.</li>
+<li><strong>Evaluation.</strong> Customer-level split, 30% held out, repeated over 20 seeds. Stability is also checked across four snapshot dates (2010-12-01, 2011-01-10, 2011-02-05, 2011-03-01).</li>
+</ul>
+<h2 id="how-is-churned-defined">How is "churned" defined?<a class="headerlink" href="#how-is-churned-defined" title="Permanent link">&para;</a></h2>
+<p>A customer churns after 90 consecutive days without a purchase, with the clock starting at the snapshot for everyone. Duration is the days from the snapshot to the last purchase before the first 90-day gap, and 0 if there is no purchase within 90 days of the snapshot. Customers with no gap observed before the data ends are censored at 193 days.</p>
+<p>In this population 3,786 customers (88.5%) churn, 490 (11.5%) are censored, and 2,710 (63.4%) have duration 0. This is a high-churn, mostly one-off-buyer population. The <a href="../churn-prediction-who-leaves-and-when/">churn post</a> explains why the clock starts at the snapshot and not at each customer's last purchase.</p>
+<h2 id="how-does-unsupervised-customer-segmentation-on-rfm-work-seg-u">How does unsupervised customer segmentation on RFM work (Seg-U)?<a class="headerlink" href="#how-does-unsupervised-customer-segmentation-on-rfm-work-seg-u" title="Permanent link">&para;</a></h2>
+<p>Seg-U is a clustering tree fitted on three RFM columns only: recency, frequency and monetary value. It never sees churn or spend. <code>ClusterModel(kind="pct")</code> splits on variance reduction, so the inputs must be on comparable scales. Seg-U needed log and z-scored RFM: frequency and monetary value are log-transformed (<code>log1p</code>), and all three are standardised. With raw features the tree split only on recency, the column with the largest variance. The back-transformed thresholds are exact, so the rules read in natural units.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">cm</span> <span class="o">=</span> <span class="n">ClusterModel</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"pct"</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">rfm_scaled</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"recency_days"</span><span class="p">,</span> <span class="s2">"frequency"</span><span class="p">,</span> <span class="s2">"monetary"</span><span class="p">])</span>
 </span></code></pre></div>
-<p>Read <code>surv_curves</code> as predictions from the fitted tenure-based exercise. Each row contains survival estimates at the requested grid points. <code>risk_scores</code> supplies a scalar ranking for evaluation. Neither output changes the benchmark's outcome definition.</p>
-<p>The complete <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py">supporting script</a> produces the measured figure and the historical comparison below. It uses a seed-0 shuffled split for the representative figure and twenty shuffled splits for the benchmark. Those are different partitions from this page's file-order block. The script also expects the local benchmark parquet file and optional plotting packages; it is not the same portable loading path as the snippet.</p>
-<h2 id="4-read-the-existing-benchmark-without-upgrading-its-claim">4. Read the existing benchmark without upgrading its claim<a class="headerlink" href="#4-read-the-existing-benchmark-without-upgrading-its-claim" title="Permanent link">&para;</a></h2>
-<p>The recorded comparison uses the full 10,000-customer dataset, with a 70/30 train/test partition for each of twenty seeds. The table preserves the published results. The values after ± are standard deviations across the script's repeated splits, not confidence intervals.</p>
+<p>This <strong>explainable AI</strong> table is the fitted model's own rule output (seed 0, all 4,276 customers routed; curves fitted on training customers). S(h) is the fitted share of customers still active at day h. Monetary value is the money spent in the 12 months before the snapshot, in the retailer's currency.</p>
 <table>
 <thead>
 <tr>
-<th style="text-align: left;">Method</th>
-<th style="text-align: left;">Harrell's C-index</th>
-<th style="text-align: left;">Integrated Brier score</th>
-<th style="text-align: left;">Fitted structure</th>
+<th style="text-align: right;">Seg</th>
+<th style="text-align: left;">Rule</th>
+<th style="text-align: right;">Share</th>
+<th style="text-align: right;">Median recency</th>
+<th style="text-align: right;">Median orders</th>
+<th style="text-align: right;">S(90)</th>
+<th style="text-align: right;">S(180)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;">Marginal Kaplan–Meier</td>
-<td style="text-align: left;">0.5000 ± 0.0000</td>
-<td style="text-align: left;">0.1282 ± 0.0034</td>
-<td style="text-align: left;">One population curve</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;">frequency &lt;= 3.47 AND recency_days &lt;= 189 AND monetary &lt;= 452</td>
+<td style="text-align: right;">22.3%</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0.053</td>
+<td style="text-align: right;">0.018</td>
 </tr>
 <tr>
-<td style="text-align: left;">Direct survival tree</td>
-<td style="text-align: left;">0.5031 ± 0.0084</td>
-<td style="text-align: left;">0.1282 ± 0.0033</td>
-<td style="text-align: left;">Survival tree, depth limit 3</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">monetary &gt; 452 AND frequency &lt;= 3.47 AND recency_days &lt;= 189</td>
+<td style="text-align: right;">24.1%</td>
+<td style="text-align: right;">104</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0.093</td>
+<td style="text-align: right;">0.044</td>
 </tr>
 <tr>
-<td style="text-align: left;">Two-stage tree</td>
-<td style="text-align: left;">0.6854 ± 0.0087</td>
-<td style="text-align: left;">0.1163 ± 0.0030</td>
-<td style="text-align: left;">Churn tree, depth limit 2, then leaf retraining</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">recency_days &gt; 189 AND frequency &lt;= 3.47 AND monetary &lt;= 256</td>
+<td style="text-align: right;">8.5%</td>
+<td style="text-align: right;">285</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0.012</td>
+<td style="text-align: right;">0.004</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">recency_days &gt; 189 AND monetary &gt; 256 AND frequency &lt;= 3.47</td>
+<td style="text-align: right;">10.7%</td>
+<td style="text-align: right;">264</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0.057</td>
+<td style="text-align: right;">0.015</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">3.47 &lt; frequency &lt;= 9.49 AND recency_days &lt;= 62</td>
+<td style="text-align: right;">12.1%</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0.370</td>
+<td style="text-align: right;">0.246</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">3.47 &lt; frequency &lt;= 9.49 AND recency_days &gt; 62</td>
+<td style="text-align: right;">13.8%</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0.174</td>
+<td style="text-align: right;">0.099</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">frequency &gt; 9.49 AND monetary &lt;= 7048</td>
+<td style="text-align: right;">5.2%</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0.686</td>
+<td style="text-align: right;">0.579</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td style="text-align: left;">frequency &gt; 9.49 AND monetary &gt; 7048</td>
+<td style="text-align: right;">3.3%</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">0.850</td>
+<td style="text-align: right;">0.770</td>
 </tr>
 </tbody>
 </table>
-<p>Harrell's C-index compares risk ordering among comparable subjects. A value of 0.5 gives no ordering advantage. The integrated Brier score measures survival-probability error over a time grid, with lower values preferred. Their survival interpretation depends on the duration and censoring construction; a favorable score cannot repair a questionable endpoint.</p>
-<p>The recorded two-stage result beats the direct tree on C-index in all twenty splits. Its Brier score is about 9.3% lower than the marginal baseline: <span class="arithmatex">\((0.1282-0.1163)/0.1282\)</span>. This arithmetic describes the table, not a measured reduction in bank losses or customer departures.</p>
-<p>There are two reasons to resist a larger conclusion. First, the two-stage tree learns the churn flag directly before the same training outcomes enter its leaf estimates. That objective can favor the label structure in this particular surrogate task. Second, the comparison changes depth and other settings between methods. It does not isolate retraining as the only cause of the difference.</p>
-<p>Repeated random splits also reuse customers across runs. Twenty wins are useful robustness evidence for this setup, not twenty independent trials of a deployed retention system. The table cannot establish that administrative censoring caused the direct tree's weak result, because the dataset does not document that censoring process.</p>
-<h2 id="5-what-the-customer-segments-can-teach-the-business">5. What the customer segments can teach the business<a class="headerlink" href="#5-what-the-customer-segments-can-teach-the-business" title="Permanent link">&para;</a></h2>
-<p><img alt="Recorded bank churn segments and tenure-based leaf curves" src="../../assets/two_stage_survival_cohorts.svg" /></p>
-<p>The existing figure comes from <code>examples/guides/two_stage_survival.py</code>. Its left panel shows observed churn-label rates within the fitted training segments. The right panel shows curves fitted from training tenure/event pairs and assigned to held-out customers. Assigning a fitted curve to a test customer does not turn it into an independently estimated test-cohort curve.</p>
-<p>Age and product count make the segmentation readable. A relationship with more products can coincide with higher churn labels, which is a useful prompt for investigation: different product combinations, account closures, service problems, or recording rules can produce that pattern. The tree does not identify which explanation is correct.</p>
-<p>In particular, product count is not an intervention estimate. Removing a product from an account need not reduce churn. Nor does an age threshold establish a lawful or appropriate targeting rule. A bank needs a separate review of the intended use, protected attributes, and treatment of customers.</p>
-<p>The figure's cohort names are script annotations, not audited segment definitions. The script hard-codes an age boundary in those names, while the old article quoted a different boundary. Use the fitted model's actual split and rule output for operational documentation. A friendly label cannot substitute for the artifact it describes.</p>
-<p>Small segments deserve special attention. A dramatic curve based on few at-risk customers can move sharply after one event. Inspect leaf support, event counts, and uncertainty before deciding that a visually steep line represents a stable customer segment. Tail estimates are especially fragile when few subjects remain under observation.</p>
-<h2 id="6-a-retention-evaluation-that-answers-the-operational-question">6. A retention evaluation that answers the operational question<a class="headerlink" href="#6-a-retention-evaluation-that-answers-the-operational-question" title="Permanent link">&para;</a></h2>
-<p>A useful next study starts with a time origin and ends with an action budget. Keep customer identity consistent across splits, build predictors from information available at the origin, and hold out a later period. If one customer contributes repeated records, random row splitting can leak that customer's history across training and evaluation.</p>
-<pre class="mermaid"><code>flowchart TD
-    A["Define departure, time origin, and observation cutoff"] --&gt; B["Build features available at the scoring date"]
-    B --&gt; C["Separate customers and hold out a later period"]
-    C --&gt; D["Fit candidate models on training data"]
-    D --&gt; E["Choose horizon and operating rule on validation data"]
-    E --&gt; F["Check held-out ranking, calibration, and uncertainty"]
-    F --&gt; G["Test the retention action with a randomized holdout"]</code></pre>
-<p>For a real survival dataset, compare a population curve, a direct survival tree, and the two-stage construction under comparable tuning budgets. Check calibration at the actual planning horizon, not only a global ranking score. Track censoring by cohort and acquisition period. An apparently accurate model can still be unsuitable if the target horizon lies beyond reliable support.</p>
-<p>Training the segmentation and estimating its curves on the same observations introduces selection effects. A separate estimation sample, cross-fitting, or an explicit post-selection analysis can address different parts of that problem. <code>retrain()</code> freezes topology; it does not by itself make the estimation sample independent.</p>
-<p>Finally, evaluate the intervention. A churn model finds customers likely to leave. A retention campaign needs customers whose behavior the proposed action changes enough to justify its cost. Randomized contact and no-contact groups can measure that increment. Until then, prioritizing expensive offers by churn risk alone can reward customers who would stay anyway.</p>
-<h2 id="limits-and-the-next-evidence-to-collect">Limits and the next evidence to collect<a class="headerlink" href="#limits-and-the-next-evidence-to-collect" title="Permanent link">&para;</a></h2>
-<p>Kaplan–Meier estimation requires a defensible censoring assumption within the group being estimated. Missing departures, selective loss of observation, and business-driven account removal can violate it. Multiple reasons for leaving also need an explicit outcome definition; competing events cannot simply be renamed censoring without changing the question.</p>
-<p>The package mechanism remains useful: one readable partition, replaceable leaf models, one serving artifact. The bank benchmark demonstrates that mechanism and a recorded advantage on its constructed task. The next evidence to collect is a genuine follow-up dataset with departure dates, a documented observation cutoff, and a retention action that can be tested against a holdout.</p>
+<p>A manager can read "4 to 9 orders AND last order within 62 days" without a data scientist. Segment 7 (143 customers) keeps 85% active at day 90. Segment 2 keeps 1.2%.</p>
+<h2 id="how-does-supervised-customer-segmentation-work-seg-s">How does supervised customer segmentation work (Seg-S)?<a class="headerlink" href="#how-does-supervised-customer-segmentation-work-seg-s" title="Permanent link">&para;</a></h2>
+<p>Seg-S is a shallow <code>ModelTree</code> whose target is the customer's spend in the following 180 days, on a log scale because spend has a very long tail. The leaves are value tiers. Spend is the target, not churn, so the survival step is not fitted twice to the same outcome. A second version uses only the three RFM features so that the feature set is not what separates the two methods.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">prune</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="n">log_spend</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="n">names</span><span class="p">)</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">tree</span><span class="o">.</span><span class="n">retrain</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="p">(</span><span class="n">duration</span><span class="p">,</span> <span class="n">event</span><span class="p">),</span> <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">)</span>
+</span></code></pre></div>
+<p><code>retrain()</code> keeps the split boundaries and replaces each leaf with a Kaplan-Meier survival curve. For Seg-U, each cluster gets its own Kaplan-Meier curve through a depth-0 survival <code>ModelTree</code>. Seg-S rules (all features, seed 0):</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Seg</th>
+<th style="text-align: left;">Rule</th>
+<th style="text-align: right;">Share</th>
+<th style="text-align: right;">Mean 6-month spend</th>
+<th style="text-align: right;">S(90)</th>
+<th style="text-align: right;">S(180)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;">active_days &lt;= 1 AND monetary &lt;= 1233 AND tenure_days &lt;= 46</td>
+<td style="text-align: right;">3.6%</td>
+<td style="text-align: right;">290</td>
+<td style="text-align: right;">0.138</td>
+<td style="text-align: right;">0.046</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">tenure_days &gt; 46 AND active_days &lt;= 1 AND monetary &lt;= 1233</td>
+<td style="text-align: right;">31.6%</td>
+<td style="text-align: right;">89</td>
+<td style="text-align: right;">0.025</td>
+<td style="text-align: right;">0.008</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">active_days &gt; 1 AND monetary &lt;= 419</td>
+<td style="text-align: right;">7.2%</td>
+<td style="text-align: right;">85</td>
+<td style="text-align: right;">0.077</td>
+<td style="text-align: right;">0.024</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">active_days &gt; 1 AND 419 &lt; monetary &lt;= 1233</td>
+<td style="text-align: right;">23.6%</td>
+<td style="text-align: right;">226</td>
+<td style="text-align: right;">0.106</td>
+<td style="text-align: right;">0.050</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">1233 &lt; monetary &lt;= 4329 AND recency_days &lt;= 74</td>
+<td style="text-align: right;">12.3%</td>
+<td style="text-align: right;">962</td>
+<td style="text-align: right;">0.442</td>
+<td style="text-align: right;">0.327</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">monetary &gt; 4329 AND recency_days &lt;= 74</td>
+<td style="text-align: right;">6.2%</td>
+<td style="text-align: right;">6,259</td>
+<td style="text-align: right;">0.783</td>
+<td style="text-align: right;">0.672</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">recency_days &gt; 74 AND monetary &gt; 1233 AND distinct_products &lt;= 99</td>
+<td style="text-align: right;">10.0%</td>
+<td style="text-align: right;">592</td>
+<td style="text-align: right;">0.135</td>
+<td style="text-align: right;">0.073</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td style="text-align: left;">recency_days &gt; 74 AND monetary &gt; 1233 AND distinct_products &gt; 99</td>
+<td style="text-align: right;">5.5%</td>
+<td style="text-align: right;">1,023</td>
+<td style="text-align: right;">0.252</td>
+<td style="text-align: right;">0.153</td>
+</tr>
+</tbody>
+</table>
+<p>The rules mix active days, tenure, distinct products and monetary value. One segment (31.6% of customers) holds the one-visit buyers who spend little.</p>
+<h2 id="what-does-a-survival-curve-per-segment-show">What does a survival curve per segment show?<a class="headerlink" href="#what-does-a-survival-curve-per-segment-show" title="Permanent link">&para;</a></h2>
+<p>It shows how fast each segment stops buying, not only whether it will. Segments 6 and 7 of Seg-U (the most frequent buyers) keep 69% and 85% of customers active at day 90; segments 0 to 3 keep 1% to 9%. Both segmentations separate high and low retention far better than a single curve (integrated Brier score 0.115 to 0.118 against 0.1557 for one curve, Table 1).</p>
+<p><img alt="Held-out survival curves per customer segment: Seg-U left, Seg-S right" src="../../assets/two_stage_survival_cohorts.svg" /></p>
+<p>Held-out calibration per segment is similar for all segmentations: the mean absolute gap between predicted and observed churn by day h is 0.02 to 0.03 at every horizon. Small segments (43 to 64 test customers) wander by up to 0.1, so check segment size before trusting one line.</p>
+<h2 id="do-the-segmentations-predict-churn-equally-well">Do the segmentations predict churn equally well?<a class="headerlink" href="#do-the-segmentations-predict-churn-equally-well" title="Permanent link">&para;</a></h2>
+<p>Yes. Accuracy ties, and none of the three beats the single survival tree on every measure. Table 1 gives held-out means and standard deviations over 20 seeds. C-index is Harrell's concordance (higher is better); IBS is the integrated Brier score over days 1 to 180 (lower is better).</p>
+<p><strong>Table 1.</strong> Held-out results, mean &plusmn; sd over 20 seeds (main snapshot).</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Method</th>
+<th style="text-align: right;">C-index</th>
+<th style="text-align: right;">IBS (days 1-180)</th>
+<th style="text-align: right;">Cal. err. 30d</th>
+<th style="text-align: right;">Cal. err. 90d</th>
+<th style="text-align: right;">Cal. err. 180d</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Seg-U: clustering tree on RFM</td>
+<td style="text-align: right;">0.7357 &plusmn; 0.0117</td>
+<td style="text-align: right;">0.1152 &plusmn; 0.0046</td>
+<td style="text-align: right;">0.0271</td>
+<td style="text-align: right;">0.0233</td>
+<td style="text-align: right;">0.0190</td>
+</tr>
+<tr>
+<td style="text-align: left;">Seg-S: spend tree, all features</td>
+<td style="text-align: right;">0.7396 &plusmn; 0.0103</td>
+<td style="text-align: right;">0.1169 &plusmn; 0.0048</td>
+<td style="text-align: right;">0.0295</td>
+<td style="text-align: right;">0.0231</td>
+<td style="text-align: right;">0.0206</td>
+</tr>
+<tr>
+<td style="text-align: left;">Seg-S: spend tree, RFM only</td>
+<td style="text-align: right;">0.7371 &plusmn; 0.0094</td>
+<td style="text-align: right;">0.1180 &plusmn; 0.0039</td>
+<td style="text-align: right;">0.0297</td>
+<td style="text-align: right;">0.0235</td>
+<td style="text-align: right;">0.0190</td>
+</tr>
+<tr>
+<td style="text-align: left;">Reference: single-stage log-rank survival tree</td>
+<td style="text-align: right;">0.7392 &plusmn; 0.0127</td>
+<td style="text-align: right;">0.1133 &plusmn; 0.0047</td>
+<td style="text-align: right;">0.0274</td>
+<td style="text-align: right;">0.0245</td>
+<td style="text-align: right;">0.0209</td>
+</tr>
+<tr>
+<td style="text-align: left;">Reference: one Kaplan-Meier curve</td>
+<td style="text-align: right;">0.5000 &plusmn; 0.0000</td>
+<td style="text-align: right;">0.1557 &plusmn; 0.0046</td>
+<td style="text-align: right;">0.0115</td>
+<td style="text-align: right;">0.0100</td>
+<td style="text-align: right;">0.0092</td>
+</tr>
+</tbody>
+</table>
+<p>Paired by seed, Seg-U has a lower IBS in 13 of 20 seeds against all-feature Seg-S and 16 of 20 against RFM-only Seg-S, by 0.002 to 0.003. Seg-S has the higher C-index in 13 and 11 of 20 seeds, by 0.001 to 0.004. Both gaps are smaller than the 0.01 spread across seeds. The one-curve row looks best on calibration error only because it is one group; that column does not compare across group counts. Seg-S built on spend does not add churn accuracy over Seg-U, and restricting it to RFM does not change that.</p>
+<h2 id="which-customer-segmentation-stays-stable-when-the-data-change">Which customer segmentation stays stable when the data change?<a class="headerlink" href="#which-customer-segmentation-stays-stable-when-the-data-change" title="Permanent link">&para;</a></h2>
+<p>Seg-U. This is where the two differ. The adjusted Rand index (ARI) measures whether two fits assign customers to the same segments: 1 is identical, 0 is chance.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Method</th>
+<th style="text-align: right;">Segments</th>
+<th style="text-align: right;">Effective segments</th>
+<th style="text-align: right;">Smallest segment</th>
+<th style="text-align: right;">Conditions per rule</th>
+<th style="text-align: right;">ARI across seeds</th>
+<th style="text-align: right;">ARI across snapshots</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Seg-U</td>
+<td style="text-align: right;">8.0</td>
+<td style="text-align: right;">6.06</td>
+<td style="text-align: right;">3.4%</td>
+<td style="text-align: right;">2.5</td>
+<td style="text-align: right;">0.900 &plusmn; 0.128</td>
+<td style="text-align: right;">0.578</td>
+</tr>
+<tr>
+<td style="text-align: left;">Seg-S, all features</td>
+<td style="text-align: right;">8.0</td>
+<td style="text-align: right;">5.04</td>
+<td style="text-align: right;">3.8%</td>
+<td style="text-align: right;">2.5</td>
+<td style="text-align: right;">0.624 &plusmn; 0.189</td>
+<td style="text-align: right;">0.302</td>
+</tr>
+<tr>
+<td style="text-align: left;">Seg-S, RFM only</td>
+<td style="text-align: right;">8.0</td>
+<td style="text-align: right;">5.23</td>
+<td style="text-align: right;">3.9%</td>
+<td style="text-align: right;">2.2</td>
+<td style="text-align: right;">0.597 &plusmn; 0.162</td>
+<td style="text-align: right;">0.306</td>
+</tr>
+<tr>
+<td style="text-align: left;">Single-stage survival tree</td>
+<td style="text-align: right;">8.0</td>
+<td style="text-align: right;">4.21</td>
+<td style="text-align: right;">3.5%</td>
+<td style="text-align: right;">2.7</td>
+<td style="text-align: right;">0.614 &plusmn; 0.139</td>
+<td style="text-align: right;">0.355</td>
+</tr>
+</tbody>
+</table>
+<p>Across training splits Seg-U reaches an ARI of 0.90 against 0.62 for Seg-S. Across snapshot dates it is 0.58 against 0.30. The unsupervised clusters re-appear when the data change; the spend-supervised leaves move around. Seg-U also has more even sizes (6.1 effective segments against 5.0 to 5.2), and its rules use only recency, frequency and monetary value, in natural units.</p>
+<h2 id="which-customer-segmentation-model-should-you-use">Which customer segmentation model should you use?<a class="headerlink" href="#which-customer-segmentation-model-should-you-use" title="Permanent link">&para;</a></h2>
+<p>Use Seg-U when segments must be stable, explainable and reused across campaigns and months. Attach survival curves to them and refit the curves as new data arrive.</p>
+<ul>
+<li><strong>Seg-U (RFM clustering tree):</strong> reusable segments. Same accuracy, much higher stability, even sizes, rules in natural units.</li>
+<li><strong>Seg-S (spend tree):</strong> tiers defined by a value target, or segments that adapt to a particular outcome. Accept that they move more.</li>
+<li><strong>A single survival tree:</strong> if the only goal is the best churn prediction, skip segmenting. It has the lowest IBS in Table 1 and is as good on C-index.</li>
+</ul>
+<h2 id="what-are-the-limits">What are the limits?<a class="headerlink" href="#what-are-the-limits" title="Permanent link">&para;</a></h2>
+<ul>
+<li>One retailer, one snapshot day (plus three more for stability), one churn definition. A high-churn, mostly one-off-buyer population.</li>
+<li>Segments describe past behaviour. A segment with a low survival curve does not show that a retention offer would change anything; that needs a randomised test.</li>
+<li>Small segments give noisy curves (43 to 64 test customers).</li>
+<li>The Seg-U clusters depend on the log and z-score choice above.</li>
+<li>Cancellations and missing customer IDs are handled by dropping rows from purchases, not by imputing. Customers without IDs are not in any segment.</li>
+</ul>
+<h2 id="how-do-i-reproduce-it">How do I reproduce it?<a class="headerlink" href="#how-do-i-reproduce-it" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--with<span class="w"> </span>openpyxl<span class="w"> </span>--with<span class="w"> </span>matplotlib<span class="w"> </span>python<span class="w"> </span>examples/guides/two_stage_survival.py
+</span></code></pre></div>
+<p>The script downloads UCI Online Retail II once, through <code>mltreelib.datasets.load_online_retail_ii</code>, which returns the rows unchanged and checks a pinned SHA-256. Matplotlib only draws the figure. Cleaning, snapshot, features and the churn rule are in <code>examples/guides/retail_snapshot.py</code>. The full unedited output is in <code>references/research/2026-12-02-churn-segmentation-experiments.md</code>. Source: <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py">two_stage_survival.py</a>.</p>
+<p>Next: <a href="../churn-prediction-who-leaves-and-when/">Customer churn prediction: who leaves, and when</a>.</p>
 
 
 
@@ -2846,13 +3140,13 @@
         
         
           
-          <a href="../why-credit-scoring-needs-glass-box-trees/" class="md-footer__link md-footer__link--next" aria-label="Next: Credit Scoring and Trees">
+          <a href="../churn-prediction-who-leaves-and-when/" class="md-footer__link md-footer__link--next" aria-label="Next: Customer Churn Prediction">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Credit Scoring and Trees
+                Customer Churn Prediction
               </div>
             </div>
             <div class="md-footer__button md-icon">

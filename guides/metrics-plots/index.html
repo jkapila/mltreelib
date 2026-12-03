@@ -28,7 +28,7 @@
     
     
       
-        <title>Metrics, Diagnostics & Probability Calibration - mltreelib v0.4.20</title>
+        <title>Metrics, Diagnostics & Probability Calibration - mltreelib v0.4.21</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -962,7 +962,34 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
 
     
   </span>
@@ -2621,14 +2648,14 @@
 
 <h1 id="metrics-diagnostics-probability-calibration">Metrics, Diagnostics &amp; Probability Calibration<a class="headerlink" href="#metrics-diagnostics-probability-calibration" title="Permanent link">&para;</a></h1>
 <p>A model score without diagnostic verification is an operational liability. A high AUC can disguise severe probability miscalibration, and an acceptable test RMSE can hide heteroscedastic residual explosions or catastrophic drift.</p>
-<p><code>mltreelib.Metrics</code> and <code>mltreelib.plots</code> provide an evaluation and visualization engine implemented with pure numeric precision, independent of heavy visualization dependencies (matplotlib is an optional extra: <code>pip install mltreelib[plotting]</code>).</p>
+<p><code>mltreelib.Metrics</code> and <code>mltreelib.plots</code> provide an evaluation and visualization engine implemented with pure numeric precision, with the numeric metrics computed in the Rust core. The chart functions in <code>mltreelib.plots</code> and the code example below need matplotlib, which is an optional extra (<code>pip install mltreelib[plotting]</code>); the metrics themselves do not.</p>
 <pre class="mermaid"><code>flowchart LR
     A["Fitted Model Predictions\nScores y_hat vs Truth y"] --&gt; B{"Task Type"}
 
     B -- "Classification / Risk" --&gt; C["Discrimination\nROC AUC, PR AUC, KS Statistic"]
-    B -- "Regression / Amounts" --&gt; D["Loss Surface &amp; Residuals\nRMSE, MAE, MedAE, Pinball Loss"]
+    B -- "Regression / Amounts" --&gt; D["Loss Surface &amp; Residuals\nRMSE, MAE, MAPE, R2"]
 
-    C --&gt; E["Reliability Calibration\nDecile Brier Score &amp; Hosmer-Lemeshow"]
+    C --&gt; E["Reliability Calibration\nBrier Score, Log Loss, Calibration Curve"]
     E --&gt; F["Operational Triage\nCumulative Gain &amp; Lift @ Budget"]
     F --&gt; G["Stability &amp; Drift\nPopulation Stability Index (PSI)"]
 
@@ -2668,7 +2695,7 @@
 <tr>
 <td style="text-align: left;"><strong><code>plot_calibration</code></strong></td>
 <td style="text-align: left;">Does a predicted score of 0.20 correspond to exactly 20% empirical event rate?</td>
-<td style="text-align: left;">S-shaped curve indicates over-confidence; inverted curve indicates mis-specified link function.</td>
+<td style="text-align: left;">A curve flatter than the diagonal suggests over-confident scores and a steeper one under-confident scores. Read it with the bin counts, since sparse bins are noisy.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>plot_ks</code></strong></td>
@@ -2683,7 +2710,7 @@
 <tr>
 <td style="text-align: left;"><strong><code>plot_psi</code></strong></td>
 <td style="text-align: left;">Did the score distribution shift between training (baseline) and inference (current)?</td>
-<td style="text-align: left;">PSI <span class="arithmatex">\(&gt; 0.25\)</span> signals severe population drift requiring immediate model retraining.</td>
+<td style="text-align: left;">Common rules of thumb read PSI below 0.10 as stable and above 0.25 as a large shift worth investigating; they are conventions, not tests, and depend on the binning. Check the cause before deciding to retrain.</td>
 </tr>
 </tbody>
 </table>
@@ -2759,7 +2786,7 @@
 </span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Champion Model Performance:"</span><span class="p">)</span>
 </span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  ROC-AUC: </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'auc'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Average Precision (PR-AUC): </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'average_precision'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Brier Reliability Score: </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'brier'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Brier score (total proper score, lower is better): </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'brier'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Kolmogorov-Smirnov (KS): </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'ks'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> (Score @ KS cutoff = </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'score_at_ks'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
 </span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>
 </span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="c1"># 3. Population Stability Index (PSI) Drift Check against subsequent test cohort</span>
@@ -2781,7 +2808,7 @@
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Champion Model Performance:
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  ROC-AUC: 0.7700
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  Average Precision (PR-AUC): 0.4528
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>  Brier Reliability Score: 0.1196
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>  Brier score (total proper score, lower is better): 0.1196
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  Kolmogorov-Smirnov (KS): 0.4392 (Score @ KS cutoff = 0.175)
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>  Population Stability Index (PSI): 0.0273 (Stable)
 </span></code></pre></div>

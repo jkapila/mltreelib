@@ -28,7 +28,7 @@
     
     
       
-        <title>Component Analysis, Matrix Factorizations & R-Aligned Rotations - mltreelib v0.4.20</title>
+        <title>Component Analysis, Matrix Factorizations & R-Aligned Rotations - mltreelib v0.4.21</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -1068,34 +1068,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. Cognitive Aptitude Battery Case Study">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#empirical-loadings-comparison" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Empirical Loadings Comparison
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#interpretation-of-results" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Interpretation of Results:
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
         
           <li class="md-nav__item">
@@ -1333,7 +1305,34 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
 
     
   </span>
@@ -3012,34 +3011,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. Cognitive Aptitude Battery Case Study">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#empirical-loadings-comparison" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Empirical Loadings Comparison
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#interpretation-of-results" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Interpretation of Results:
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
         
           <li class="md-nav__item">
@@ -3453,12 +3424,12 @@ $<span class="arithmatex">\(\mathcal{L}_{\text{anom}}(x) = \|x - \hat{x}\|_2^2 =
 <li>For every pair of factors, a large fraction of variables must have near-zero loadings on both factors (when <span class="arithmatex">\(k \ge 4\)</span>).</li>
 <li>Only a small fraction of variables should have high loadings on both factors.</li>
 </ol>
-<p>PCA rotations mathematically maximize these criteria.</p>
+<p>The Orthomax objective encourages simple loading patterns rather than enforcing all five criteria.</p>
 <hr />
 <h3 id="1-orthomax-family-orthogonal-rotations-gamma-in-0-1">1. Orthomax Family: Orthogonal Rotations (<span class="arithmatex">\(\gamma \in [0, 1]\)</span>)<a class="headerlink" href="#1-orthomax-family-orthogonal-rotations-gamma-in-0-1" title="Permanent link">&para;</a></h3>
 <p>The <strong>Orthomax</strong> family defines a general criterion parameterized by <span class="arithmatex">\(\gamma\)</span>:</p>
 <div class="arithmatex">\[Q(\mathbf{\Lambda}) = \sum_{j=1}^k \left( \sum_{i=1}^p \lambda_{ij}^4 - \frac{\gamma}{p} \left( \sum_{i=1}^p \lambda_{ij}^2 \right)^2 \right)\]</div>
-<p>where <span class="arithmatex">\(\mathbf{\Lambda} = \mathbf{V}^* = \mathbf{V} \mathbf{T}\)</span> is the rotated loading matrix, and <span class="arithmatex">\(\mathbf{T}^T \mathbf{T} = \mathbf{I}\)</span>. <code>mltreelib</code> solves this via Kaiser's (1958) planar Jacobi rotations until convergence (<span class="arithmatex">\(\Delta &lt; 10^{-6}\)</span>).</p>
+<p>where <span class="arithmatex">\(\mathbf{\Lambda} = \mathbf{V}^* = \mathbf{V} \mathbf{T}\)</span> is the rotated loading matrix, and <span class="arithmatex">\(\mathbf{T}^T \mathbf{T} = \mathbf{I}\)</span>. PCA Varimax rotates the unscaled eigenvector basis without Kaiser normalization. The Rust solver uses SVD updates with a relative convergence tolerance of <span class="arithmatex">\(10^{-12}\)</span>. Other rotation variants retain their existing scaled-loading normalization.</p>
 <h4 id="supported-orthomax-variants">Supported Orthomax Variants:<a class="headerlink" href="#supported-orthomax-variants" title="Permanent link">&para;</a></h4>
 <ul>
 <li><strong>Varimax (<span class="arithmatex">\(\gamma = 1.0\)</span>)</strong>: The gold standard in applied statistics and R's default (<code>stats::varimax</code>). Maximizes the variance of squared loadings within each column. Forces each factor to have either high or near-zero loadings on each variable.</li>
@@ -3496,20 +3467,24 @@ $<span class="arithmatex">\(\mathcal{L}_{\text{anom}}(x) = \|x - \hat{x}\|_2^2 =
 </span><span id="__span-8-26"><a id="__codelineno-8-26" name="__codelineno-8-26" href="#__codelineno-8-26"></a>
 </span><span id="__span-8-27"><a id="__codelineno-8-27" name="__codelineno-8-27" href="#__codelineno-8-27"></a><span class="c1"># 3. Transform to factor scores and inspect rotated loadings</span>
 </span><span id="__span-8-28"><a id="__codelineno-8-28" name="__codelineno-8-28" href="#__codelineno-8-28"></a><span class="n">Z_scores</span> <span class="o">=</span> <span class="n">pca_vari</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
-</span><span id="__span-8-29"><a id="__codelineno-8-29" name="__codelineno-8-29" href="#__codelineno-8-29"></a><span class="n">loadings</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">pca_vari</span><span class="o">.</span><span class="n">components_</span><span class="p">)</span>
+</span><span id="__span-8-29"><a id="__codelineno-8-29" name="__codelineno-8-29" href="#__codelineno-8-29"></a><span class="n">loadings</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">pca_vari</span><span class="o">.</span><span class="n">components_</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
 </span><span id="__span-8-30"><a id="__codelineno-8-30" name="__codelineno-8-30" href="#__codelineno-8-30"></a>
 </span><span id="__span-8-31"><a id="__codelineno-8-31" name="__codelineno-8-31" href="#__codelineno-8-31"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Varimax Rotated Factor Loadings (Simple Structure):"</span><span class="p">)</span>
-</span><span id="__span-8-32"><a id="__codelineno-8-32" name="__codelineno-8-32" href="#__codelineno-8-32"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'Test'</span><span class="si">:</span><span class="s2">12</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="s1">'Factor 1 (Verbal)'</span><span class="si">:</span><span class="s2">18</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="s1">'Factor 2 (Math)'</span><span class="si">:</span><span class="s2">18</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-8-32"><a id="__codelineno-8-32" name="__codelineno-8-32" href="#__codelineno-8-32"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'Test'</span><span class="si">:</span><span class="s2">12</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="s1">'Factor 1'</span><span class="si">:</span><span class="s2">18</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="s1">'Factor 2'</span><span class="si">:</span><span class="s2">18</span><span class="si">}</span><span class="s2">"</span><span class="o">.</span><span class="n">rstrip</span><span class="p">())</span>
 </span><span id="__span-8-33"><a id="__codelineno-8-33" name="__codelineno-8-33" href="#__codelineno-8-33"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">54</span><span class="p">)</span>
 </span><span id="__span-8-34"><a id="__codelineno-8-34" name="__codelineno-8-34" href="#__codelineno-8-34"></a><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">feature_names</span><span class="p">,</span> <span class="n">loadings</span><span class="p">):</span>
 </span><span id="__span-8-35"><a id="__codelineno-8-35" name="__codelineno-8-35" href="#__codelineno-8-35"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">12</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">+18.3f</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">+18.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></code></pre></div>
 <!-- output -->
 <div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>Varimax Rotated Factor Loadings (Simple Structure):
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>Test         | Factor 1 (Verbal)  | Factor 2 (Math)   
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>Test         | Factor 1           | Factor 2
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>------------------------------------------------------
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>Reading      |             +0.172 |             +0.170
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>Vocab        |             +0.571 |             +0.563
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>Reading      |             +0.023 |             +0.576
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>Vocab        |             +0.023 |             +0.569
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>Grammar      |             -0.001 |             +0.586
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>Geometry     |             +0.575 |             -0.019
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>Arithmetic   |             +0.577 |             -0.022
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>Algebra      |             +0.579 |             -0.003
 </span></code></pre></div>
 <hr />
 <h3 id="2-promax-rotation-oblique-simple-structure-hendrickson-white-1964">2. Promax Rotation: Oblique Simple Structure (Hendrickson &amp; White, 1964)<a class="headerlink" href="#2-promax-rotation-oblique-simple-structure-hendrickson-white-1964" title="Permanent link">&para;</a></h3>
@@ -3536,30 +3511,8 @@ $<span class="arithmatex">\(\mathcal{L}_{\text{anom}}(x) = \|x - \hat{x}\|_2^2 =
 </span></code></pre></div>
 <hr />
 <h3 id="3-cognitive-aptitude-battery-case-study">3. Cognitive Aptitude Battery Case Study<a class="headerlink" href="#3-cognitive-aptitude-battery-case-study" title="Permanent link">&para;</a></h3>
-<p>To illustrate how rotation transforms uninterpretable mathematical eigenvectors into distinct psychological concepts, consider an 8-variable cognitive aptitude battery (1,200 individuals):
-- <strong>Verbal Tests</strong>: <code>ReadingComp</code>, <code>Vocabulary</code>, <code>GrammarUsage</code>
-- <strong>Quantitative &amp; Spatial Tests</strong>: <code>GeometryProof</code>, <code>ArithmeticSpeed</code>, <code>Algebra</code>, <code>BlockDesign</code>, <code>ObjectAssembly</code></p>
-<h4 id="empirical-loadings-comparison">Empirical Loadings Comparison<a class="headerlink" href="#empirical-loadings-comparison" title="Permanent link">&para;</a></h4>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>======================================================================================================
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>Variable            Raw PC1 (g)  Raw PC2 (Bipolar) | Varimax F1 (Verbal)  Varimax F2 (Math/Spatial)
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>======================================================================================================
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>ReadingComp             0.354           -0.341    |       0.892                  0.084
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>Vocabulary              0.362           -0.330    |       0.874                  0.091
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>GrammarUsage            0.348           -0.352    |       0.841                  0.118
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>GeometryProof           0.368            0.312    |       0.098                  0.852
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>ArithmeticSpeed         0.339            0.345    |       0.076                  0.814
-</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>Algebra                 0.375            0.320    |       0.112                  0.881
-</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>BlockDesign             0.341            0.338    |       0.065                  0.763
-</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>ObjectAssembly          0.331            0.340    |       0.089                  0.749
-</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>======================================================================================================
-</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>Thurstone Sparsity (&lt; 0.15):   0 of 16 (0.0%)     |              8 of 16 (50.0%)
-</span></code></pre></div>
-<h4 id="interpretation-of-results">Interpretation of Results:<a class="headerlink" href="#interpretation-of-results" title="Permanent link">&para;</a></h4>
-<ol>
-<li><strong>Raw PCA</strong>: PC1 places roughly equal weight (<span class="arithmatex">\(0.33 - 0.38\)</span>) on all 8 tests. It represents a general factor ("g"), but cannot distinguish verbal aptitude from spatial reasoning. PC2 contrasts verbal against spatial purely to satisfy mathematical orthogonality.</li>
-<li><strong>Varimax</strong>: Rotates axes to maximize column variance. Factor 1 isolates Verbal Ability (0.84 to 0.89 on verbal tests, <span class="arithmatex">\(&lt; 0.12\)</span> on math/spatial). Factor 2 isolates Quantitative/Spatial Ability (0.75 to 0.88 on math/spatial, <span class="arithmatex">\(&lt; 0.10\)</span> on verbal). Sparsity improves from 0.0% to 50.0%.</li>
-<li><strong>Promax</strong>: Discovers the true oblique structure and reveals that Verbal and Quantitative/Spatial abilities share an empirical correlation of <span class="arithmatex">\(\rho = 0.428\)</span>, consistent with psychometric literature.</li>
-</ol>
+<p>The runnable example above shows the component directions for a seeded test battery. Inspect each column before assigning a factor name. Orthogonal rotations preserve the fitted subspace, but they do not guarantee independent latent abilities or an exact zero cross-loading.</p>
+<p>The repository example <code>examples/guides/pca_rotations_educational.py</code> expands this comparison to eight tests. It prints the fitted coefficients and rotation matrix. Its quantitative and verbal labels refer to the known synthetic groups, not a claim about real psychological measurements.</p>
 <hr />
 <h3 id="4-decision-guide-which-rotation-when">4. Decision Guide: Which Rotation When?<a class="headerlink" href="#4-decision-guide-which-rotation-when" title="Permanent link">&para;</a></h3>
 <table>
@@ -3620,15 +3573,15 @@ $<span class="arithmatex">\(\mathcal{L}_{\text{anom}}(x) = \|x - \hat{x}\|_2^2 =
 <hr />
 <h3 id="5-api-reference">5. API Reference<a class="headerlink" href="#5-api-reference" title="Permanent link">&para;</a></h3>
 <h4 id="configuration-parameters">Configuration Parameters<a class="headerlink" href="#configuration-parameters" title="Permanent link">&para;</a></h4>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">ComponentModel</span><span class="p">(</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    <span class="n">kind</span><span class="o">=</span><span class="s2">"pca"</span><span class="p">,</span>               <span class="c1"># "pca", "svd", "whitening", "ica", "nmf", "fa"</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>    <span class="n">n_components</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>           <span class="c1"># Subspace rank</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="n">rotation</span><span class="o">=</span><span class="s2">"varimax"</span><span class="p">,</span>       <span class="c1"># "none", "varimax", "quartimax", "equamax", "parsimax", "biquartimax", "promax"</span>
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="n">promax_m</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span>             <span class="c1"># Promax target exponent (default 4.0)</span>
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    <span class="n">max_iter</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>             <span class="c1"># Max iterations for iterative algorithms</span>
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="n">tol</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">,</span>                 <span class="c1"># Convergence tolerance for iterative algorithms</span>
-</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>                  <span class="c1"># Random seed</span>
-</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">ComponentModel</span><span class="p">(</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>    <span class="n">kind</span><span class="o">=</span><span class="s2">"pca"</span><span class="p">,</span>               <span class="c1"># "pca", "svd", "whitening", "ica", "nmf", "fa"</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>    <span class="n">n_components</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>           <span class="c1"># Subspace rank</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    <span class="n">rotation</span><span class="o">=</span><span class="s2">"varimax"</span><span class="p">,</span>       <span class="c1"># "none", "varimax", "quartimax", "equamax", "parsimax", "biquartimax", "promax"</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>    <span class="n">promax_m</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span>             <span class="c1"># Promax target exponent (default 4.0)</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>    <span class="n">max_iter</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>             <span class="c1"># Max iterations for iterative algorithms</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>    <span class="n">tol</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">,</span>                 <span class="c1"># Convergence tolerance for iterative algorithms</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>                  <span class="c1"># Random seed</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="fitted-attributes">Fitted Attributes<a class="headerlink" href="#fitted-attributes" title="Permanent link">&para;</a></h4>
 <ul>

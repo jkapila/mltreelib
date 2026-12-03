@@ -28,7 +28,7 @@
     
     
       
-        <title>Exotic Statistical, Metric & Fair Splitting Criteria - mltreelib v0.4.20</title>
+        <title>Exotic Statistical, Metric & Fair Splitting Criteria - mltreelib v0.4.21</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -1035,6 +1035,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-tobit-gain-is-a-hurdle-criterion" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The tobit gain is a hurdle criterion
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#references" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1419,7 +1430,34 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
 
     
   </span>
@@ -3281,6 +3319,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-tobit-gain-is-a-hurdle-criterion" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The tobit gain is a hurdle criterion
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#references" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3430,7 +3479,7 @@
 </span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Diagnostics:"</span><span class="p">,</span> <span class="n">tree_mob</span><span class="o">.</span><span class="n">split_diagnostics</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
 </span></code></pre></div>
 <!-- output -->
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Split: {'col': 'score', 'threshold': 1.2910996796255607, 'missing_left': True, 'gain': 220.67164097676942, 'gate': {'test': 'mob', 'passed': True, 'p_value': 1.13e-41}}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Split: {'col': 'score', 'threshold': 1.2910996796255607, 'missing_left': True, 'gain': 220.5410886390157, 'gate': {'test': 'mob', 'passed': True, 'p_value': 1.2e-41}}
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Diagnostics: None
 </span></code></pre></div>
 <hr />
@@ -3690,6 +3739,9 @@
 <li><strong>Oblique Projection Feature Dimensionality</strong>:
    SPORF (<code>sporf_d=2</code>) samples random 2D hyperplanes to overcome axis-aligned limitations. If candidate feature spaces contain hundreds of irrelevant variables, random projections may sample uninformative subspace combinations. Pre-screen features using CTree or EBM FAST prior to oblique tree training.</li>
 </ol>
+<hr />
+<h2 id="the-tobit-gain-is-a-hurdle-criterion">The tobit gain is a hurdle criterion<a class="headerlink" href="#the-tobit-gain-is-a-hurdle-criterion" title="Permanent link">&para;</a></h2>
+<p>Despite the name, <code>gain="tobit"</code> does not score a censored-normal likelihood. It is a two-part hurdle criterion: the split gain is the sum of (1) the reduction in binomial deviance of the indicator <code>y &gt; tobit_threshold</code> (does the outcome clear the threshold?) and (2) the reduction in SSE among rows with <code>y &gt; tobit_threshold</code> (how large is it, given that it clears?). Rows at or below the threshold contribute only to the first part. The API name is kept for compatibility. To fit censored-normal leaves, use <code>leaf_family="tobit"</code> instead; the two options are independent.</p>
 <hr />
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>

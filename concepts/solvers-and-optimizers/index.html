@@ -28,7 +28,7 @@
     
     
       
-        <title>Solvers, Optimizers & Real-Data Tuning - mltreelib v0.4.20</title>
+        <title>Solvers, Optimizers & Real-Data Tuning - mltreelib v0.4.21</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -1322,7 +1322,34 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
 
     
   </span>
@@ -3131,6 +3158,7 @@
 <li><strong>Tree Search</strong>: Fast scalar heuristics (Variance reduction, Chow test, Log-rank) discover spatial partition boundaries.</li>
 <li><strong>Leaf Optimization</strong>: Once terminal regions are established, the compatible optimizer selected with <code>LeafControl(solver=...)</code> fits each local model.</li>
 </ol>
+<p>Non-empty <code>groups</code> or positive <code>group_l2</code> require <code>leaf_solver="ccd"</code>. Other solvers raise a validation error.</p>
 <p>All seven choices apply to Gaussian linear leaves. Supported non-Gaussian linear GLMs use IRLS or L-BFGS.</p>
 <pre class="mermaid"><code>flowchart LR
     Data["Candidate Data in Leaf Node\n[X, y]"] --&gt; Fam{"Is the loss smooth\nand convex?"}
@@ -3252,19 +3280,19 @@ Provides fast derivative-free updates along coordinate-aligned search directions
 </span></code></pre></div>
 <!-- output -->
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>depth=0 irls   rmse=10.745 r2=0.563
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>depth=0 lbfgs  rmse=10.757 r2=0.562
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>depth=0 lbfgs  rmse=10.745 r2=0.563
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>depth=0 shade  rmse=10.765 r2=0.561
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>depth=0 ga     rmse=11.205 r2=0.524
 </span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>depth=0 cmaes  rmse=12.336 r2=0.424
 </span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>depth=0 nes    rmse=12.008 r2=0.454
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>depth=0 ccd    rmse=10.746 r2=0.563
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>depth=0 ccd    rmse=10.745 r2=0.563
 </span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>depth=2 irls   rmse=6.770 r2=0.826
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>depth=2 lbfgs  rmse=7.055 r2=0.811
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>depth=2 lbfgs  rmse=6.770 r2=0.826
 </span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>depth=2 shade  rmse=7.045 r2=0.812
 </span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>depth=2 ga     rmse=8.319 r2=0.738
 </span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>depth=2 cmaes  rmse=9.464 r2=0.661
 </span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>depth=2 nes    rmse=12.333 r2=0.424
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>depth=2 ccd    rmse=6.761 r2=0.827
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>depth=2 ccd    rmse=6.770 r2=0.826
 </span></code></pre></div>
 <table>
 <thead>
@@ -3752,8 +3780,8 @@ Provides fast derivative-free updates along coordinate-aligned search directions
 </span></code></pre></div>
 <!-- output -->
 <div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>HPO Search Results:
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>  Best Validation RMSE: 0.5174
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>  Optimal Configuration: max_depth=5, min_rows=23, l2=4.9770e-03
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>  Best Validation RMSE: 0.5173
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>  Optimal Configuration: max_depth=5, min_rows=23, l2=7.5135e-01
 </span></code></pre></div>
 <hr />
 <h2 id="operational-limitations-numerical-failure-modes">Operational Limitations &amp; Numerical Failure Modes<a class="headerlink" href="#operational-limitations-numerical-failure-modes" title="Permanent link">&para;</a></h2>

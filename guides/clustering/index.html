@@ -28,7 +28,7 @@
     
     
       
-        <title>6. Clustering - mltreelib v0.4.20</title>
+        <title>6. Clustering - mltreelib v0.4.21</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -962,7 +962,34 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
 
     
   </span>
@@ -2781,19 +2808,22 @@
 <tr>
 <td><code>hdbscan</code></td>
 <td>Training and new-row labels</td>
-<td>Empty list</td>
+<td>One entry per cluster with <code>cluster_id</code>, <code>size</code> and a note that there are no axis-aligned rules</td>
 </tr>
 <tr>
 <td><code>urf</code></td>
 <td>Training and new-row labels</td>
-<td>Empty list</td>
+<td>Same note-only entries as <code>hdbscan</code></td>
 </tr>
 </tbody>
 </table>
 <p>The sample check returned 8 PCT leaves, 3 CLTree groups plus unassigned points, 2 HDBSCAN groups, and a highly imbalanced URF assignment. These results depend on the data and settings. They do not rank the engines. Check whether a segment is stable and useful before assigning an action to it.</p>
+<p>Only URF uses <code>n_clusters</code> (default 2). PCT, CLTree, and HDBSCAN determine their own cluster count and warn if you supply it.
+For PCT, control the partition with <code>max_depth</code>, <code>min_rows</code>, and <code>min_variance_reduction</code> instead.</p>
 <p>For URF, <code>tree.predict(x, kind="distances")</code> returns one row per query and one column per training row in fit order. Each distance is the square root of one minus the fraction of trees in which the two rows share a leaf.</p>
 <p>For a fitted PCT, <code>tree.save("clusters.json")</code> stores the model, training assignments, and rules. Use <code>ClusterModel.load("clusters.json")</code> to restore the fitted tree. The <a href="../../reference/api/cluster/">API reference</a> lists the JSON and byte methods.</p>
 <h3 id="missing-values-summary-and-report">Missing values, <code>summary()</code>, and <code>report</code><a class="headerlink" href="#missing-values-summary-and-report" title="Permanent link">&para;</a></h3>
+<p><code>n_clusters</code> is used by <code>urf</code> only. <code>pct</code> ignores it: its cluster count comes from <code>max_depth</code> and <code>min_rows</code>.</p>
 <p><code>pct</code>, <code>cltree</code>, <code>hdbscan</code>, and <code>urf</code> all handle missing numeric cells (<code>None</code> / <code>NaN</code>) natively without coercing them to <code>0.0</code>. Call <code>model.summary()</code> to inspect the four-section <code>ModelReport</code> (<code>noise_rate</code>, <code>size_balance</code>) alongside per-cluster prototypes and spreads, and <code>model.rules()</code> for cluster descriptions.</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
@@ -2801,7 +2831,7 @@
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">rng</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">x</span> <span class="o">=</span> <span class="p">[[</span><span class="n">rng</span><span class="o">.</span><span class="n">gauss</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)]</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">60</span><span class="p">)]</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">model</span> <span class="o">=</span> <span class="n">ClusterModel</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"pct"</span><span class="p">,</span> <span class="n">n_clusters</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">model</span> <span class="o">=</span> <span class="n">ClusterModel</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"pct"</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"f0"</span><span class="p">,</span> <span class="s2">"f1"</span><span class="p">,</span> <span class="s2">"f2"</span><span class="p">])</span>
 </span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>
 </span></code></pre></div>
@@ -2836,12 +2866,13 @@
 </span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>
 </span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>==============================================================================
 </span></code></pre></div>
+<p><code>silhouette</code> is computed on the training rows the model was fitted on, and <code>stability_ari</code> is the mean adjusted Rand index of three refits on random 80% subsamples of those same rows. Both are in-sample diagnostics, not held-out quality.</p>
 <p>For density and proximity methods, check scaling, distance choice and the meaning of an unassigned or noise label. For all kinds, test the actual new-row behavior and input schema that your workflow uses.</p>
 <p><strong>Next:</strong> run a synthetic example with known generating groups, which shows how a tree can split one true group into several leaves, something the wine segments cannot show.</p>
 <h2 id="5-run-the-controlled-stability-example">5. Run the controlled stability example<a class="headerlink" href="#5-run-the-controlled-stability-example" title="Permanent link">&para;</a></h2>
 <p>The <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/clustering_workflow.py">synthetic clustering workflow</a> lets you change the overlap between known generating groups. It uses 1,000 independent review rows and illustrates how a tree can split a single generating group into several leaves.</p>
 <p><img alt="Controlled clustering refit on a synthetic review set" src="../../assets/guides/clustering-workflow.svg" /></p>
-<p>See <a href="https://arxiv.org/abs/cs/0011030">Blockeel et al. on predictive clustering</a> and the <a href="../../concepts/anomaly-trees/">engine comparison</a>.</p>
+<p>See <a href="https://arxiv.org/abs/cs/0011030">Blockeel et al. on predictive clustering</a> and the <a href="../../concepts/clustering-trees/">clustering trees concept page</a>.</p>
 
 
 

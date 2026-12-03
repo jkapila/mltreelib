@@ -1,0 +1,3201 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Three separate 30, 60 and 90 day churn models contradict each other. One risk tree with a survival curve per group does not. Real retail data, honest results.">
+      
+      
+      
+        <link rel="canonical" href="https://jkapila.github.io/mltreelib/blog/churn-prediction-who-leaves-and-when/">
+      
+      
+      
+        <link rel="prev" href="../segregate-first-two-stage-survival-trees/">
+      
+      
+        <link rel="next" href="../why-credit-scoring-needs-glass-box-trees/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/mltreelib-icon.svg">
+      <meta name="generator" content="zensical-0.0.73">
+    
+    
+      
+        <title>Customer Churn Prediction: Who Leaves, and When? One Curve per Risk Group - mltreelib v0.4.21</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.4ab2de0c.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/custom.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  <meta name="google-site-verification" content="LCgS95ZWOY6LRvj9dPu6KyL4JyDeQ2yL9tf53rq2jgY" />
+
+  <!-- AEO / GEO / Discovery Links -->
+  <link rel="alternate" type="text/plain" href="https://jkapila.github.io/mltreelib/llms.txt" title="LLM Context Summary" />
+  <link rel="alternate" type="text/plain" href="https://jkapila.github.io/mltreelib/llms-full.txt" title="Full LLM Documentation" />
+  <link rel="sitemap" type="application/xml" title="Sitemap" href="https://jkapila.github.io/mltreelib/sitemap.xml" />
+
+  <!-- Open Graph / Schema Metadata -->
+  <meta property="og:site_name" content="mltreelib" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+
+  <!-- Structured Data (JSON-LD) for AEO / Search Engines -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "name": "mltreelib",
+    "description": "Tree-based machine learning with a pure Rust core and Python/R interfaces",
+    "codeRepository": "https://github.com/jkapila/mltreelib",
+    "programmingLanguage": ["Rust", "Python", "R"],
+    "license": "https://opensource.org/licenses/MIT"
+    ,"datePublished": "2026-12-02"
+    ,"dateModified": "2026-12-02"
+  }
+  </script>
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+      
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            mltreelib v0.4.21
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Customer Churn Prediction: Who Leaves, and When? One Curve per Risk Group
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/jkapila/mltreelib" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    jkapila/mltreelib
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+      
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+
+    </a>
+    mltreelib v0.4.21
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/jkapila/mltreelib" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    jkapila/mltreelib
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quickstart
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../why-mltreelib/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Why mltreelib
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Concepts
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Concepts
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overview
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/core-tree-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Tree architecture and growth knobs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/tree-architecture-and-knobs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Growth knobs in practice
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/constraints-and-honesty/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Constraints and honesty
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/missing-data-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Native missing-data routing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/data-matrix-and-routing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Data ingestion in practice
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/statistical-and-metric-splitting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Statistical and metric splitting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/distributional-leaves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Distributional and censored leaves
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/piecewise-linear-and-cubist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Piecewise linear trees and Cubist rules
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/hierarchical-retrain/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Leaf retraining and micro-models
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/survival-trees/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Survival and competing risks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/timeseries-forecasting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Time series forecasting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/clustering-trees/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Clustering trees
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/anomaly-trees/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Anomaly trees
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/components-and-rotations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Components and rotations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/solvers-and-optimizers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Solvers and optimizers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Blog
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Blog
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overview
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prescriptive-inventory-replenishment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Prescriptive Replenishment
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../segregate-first-two-stage-survival-trees/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-do-three-separate-churn-classifiers-get-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What do three separate churn classifiers get wrong?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-is-churn-defined-here" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How is churn defined here?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-the-two-stage-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What is the two-stage design?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-customers-are-at-risk-and-what-do-their-rules-say" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which customers are at risk, and what do their rules say?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-does-the-90-day-number-hide" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What does the 90-day number hide?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#does-two-stage-beat-a-single-survival-tree" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Does two-stage beat a single survival tree?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#does-honesty-split-sample-estimation-help" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Does honesty (split-sample estimation) help?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-churn-prediction-model-should-you-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which churn prediction model should you use?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-are-the-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What are the limits?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-do-i-reproduce-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How do I reproduce it?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why-credit-scoring-needs-glass-box-trees/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Credit Scoring and Trees
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uplift-modeling-with-causal-trees/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Causal Uplift Modeling
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../zero-imputation-predictive-maintenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Zero-Imputation Maintenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../clinical-triage-rules-with-missing-labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clinical Triage Rules
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../review-queue-instead-of-a-score/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Review Queue Triage
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overview
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. Prepare data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/regression/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Regression
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/classification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Classification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/survival/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Survival
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/uplift/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Uplift
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/clustering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Clustering
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/anomaly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. Anomaly detection
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. Evaluate and monitor
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/metrics-plots/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. Metrics, diagnostics and calibration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/model-inspection-and-rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. Inspect a model: rules and stumps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Visualization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/serving-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Serving contract
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/advanced-modeling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. Extend a model tree
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/real-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Get the real datasets
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Examples
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmarks
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Benchmarks
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmarks/elo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overview
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmarks/elo_overall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overall Arena
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmarks/elo_board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Regression Arena
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmarks/elo_cla_board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Classification Arena
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmarks/regression-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Regression methods study
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../benchmarks/datasets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Datasets
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../field-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Field Notes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_10">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  API reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overview
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parameters Catalog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/model-tree/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  ModelTree
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clustering trees
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/anomaly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Anomaly & density trees
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Component & factor analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/rules/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rule-set models
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model reports & diagnostics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Metrics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/encoders/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Encoders & scalers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Feature functions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/solvers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Solvers & optimization
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/rust-generic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rust generic seam
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Data guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Model guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Metrics guide
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/reports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Evaluation reports
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-do-three-separate-churn-classifiers-get-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What do three separate churn classifiers get wrong?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-is-churn-defined-here" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How is churn defined here?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-the-two-stage-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What is the two-stage design?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-customers-are-at-risk-and-what-do-their-rules-say" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which customers are at risk, and what do their rules say?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-does-the-90-day-number-hide" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What does the 90-day number hide?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#does-two-stage-beat-a-single-survival-tree" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Does two-stage beat a single survival tree?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#does-honesty-split-sample-estimation-help" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Does honesty (split-sample estimation) help?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-churn-prediction-model-should-you-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which churn prediction model should you use?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-are-the-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What are the limits?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-do-i-reproduce-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How do I reproduce it?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+  
+    <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
+      <span>Published: 2026-12-02</span>
+      <span> · Updated: 2026-12-02</span>
+      <span> · mltreelib v0.4.21</span>
+    </div>
+  
+  
+                  
+
+  
+  
+
+
+<h1 id="customer-churn-prediction-who-leaves-and-when-one-curve-per-risk-group">Customer Churn Prediction: Who Leaves, and When? One Curve per Risk Group<a class="headerlink" href="#customer-churn-prediction-who-leaves-and-when-one-curve-per-risk-group" title="Permanent link">&para;</a></h1>
+<p><strong>Customer churn prediction</strong> usually means three classifiers: will this customer leave within 30, 60 or 90 days? Each one is fitted on its own, so their answers need not agree. On a real retailer's customers, the three probabilities fail to rise with the horizon for 18.4% (sd 7.6 points over 20 seeds) of held-out customers. A customer cannot be less likely to have left by day 90 than by day 30.</p>
+<p>The alternative here is two stages: a small risk tree, then one survival curve per leaf. The honest result is that it ties a single survival tree on accuracy. What it adds is one coherent curve for every risk group, including the long tail after day 90. All results are associations in past data, not causes.</p>
+<p>Companion post: <a href="../segregate-first-two-stage-survival-trees/">Customer segmentation: which RFM segments hold up</a> builds segments first and attaches the same kind of curves.</p>
+<h2 id="what-do-three-separate-churn-classifiers-get-wrong">What do three separate churn classifiers get wrong?<a class="headerlink" href="#what-do-three-separate-churn-classifiers-get-wrong" title="Permanent link">&para;</a></h2>
+<p>They can contradict each other, and they stop at day 90. Three classifiers give a probability at 30, 60 and 90 days, with no 180-day answer and no curve to score. For 18.4% of held-out customers (sd 7.6 points over seeds) the three probabilities do not rise with the horizon. A survival curve cannot do this by construction. Their ranking quality is on par with the alternatives: C-index 0.7354, against 0.7392 for a survival tree (Table 2).</p>
+<h2 id="how-is-churn-defined-here">How is churn defined here?<a class="headerlink" href="#how-is-churn-defined-here" title="Permanent link">&para;</a></h2>
+<p>A customer churns after 90 consecutive days without a purchase, and the 90-day clock starts at the snapshot for everyone. The data is UCI Online Retail II (CC BY 4.0): 1,067,371 invoice lines, 2009-12-01 to 2011-12-09. The snapshot is 2011-03-01 and the population is every customer with a purchase in the 365 days up to it, 4,276 customers. Cancellations, non-positive quantities and prices, and lines with no customer ID (243,007 lines) are dropped from purchases. Nothing is imputed.</p>
+<p>Exactly: the walk is the snapshot day followed by the customer's later purchases. Duration is the days from the snapshot to the last purchase before the first 90-day gap, and 0 if there is no purchase within 90 days of the snapshot. If no gap is observed before the data end, the customer is censored at 193 days (data end, minus 90, minus the snapshot). Since every censored customer is censored at the same 193 days, "churned by day h" is exactly observed for h up to 180.</p>
+<p>Why the snapshot, not the last purchase? An earlier version started each customer's clock at their last purchase before the snapshot. With a 12-month population, about 83% of customers then "churned at day 0" (anyone quiet for 90 days at the snapshot), and recency alone gave the answer. Starting at the snapshot keeps the question open for everyone.</p>
+<p>The result: 3,786 customers churn (88.5%), 490 are censored (11.5%), and 2,710 (63.4%) have duration 0. The share whose life ended within 30, 60, 90, 120 and 180 days is 69.8, 75.4, 82.4, 85.2 and 88.3%. This is a high-churn, mostly one-off-buyer population, so absolute numbers will differ in a subscription business.</p>
+<h2 id="what-is-the-two-stage-design">What is the two-stage design?<a class="headerlink" href="#what-is-the-two-stage-design" title="Permanent link">&para;</a></h2>
+<p>Stage one is a shallow risk tree. Stage two keeps its splits and replaces each leaf with a Kaplan-Meier survival curve through <code>tree.retrain(..., leaf_family="survival")</code>. One model then answers "how likely by day 30, 60 or 90" and "what happens after day 90". Trees are depth 3 with at least 100 rows per leaf and no pruning. Features look back from the snapshot only. Stage one comes in two designs.</p>
+<ul>
+<li><strong>Design B (90-day risk tree):</strong> a <code>ModelTree</code> on "churned within 90 days" (binary, mean leaf), then a survival curve per leaf.</li>
+<li><strong>Design A (four-class timing tree):</strong> a softmax <code>ModelTree</code> on the class of when life ended (0-30, 31-60, 61-90, more than 90 days), then a survival curve per leaf. <strong>A-ordinal</strong> regresses the duration capped at 180 days instead, which keeps the order of the classes that the multiclass tree ignores.</li>
+</ul>
+<p>The classes hold 69.8, 5.6, 7.0 and 17.6% of customers. The three stage-one targets pick almost the same splits (active days, recency, frequency, tenure); the retrained curves wash out most differences.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">prune</span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">,</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>                 <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"binomial"</span><span class="p">,</span> <span class="n">gain</span><span class="o">=</span><span class="s2">"deviance"</span><span class="p">)</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="n">churned_within_90_days</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="n">names</span><span class="p">)</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">tree</span><span class="o">.</span><span class="n">retrain</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="p">(</span><span class="n">duration</span><span class="p">,</span> <span class="n">event</span><span class="p">),</span> <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Check: after <code>retrain</code>, each leaf's S(90) equals the empirical share not churned among its rows, with a maximum difference of 3e-16, with and without honesty.</p>
+<h2 id="which-customers-are-at-risk-and-what-do-their-rules-say">Which customers are at risk, and what do their rules say?<a class="headerlink" href="#which-customers-are-at-risk-and-what-do-their-rules-say" title="Permanent link">&para;</a></h2>
+<p>The risk tree gives eight rules a marketing manager can read, an <strong>explainable AI</strong> summary in business terms. The table is Design B on seed 0, held-out customers, with S(h) the predicted share still active at day h.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Leaf</th>
+<th style="text-align: left;">Rule</th>
+<th style="text-align: right;">Stage-1 risk</th>
+<th style="text-align: right;">n test</th>
+<th style="text-align: right;">S(30)</th>
+<th style="text-align: right;">S(90)</th>
+<th style="text-align: right;">S(180)</th>
+<th style="text-align: right;">Observed churned &lt;=90</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">frequency &gt; 10 AND active_days &gt; 5 AND recency_days &lt;= 15</td>
+<td style="text-align: right;">0.091</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0.945</td>
+<td style="text-align: right;">0.909</td>
+<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">0.116</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td style="text-align: left;">recency_days &gt; 15 AND frequency &gt; 10 AND active_days &gt; 5</td>
+<td style="text-align: right;">0.307</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">0.802</td>
+<td style="text-align: right;">0.693</td>
+<td style="text-align: right;">0.584</td>
+<td style="text-align: right;">0.312</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">active_days &gt; 5 AND avg_basket_items &gt; 196 AND frequency &lt;= 10</td>
+<td style="text-align: right;">0.461</td>
+<td style="text-align: right;">52</td>
+<td style="text-align: right;">0.708</td>
+<td style="text-align: right;">0.539</td>
+<td style="text-align: right;">0.351</td>
+<td style="text-align: right;">0.481</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">2 &lt; active_days &lt;= 5 AND recency_days &lt;= 26</td>
+<td style="text-align: right;">0.672</td>
+<td style="text-align: right;">62</td>
+<td style="text-align: right;">0.496</td>
+<td style="text-align: right;">0.328</td>
+<td style="text-align: right;">0.191</td>
+<td style="text-align: right;">0.613</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">active_days &gt; 5 AND frequency &lt;= 10 AND avg_basket_items &lt;= 196</td>
+<td style="text-align: right;">0.684</td>
+<td style="text-align: right;">84</td>
+<td style="text-align: right;">0.540</td>
+<td style="text-align: right;">0.316</td>
+<td style="text-align: right;">0.219</td>
+<td style="text-align: right;">0.667</td>
+</tr>
+<tr>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;">active_days &lt;= 2 AND tenure_days &lt;= 74</td>
+<td style="text-align: right;">0.829</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">0.264</td>
+<td style="text-align: right;">0.171</td>
+<td style="text-align: right;">0.071</td>
+<td style="text-align: right;">0.891</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">recency_days &gt; 26 AND 2 &lt; active_days &lt;= 5</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">276</td>
+<td style="text-align: right;">0.313</td>
+<td style="text-align: right;">0.142</td>
+<td style="text-align: right;">0.077</td>
+<td style="text-align: right;">0.841</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">tenure_days &gt; 74 AND active_days &lt;= 2</td>
+<td style="text-align: right;">0.965</td>
+<td style="text-align: right;">654</td>
+<td style="text-align: right;">0.126</td>
+<td style="text-align: right;">0.035</td>
+<td style="text-align: right;">0.012</td>
+<td style="text-align: right;">0.956</td>
+</tr>
+</tbody>
+</table>
+<p>Stage-1 risk is the tree's estimated probability of churn within 90 days; the last column is what held-out customers did. The leaf curves are plotted below.</p>
+<p><img alt="Survival curves for each leaf of the 90-day risk tree" src="../../assets/churn_risk_timing_leaves.svg" /></p>
+<h2 id="what-does-the-90-day-number-hide">What does the 90-day number hide?<a class="headerlink" href="#what-does-the-90-day-number-hide" title="Permanent link">&para;</a></h2>
+<p>A lot, in the low-risk leaves. Leaf 6 has S(90) of 0.909, yet only 91.0% of its customers still active at day 90 are still active at day 180. In leaf 7 the figures are 0.693 and 84.3%. A 90-day probability alone would call both leaves safe; the curve shows that roughly 1 in 11 and 1 in 6 of those who looked safe at day 90 are gone by day 180. Of the customers still active at day 90, 97.0% (leaf 6) and 90.0% (leaf 7) are still active at day 120. Held-out customers in leaf 6 churned by day 180 at 20.9%, and in leaf 7 at 43.8%.</p>
+<h2 id="does-two-stage-beat-a-single-survival-tree">Does two-stage beat a single survival tree?<a class="headerlink" href="#does-two-stage-beat-a-single-survival-tree" title="Permanent link">&para;</a></h2>
+<p>No. It ties it on accuracy. Table 2 gives held-out results, mean &plusmn; sd over 20 seeds. C-index is Harrell's concordance (higher is better). IBS is the integrated Brier score over days 1 to 180 (lower is better). Calibration error is the share-weighted mean absolute gap between predicted and observed churn, per group of equal prediction (lower is better).</p>
+<p><strong>Table 2.</strong> Held-out results, mean &plusmn; sd over 20 seeds (main snapshot).</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Method</th>
+<th style="text-align: right;">Leaves</th>
+<th style="text-align: right;">C-index</th>
+<th style="text-align: right;">IBS (days 1-180)</th>
+<th style="text-align: right;">Cal. err. 90d</th>
+<th style="text-align: right;">Cal. err. 180d</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">B: binary 90-day risk, no honesty</td>
+<td style="text-align: right;">7.6</td>
+<td style="text-align: right;">0.7361 &plusmn; 0.0133</td>
+<td style="text-align: right;">0.1135 &plusmn; 0.0043</td>
+<td style="text-align: right;">0.0252</td>
+<td style="text-align: right;">0.0197</td>
+</tr>
+<tr>
+<td style="text-align: left;">B, honesty flag</td>
+<td style="text-align: right;">6.0</td>
+<td style="text-align: right;">0.7306 &plusmn; 0.0123</td>
+<td style="text-align: right;">0.1152 &plusmn; 0.0045</td>
+<td style="text-align: right;">0.0234</td>
+<td style="text-align: right;">0.0180</td>
+</tr>
+<tr>
+<td style="text-align: left;">B, split sample</td>
+<td style="text-align: right;">6.0</td>
+<td style="text-align: right;">0.7319 &plusmn; 0.0146</td>
+<td style="text-align: right;">0.1160 &plusmn; 0.0048</td>
+<td style="text-align: right;">0.0276</td>
+<td style="text-align: right;">0.0207</td>
+</tr>
+<tr>
+<td style="text-align: left;">A: four-class timing, no honesty</td>
+<td style="text-align: right;">7.8</td>
+<td style="text-align: right;">0.7398 &plusmn; 0.0128</td>
+<td style="text-align: right;">0.1129 &plusmn; 0.0046</td>
+<td style="text-align: right;">0.0269</td>
+<td style="text-align: right;">0.0210</td>
+</tr>
+<tr>
+<td style="text-align: left;">A, honesty flag</td>
+<td style="text-align: right;">6.0</td>
+<td style="text-align: right;">0.7356 &plusmn; 0.0114</td>
+<td style="text-align: right;">0.1147 &plusmn; 0.0046</td>
+<td style="text-align: right;">0.0228</td>
+<td style="text-align: right;">0.0173</td>
+</tr>
+<tr>
+<td style="text-align: left;">A, split sample</td>
+<td style="text-align: right;">5.9</td>
+<td style="text-align: right;">0.7369 &plusmn; 0.0146</td>
+<td style="text-align: right;">0.1154 &plusmn; 0.0046</td>
+<td style="text-align: right;">0.0258</td>
+<td style="text-align: right;">0.0210</td>
+</tr>
+<tr>
+<td style="text-align: left;">A-ordinal: capped duration, no honesty</td>
+<td style="text-align: right;">7.5</td>
+<td style="text-align: right;">0.7385 &plusmn; 0.0129</td>
+<td style="text-align: right;">0.1134 &plusmn; 0.0044</td>
+<td style="text-align: right;">0.0256</td>
+<td style="text-align: right;">0.0214</td>
+</tr>
+<tr>
+<td style="text-align: left;">A-ordinal, honesty flag</td>
+<td style="text-align: right;">5.5</td>
+<td style="text-align: right;">0.7319 &plusmn; 0.0108</td>
+<td style="text-align: right;">0.1151 &plusmn; 0.0047</td>
+<td style="text-align: right;">0.0196</td>
+<td style="text-align: right;">0.0174</td>
+</tr>
+<tr>
+<td style="text-align: left;">A-ordinal, split sample</td>
+<td style="text-align: right;">5.8</td>
+<td style="text-align: right;">0.7337 &plusmn; 0.0153</td>
+<td style="text-align: right;">0.1155 &plusmn; 0.0048</td>
+<td style="text-align: right;">0.0261</td>
+<td style="text-align: right;">0.0196</td>
+</tr>
+<tr>
+<td style="text-align: left;">Three classifiers (30/60/90)</td>
+<td style="text-align: right;">3 x 8</td>
+<td style="text-align: right;">0.7354 &plusmn; 0.0129</td>
+<td style="text-align: right;">n/a</td>
+<td style="text-align: right;">0.0252</td>
+<td style="text-align: right;">n/a</td>
+</tr>
+<tr>
+<td style="text-align: left;">Single-stage survival tree (log-rank)</td>
+<td style="text-align: right;">n/a</td>
+<td style="text-align: right;">0.7392 &plusmn; 0.0127</td>
+<td style="text-align: right;">0.1133 &plusmn; 0.0047</td>
+<td style="text-align: right;">0.0245</td>
+<td style="text-align: right;">0.0209</td>
+</tr>
+<tr>
+<td style="text-align: left;">One Kaplan-Meier curve</td>
+<td style="text-align: right;">n/a</td>
+<td style="text-align: right;">0.5000 &plusmn; 0.0000</td>
+<td style="text-align: right;">0.1557 &plusmn; 0.0046</td>
+<td style="text-align: right;">0.0100</td>
+<td style="text-align: right;">0.0092</td>
+</tr>
+</tbody>
+</table>
+<p>Every two-stage variant without honesty lands between 0.736 and 0.740 on C-index and 0.1129 to 0.1135 on IBS, against 0.7392 and 0.1133 for the single tree. The multiclass design A has the best mean C-index and IBS, but its margin is within one standard deviation across seeds (no paired test was run between A and the baseline). The classifiers have no 180-day answer and no IBS. One curve for everybody looks best on calibration only because it is one group.</p>
+<p>So the value of two stages is not accuracy over a survival tree. It is one model that gives the whole curve, from the 30, 60, 90 day view to the long tail; coherence across horizons by construction; and a readable risk-first split.</p>
+<h2 id="does-honesty-split-sample-estimation-help">Does honesty (split-sample estimation) help?<a class="headerlink" href="#does-honesty-split-sample-estimation-help" title="Permanent link">&para;</a></h2>
+<p>It adds at most a small calibration gain and costs ranking and Brier accuracy. Honesty means choosing the splits on one half of the customers and estimating the leaf curves on data the splits did not see, either with <code>ModelTree(honesty=True, honesty_fraction=0.5)</code> or by fitting the tree on one half and retraining on the other. Paired by seed, against no honesty (variant minus none):</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Variant</th>
+<th style="text-align: right;">IBS change</th>
+<th style="text-align: right;">Seeds with better IBS</th>
+<th style="text-align: right;">90-day calibration change</th>
+<th style="text-align: right;">Seeds with better calibration</th>
+<th style="text-align: right;">C-index change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">B, flag</td>
+<td style="text-align: right;">+0.0017</td>
+<td style="text-align: right;">3/20</td>
+<td style="text-align: right;">-0.0018</td>
+<td style="text-align: right;">11/20</td>
+<td style="text-align: right;">-0.0055</td>
+</tr>
+<tr>
+<td style="text-align: left;">B, split</td>
+<td style="text-align: right;">+0.0025</td>
+<td style="text-align: right;">2/20</td>
+<td style="text-align: right;">+0.0024</td>
+<td style="text-align: right;">8/20</td>
+<td style="text-align: right;">-0.0042</td>
+</tr>
+<tr>
+<td style="text-align: left;">A, flag</td>
+<td style="text-align: right;">+0.0018</td>
+<td style="text-align: right;">2/20</td>
+<td style="text-align: right;">-0.0041</td>
+<td style="text-align: right;">16/20</td>
+<td style="text-align: right;">-0.0042</td>
+</tr>
+<tr>
+<td style="text-align: left;">A, split</td>
+<td style="text-align: right;">+0.0025</td>
+<td style="text-align: right;">1/20</td>
+<td style="text-align: right;">-0.0011</td>
+<td style="text-align: right;">11/20</td>
+<td style="text-align: right;">-0.0030</td>
+</tr>
+<tr>
+<td style="text-align: left;">A-ordinal, flag</td>
+<td style="text-align: right;">+0.0017</td>
+<td style="text-align: right;">4/20</td>
+<td style="text-align: right;">-0.0061</td>
+<td style="text-align: right;">16/20</td>
+<td style="text-align: right;">-0.0066</td>
+</tr>
+<tr>
+<td style="text-align: left;">A-ordinal, split</td>
+<td style="text-align: right;">+0.0020</td>
+<td style="text-align: right;">1/20</td>
+<td style="text-align: right;">+0.0005</td>
+<td style="text-align: right;">9/20</td>
+<td style="text-align: right;">-0.0048</td>
+</tr>
+</tbody>
+</table>
+<p>Honesty worsens IBS by 0.0017 to 0.0025 (worse in 16 to 19 of 20 seeds in every case) and C-index by 0.003 to 0.007. Calibration at 90 days improves with the flag for the multiclass and ordinal trees (16 of 20 seeds, by 0.004 and 0.006) and is a coin flip for the binary tree (11 of 20). The split-sample version is no better than none on calibration (8 to 11 of 20), because its leaf curves rest on half the customers. Honest trees are also smaller, about 6 leaves against 7.6.</p>
+<p>In this data (about 3,000 training customers, strong signal) honesty is a small calibration gain at best, paid for in discrimination. It is not a win here. It does show why honest estimates exist: in seed 0, the honest leaf "active_days &gt; 5 AND recency_days &lt;= 43" had a stage-one churn estimate of 0.256 on the structure half, retrained survival says 0.384 churned by day 90, and held-out customers did 0.294. The structure-half estimate was optimistic; the estimation-half one was noisy.</p>
+<h2 id="which-churn-prediction-model-should-you-use">Which churn prediction model should you use?<a class="headerlink" href="#which-churn-prediction-model-should-you-use" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Only the best ranking or calibration:</strong> a single survival tree is as good (C-index 0.7392, IBS 0.1133). It is the simplest model.</li>
+<li><strong>One coherent answer per risk group, from day 30 to the long tail, with readable rules:</strong> the two-stage design (B or A). Pick B if the business question is "who is at risk in 90 days", A if the timing classes matter.</li>
+<li><strong>Honesty:</strong> consider it only if you need leaf estimates that are not tuned to the same customers as the splits, and accept the loss in IBS and C.</li>
+<li><strong>Retire three separate classifiers</strong> when probabilities must be consistent across horizons.</li>
+</ul>
+<h2 id="what-are-the-limits">What are the limits?<a class="headerlink" href="#what-are-the-limits" title="Permanent link">&para;</a></h2>
+<ul>
+<li>One retailer, one main snapshot day, one 90-day churn rule, a mostly one-off-buyer population. Rerun on your own data before relying on a number.</li>
+<li>63.4% have duration 0, so most of the signal is "who buys again at all". Leaves with few test customers (43 to 64) give noisy curves.</li>
+<li>These are associations in past data. A high-risk leaf is not evidence that a retention offer would change the outcome; that takes a randomised holdout.</li>
+<li>Other observations from the experiments: <code>extract_rules()</code> on a survival tree prints <code>THEN prediction = 0.0000</code> for every leaf (the conditions are right), and a regression <code>ModelTree</code> defaults to a linear leaf, so stage one sets <code>leaf="mean"</code>.</li>
+</ul>
+<h2 id="how-do-i-reproduce-it">How do I reproduce it?<a class="headerlink" href="#how-do-i-reproduce-it" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--with<span class="w"> </span>openpyxl<span class="w"> </span>--with<span class="w"> </span>matplotlib<span class="w"> </span>python<span class="w"> </span>examples/guides/churn_risk_timing.py
+</span></code></pre></div>
+<p>The script downloads UCI Online Retail II once through <code>mltreelib.datasets.load_online_retail_ii</code> (rows returned unchanged, pinned SHA-256). Matplotlib only draws the figure. Cleaning, snapshot, features and the churn rule are in <code>examples/guides/retail_snapshot.py</code>, shared with the segmentation post (<code>examples/guides/two_stage_survival.py</code>). The unedited output is in <code>references/research/2026-12-02-churn-segmentation-experiments.md</code>. Source: <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/churn_risk_timing.py">churn_risk_timing.py</a>.</p>
+<p>Next: <a href="../segregate-first-two-stage-survival-trees/">Customer segmentation: which RFM segments hold up, and when do they churn</a>.</p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../segregate-first-two-stage-survival-trees/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Customer Segmentation">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Customer Segmentation
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../why-credit-scoring-needs-glass-box-trees/" class="md-footer__link md-footer__link--next" aria-label="Next: Credit Scoring and Trees">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Credit Scoring and Trees
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.instant","navigation.tracking","navigation.top","navigation.footer","content.code.copy","search.suggest","search.highlight","content.tabs.link","content.footnote.tooltips","content.tooltips"],"redirect":null,"search":"../../assets/javascripts/workers/search.c47bb847.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.77dd0ce9.min.js"></script>
+      
+        <script src="../../assets/medium-zoom.min.js"></script>
+      
+        <script src="../../assets/zoom-init.js"></script>
+      
+        <script src="../../assets/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

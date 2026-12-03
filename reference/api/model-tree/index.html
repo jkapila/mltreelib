@@ -28,7 +28,7 @@
     
     
       
-        <title>ModelTree - mltreelib v0.4.20</title>
+        <title>ModelTree - mltreelib v0.4.21</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -962,7 +962,34 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../blog/churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
 
     
   </span>
@@ -3568,9 +3595,14 @@ this uses the fitted family, not the empirical target t-digest.</p>
 </span></code></pre></div>
 <p>Explain a k-NN prediction for a single query row (neighbors, distances, targets, weights, aggregation).</p>
 <h3 id="modeltreeextract_rules">ModelTree.extract_rules<a class="headerlink" href="#modeltreeextract_rules" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">extract_rules</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prune</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cf</span><span class="o">=</span><span class="mf">0.25</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">extract_rules</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prune</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cf</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span> <span class="n">simplify</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Extract a C5.0-style rule set from this fitted tree.</p>
+<p><code>simplify="none"</code> keeps one rule per leaf (reproduces <code>predict</code>);
+<code>"pessimistic"</code> (default) drops preconditions by the pessimistic error
+bound and needs <code>x</code>, <code>y</code>. <code>prune</code> is the legacy boolean form.
+Survival rule text reports the Kaplan-Meier median or states that it
+is not reached. Numeric rule predictions remain unchanged.</p>
 <h3 id="modeltreefast_interactions">ModelTree.fast_interactions<a class="headerlink" href="#modeltreefast_interactions" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">fast_interactions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
@@ -3630,8 +3662,13 @@ this uses the fitted family, not the empirical target t-digest.</p>
 <p>Fitted leaf models with their empirical target distribution stats.</p>
 <p>Args: none.</p>
 <p>Returns: one dict per leaf with <code>cols</code>, <code>coef</code>, <code>na_coef</code>,
-<code>intercept</code>, <code>response_constant</code>, <code>n</code>, <code>mean</code>, <code>std</code>, <code>min</code>, <code>max</code>,
-<code>quantiles</code>.
+<code>intercept</code>, <code>na_fallback</code> (secondary model dict with <code>cols</code>, <code>coef</code>,
+<code>intercept</code>, <code>n</code>, or None), <code>na_warnings</code>, <code>response_constant</code>, <code>n</code>, <code>mean</code>, <code>std</code>, <code>min</code>, <code>max</code>,
+<code>quantiles</code>, <code>fit_summary</code>.
+<code>fit_summary</code> is None unless a Gaussian linear leaf has valid statistics; else a dict with
+<code>penalty</code> (None, "ridge", "lasso", "elastic_net"), <code>residual_se</code>, <code>r_squared</code>,
+<code>adj_r_squared</code>, <code>effective_df</code>, <code>df_residual</code>, <code>n_nonzero</code> (l1 only) and, for OLS and
+ridge only, <code>std_err</code>, <code>t_value</code>, <code>p_value</code> (intercept first, then <code>cols</code>).
 Linear <code>coef</code>, <code>na_coef</code>, and <code>intercept</code> use the family's link scale
 (identity, logit, or log); <code>mean</code> and other stats describe raw targets.
 Constant leaves have no link-scale coefficient vector: <code>intercept</code>
@@ -3803,9 +3840,40 @@ depth/per node candidate counts, precision grid, timings.</p>
 </span></code></pre></div>
 <p>Return the explicitly configured growth options.</p>
 <h2 id="leafcontrol">LeafControl<a class="headerlink" href="#leafcontrol" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-43-1"><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">LeafControl</span><span class="p">(</span><span class="n">leaf</span><span class="o">=</span><span class="s1">'linear'</span><span class="p">,</span> <span class="n">leaf_family</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_solver</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_cols</span><span class="o">=</span><span class="s1">'all'</span><span class="p">,</span> <span class="n">l1</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">leaf_digest</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tau</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">huber_delta</span><span class="o">=</span><span class="mf">1.345</span><span class="p">,</span> <span class="n">expectile_tau</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">non_negative</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">non_negative_intercept</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">nb_alpha</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">beta_phi</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group_l2</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_features</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_monotone</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">monotone</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mars_degree</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">mars_terms</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">mars_penalty</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">tweedie_p</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">tobit_threshold</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">knn_k</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">knn_k_validity</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">knn_variant</span><span class="o">=</span><span class="s1">'uniform'</span><span class="p">,</span> <span class="n">knn_metric</span><span class="o">=</span><span class="s1">'euclidean'</span><span class="p">,</span> <span class="n">knn_gamma</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">knn_p</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">events</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">treatments</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_classes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">shrinkage</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">max_classes</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span> <span class="n">leaf_na_policy</span><span class="o">=</span><span class="s1">'drop_fallback'</span><span class="p">,</span> <span class="n">aft_dist</span><span class="o">=</span><span class="s1">'weibull'</span><span class="p">,</span> <span class="n">cure_fraction</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">spline_knots</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">family</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-43-1"><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">LeafControl</span><span class="p">(</span><span class="n">leaf</span><span class="o">=</span><span class="s1">'linear'</span><span class="p">,</span> <span class="n">leaf_family</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_solver</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_cols</span><span class="o">=</span><span class="s1">'all'</span><span class="p">,</span> <span class="n">l1</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">leaf_digest</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tau</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">huber_delta</span><span class="o">=</span><span class="mf">1.345</span><span class="p">,</span> <span class="n">expectile_tau</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">non_negative</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">non_negative_intercept</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">nb_alpha</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">beta_phi</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group_l2</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">standardize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_features</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_monotone</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">monotone</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mars_degree</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">mars_terms</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">mars_penalty</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">tweedie_p</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">tobit_threshold</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">knn_k</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">knn_k_validity</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">knn_variant</span><span class="o">=</span><span class="s1">'uniform'</span><span class="p">,</span> <span class="n">knn_metric</span><span class="o">=</span><span class="s1">'euclidean'</span><span class="p">,</span> <span class="n">knn_gamma</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">knn_p</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">events</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">treatments</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_classes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">shrinkage</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">max_classes</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span> <span class="n">leaf_na_policy</span><span class="o">=</span><span class="s1">'drop_fallback'</span><span class="p">,</span> <span class="n">aft_dist</span><span class="o">=</span><span class="s1">'weibull'</span><span class="p">,</span> <span class="n">cure_fraction</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">spline_knots</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">family</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Parameter controls for fitting leaf models independently of tree topology.</p>
+<p>Defaults and meaning of every parameter:</p>
+<ul>
+<li><code>leaf='linear'</code>: leaf model kind.</li>
+<li><code>leaf_family=None</code>: response family (default Gaussian, or inferred from the target).</li>
+<li><code>leaf_solver=None</code>: optimizer (default IRLS for Gaussian, L-BFGS for other families).</li>
+<li><code>leaf_cols='all'</code>: predictor columns the leaf model may use.</li>
+<li><code>l1=0.0</code>: lasso penalty on the standardized coefficients (intercept unpenalized).</li>
+<li><code>l2=0.5</code>: ridge penalty on the standardized coefficients (intercept unpenalized).</li>
+<li><code>standardize=True</code>: fit linear leaves on centred, unit-variance columns (statistics from
+  observed values only; constant columns left unscaled) and report coefficients and standard
+  errors in original units; penalties act on the standardized scale. <code>False</code> fits and
+  penalizes on the raw scale. Applies to Gaussian/GLM IRLS, L-BFGS and coordinate descent;
+  quantile, Huber, expectile, negative binomial, beta, NNLS and evolutionary solvers use the raw scale.</li>
+<li><code>leaf_digest=True</code>: keep each leaf's t-digest for quantile and interval prediction.</li>
+<li><code>tau=0.5</code>, <code>huber_delta=1.345</code>, <code>expectile_tau=0.5</code>: quantile level, Huber constant, expectile level.</li>
+<li><code>non_negative=False</code>, <code>non_negative_intercept=False</code>: constrain slopes (and intercept) to be non-negative.</li>
+<li><code>nb_alpha=None</code>, <code>beta_phi=None</code>: fixed negative binomial dispersion or beta precision (estimated when None).</li>
+<li><code>group_l2=0.0</code>, <code>groups=None</code>: group lasso penalty and coefficient groups. Non-empty groups or positive group_l2 require <code>leaf_solver="ccd"</code>.</li>
+<li><code>leaf_features=None</code>, <code>leaf_monotone=None</code>, <code>monotone=None</code>: explicit leaf columns and monotone signs.</li>
+<li><code>mars_degree=1</code>, <code>mars_terms=10</code>, <code>mars_penalty=2.0</code>: MARS leaf interaction degree, term cap and GCV penalty.</li>
+<li><code>tweedie_p=1.5</code>, <code>tobit_threshold=0.0</code>: Tweedie power and Tobit censoring threshold.</li>
+<li><code>knn_k=5</code>, <code>knn_k_validity=5</code>, <code>knn_variant='uniform'</code>, <code>knn_metric='euclidean'</code>, <code>knn_gamma=None</code>, <code>knn_p=2.0</code>: KNN leaf settings.</li>
+<li><code>events=None</code>, <code>treatments=None</code>, <code>n_classes=None</code>: survival events, causal treatments, softmax class count.</li>
+<li><code>shrinkage=0.0</code>: hierarchical leaf shrinkage (0 is off).</li>
+<li><code>max_classes=256</code>: histogram class cap for integer targets.</li>
+<li><code>leaf_na_policy='drop_fallback'</code>: missing-value handling inside leaves.</li>
+<li><code>aft_dist='weibull'</code>, <code>cure_fraction=None</code>, <code>spline_knots=3</code>: survival leaf options.</li>
+</ul>
+<p>With <code>standardize=True</code>, <code>l1</code> and <code>l2</code> keep their sum-form meaning (loss plus penalty) on
+unit-variance columns, so they differ from the same values on raw columns, and penalized
+leaves fit different values than with <code>standardize=False</code>.</p>
 <h3 id="leafcontrolwith_params">LeafControl.with_params<a class="headerlink" href="#leafcontrolwith_params" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-44-1"><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a><span class="n">with_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_family</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_cols</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">l1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_digest</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tau</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_features</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_monotone</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mars_degree</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mars_terms</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mars_penalty</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tweedie_p</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tobit_threshold</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>

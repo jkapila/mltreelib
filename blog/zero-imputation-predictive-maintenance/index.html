@@ -28,7 +28,7 @@
     
     
       
-        <title>Zero-Imputation Predictive Maintenance: Native Missing-Value Decision Trees on 76,000 Scania Trucks - mltreelib v0.4.20</title>
+        <title>Zero-Imputation Predictive Maintenance: Native Missing-Value Decision Trees on 76,000 Scania Trucks - mltreelib v0.4.21</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-11-16"
-    ,"dateModified": "2026-11-29"
+    ,"dateModified": "2026-12-02"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -964,7 +964,34 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
 
     
   </span>
@@ -2724,8 +2751,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-11-16</span>
-      <span> · Updated: 2026-11-29</span>
-      <span> · mltreelib v0.4.20</span>
+      <span> · Updated: 2026-12-02</span>
+      <span> · mltreelib v0.4.21</span>
     </div>
   
   
@@ -2829,12 +2856,12 @@
 <hr />
 <h2 id="4-single-seed-inspection-diagnostics-seed-42">4. Single-Seed Inspection Diagnostics (Seed 42)<a class="headerlink" href="#4-single-seed-inspection-diagnostics-seed-42" title="Permanent link">&para;</a></h2>
 <p>The following recorded diagnostics use the standalone script's held-out partition (50,000 train, 13,000 validation, 13,000 test records; seed 42). The snippet above uses a different split implementation and does not reproduce these numbers.</p>
-<p>The validation optimizer chooses <strong><span class="arithmatex">\(\tau^* = 0.012\)</span></strong> (below the theoretical cutoff <span class="arithmatex">\(\tau^* \approx 0.0196\)</span>):
-- <strong>Total Fleet Cost</strong>: <strong>$14,040</strong> on 13,000 test trucks.
-- <strong>Missed Breakdowns (FN @ $500)</strong>: Only <strong>8 missed failures</strong> out of 238 total distress cases (<strong>96.6% recall</strong>).
-- <strong>Workshop Inspections (FP @ $10)</strong>: <strong>1,004 false workshop checks</strong> across 12,762 healthy trucks (7.9% false alert rate).
-- <strong>Inspection Load</strong>: Routes <strong>9.5% of the fleet</strong> (1,234 trucks) to proactive workshop inspection.
-- <strong>Discrimination</strong>: AUROC reaches <strong>0.9785</strong>, Average Precision reaches <strong>0.5985</strong>, and Brier score is <strong>0.0095</strong>.</p>
+<p>The validation optimizer chooses <strong><span class="arithmatex">\(\tau^* = 0.024\)</span></strong> (slightly above the theoretical cutoff <span class="arithmatex">\(\tau^* \approx 0.0196\)</span>):
+- <strong>Total Fleet Cost</strong>: <strong>$12,330</strong> on 13,000 test trucks.
+- <strong>Missed Breakdowns (FN @ $500)</strong>: <strong>14 missed failures</strong> out of 238 total distress cases (<strong>94.1% recall</strong>).
+- <strong>Workshop Inspections (FP @ $10)</strong>: <strong>533 false workshop checks</strong> across 12,762 healthy trucks (4.2% false alert rate).
+- <strong>Inspection Load</strong>: Routes <strong>5.8% of the fleet</strong> (757 trucks) to proactive workshop inspection.
+- <strong>Discrimination</strong>: AUROC reaches <strong>0.9840</strong>, Average Precision reaches <strong>0.6624</strong>, and Brier score is <strong>0.0088</strong>.</p>
 <p><img alt="Scania Industrial Cost Curve and Telemetry Slices" src="../../assets/predictive_maintenance_cost_curve.png" /></p>
 <p>Panel A plots challenge cost and inspection volume across the recorded validation thresholds. Read the curves together: a low error cost can still produce an unmanageable queue. The figure's threshold grid does not reach 0.50, so it does not support a numeric comparison with that cutoff.</p>
 <p>Panel B compares complete and incomplete telemetry groups in the recorded test set. Complete records show 16.31% observed failure against 12.02% predicted risk, with only 141 trucks. Records with missing readings show 1.67% against 1.60%, with 12,859 trucks. Those group averages expose different populations; they do not establish calibration within either group. The smaller complete-record group especially needs uncertainty and repeated checks.</p>
@@ -2913,7 +2940,7 @@
 <li><strong>Missing-at-Random (MAR) vs Missing-Not-at-Random (MNAR)</strong>:
    While native split routing leverages missingness effectively, catastrophic bus failures that drop all 170 channels simultaneously yield uninformative records. Telemetry health monitors must differentiate between isolated sensor faults and complete telemetry blackout.</li>
 <li><strong>Depot Mechanic Throughput Constraints</strong>:
-   Triage thresholds that route 9.5% of the fleet to the workshop assume that service depots possess enough bays and certified technicians to process incoming inspections. If depot capacity is limited to 5% of the fleet, a constrained ranking policy (taking top <span class="arithmatex">\(K\)</span> highest-risk trucks) must supersede unconstrained thresholding.</li>
+   Triage thresholds that route 5.8% of the fleet to the workshop assume that service depots possess enough bays and certified technicians to process incoming inspections. If depot capacity is limited to 5% of the fleet, a constrained ranking policy (taking top <span class="arithmatex">\(K\)</span> highest-risk trucks) must supersede unconstrained thresholding.</li>
 </ol>
 <hr />
 <h2 id="reproduce-the-full-pipeline">Reproduce the Full Pipeline<a class="headerlink" href="#reproduce-the-full-pipeline" title="Permanent link">&para;</a></h2>

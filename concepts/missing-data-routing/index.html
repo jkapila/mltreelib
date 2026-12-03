@@ -28,7 +28,7 @@
     
     
       
-        <title>4. Native missing-data routing - mltreelib v0.4.20</title>
+        <title>4. Native missing-data routing - mltreelib v0.4.21</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -629,10 +629,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#c-na-indicator-linear-leaves" class="md-nav__link">
+  <a href="#c-missing-values-inside-leaf-models-leaf_na_policy" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        C. NA-Indicator Linear Leaves
+        C. Missing Values Inside Leaf Models (<code>leaf_na_policy</code>)
       </span>
     </span>
   </a>
@@ -1105,7 +1105,34 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
 
     
   </span>
@@ -2615,10 +2642,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#c-na-indicator-linear-leaves" class="md-nav__link">
+  <a href="#c-missing-values-inside-leaf-models-leaf_na_policy" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        C. NA-Indicator Linear Leaves
+        C. Missing Values Inside Leaf Models (<code>leaf_na_policy</code>)
       </span>
     </span>
   </a>
@@ -2698,7 +2725,7 @@
 <p><code>mltreelib</code> eliminates imputation completely through <strong>Native Rust-Level Missing Routing</strong>:
 - <strong>Learned Missing Direction (<code>missing_left</code>)</strong>: During node partition search, candidate splits score sending missing records to the left branch versus the right branch, selecting the direction that minimizes node deviance or SSE.
 - <strong>Surrogate Splits (<code>maxsurrogate=N</code>)</strong>: When a primary split feature is missing at prediction time, the tree inspects pre-computed correlated surrogate features to route the sample along the optimal path.
-- <strong>NA-Indicator Linear Leaves</strong>: Linear leaves fit dedicated indicator coefficients <span class="arithmatex">\(\beta_{\text{NA}, j}\)</span> for absent features, preserving local linear slopes for observed predictors.</p>
+- <strong>Leaf missing-value policy (<code>leaf_na_policy</code>)</strong>: the leaf models read missing values in their own columns under a separate setting. The default, <code>drop_fallback</code>, never imputes: it fits on observed rows and scores rows with gaps from a secondary model or the leaf mean (section 2.C).</p>
 <pre class="mermaid"><code>flowchart LR
     A["Incoming Feature Vector\n[x1, x2, ..., xk]"] --&gt; B{"Is Primary Split Feature\nx_j Observed?"}
 
@@ -2743,55 +2770,166 @@ For a candidate threshold <span class="arithmatex">\(\theta\)</span>, the partit
 <p>where <span class="arithmatex">\(n_{LL}\)</span> is the count of samples sent left by both rules, and <span class="arithmatex">\(n_{RR}\)</span> is the count sent right by both rules. The surrogate quality metric measures improvement over default majority routing:</p>
 <div class="arithmatex">\[\text{Agreement Ratio} = \frac{\lambda(s^*, s_k) - p_{\text{maj}}}{1 - p_{\text{maj}}}\]</div>
 <p>Surrogates with <span class="arithmatex">\(\text{Agreement Ratio} \le 0\)</span> are discarded. At inference time, if feature <span class="arithmatex">\(j\)</span> is absent, the highest-ranking surrogate with an observed value decides the branch direction.</p>
-<h3 id="c-na-indicator-linear-leaves">C. NA-Indicator Linear Leaves<a class="headerlink" href="#c-na-indicator-linear-leaves" title="Permanent link">&para;</a></h3>
-<p>When fitting linear model leaves on partially observed partitions, standard OLS crashes on <code>NaN</code>. <code>mltreelib</code> augments the local design matrix with binary missingness indicators <span class="arithmatex">\(m_{ij} = \mathbb{I}(x_{ij} \text{ is missing})\)</span>:</p>
-<div class="arithmatex">\[\hat{y}_i = \beta_0 + \sum_{j=1}^P \beta_j \cdot x_{ij} (1 - m_{ij}) + \sum_{j=1}^P \beta_{\text{NA}, j} \cdot m_{ij}\]</div>
-<p>Observed values contribute to continuous slopes <span class="arithmatex">\(\beta_j\)</span>, while missing states contribute discrete level adjustments <span class="arithmatex">\(\beta_{\text{NA}, j}\)</span> without distorting gradient estimates.</p>
+<h3 id="c-missing-values-inside-leaf-models-leaf_na_policy">C. Missing Values Inside Leaf Models (<code>leaf_na_policy</code>)<a class="headerlink" href="#c-missing-values-inside-leaf-models-leaf_na_policy" title="Permanent link">&para;</a></h3>
+<p>Splits route missing values with the rules above, whatever the leaf type. A leaf model that reads feature columns (linear and GLM leaves) needs its own rule for a row with a gap in one of those columns. <code>leaf_na_policy</code> picks it. The default is <code>"drop_fallback"</code> on every surface (Rust, Python and <code>LeafControl</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Policy</th>
+<th>Fit</th>
+<th>Predict, row has a missing leaf column</th>
+<th>Imputes?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"drop_fallback"</code> (default)</td>
+<td>Primary model on the leaf's rows with no missing leaf column. Secondary model on the dropped rows, using only the columns observed in all of them.</td>
+<td>Secondary model when every column it uses is observed, else the leaf mean.</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>"impute_local"</code> (opt-in)</td>
+<td>Fills each missing leaf column with the leaf's weighted mean, at fit time. A column with no observed value in the leaf is left out.</td>
+<td>Fills the gap with the same stored fit-time mean.</td>
+<td>Yes, model-internal: leaf means at fit and predict time</td>
+</tr>
+<tr>
+<td><code>"indicator"</code> (opt-in, not recommended for small leaves)</td>
+<td>Adds one <span class="arithmatex">\(\mathbb{1}\{\text{missing}\}\)</span> term per leaf column (<span class="arithmatex">\(\beta_{\text{NA}, j}\)</span>).</td>
+<td>Uses the indicator term.</td>
+<td>No, but the extra terms inflate small leaves</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>drop_fallback</code> in detail.</strong></p>
+<ul>
+<li><em>Primary model:</em> fit on the leaf's rows that are observed in every leaf-model column. A column with no observed value in the leaf is left out first.</li>
+<li><em>Secondary model:</em> the rows that were dropped are the rows missing at least one leaf column. The secondary model uses the columns observed in all of those rows (the rule is one column set, so a leaf holds at most two models). It is fitted when those rows number at least <code>p_sub + 2</code> (<code>p_sub</code> columns plus the intercept plus one residual degree of freedom). With fewer rows, or no common observed column, the leaf has no secondary model.</li>
+<li><em>Predict:</em> a row with no missing leaf column uses the primary model. A row whose missing columns are all outside the secondary model uses the secondary model. Any other row gets the leaf mean.</li>
+<li><em>Warnings:</em> a leaf column missing in at least 90% of the leaf's rows, and a leaf that dropped at least 50% of its rows from the primary fit, add a <code>[warning]</code> line to <code>training_log()</code> (at every <code>verbose</code> level) and to that leaf's <code>leaf_summary()</code> and <code>leaves()["na_warnings"]</code>. The summary also prints the secondary model with its n and columns.</li>
+</ul>
+<p><strong>Worked example.</strong> Sixty rows follow <code>y = 1 + 2*x1 + 3*x2</code>. Forty more rows miss <code>x2</code> and follow <code>y = 10 + 2*x1</code>. One leaf (<code>max_depth=0</code>) fits each policy. The row <code>[0.5, None]</code> has true value 11.</p>
+<!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">x</span> <span class="o">=</span> <span class="p">[[(</span><span class="n">i</span> <span class="o">%</span> <span class="mi">10</span><span class="p">)</span> <span class="o">/</span> <span class="mi">10</span><span class="p">,</span> <span class="p">((</span><span class="n">i</span> <span class="o">*</span> <span class="mi">7</span><span class="p">)</span> <span class="o">%</span> <span class="mi">13</span><span class="p">)</span> <span class="o">/</span> <span class="mi">13</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">60</span><span class="p">)]</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">y</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">a</span> <span class="o">+</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">b</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">x</span><span class="p">]</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">x</span> <span class="o">+=</span> <span class="p">[[(</span><span class="n">i</span> <span class="o">%</span> <span class="mi">10</span><span class="p">)</span> <span class="o">/</span> <span class="mi">10</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">40</span><span class="p">)]</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">y</span> <span class="o">+=</span> <span class="p">[</span><span class="mi">10</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">i</span> <span class="o">%</span> <span class="mi">10</span><span class="p">)</span> <span class="o">/</span> <span class="mi">10</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">40</span><span class="p">)]</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="k">for</span> <span class="n">policy</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"drop_fallback"</span><span class="p">,</span> <span class="s2">"impute_local"</span><span class="p">,</span> <span class="s2">"indicator"</span><span class="p">):</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">l1</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">leaf_na_policy</span><span class="o">=</span><span class="n">policy</span><span class="p">)</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">p_na</span><span class="p">,</span> <span class="n">p_obs</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">([[</span><span class="mf">0.5</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]])</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">policy</span><span class="si">:</span><span class="s2">14s</span><span class="si">}</span><span class="s2"> missing-x2 row: </span><span class="si">{</span><span class="n">p_na</span><span class="si">:</span><span class="s2">7.3f</span><span class="si">}</span><span class="s2">   complete row: </span><span class="si">{</span><span class="n">p_obs</span><span class="si">:</span><span class="s2">7.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">l1</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="n">leaf</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">leaves</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"leaf mean (the old fallback):"</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">leaf</span><span class="p">[</span><span class="s2">"mean"</span><span class="p">],</span> <span class="mi">3</span><span class="p">))</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"secondary model:"</span><span class="p">,</span> <span class="n">leaf</span><span class="p">[</span><span class="s2">"na_fallback"</span><span class="p">][</span><span class="s2">"cols"</span><span class="p">],</span> <span class="s2">"n ="</span><span class="p">,</span> <span class="n">leaf</span><span class="p">[</span><span class="s2">"na_fallback"</span><span class="p">][</span><span class="s2">"n"</span><span class="p">])</span>
+</span></code></pre></div>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>drop_fallback  missing-x2 row:  11.000   complete row:   3.500
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>impute_local   missing-x2 row:   6.412   complete row:   6.558
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>indicator      missing-x2 row:  11.000   complete row:   3.500
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>leaf mean (the old fallback): 6.312
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>secondary model: ['x0'] n = 40
+</span></code></pre></div>
+<p><code>drop_fallback</code> scores the missing-<code>x2</code> row from its secondary model (11.000, the true value) and the complete row from the primary model. <code>impute_local</code> fills <code>x2</code> with the leaf's fit-time mean at fit and predict time, so both rows are pulled toward the pooled fit. <code>indicator</code> also recovers the missing row here because each regime is exactly linear, but it carries an extra term per column.</p>
+<p><strong>Other leaf kinds.</strong> <code>leaf_na_policy</code> applies to linear-type leaves only. The table lists what every other leaf does with a missing value in a column it reads. No leaf imputes silently.</p>
+<table>
+<thead>
+<tr>
+<th>Leaf kind</th>
+<th>Missing value in a column the leaf reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mean, median, quantile, expectile, Huber, prob, odds (constant leaves)</td>
+<td>Reads no feature columns: nothing to handle.</td>
+</tr>
+<tr>
+<td>Linear / GLM (Gaussian, binomial, Poisson, gamma, ...)</td>
+<td><code>leaf_na_policy</code>, as above.</td>
+</tr>
+<tr>
+<td>Softmax (multinomial)</td>
+<td>Per-class linear models follow <code>leaf_na_policy</code> for fitting; at predict time a row with a gap gets the leaf class frequencies (no secondary model).</td>
+</tr>
+<tr>
+<td>Survival (Kaplan-Meier, Nelson-Aalen, competing risks)</td>
+<td>Reads no feature columns: nothing to handle.</td>
+</tr>
+<tr>
+<td>Causal (uplift, CATE)</td>
+<td>The difference-in-means effect reads no feature columns. The optional linear CATE follows <code>leaf_na_policy</code> per arm; at predict time a row with a gap gets the leaf's marginal effect.</td>
+</tr>
+<tr>
+<td>kNN</td>
+<td>Distances use only the coordinates observed in both rows (Gower-style pairwise deletion). A row with no observed coordinate is at distance 0 from every sample, so its neighbours are arbitrary: the prediction is the leaf average.</td>
+</tr>
+<tr>
+<td>MARS</td>
+<td>Fits on the leaf rows observed in every basis column. A row with a gap at predict time gets the leaf mean. (Before this change, MARS filled gaps with 0.)</td>
+</tr>
+<tr>
+<td>AFT and cure (uncured AFT)</td>
+<td>The fit adds indicator columns whatever <code>leaf_na_policy</code> says. At predict time a missing column contributes 0 to the linear predictor, which is the same as filling the value with 0, and the fitted indicator term is ignored. This is a known gap and is not changed here; prefer complete columns for these leaves.</td>
+</tr>
+<tr>
+<td>Spline survival</td>
+<td>Covariate coefficients are not fitted (they stay 0), so missing values have no effect.</td>
+</tr>
+</tbody>
+</table>
 <p><strong>Next:</strong> section 3 fits a <code>ModelTree</code> with native routing and two surrogates per node on the Scania data, using the surrogate setting described in section 2.B.</p>
 <hr />
 <h2 id="3-benchmark-study-scania-truck-air-pressure-system-aps-failure">3. Benchmark Study: Scania Truck Air Pressure System (APS) Failure<a class="headerlink" href="#3-benchmark-study-scania-truck-air-pressure-system-aps-failure" title="Permanent link">&para;</a></h2>
 <p>We evaluate native routing against standard mean imputation on the <strong>Scania APS Failure</strong> benchmark (76,000 industrial truck diagnostic records, 171 sensor channels).</p>
 <!-- run -->
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">MetricsReport</span><span class="p">,</span> <span class="n">ModelTree</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># 1. Load Scania truck telemetry benchmark (first 10,000 rows in file order)</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">features</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="s2">"aa_000"</span><span class="p">,</span> <span class="s2">"ab_000"</span><span class="p">,</span> <span class="s2">"ac_000"</span><span class="p">,</span> <span class="s2">"ad_000"</span><span class="p">,</span> <span class="s2">"ae_000"</span><span class="p">,</span> <span class="s2">"af_000"</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="s2">"ag_000"</span><span class="p">,</span> <span class="s2">"ag_001"</span><span class="p">,</span> <span class="s2">"ag_002"</span><span class="p">,</span> <span class="s2">"ag_003"</span><span class="p">,</span> <span class="s2">"ag_004"</span><span class="p">,</span> <span class="s2">"ag_005"</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">]</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">ds_full</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="s2">"APSFailure"</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">"AirPressureSystemFailure"</span><span class="p">,</span> <span class="n">features</span><span class="o">=</span><span class="n">features</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="n">ds_12k</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">ds_full</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">test_size</span><span class="o">=</span><span class="n">ds_full</span><span class="o">.</span><span class="n">n_rows</span> <span class="o">-</span> <span class="mi">12000</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="n">pct_missing</span> <span class="o">=</span> <span class="n">ds_12k</span><span class="o">.</span><span class="n">missing</span><span class="p">()[</span><span class="s2">"per_column"</span><span class="p">][</span><span class="s2">"ab_000"</span><span class="p">][</span><span class="s2">"pct_missing"</span><span class="p">]</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ab_000 missing in first 12,000 rows: </span><span class="si">{</span><span class="n">pct_missing</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="n">ds</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">ds_full</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">test_size</span><span class="o">=</span><span class="n">ds_full</span><span class="o">.</span><span class="n">n_rows</span> <span class="o">-</span> <span class="mi">10000</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">test_size</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="n">y_train</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"pos"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">else</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">train</span><span class="o">.</span><span class="n">y</span><span class="p">]</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="n">y_test</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"pos"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">else</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">test</span><span class="o">.</span><span class="n">y</span><span class="p">]</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="c1"># 2. Fit ModelTree with Native Missing Routing and 2 Surrogates per node</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="n">tree_native</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>    <span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>    <span class="n">min_rows</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>    <span class="n">maxsurrogate</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>    <span class="n">leaf</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">,</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>    <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"binomial"</span><span class="p">,</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>    <span class="n">gain</span><span class="o">=</span><span class="s2">"deviance"</span><span class="p">,</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="p">)</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="n">tree_native</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="n">features</span><span class="p">,</span> <span class="n">dtypes</span><span class="o">=</span><span class="n">train</span><span class="o">.</span><span class="n">dtypes</span><span class="p">)</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="c1"># 3. Evaluate on held-out test telemetry</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="n">probs</span> <span class="o">=</span> <span class="n">tree_native</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">test</span><span class="p">)</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="n">rep</span> <span class="o">=</span> <span class="n">MetricsReport</span><span class="p">(</span><span class="s2">"classification"</span><span class="p">,</span> <span class="n">y_true</span><span class="o">=</span><span class="n">y_test</span><span class="p">,</span> <span class="n">proba</span><span class="o">=</span><span class="n">probs</span><span class="p">)</span>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Native Routing -&gt; Average Precision: </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'average_precision'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, ROC-AUC: </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'auc'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">MetricsReport</span><span class="p">,</span> <span class="n">ModelTree</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># 1. Load Scania truck telemetry benchmark (first 10,000 rows in file order)</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">features</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="s2">"aa_000"</span><span class="p">,</span> <span class="s2">"ab_000"</span><span class="p">,</span> <span class="s2">"ac_000"</span><span class="p">,</span> <span class="s2">"ad_000"</span><span class="p">,</span> <span class="s2">"ae_000"</span><span class="p">,</span> <span class="s2">"af_000"</span><span class="p">,</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="s2">"ag_000"</span><span class="p">,</span> <span class="s2">"ag_001"</span><span class="p">,</span> <span class="s2">"ag_002"</span><span class="p">,</span> <span class="s2">"ag_003"</span><span class="p">,</span> <span class="s2">"ag_004"</span><span class="p">,</span> <span class="s2">"ag_005"</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="p">]</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="n">ds_full</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="s2">"APSFailure"</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">"AirPressureSystemFailure"</span><span class="p">,</span> <span class="n">features</span><span class="o">=</span><span class="n">features</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="p">)</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="n">ds_12k</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">ds_full</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">test_size</span><span class="o">=</span><span class="n">ds_full</span><span class="o">.</span><span class="n">n_rows</span> <span class="o">-</span> <span class="mi">12000</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="n">pct_missing</span> <span class="o">=</span> <span class="n">ds_12k</span><span class="o">.</span><span class="n">missing</span><span class="p">()[</span><span class="s2">"per_column"</span><span class="p">][</span><span class="s2">"ab_000"</span><span class="p">][</span><span class="s2">"pct_missing"</span><span class="p">]</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ab_000 missing in first 12,000 rows: </span><span class="si">{</span><span class="n">pct_missing</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="n">ds</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">ds_full</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">test_size</span><span class="o">=</span><span class="n">ds_full</span><span class="o">.</span><span class="n">n_rows</span> <span class="o">-</span> <span class="mi">10000</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">test_size</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="n">y_train</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"pos"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">else</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">train</span><span class="o">.</span><span class="n">y</span><span class="p">]</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="n">y_test</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"pos"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">else</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">test</span><span class="o">.</span><span class="n">y</span><span class="p">]</span>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="c1"># 2. Fit ModelTree with Native Missing Routing and 2 Surrogates per node</span>
+</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="n">tree_native</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span>
+</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>    <span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>    <span class="n">min_rows</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>    <span class="n">maxsurrogate</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+</span><span id="__span-2-26"><a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>    <span class="n">leaf</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">,</span>
+</span><span id="__span-2-27"><a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>    <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"binomial"</span><span class="p">,</span>
+</span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>    <span class="n">gain</span><span class="o">=</span><span class="s2">"deviance"</span><span class="p">,</span>
+</span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="p">)</span>
+</span><span id="__span-2-30"><a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="n">tree_native</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="n">features</span><span class="p">,</span> <span class="n">dtypes</span><span class="o">=</span><span class="n">train</span><span class="o">.</span><span class="n">dtypes</span><span class="p">)</span>
+</span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>
+</span><span id="__span-2-32"><a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a><span class="c1"># 3. Evaluate on held-out test telemetry</span>
+</span><span id="__span-2-33"><a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a><span class="n">probs</span> <span class="o">=</span> <span class="n">tree_native</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">test</span><span class="p">)</span>
+</span><span id="__span-2-34"><a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a><span class="n">rep</span> <span class="o">=</span> <span class="n">MetricsReport</span><span class="p">(</span><span class="s2">"classification"</span><span class="p">,</span> <span class="n">y_true</span><span class="o">=</span><span class="n">y_test</span><span class="p">,</span> <span class="n">proba</span><span class="o">=</span><span class="n">probs</span><span class="p">)</span>
+</span><span id="__span-2-35"><a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a>
+</span><span id="__span-2-36"><a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Native Routing -&gt; Average Precision: </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'average_precision'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, ROC-AUC: </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'auc'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></code></pre></div>
 <!-- output -->
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ab_000 missing in first 12,000 rows: 77.4%
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>Native Routing -&gt; Average Precision: 0.4916, ROC-AUC: 0.9524
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ab_000 missing in first 12,000 rows: 77.4%
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Native Routing -&gt; Average Precision: 0.4916, ROC-AUC: 0.9524
 </span></code></pre></div>
 <p><strong>Next:</strong> section 4 explains what the printed metrics cover and which comparisons this page does not report.</p>
 <hr />

@@ -28,7 +28,7 @@
     
     
       
-        <title>12. Serving contract - mltreelib v0.4.20</title>
+        <title>12. Serving contract - mltreelib v0.4.21</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.20" class="md-header__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.20
+            mltreelib v0.4.21
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.20" class="md-nav__button md-logo" aria-label="mltreelib v0.4.20" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.20">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
 
     </a>
-    mltreelib v0.4.20
+    mltreelib v0.4.21
   </label>
   
     <div class="md-nav__source">
@@ -962,7 +962,34 @@
   <span class="md-ellipsis">
     
   
-  Customer Churn & Survival
+  Customer Segmentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../blog/churn-prediction-who-leaves-and-when/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customer Churn Prediction
 
     
   </span>
@@ -2682,7 +2709,7 @@
     Normalizer-&gt;&gt;Core: Fast Vector Traversal [x1, x2, ..., xk]
     Note over Core: Traverse internal split nodes using learned missing_left and surrogates
     Core-&gt;&gt;Leaf: Deliver to Terminal Leaf Node
-    Note over Leaf: Evaluate local linear model: y_hat = b0 + sum(bj * xj)
+    Note over Leaf: Evaluate the leaf model (a mean, or a fitted linear/GLM equation)
     Leaf-&gt;&gt;Decision: Continuous Raw Score / Probability
     Note over Decision: Apply calibrated threshold (e.g. p &gt;= 0.20 -&gt; Review Queue)
     Decision--&gt;&gt;Client: Final Actionable Prediction &amp; Audit Path</code></pre>
@@ -2733,7 +2760,7 @@
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">assert</span> <span class="n">pickle</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">pickle</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">model</span><span class="p">))</span><span class="o">.</span><span class="n">predict</span><span class="p">([</span><span class="n">row</span><span class="p">])</span> <span class="o">==</span> <span class="n">expected</span>
 </span></code></pre></div>
 <p>Persistence rejects Python callbacks in the model configuration. Keep the package version with each artifact and check predictions before upgrading the serving environment. Use <code>extract_rules()</code> for rule inspection and load pickle data only from trusted sources.</p>
-<p>The artifact contains the training rows and targets retained for neighbor adjustments. Apply the same access controls you use for training data.</p>
+<p>Every saved <code>ModelTree</code> stores the training rows and targets (used for neighbor adjustments), so the artifact contains training data. Apply the same access controls you use for training data.</p>
 <p><strong>Next:</strong> section 4 lists the release checks, starting with a comparison of the in-process prediction against the intended serving path, which needs the reloaded model from section 3.</p>
 <h2 id="4-checks-before-release">4. Checks before release<a class="headerlink" href="#4-checks-before-release" title="Permanent link">&para;</a></h2>
 <ol>
@@ -2760,7 +2787,25 @@ category strings in the checked mixed-data case.</p>
 <p>The DOT export in the checked build labels numeric branches as <code>&lt;=</code> and <code>&gt;</code>.
 Use the fitted model to check predictions below, at, and above a threshold
 before translating a diagram into executable rules.</p>
+<!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">xs</span> <span class="o">=</span> <span class="p">[[</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)]</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">40</span><span class="p">)]</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">ys</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">20</span> <span class="o">+</span> <span class="p">[</span><span class="mf">10.0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">20</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">stump</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">)</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">stump</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">ys</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"v"</span><span class="p">])</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">t</span> <span class="o">=</span> <span class="n">stump</span><span class="o">.</span><span class="n">splits</span><span class="p">()[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"threshold"</span><span class="p">]</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"below"</span><span class="p">,</span> <span class="n">t</span> <span class="o">-</span> <span class="mf">0.5</span><span class="p">),</span> <span class="p">(</span><span class="s2">"at"</span><span class="p">,</span> <span class="n">t</span><span class="p">),</span> <span class="p">(</span><span class="s2">"above"</span><span class="p">,</span> <span class="n">t</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)]:</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2"> threshold </span><span class="si">{</span><span class="n">t</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">: x=</span><span class="si">{</span><span class="n">v</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">stump</span><span class="o">.</span><span class="n">predict</span><span class="p">([[</span><span class="n">v</span><span class="p">]])[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span></code></pre></div>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>below threshold 19: x=18.5 -&gt; 0.0
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>at threshold 19: x=19 -&gt; 0.0
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>above threshold 19: x=19.5 -&gt; 10.0
+</span></code></pre></div>
+<p>The value at the threshold follows the <code>&lt;=</code> branch, and the value above it follows the <code>&gt;</code> branch. Repeat this check for every threshold you copy into a rule.</p>
 <h2 id="numerical-reproducibility">Numerical reproducibility<a class="headerlink" href="#numerical-reproducibility" title="Permanent link">&para;</a></h2>
+<p>This section matters for the checks above: it says how closely a reloaded or re-served model should match the in-process result.</p>
 <p>Results are computed in IEEE 754 double precision and are reproducible to about 12 significant digits on the same platform, build, BLAS/LAPACK and thread settings. The test suite checks this at a relative tolerance of 1e-12. We make no guarantee of bit-identical output across operating systems, CPUs, BLAS or LAPACK implementations, thread counts or library versions; differences in the last digits are expected. Randomized procedures are reproducible given the same seed and RNG kind; the seed-to-stream mapping may change across versions.</p>
 <ul>
 <li><strong>Same inputs, same model file.</strong> A saved model (<code>to_json</code>, <code>to_bytes</code>) holds no wall-clock timings, so refitting on identical data and settings on the same machine gives a byte-identical file. Total fit time is a diagnostic and is not part of the saved model.</li>
