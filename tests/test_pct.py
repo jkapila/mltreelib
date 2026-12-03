@@ -16,6 +16,25 @@ def test_cluster_warns_when_kind_does_not_use_n_clusters(kind):
         ClusterModel(kind=kind, n_clusters=2)
 
 
+@pytest.mark.parametrize("kind", ["pct", "cltree", "hdbscan"])
+def test_cluster_load_does_not_rewarn_unused_n_clusters(kind, tmp_path):
+    x = [[float(i), float(i % 4)] for i in range(24)]
+    with pytest.warns(UserWarning, match="n_clusters.*not used.*" + kind):
+        model = ClusterModel(kind=kind, n_clusters=2, max_depth=3, min_rows=4)
+    model.fit(x)
+    path = tmp_path / f"{kind}.json"
+    model.save(path)
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        loaded = ClusterModel.load(path)
+        from_json = ClusterModel.from_json(model.to_json())
+    assert not caught
+    assert loaded.n_clusters == 2
+    assert from_json.n_clusters == 2
+    assert loaded.predict(x) == model.predict(x)
+
+
 @pytest.mark.parametrize("kind", ["pct", "cltree", "hdbscan", "urf"])
 def test_cluster_omitted_n_clusters_does_not_warn(kind):
     with warnings.catch_warnings(record=True) as caught:

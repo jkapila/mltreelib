@@ -442,7 +442,9 @@ class ClusterModel(_UnsupervisedSnapshot):
                 try:
                     sub_model = type(self)(
                         kind=self.kind,
-                        n_clusters=self.n_clusters,
+                        n_clusters=self.n_clusters
+                        if self.kind in ("urf", "proximity", "forest")
+                        else None,
                         max_depth=self.max_depth,
                         min_rows=self.min_rows,
                         metric=self.metric,
@@ -475,6 +477,17 @@ class ClusterModel(_UnsupervisedSnapshot):
                 )
 
         self._cluster_warnings = warnings
+
+    @classmethod
+    def _construct_from_snapshot(cls, configuration: dict[str, Any]) -> ClusterModel:
+        cfg = dict(configuration)
+        n_clusters = cfg.pop("n_clusters", None)
+        kind = cfg.get("kind", "pct")
+        if isinstance(kind, str) and kind.lower().strip() in ("urf", "proximity", "forest"):
+            return cls(**configuration)
+        model = cls(**cfg, n_clusters=None)
+        model.n_clusters = n_clusters
+        return model
 
     def _snapshot_config(self) -> dict[str, Any]:
         return {
