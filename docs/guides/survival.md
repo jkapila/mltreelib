@@ -191,6 +191,9 @@ When subjects can experience mutually exclusive event causes (e.g. disease relap
 - **Unified Prediction API**: `tree.predict(X, kind="cif", times=times, cause=1)` and `tree.predict(X, kind="risk")`.
 - **Validation**: `MetricsReport("competing_risks", ...)` computing cause-specific Harrell's C, Uno's IPCW C-index, and time-dependent Brier scores.
 
+Pass `risk_scores={cause: scores}` for every cause in `cif_curves`.
+The report raises `ValueError` when risk scores are missing.
+
 ```python
 from mltreelib import MetricsReport, ModelTree
 
@@ -209,6 +212,10 @@ rep = MetricsReport(
     durations=durations_test,
     events=events_test,
     cif_curves={1: cif_cause1, 2: cif_cause2},
+    risk_scores={
+        1: tree.predict(X_test, kind="risk", cause=1),
+        2: tree.predict(X_test, kind="risk", cause=2),
+    },
     times=times,
 )
 print(rep)
