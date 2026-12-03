@@ -6,7 +6,6 @@ import math
 import random
 
 import pytest
-
 from mltreelib import ModelTree, RuleModel
 
 
@@ -41,12 +40,19 @@ def test_oner_matches_hand_computation():
     # their own bucket. Accuracy 12/12. Feature "b" cannot split (equal values)
     # and gets 6/12, so "a" is chosen.
     x = [[a, b] for a, b in zip(A, B)]
-    m = RuleModel(kind="oner", min_bucket=3).fit(x, [float(v) for v in Y], )
+    m = RuleModel(kind="oner", min_bucket=3).fit(
+        x,
+        [float(v) for v in Y],
+    )
     assert m.chosen_feature_ == 0
     rules = m.rules_
     assert len(rules) == 4
     assert "<= 3.5000" in rules[0] and "THEN prediction = 0.0000" in rules[0]
-    assert "> 3.5000" in rules[1] and "<= 7.5000" in rules[1] and "prediction = 1.0000" in rules[1]
+    assert (
+        "> 3.5000" in rules[1]
+        and "<= 7.5000" in rules[1]
+        and "prediction = 1.0000" in rules[1]
+    )
     assert "> 7.5000" in rules[2] and "prediction = 0.0000" in rules[2]
     assert "is missing" in rules[3] and "prediction = 1.0000" in rules[3]
     assert m.predict(x) == [float(v) for v in Y]
@@ -67,8 +73,10 @@ def test_oner_accuracy_never_below_zeror():
     for _ in range(5):
         x = [[rng.random() for _ in range(3)] for _ in range(80)]
         y = [float(rng.random() < 0.4) for _ in x]
-        acc = lambda m: sum(p == t for p, t in zip(m.predict(x), y)) / len(y)  # noqa: E731
-        assert acc(RuleModel(kind="oner").fit(x, y)) >= acc(RuleModel(kind="zeror").fit(x, y))
+        acc = lambda m: sum(p == t for p, t in zip(m.predict(x), y)) / len(y)
+        assert acc(RuleModel(kind="oner").fit(x, y)) >= acc(
+            RuleModel(kind="zeror").fit(x, y)
+        )
 
 
 def test_oner_categorical_by_value_and_regression_extension():
@@ -115,4 +123,3 @@ def test_rule_metrics_on_tree_rules_and_regression_mean_outcome():
         assert r["precision"] == pytest.approx(sum(ys) / len(ys))
     assert rep["coverage"] == 1.0
     assert rep["floor"]["rmse"] >= rep["rmse"]
-

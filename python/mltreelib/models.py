@@ -4,7 +4,13 @@ from collections.abc import Sequence
 
 from mltreelib.anomaly import AnomalyModel, AnomalyResult, AnomalyTree
 from mltreelib.cluster import ClusterModel, ClusterResult, ClusterTree
-from mltreelib.rules import RuleModel, RuleResult
+from mltreelib.rules import (
+    RuleExplanation,
+    RuleModel,
+    RuleResult,
+    explain_rules,
+    rule_ladder,
+)
 
 __all__ = [
     "AnomalyModel",
@@ -13,10 +19,13 @@ __all__ = [
     "ClusterModel",
     "ClusterResult",
     "ClusterTree",
+    "RuleExplanation",
     "RuleModel",
     "RuleResult",
     "distributions_to_quantiles",
+    "explain_rules",
     "histograms_to_quantiles",
+    "rule_ladder",
 ]
 
 

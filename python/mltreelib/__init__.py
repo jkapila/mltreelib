@@ -78,10 +78,13 @@ from mltreelib.models import (
     ClusterModel,
     ClusterResult,
     ClusterTree,
+    RuleExplanation,
     RuleModel,
     RuleResult,
     distributions_to_quantiles,
+    explain_rules,
     histograms_to_quantiles,
+    rule_ladder,
 )
 from mltreelib.report import ModelReport
 
@@ -164,6 +167,7 @@ __all__ = [
     "QuantileEncoder",
     "RandomCutTree",
     "Rule",
+    "RuleExplanation",
     "RuleModel",
     "RuleResult",
     "RuleSet",
@@ -184,6 +188,7 @@ __all__ = [
     "decomposed_transform",
     "detect_quantile_crossings",
     "distributions_to_quantiles",
+    "explain_rules",
     "fast_interaction_screen",
     "generate",
     "grouped_scale",
@@ -197,6 +202,7 @@ __all__ = [
     "load_uplift_dataset",
     "one_calibration",
     "plots",
+    "rule_ladder",
     "summarize",
     "survival_threshold",
     "trended_transform",
