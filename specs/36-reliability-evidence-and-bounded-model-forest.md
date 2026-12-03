@@ -223,7 +223,10 @@ numbers as the report, to about 12 significant digits.
 
 ## Part F: Rule Extraction for Any Model
 
-Status: Proposed (maintainer decision, 2026-12-02). Work ID S36-13. Rule
+Status: Partly landed (Unreleased on `feat/rule-ladder`): ZeroR, OneR, rule
+metrics (F3; stability still open), `explain_rules` with fidelity (F2) and
+`rule_ladder`. Open: PART (deferred; `kind="c50"` stays), F1 `rules()` on
+ensembles and `simplify="stability"`, saving ZeroR/OneR. Work ID S36-13. Rule
 extraction becomes a capability every model has, instead of a separate
 `RuleModel` estimator. It sits in this specification, not a new one, to
 avoid adding to the backlog of open specifications.
