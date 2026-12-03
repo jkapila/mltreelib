@@ -662,3 +662,52 @@ def test_survival_policy_and_threshold_validation_and_math():
         survival_threshold(d, e, r, cost=-1.0, min_flagged=2)
     with pytest.raises(ValueError, match="min_flagged"):
         survival_threshold(d, e, r, min_flagged=True)
+
+
+def test_classification_hosmer_lemeshow_hand_checked_and_reference():
+    # 1. Hand-computed 4-group fixture (df = 2 -> exact survival exp(-chi2/2))
+    probs = [0.1, 0.1, 0.2, 0.3, 0.35, 0.4, 0.55, 0.6, 0.65, 0.8, 0.85, 0.9]
+    y_true = [0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1]
+    res = Metrics().hosmer_lemeshow(y_true, probs, n_groups=4)
+    c1 = 0.6**2 / 0.4 + 0.6**2 / 2.6
+    c2 = 0.05**2 / 1.05 + 0.05**2 / 1.95
+    c3 = 0.2**2 / 1.8 + 0.2**2 / 1.2
+    c4 = 0.45**2 / 2.55 + 0.45**2 / 0.45
+    expected_stat = c1 + c2 + c3 + c4
+    expected_p = math.exp(-expected_stat / 2.0)
+    assert res["n_groups"] == 4
+    assert res["df"] == 2
+    assert math.isclose(res["statistic"], expected_stat, rel_tol=1e-12, abs_tol=1e-12)
+    assert math.isclose(res["p_value"], expected_p, rel_tol=1e-12, abs_tol=1e-12)
+    assert len(res["groups"]) == 4
+
+    # 2. Default deciles (g = 10, df = 8) inside MetricsReport("classification", ...)
+    # Cross-check against exact chi-square df=8 Erlang(4) closed form and a miscalibrated model.
+    p10 = [(i + 0.5) / 100.0 for i in range(100)]
+    y10 = [1 if (i % 10) < round(p * 10) else 0 for i, p in enumerate(p10)]
+    rep = MetricsReport("classification", y_true=y10, proba=p10)
+    direct = Metrics().hosmer_lemeshow(y10, p10)
+    assert rep["hosmer_lemeshow_df"] == 8
+    assert math.isclose(rep["hosmer_lemeshow_stat"], direct["statistic"], rel_tol=1e-12)
+    assert math.isclose(rep["hosmer_lemeshow_p"], direct["p_value"], rel_tol=1e-12)
+    z = direct["statistic"] / 2.0
+    exact_p8 = math.exp(-z) * (1.0 + z + z**2 / 2.0 + z**3 / 6.0)
+    assert math.isclose(rep["hosmer_lemeshow_p"], exact_p8, rel_tol=1e-12, abs_tol=1e-12)
+    assert rep.tables["hosmer_lemeshow"] == direct["groups"]
+    assert len(rep.tables["hosmer_lemeshow"]) == 10
+
+    # Strongly miscalibrated probabilities (inverted): p-value must be near 0
+    bad_rep = MetricsReport("classification", y_true=y10, proba=[1.0 - p for p in p10])
+    assert bad_rep["hosmer_lemeshow_p"] < 1e-6
+
+    # Missing None/NaN values are dropped cleanly
+    p_na = [None, float("nan")] + p10
+    y_na = [1, 0] + y10
+    assert math.isclose(
+        Metrics().hosmer_lemeshow(y_na, p_na)["statistic"],
+        direct["statistic"],
+        rel_tol=1e-12,
+    )
+
+    with pytest.raises(ValueError, match="n_groups >= 3"):
+        Metrics().hosmer_lemeshow(y10, p10, n_groups=2)

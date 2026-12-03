@@ -66,3 +66,33 @@ def test_eif_tree_oblique_isolation_and_categorical():
         "Outlier must be isolated earlier (shorter path length)"
     )
     assert outlier_score > normal_score, "Outlier must have higher anomaly score"
+
+
+def test_eif_scale_invariance_under_large_column_multiplier():
+    import random
+    from mltreelib import AnomalyModel, MetricsReport
+
+    rng = random.Random(42)
+    x_train = [[rng.gauss(0.0, 1.0) for _ in range(6)] for _ in range(500)]
+    x_test = [[rng.gauss(0.0, 1.0) for _ in range(6)] for _ in range(200)] + [
+        [rng.gauss(5.0, 1.0) if j == 1 else rng.gauss(0.0, 1.0) for j in range(6)]
+        for _ in range(30)
+    ]
+    y_test = [0] * 200 + [1] * 30
+
+    x_train_big = [[row[0] * 1e6] + row[1:] for row in x_train]
+    x_test_big = [[row[0] * 1e6] + row[1:] for row in x_test]
+
+    m_unit = AnomalyModel(kind="eif", max_depth=10, seed=42).fit(x_train)
+    m_big = AnomalyModel(kind="eif", max_depth=10, seed=42).fit(x_train_big)
+
+    s_unit = m_unit.predict(x_test, kind="score")
+    s_big = m_big.predict(x_test_big, kind="score")
+
+    auc_unit = MetricsReport("classification", y_true=y_test, proba=s_unit)["auc"]
+    auc_big = MetricsReport("classification", y_true=y_test, proba=s_big)["auc"]
+    assert abs(auc_unit - auc_big) < 1e-9
+    assert auc_big > 0.75
+
+    restored = AnomalyModel.from_json(m_big.to_json())
+    assert restored.predict(x_test_big, kind="score") == s_big

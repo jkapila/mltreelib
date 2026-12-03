@@ -125,7 +125,7 @@ impl ProximityTree {
             let mut vals: Vec<(usize, f64)> = indices
                 .iter()
                 .map(|&i| (i, data[i][dim]))
-                .filter(|(_, v)| !v.is_nan())
+                .filter(|(_, v)| v.is_finite())
                 .collect();
 
             if vals.len() < 2 * self.min_samples_leaf {
@@ -184,7 +184,7 @@ impl ProximityTree {
         // Partition
         for &i in indices {
             let v = data[i][best_dim];
-            if v.is_nan() || v <= best_val {
+            if !v.is_finite() || v <= best_val {
                 best_left.push(i);
             } else {
                 best_right.push(i);
@@ -238,7 +238,7 @@ impl ProximityTree {
             let val = self.nodes[curr].split_val;
             let v = row.get(dim).copied().unwrap_or(f64::NAN);
 
-            curr = if v.is_nan() || v <= val {
+            curr = if !v.is_finite() || v <= val {
                 self.nodes[curr].left_child.unwrap()
             } else {
                 self.nodes[curr].right_child.unwrap()

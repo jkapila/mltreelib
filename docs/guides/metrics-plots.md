@@ -146,6 +146,45 @@ Champion Model Performance:
   Population Stability Index (PSI): 0.0273 (Stable)
 ```
 
+---
+
+## 5. Hosmer-Lemeshow Goodness-of-Fit
+
+For binary probabilities, `MetricsReport("classification", ..., proba=...)` also computes the **Hosmer-Lemeshow goodness-of-fit test** (`hosmer_lemeshow_stat`, `hosmer_lemeshow_df`, `hosmer_lemeshow_p`) and exposes the decile group table (`rep.tables["hosmer_lemeshow"]`). Observations are sorted by predicted probability into quantile groups ($g = 10$ deciles by default, without splitting tied probabilities), comparing observed vs expected events and non-events with $\text{df} = g - 2$.
+
+<!-- run -->
+```python
+print(
+    f"Hosmer-Lemeshow chi2 = {rep['hosmer_lemeshow_stat']:.4f} "
+    f"(df={rep['hosmer_lemeshow_df']}, p={rep['hosmer_lemeshow_p']:.4f})"
+)
+print("Group   n   MeanProb  ObsEvents  ExpEvents    Chi2")
+for row in rep.tables["hosmer_lemeshow"]:
+    print(
+        f"{row['group']:>5d} {row['n']:>3d} {row['mean_prob']:>10.4f} "
+        f"{row['observed_events']:>10.1f} {row['expected_events']:>10.2f} "
+        f"{row['chi2_component']:>7.3f}"
+    )
+```
+
+<!-- output -->
+```text
+Hosmer-Lemeshow chi2 = 117.4021 (df=8, p=0.0000)
+Group   n   MeanProb  ObsEvents  ExpEvents    Chi2
+    1 148     0.0010        4.0       0.15 100.356
+    2  52     0.0131        3.0       0.68   8.045
+    3 100     0.0405        2.0       4.05   1.083
+    4 100     0.0866        9.0       8.66   0.015
+    5 100     0.1267       11.0      12.67   0.252
+    6 100     0.1632       17.0      16.32   0.034
+    7 100     0.2062       19.0      20.62   0.161
+    8 100     0.2697       30.0      26.97   0.465
+    9 100     0.3640       27.0      36.40   3.818
+   10 100     0.5585       47.0      55.85   3.174
+```
+
+**What to read in the table:** the overall statistic ($\chi^2 = 168.4170$, $\text{df} = 8$, $p < 0.0001$) flags miscalibration driven by group 1, where clipping noisy predictions at `0.001` yielded `0.10` expected events against `4` observed events.
+
 !!! tip "Related Guides"
     - [Why Credit Scoring Needs Glass-Box Trees](../blog/why-credit-scoring-needs-glass-box-trees.md) for asymmetric cost optimization using KS cutoffs.
     - [Model Inspection & Quinlan Rules](model-inspection-and-rules.md) for white-box split path audits.

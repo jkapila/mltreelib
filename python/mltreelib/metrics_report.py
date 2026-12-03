@@ -38,7 +38,9 @@ _REQUIRED: dict[str, tuple[str, ...]] = {
     "uplift": ("y_true", "treatment", "tau_pred"),
 }
 # Columns that print as whole numbers.
-_COUNT_KEYS = frozenset({"n", "decile", "bucket", "class", "support", "events"})
+_COUNT_KEYS = frozenset(
+    {"n", "decile", "bucket", "group", "class", "support", "events", "hosmer_lemeshow_df"}
+)
 # Text tables show the first 20 and last 5 rows of longer tables; .tables keeps all.
 _TEXT_HEAD, _TEXT_TAIL = 20, 5
 
@@ -889,12 +891,16 @@ class MetricsReport:
         gain = self._optional("gain_curve", yt, pr)
         cal = self._optional("calibration", yt, pr)
         dec = self._optional("decile_table", yt, pr)
+        hl = self._optional("hosmer_lemeshow", yt, pr)
         scalars = {
             "average_precision": pr_curve["average_precision"] if pr_curve else None,
             "ks": ks["ks"] if ks else None,
             "score_at_ks": ks["score_at_ks"] if ks else None,
             "tpr_at_ks": ks["tpr_at_ks"] if ks else None,
             "fpr_at_ks": ks["fpr_at_ks"] if ks else None,
+            "hosmer_lemeshow_stat": hl["statistic"] if hl else None,
+            "hosmer_lemeshow_df": hl["df"] if hl else None,
+            "hosmer_lemeshow_p": hl["p_value"] if hl else None,
         }
         tables = []
         if roc:
@@ -937,6 +943,14 @@ class MetricsReport:
             )
         if cal is not None:
             tables.append(("calibration", "Calibration bins", cal["bins"]))
+        if hl is not None:
+            tables.append(
+                (
+                    "hosmer_lemeshow",
+                    "Hosmer-Lemeshow goodness-of-fit decile groups",
+                    hl["groups"],
+                )
+            )
         self._add("Ranking and calibration", scalars, tables)
 
     def _one_vs_rest(

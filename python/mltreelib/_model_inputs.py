@@ -47,7 +47,7 @@ def _numeric_rows(x: Any) -> list[list[float | None]]:
 
 
 def _numeric_cell(value: Any) -> float | None:
-    if value is None:
+    if value is None or type(value).__name__ in ("NAType", "NaTType"):
         return None
     result = float(value)
     return result if isfinite(result) else None

@@ -2152,6 +2152,51 @@ impl PyMetrics {
         Ok(pyo3::types::PyList::new(py, out)?.into_any().unbind())
     }
 
+    /// Hosmer-Lemeshow goodness-of-fit test for binary predicted probabilities.
+    ///
+    /// Args:
+    ///     y_true: binary targets (0 or 1; None/NaN pairs are excluded).
+    ///     probs: predicted positive-class probabilities in [0, 1].
+    ///     n_groups: quantile group count (default 10, minimum 3).
+    ///
+    /// Returns: `{"statistic", "df", "p_value", "n_groups", "groups"}`.
+    #[pyo3(signature = (y_true, probs, n_groups = 10))]
+    fn hosmer_lemeshow(
+        &self,
+        py: Python<'_>,
+        y_true: Vec<Option<f64>>,
+        probs: Vec<Option<f64>>,
+        n_groups: usize,
+    ) -> PyResult<Py<PyDict>> {
+        let yt: Vec<f64> = y_true.into_iter().map(|v| v.unwrap_or(f64::NAN)).collect();
+        let pr: Vec<f64> = probs.into_iter().map(|v| v.unwrap_or(f64::NAN)).collect();
+        let res = mltreelib_core::metrics::hosmer_lemeshow(&yt, &pr, n_groups)
+            .map_err(PyValueError::new_err)?;
+        let out_groups: Vec<Py<PyDict>> = res
+            .groups
+            .iter()
+            .map(|g| {
+                let gd = PyDict::new(py);
+                let _ = gd.set_item("group", g.group);
+                let _ = gd.set_item("n", g.n);
+                let _ = gd.set_item("mean_prob", g.mean_prob);
+                let _ = gd.set_item("observed_events", g.observed_events);
+                let _ = gd.set_item("expected_events", g.expected_events);
+                let _ = gd.set_item("observed_non_events", g.observed_non_events);
+                let _ = gd.set_item("expected_non_events", g.expected_non_events);
+                let _ = gd.set_item("chi2_component", g.chi2_component);
+                gd.unbind()
+            })
+            .collect();
+        let d = PyDict::new(py);
+        d.set_item("statistic", res.statistic)?;
+        d.set_item("df", res.df)?;
+        d.set_item("p_value", res.p_value)?;
+        d.set_item("n_groups", res.n_groups)?;
+        d.set_item("groups", out_groups)?;
+        Ok(d.unbind())
+    }
+
     /// Stability index (PSI on scores, CSI on a feature column). Task:
     /// classification or regression monitoring.
     ///
@@ -7706,7 +7751,7 @@ impl PyPredictiveClusteringTree {
     fn fit(
         &mut self,
         x: Vec<Vec<Option<Bound<'_, PyAny>>>>,
-        y: Option<Vec<Vec<f64>>>,
+        y: Option<Vec<Vec<Option<f64>>>>,
         col_names: Option<Vec<String>>,
         dtypes: Option<Vec<String>>,
         target_names: Option<Vec<String>>,
@@ -7745,12 +7790,17 @@ impl PyPredictiveClusteringTree {
 
         let data: Vec<Vec<f64>> = coerced
             .into_iter()
-            .map(|row| row.into_iter().map(|opt| opt.unwrap_or(f64::NAN)).collect())
+            .map(|row| {
+                row.into_iter()
+                    .map(|opt| opt.filter(|v| v.is_finite()).unwrap_or(f64::NAN))
+                    .collect()
+            })
             .collect();
 
+        let y_mat = y.map(numeric_rows).transpose()?;
         self.inner.fit(
             &data,
-            y.as_deref(),
+            y_mat.as_deref(),
             Some(&names),
             Some(&resolved_dtypes),
             target_names.as_deref(),
@@ -7763,7 +7813,11 @@ impl PyPredictiveClusteringTree {
         let coerced = coerce_rows(x, &self.dtypes, &mut vocabs, false)?;
         let data: Vec<Vec<f64>> = coerced
             .into_iter()
-            .map(|row| row.into_iter().map(|opt| opt.unwrap_or(f64::NAN)).collect())
+            .map(|row| {
+                row.into_iter()
+                    .map(|opt| opt.filter(|v| v.is_finite()).unwrap_or(f64::NAN))
+                    .collect()
+            })
             .collect();
         Ok(data.iter().map(|r| self.inner.predict_cluster(r)).collect())
     }
@@ -7773,7 +7827,11 @@ impl PyPredictiveClusteringTree {
         let coerced = coerce_rows(x, &self.dtypes, &mut vocabs, false)?;
         let data: Vec<Vec<f64>> = coerced
             .into_iter()
-            .map(|row| row.into_iter().map(|opt| opt.unwrap_or(f64::NAN)).collect())
+            .map(|row| {
+                row.into_iter()
+                    .map(|opt| opt.filter(|v| v.is_finite()).unwrap_or(f64::NAN))
+                    .collect()
+            })
             .collect();
         Ok(data.iter().map(|r| self.inner.predict_prototype(r)).collect())
     }
