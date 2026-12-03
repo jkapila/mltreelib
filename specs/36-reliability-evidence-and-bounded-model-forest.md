@@ -328,13 +328,17 @@ A user cannot trust that the same model and penalty give the same answer.
 
 ### G1. One objective
 
-Every linear-type leaf minimises `loss/n + l1·Σ|b_j| + (l2/2)·Σ b_j²`, plus
-`group_l2·Σ_g √|g|·‖b_g‖₂` when groups are given:
-- `loss` is RSS/2 for Gaussian and −log-likelihood for the other families, normalised by the sum of weights;
+Every linear-type leaf minimises `loss + l1·Σ|b_j| + (l2/2)·Σ b_j²`, plus
+`group_l2·Σ_g √|g|·‖b_g‖₂` when groups are given (**sum form, kept as today**;
+maintainer decision 2026-12-03: "keep L1, L2 in the sum form; a per-observation
+penalty can be a different knob, don't confuse people"). Measured: this equals
+statsmodels/glmnet with `alpha = l/n` to 1e-6 (2026-12-03 baseline). The docs
+state that mapping; a separate per-observation knob may be added later:
+- `loss` is RSS/2 for Gaussian and −log-likelihood for the other families (weighted sums, not means);
 - coefficients are on standardized columns (default `standardize=True`), back-transformed to original units;
 - the intercept is never penalized; `penalty_factor` (per coefficient, 0 = unpenalized) is optional.
 
-These are the glmnet and statsmodels conventions, so `l1`/`l2` values carry over.
+To use a glmnet or statsmodels `alpha`, pass `l = alpha · n` (n = leaf weight sum).
 
 ### G2. One core
 
@@ -351,10 +355,11 @@ scaling.
 - L-BFGS and Newton are allowed for smooth objectives (unpenalized and ridge) and must agree with the core.
 - Penalties they cannot handle (L1, elastic net, group) raise a clear error naming the supported solver. They are never silently ignored.
 - Evolutionary solvers (CMA-ES, SHADE, …) stay available for non-convex custom objectives only.
-- **Default `solver="auto"` picks the fastest correct solver** (maintainer, 2026-12-02: speed matters for benchmarks):
-  - unpenalized or ridge with few columns: Newton/IRLS with a cached Cholesky solve;
-  - many columns: L-BFGS;
-  - L1, elastic net or group penalties: coordinate descent with warm starts and active-set cycling.
+- **Default `solver="auto"` picks the fastest correct solver** (maintainer, 2026-12-02: speed matters for benchmarks). Rule decided 2026-12-03 from the measured baseline (`references/research/2026-12-03-part-g-conformance-baseline.md`), where IRLS was fastest even for L1/elastic net and coordinate descent was never fastest outside group penalties:
+  - IRLS for every family and penalty by default (unpenalized, ridge, lasso, elastic net);
+  - L-BFGS when `p ≥ 20` and `n ≥ 200` and there is no L1/group term (maintainer: agreement at about 1e-6 is fine as long as it is repeatable, i.e. deterministic for a seed);
+  - coordinate descent only for group penalties;
+  - stochastic solvers (CMA-ES, SHADE, NES, GA) are never auto-selected.
 
   Because every solver optimises the same objective and G6 checks agreement, the choice changes speed, not answers. Profile before choosing the thresholds: per-leaf fit time on representative leaf sizes (n 15–5,000, p 2–50) for each solver. Keep a timing benchmark in `check_benchmarks` so the default never regresses.
 
