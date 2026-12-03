@@ -1,7 +1,7 @@
 ---
 date: "2026-10-29"
 updated: "2026-11-25"
-version: "0.4.20"
+version: "0.4.21"
 ---
 
 # Installation

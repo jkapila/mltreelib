@@ -11,7 +11,7 @@ keywords:
   - CATE estimation
 date: "2026-11-16"
 updated: "2026-11-29"
-version: "0.4.20"
+version: "0.4.21"
 ---
 
 # Uplift Modeling: Which Customers Does the Email Actually Help?

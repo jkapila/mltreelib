@@ -11,7 +11,7 @@ keywords:
   - retail supply chain
 date: "2026-11-29"
 updated: "2026-11-29"
-version: "0.4.20"
+version: "0.4.21"
 ---
 
 # Inventory Replenishment with Model Trees: A Real-Sales Replay Under Shared Constraints

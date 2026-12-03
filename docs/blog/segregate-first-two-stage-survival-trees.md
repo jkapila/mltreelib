@@ -10,7 +10,7 @@ keywords:
   - customer churn survival analysis
 date: "2026-11-19"
 updated: "2026-12-02"
-version: "0.4.20"
+version: "0.4.21"
 ---
 
 # Customer Segmentation: Which RFM Segments Hold Up, and When Do They Churn?

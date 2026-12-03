@@ -9,7 +9,7 @@ keywords:
   - seismic-bumps
 date: "2026-11-28"
 updated: "2026-11-29"
-version: "0.4.20"
+version: "0.4.21"
 ---
 
 # A Review Queue Instead of a Score: Anomaly Detection at a Fixed Reviewer Budget
