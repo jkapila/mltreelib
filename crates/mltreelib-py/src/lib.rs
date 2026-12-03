@@ -4228,7 +4228,7 @@ impl PyModelTree {
     ///     imbalance_penalty: subtract this * (1/n_left + 1/n_right) from
     ///        the gain (grf-style).
     ///   PRUNING
-    ///     prune: "none", "bic", "mdl" or "cp" (cost-complexity).
+    ///     prune: "none", "bic", "mdl" (classification only) or "cp" (cost-complexity).
     ///     cp_alpha: absolute per-leaf penalty with prune="cp" (target units).
     ///     cp: scale-free penalty with prune="cp", as a fraction of the root
     ///         cost (rpart `cp`). Overrides cp_alpha when set.

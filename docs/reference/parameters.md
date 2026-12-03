@@ -104,7 +104,7 @@ Controls post-fit pruning, missing value handling, and sample splitting.
 
 | Parameter | Type | Default | Options | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **`prune`** | `str` | `"cp"` | `"cp"`, `"bic"`, `"mdl"`, `"none"` | Post-pruning, bottom-up with one penalty. `"cp"` is cost-complexity pruning in the CART/rpart family; `"bic"` and `"mdl"` use encoding-cost criteria. There is no cross-validated choice of the penalty. |
+| **`prune`** | `str` | `"cp"` | `"cp"`, `"bic"`, `"mdl"`, `"none"` | Post-pruning, bottom-up with one penalty. `"cp"` is cost-complexity pruning in the CART/rpart family; `"bic"` and `"mdl"` use encoding-cost criteria. MDL supports classification only. Regression fits with `prune="mdl"` raise `ValueError`; use `"bic"`, `"cp"`, or `"none"`. There is no cross-validated choice of the penalty. |
 | **`cp_alpha`** | `float` | `5.0` | `[0.0, \infty)` | Absolute per-leaf penalty for `prune="cp"`, in target units (squared-error or deviance units). A split is kept only if its error reduction exceeds the penalty, so the effect depends on the target's scale. Overridden by `cp`. |
 | **`cp`** | `float` | `None` | `[0.0, \infty)` | Scale-free penalty for `prune="cp"` as a fraction of the root cost (rpart's `cp`). When set it overrides `cp_alpha`. `cp=0.01` means a split must reduce the total error by at least 1% of the root error. |
 | **`honesty`** | `bool` | `False` | `True`, `False` | Enables honest estimation (Wager & Athey 2018). Tree splits are learned on a training sub-sample, while leaf models are fitted on a held-out estimation sub-sample. Guarantees asymptotic normality. |

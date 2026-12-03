@@ -717,6 +717,16 @@ impl ModelTree {
             params.protected_col = Some(protected_col);
             params.gain = *base_gain.clone();
         }
+        if params.prune == PruneCost::Mdl
+            && (params.task == ModelTask::Regression
+                || (!matches!(params.leaf_family, LeafFamily::Binomial | LeafFamily::Probit | LeafFamily::Softmax)
+                    && !(params.leaf_family == LeafFamily::Gaussian
+                        && (crate::split::uses_class_histogram(&params.gain)
+                            || matches!(params.gain, GainFn::Hellinger)
+                            || matches!(params.leaf, LeafKind::Prob | LeafKind::Odds | LeafKind::LogOdds)))))
+        {
+            return Err("prune=\"mdl\" supports classification targets only; use prune=\"bic\", \"cp\", or \"none\" for regression".into());
+        }
         if params.split_eval == SplitEval::Histogram
             && (!crate::split::uses_histogram_split(&params.gain) || params.extratrees)
         {
