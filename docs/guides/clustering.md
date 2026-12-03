@@ -110,8 +110,8 @@ The following observations are from a small numeric, two-group synthetic check. 
 |---|---|---|
 | `pct` | Training labels and new-row labels | Conditions, prototypes and support |
 | `cltree` | Labels can include `None` for unassigned rows | Bounding boxes and support |
-| `hdbscan` | Training and new-row labels | Empty list |
-| `urf` | Training and new-row labels | Empty list |
+| `hdbscan` | Training and new-row labels | One entry per cluster with `cluster_id`, `size` and a note that there are no axis-aligned rules |
+| `urf` | Training and new-row labels | Same note-only entries as `hdbscan` |
 
 The sample check returned 8 PCT leaves, 3 CLTree groups plus unassigned points, 2 HDBSCAN groups, and a highly imbalanced URF assignment. These results depend on the data and settings. They do not rank the engines. Check whether a segment is stable and useful before assigning an action to it.
 
@@ -120,6 +120,8 @@ For URF, `tree.predict(x, kind="distances")` returns one row per query and one c
 For a fitted PCT, `tree.save("clusters.json")` stores the model, training assignments, and rules. Use `ClusterModel.load("clusters.json")` to restore the fitted tree. The [API reference](../reference/api/cluster.md) lists the JSON and byte methods.
 
 ### Missing values, `summary()`, and `report`
+
+`n_clusters` is used by `urf` only. `pct` ignores it: its cluster count comes from `max_depth` and `min_rows`.
 
 `pct`, `cltree`, `hdbscan`, and `urf` all handle missing numeric cells (`None` / `NaN`) natively without coercing them to `0.0`. Call `model.summary()` to inspect the four-section `ModelReport` (`noise_rate`, `size_balance`) alongside per-cluster prototypes and spreads, and `model.rules()` for cluster descriptions.
 
@@ -130,7 +132,7 @@ from mltreelib import ClusterModel
 
 rng = random.Random(42)
 x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(60)]
-model = ClusterModel(kind="pct", n_clusters=2, max_depth=2, min_rows=15)
+model = ClusterModel(kind="pct", max_depth=2, min_rows=15)
 model.fit(x, col_names=["f0", "f1", "f2"])
 print(model.summary())
 ```
@@ -168,6 +170,8 @@ Cluster Profiles:
 ==============================================================================
 ```
 
+`silhouette` is computed on the training rows the model was fitted on, and `stability_ari` is the mean adjusted Rand index of three refits on random 80% subsamples of those same rows. Both are in-sample diagnostics, not held-out quality.
+
 For density and proximity methods, check scaling, distance choice and the meaning of an unassigned or noise label. For all kinds, test the actual new-row behavior and input schema that your workflow uses.
 
 **Next:** run a synthetic example with known generating groups, which shows how a tree can split one true group into several leaves, something the wine segments cannot show.
@@ -178,4 +182,4 @@ The [synthetic clustering workflow](https://github.com/jkapila/mltreelib/blob/ma
 
 ![Controlled clustering refit on a synthetic review set](../assets/guides/clustering-workflow.svg)
 
-See [Blockeel et al. on predictive clustering](https://arxiv.org/abs/cs/0011030) and the [engine comparison](../concepts/anomaly-trees.md).
+See [Blockeel et al. on predictive clustering](https://arxiv.org/abs/cs/0011030) and the [clustering trees concept page](../concepts/clustering-trees.md).
