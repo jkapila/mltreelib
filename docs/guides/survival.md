@@ -139,7 +139,9 @@ depth 2 first survival curve [0.7161803713527852, 0.44129424875964646, 0.2918735
 [{'col': 'kappa', 'threshold': 1.82, 'missing_left': True, 'gain': 342113400.42157936}]
 ```
 
-The depth-zero tree estimates one Kaplan–Meier curve for everyone. The deeper tree assigns a separate curve to each leaf. Inspect early and late horizons separately because each has a different set of known outcomes.
+The depth-zero tree estimates one Kaplan–Meier curve for everyone. The deeper tree assigns a separate curve to each leaf.
+
+The split `gain` of 342113400.42 is not a log-rank statistic. This block does not set `gain`, so `ModelTree(leaf_family="survival")` uses its default, `gain="sse"`, a sum-of-squared-errors reduction on the time scale (days squared here), which is why the number is huge and only comparable between splits of the same tree. For a rank-based criterion pass `gain="logrank"` (a standardized statistic, so values are small; on a small synthetic check the same data gave `1539488.26` with the default and `30.89` with `logrank`). Other survival criteria are listed in [Survival trees](../concepts/survival-trees.md). Inspect early and late horizons separately because each has a different set of known outcomes.
 
 **Next:** compare the tree with the global baseline at one, three and five years, using the held-out Brier scores printed in step 2.
 
@@ -183,7 +185,7 @@ The script also compares predictions with the known synthetic survival probabili
 
 ## 5. Competing risks and multi-cause endpoints
 
-When subjects can experience mutually exclusive event causes (e.g. disease relapse vs treatment-related mortality), treating competing events as ordinary censoring violates the independent censoring assumption and overestimates cumulative incidence by 20–50%.
+When subjects can experience mutually exclusive event causes (e.g. disease relapse vs treatment-related mortality), treating competing events as ordinary censoring violates the independent censoring assumption and biases the cumulative incidence estimate, typically upward when one minus the Kaplan-Meier estimate is used. The size of the bias depends on the data.
 
 `mltreelib` implements native competing risks trees:
 - **Split Criterion**: Gray's subdistribution log-rank test (`gain="gray", target_cause=j`) maintaining subjects who experienced competing events in the risk set.
@@ -191,28 +193,90 @@ When subjects can experience mutually exclusive event causes (e.g. disease relap
 - **Unified Prediction API**: `tree.predict(X, kind="cif", times=times, cause=1)` and `tree.predict(X, kind="risk")`.
 - **Validation**: `MetricsReport("competing_risks", ...)` computing cause-specific Harrell's C, Uno's IPCW C-index, and time-dependent Brier scores.
 
+The block below simulates two competing causes on synthetic data. Pass `risk_scores={cause: scores}` as well as `cif_curves`: without it the cause-specific C-index is not computed from your scores. Here the score is each row's predicted cumulative incidence at the last horizon.
+
+<!-- run -->
 ```python
+import random
 from mltreelib import MetricsReport, ModelTree
 
-# Events: 0 = censored, 1 = relapse (primary), 2 = toxicity (competing)
+rng = random.Random(7)
+X = [[rng.gauss(0, 1), rng.gauss(0, 1)] for _ in range(600)]
+dur, ev = [], []
+for a, b in X:
+    t1 = rng.expovariate(0.10 * (2.5 if a > 0 else 0.5))  # cause 1 depends on f0
+    t2 = rng.expovariate(0.05 * (2.5 if b > 0 else 0.5))  # cause 2 depends on f1
+    c = rng.uniform(2.0, 25.0)
+    t = min(t1, t2, c)
+    dur.append(t)
+    ev.append(0 if t == c else (1 if t == t1 else 2))  # 0 = censored
+X_train, X_test = X[:400], X[400:]
+d_train, d_test = dur[:400], dur[400:]
+e_train, e_test = ev[:400], ev[400:]
+
 tree = ModelTree(max_depth=3, min_rows=25, gain="gray", target_cause=1)
-tree.fit(X_train, (durations_train, events_train))
+tree.fit(X_train, (d_train, e_train))
 
-# Evaluate Aalen-Johansen CIF at specified horizons
 times = [2.0, 5.0, 10.0, 20.0]
-cif_cause1 = tree.predict(X_test, kind="cif", times=times, cause=1)
-cif_cause2 = tree.predict(X_test, kind="cif", times=times, cause=2)
-
-# Compute full IPCW competing risks performance report
+cif1 = tree.predict(X_test, kind="cif", times=times, cause=1)
+cif2 = tree.predict(X_test, kind="cif", times=times, cause=2)
 rep = MetricsReport(
     "competing_risks",
-    durations=durations_test,
-    events=events_test,
-    cif_curves={1: cif_cause1, 2: cif_cause2},
+    durations=d_test,
+    events=e_test,
+    cif_curves={1: cif1, 2: cif2},
+    risk_scores={1: [c[-1] for c in cif1], 2: [c[-1] for c in cif2]},
     times=times,
 )
 print(rep)
 ```
+
+<!-- output -->
+```text
+Metrics report: competing_risks
+===============================
+
+Inputs
+------
+  causes  2
+
+Rows per argument (n_missing = None/NaN):
+  argument     n  n_missing
+  durations  200          0
+  events     200          0
+  times        4          0
+
+Overview
+--------
+  n                   200
+  causes                2
+  cause_1_c_index  0.6606
+  cause_1_uno_c    0.6621
+  cause_1_ibs      0.2032
+  cause_2_c_index  0.5489
+  cause_2_uno_c    0.5475
+  cause_2_ibs      0.1836
+
+Cause-specific discrimination & IBS:
+  cause  events  c_index  uno_c_index     ibs
+      1     105   0.6606       0.6621  0.2032
+      2      69   0.5489       0.5475  0.1836
+
+Cause-specific Brier at horizons:
+  cause  time   brier
+      1     2  0.1967
+      1     5  0.2035
+      1    10  0.2015
+      1    20  0.2076
+      2     2  0.1074
+      2     5  0.1656
+      2    10   0.194
+      2    20  0.2052
+```
+
+The tree is grown for cause 1 only (`target_cause=1`), so the cause 2 curves come from the same leaves and are not tuned for cause 2.
+
+**Two-stage workflow.** To get readable segments first and a survival curve per segment second, see the [two-stage survival script](https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py) (segments from `ClusterModel(kind="pct")` or a shallow `ModelTree`, then `ModelTree(leaf_family="survival", gain="logrank")` per segment).
 
 ## Subject IDs and grouped observations
 
