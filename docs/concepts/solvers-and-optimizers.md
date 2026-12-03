@@ -36,6 +36,10 @@ Non-empty `groups` or positive `group_l2` require `leaf_solver="ccd"`. Other sol
 Group members use 1-based predictor indices in the selected leaf design. Index 0 is the intercept and raises.
 Out-of-range indices also raise before fitting or changing an existing model during retraining.
 
+Softmax linear leaves currently fit one-vs-rest binomials, then normalize their probabilities.
+Only the default `solver="irls"` is accepted. Other explicit solvers raise instead of being ignored.
+These leaves are not multinomial logit fits.
+
 Negative-binomial L1 and elastic net raise until the penalized coefficient solver is available.
 Negative-binomial and softmax group penalties raise. Use Gaussian with `solver="ccd"` for group penalties.
 Penalized stochastic linear fits with 20 or more predictors raise. Use `solver="irls"` for those fits.

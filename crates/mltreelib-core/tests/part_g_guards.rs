@@ -64,3 +64,17 @@ fn stochastic_guard_uses_selected_predictors() {
     }).unwrap();
     assert!(tree.predict(&x).iter().all(|v| v.is_finite()));
 }
+
+#[test]
+fn softmax_nondefault_solvers_raise_and_default_summary_names_ovr() {
+    let x: Vec<_> = (0..60).map(|i| vec![Some((i % 7) as f64)]).collect();
+    let y: Vec<_> = (0..60).map(|i| Some((i % 3) as f64)).collect();
+    for solver in [LeafSolver::Lbfgs, LeafSolver::Ccd, LeafSolver::CmaEs,
+        LeafSolver::Shade, LeafSolver::NaturalGradient, LeafSolver::GeneticAlgorithm] {
+        let error = ModelTree::fit(&x, &y, ModelTreeParams {
+            leaf: LeafKind::Linear, leaf_family: LeafFamily::Softmax,
+            leaf_solver: solver, max_depth: 0, ..Default::default()
+        }).err().expect("softmax must not ignore selected solver");
+        assert!(error.contains("one-vs-rest") && error.contains("irls"), "{error}");
+    }
+}

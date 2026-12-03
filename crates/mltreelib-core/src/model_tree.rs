@@ -2994,7 +2994,7 @@ impl ModelTree {
 
                 if let Some(sm) = &leaf_model.softmax {
                     let mut out = format!(
-                        "{bar}\n{title}\n{sub}\nSoftmax leaf model (n={}, classes={})\nParameterization: over-parameterized K-class logits normalized via p_c = exp(eta_c) / sum_j exp(eta_j)\n\n{:<14} {:>12}\n",
+                        "{bar}\n{title}\n{sub}\nSoftmax leaf model (n={}, classes={})\nParameterization: class frequencies or normalized one-vs-rest binomial probabilities\n\n{:<14} {:>12}\n",
                         n_rows, sm.n_classes, "Class", "Prob"
                     );
                     let class_name = |c_idx: usize| -> String {
@@ -3008,7 +3008,7 @@ impl ModelTree {
                         out.push_str(&format!("{:<14} {:>12.4}\n", class_name(c_idx), p));
                     }
                     if let Some(lms) = &sm.linear_models {
-                        out.push_str("\nPer-class linear logits (link=logit/softmax; estimates only):\n");
+                        out.push_str("\nPer-class one-vs-rest binomial logits (estimates only):\n");
                         for (c_idx, lm) in lms.iter().enumerate() {
                             out.push_str(&format!(
                                 "Class {}:\n  {:<18} {:>12.4}\n",

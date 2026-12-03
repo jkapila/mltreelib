@@ -750,6 +750,9 @@ impl LeafControl {
             {
                 return Err("group penalties require the gaussian family with solver=\"ccd\"".into());
             }
+            if self.family == LeafFamily::Softmax && self.solver != LeafSolver::Irls {
+                return Err("softmax linear leaves use one-vs-rest binomials; use solver=\"irls\"".into());
+            }
         }
         crate::solver::check_leaf_solver_compatibility(
             self.leaf,

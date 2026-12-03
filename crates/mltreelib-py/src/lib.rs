@@ -4634,6 +4634,7 @@ impl PyModelTree {
             None if matches!(
                 family,
                 LeafFamily::Gaussian
+                    | LeafFamily::Softmax
                     | LeafFamily::Quantile
                     | LeafFamily::Huber
                     | LeafFamily::Expectile

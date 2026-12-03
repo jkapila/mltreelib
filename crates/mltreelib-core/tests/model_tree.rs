@@ -4156,7 +4156,7 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
     };
     let t_sm = ModelTree::fit_named(vec!["f0".to_string(), "f1".to_string()], &x_q, &y_sm, p_sm).unwrap();
     let s_sm = t_sm.leaf_summary(0).unwrap();
-    assert!(s_sm.contains("Parameterization: over-parameterized K-class logits"), "{s_sm}");
+    assert!(s_sm.contains("normalized one-vs-rest binomial probabilities"), "{s_sm}");
     assert!(s_sm.contains("f0"), "{s_sm}");
     assert!(s_sm.contains("(Intercept)"), "{s_sm}");
 
