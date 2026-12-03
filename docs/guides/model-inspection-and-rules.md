@@ -210,6 +210,80 @@ print("Smoothed k-NN Neighbor Adjusted Predictions:", [round(v, 2) for v in y_sm
 Smoothed k-NN Neighbor Adjusted Predictions: [19.74, 3.83, 10.12, 6.66, 0.11]
 ```
 
+## 4. Rule Baselines, Surrogate Rules and the Rule Ladder
+
+Three tools answer "how many rules does this problem need, and can I trust them?".
+
+- `RuleModel(kind="zeror")` predicts the majority class (or the mean) with one rule. It is the floor every rule report is compared with.
+- `RuleModel(kind="oner")` (Holte 1993) keeps the single best feature. Numeric values are cut into buckets whose majority class has at least `min_bucket=6` rows, adjacent buckets with the same class merge, and **missing values form their own bucket** (never imputed). The regression variant (mean per bucket, buckets of at least `max(min_bucket, n // 10)` rows) is an extension, not part of Holte's method. `"zeror"` and `"oner"` cannot be saved yet.
+- `explain_rules(model, X)` grows a tree on any fitted model's own predictions and reports **fidelity**: the share of rows where the rules agree with the model (classification), or the R-squared of the rules against the model's predictions (regression). It needs only `model.predict`, so it also works for non-tree models such as `AnomalyModel`.
+- `rule_ladder(X, y)` fits ZeroR, OneR, trees of depth 1 to 3 and the C5.0-style pessimistic rules on one seeded, stratified split. Scores are on the held-out rows. `fidelity` compares the rules with the tree they came from.
+
+Data is synthetic: a known two-feature signal, 10 percent missing values in `x1`, and label noise.
+
+<!-- run -->
+```python
+import numpy as np
+from mltreelib import AnomalyModel, ModelTree, RuleModel, explain_rules, rule_ladder
+
+rng = np.random.default_rng(7)
+n = 600
+X = rng.uniform(0, 10, size=(n, 3))
+signal = (X[:, 0] > 6) | ((X[:, 1] > 7) & (X[:, 2] < 4))
+y = np.where(rng.random(n) < 0.1, ~signal, signal).astype(float)
+X[rng.random(n) < 0.1, 1] = np.nan  # missing values stay missing
+names = ["a", "b", "c"]
+
+one = RuleModel(kind="oner").fit(X, y, col_names=names)
+print("OneR chose", names[one.chosen_feature_])
+for rule in one.rules_:
+    print(" ", " ".join(rule.split()))
+m = one.rule_metrics(X, y)
+print(f"OneR accuracy {m['accuracy']:.3f} vs ZeroR floor {m['floor']['accuracy']:.3f}")
+
+tree = ModelTree(task="classification", max_depth=4, min_rows=20)
+tree.fit(X, y.tolist(), col_names=names)
+ex = explain_rules(tree, X, max_depth=2)
+print(f"\nSurrogate of a depth-4 tree: {ex.n_rules} rules, fidelity {ex.fidelity:.3f} (ZeroR floor {ex.floor_fidelity:.3f})")
+
+iso = AnomalyModel(seed=3)
+iso.fit(X.tolist())
+ex2 = explain_rules(iso, X, max_depth=3)
+print(f"Surrogate of AnomalyModel: {ex2.n_rules} rules, fidelity {ex2.fidelity:.3f} (ZeroR floor {ex2.floor_fidelity:.3f})")
+
+print("\nstep    rules  length  test accuracy  fidelity")
+for r in rule_ladder(X, y, seed=0):
+    fid = "-" if r["fidelity"] is None else f"{r['fidelity']:.3f}"
+    print(f"{r['step']:<7} {r['n_rules']:>5}  {r['mean_length']:>6.2f}  {r['test']:>13.3f}  {fid:>8}")
+```
+
+<!-- output -->
+```text
+OneR chose a
+  Rule 1 (cover: 35, errors: 3, confidence: 91.4%, mae: n/a, rmse: n/a): IF a <= 0.7326 THEN prediction = 0.0000
+  Rule 2 (cover: 11, errors: 4, confidence: 63.6%, mae: n/a, rmse: n/a): IF a > 0.7326 AND a <= 0.9286 THEN prediction = 1.0000
+  Rule 3 (cover: 121, errors: 17, confidence: 86.0%, mae: n/a, rmse: n/a): IF a > 0.9286 AND a <= 2.8369 THEN prediction = 0.0000
+  Rule 4 (cover: 11, errors: 5, confidence: 54.5%, mae: n/a, rmse: n/a): IF a > 2.8369 AND a <= 2.9519 THEN prediction = 1.0000
+  Rule 5 (cover: 156, errors: 29, confidence: 81.4%, mae: n/a, rmse: n/a): IF a > 2.9519 AND a <= 5.4696 THEN prediction = 0.0000
+  Rule 6 (cover: 10, errors: 4, confidence: 60.0%, mae: n/a, rmse: n/a): IF a > 5.4696 AND a <= 5.5414 THEN prediction = 1.0000
+  Rule 7 (cover: 18, errors: 0, confidence: 100.0%, mae: n/a, rmse: n/a): IF a > 5.5414 AND a <= 5.8536 THEN prediction = 0.0000
+  Rule 8 (cover: 238, errors: 31, confidence: 87.0%, mae: n/a, rmse: n/a): IF a > 5.8536 THEN prediction = 1.0000
+OneR accuracy 0.845 vs ZeroR floor 0.542
+
+Surrogate of a depth-4 tree: 3 rules, fidelity 0.928 (ZeroR floor 0.542)
+Surrogate of AnomalyModel: 3 rules, fidelity 0.992 (ZeroR floor 0.992)
+
+step    rules  length  test accuracy  fidelity
+zeror       1    0.00          0.539         -
+oner        2    1.00          0.850         -
+depth1      2    1.00          0.900     1.000
+depth2      4    2.00          0.878     1.000
+depth3      8    2.88          0.861     0.983
+c50        10    2.60          0.883     0.950
+```
+
+Read the ladder from the top: each extra rule is worth keeping only while the held-out score still improves. Here a single split (`depth1`) scores best on held-out rows; deeper trees and `c50` add rules without improving it. OneR keeps tiny buckets (rules 2, 4 and 6 cover about 10 rows each) because Holte's `min_bucket=6` is a small default; raise it for fewer, steadier rules. The `AnomalyModel` surrogate only matches its ZeroR floor: almost every row is normal, so the 0.992 mostly reflects the majority class, not the rules. Depth steps keep one rule per leaf, so fidelity is near 1 but can fall slightly below it when a leaf's prediction is a probability cut at 0.5. Fidelity is measured on the rows the surrogate was grown on; `ex.fidelity_on(other_rows)` gives an out-of-sample figure.
+
 !!! tip "Related Reference Guides"
     - [Dynamic Leaf Retraining & Stumps](../concepts/hierarchical-retrain.md).
     - [Model Review Checklist](serving-contract.md) for enterprise deployment.

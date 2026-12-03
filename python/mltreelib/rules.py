@@ -468,7 +468,7 @@ def rule_ladder(
     ``test`` scores, and ``fidelity``: how well the rules agree with the tree they came
     from on the test rows (agreement share, or R-squared for regression); ``None`` for
     ZeroR and OneR, which have no tree. The ``depthN`` steps keep one rule per leaf, so
-    their fidelity is 1.0; ``c50`` drops preconditions and may fall below 1.0.
+    their fidelity is near 1.0; ``c50`` drops preconditions and may fall below 1.0.
     Rows are split once with a seeded (stratified for classification) split, so the
     ``test`` columns are out of sample. Missing values are never imputed.
     """

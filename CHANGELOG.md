@@ -4,6 +4,10 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- `RuleModel(kind="zeror")` and `RuleModel(kind="oner")` (Holte 1993; missing values form their own bucket; regression variant is an extension), with a new `task`, `min_bucket` and `categorical` option. Neither can be saved yet.
+- `RuleSet.metrics(x, y, task)` and `RuleModel.rule_metrics(x, y)`: per-rule and overall coverage, precision, rule length and the ZeroR floor.
+- `explain_rules(model, X)`: rules fitted to any fitted model's predictions, with fidelity. `rule_ladder(X, y)`: ZeroR, OneR, depth 1-3 trees and C5.0-style rules on one held-out split (Spec 36 Part F).
+
 ## v0.4.21
 
 ### Summary
