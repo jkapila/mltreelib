@@ -2684,6 +2684,11 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
     extra: Option<&std::collections::HashMap<String, f64>>,
     options: &crate::solver::SolverOptions,
 ) -> Result<(LinearModel, crate::solver::Convergence), String> {
+    crate::solver::check_group_solver(
+        crate::leaf::LeafSolver::Irls,
+        options.groups.as_deref(),
+        options.group_l2,
+    )?;
     let nc = chosen.len();
     let dim = design.n_features();
     let with_indicators = dim > nc + 1;

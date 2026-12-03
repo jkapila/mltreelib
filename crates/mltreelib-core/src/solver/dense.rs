@@ -114,6 +114,11 @@ pub fn fit_dense(
     options: &SolverOptions,
     seed: u64,
 ) -> Result<FittedGlm, String> {
+    super::check_group_solver(
+        solver.unwrap_or(LeafSolver::Irls),
+        options.groups.as_deref(),
+        options.group_l2,
+    )?;
     let cols = x.first().ok_or("X must contain at least one row")?.len();
     check_features(x, cols)?;
     let family = options.family;

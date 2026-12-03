@@ -1,9 +1,9 @@
 """Tests for Spec 27 Phase 6 (Group Lasso) and Phase 11 (Penalized B-Spline GAM)."""
 
 import math
+
 import numpy as np
 import pytest
-
 from mltreelib import GamRegressor, MarsRegressor, ModelTree
 
 
@@ -57,7 +57,7 @@ def test_gam_regressor_vs_linear_fit():
 
 
 def test_model_tree_with_group_lasso():
-    """Verify ModelTree leaf linear solver accepts grouped features and group_l2 penalty."""
+    """Reject group penalties with the default non-CCD solver instead of ignoring them."""
     np.random.seed(42)
     n = 150
     x1 = np.random.uniform(-1.0, 1.0, n)
@@ -78,13 +78,8 @@ def test_model_tree_with_group_lasso():
         max_depth=2,
         min_rows=20,
     )
-    tree.fit(X, y)
-
-    y_pred = tree.predict(X)
-    assert len(y_pred) == n
-    assert np.all(np.isfinite(y_pred))
-    mse = float(np.mean((y - y_pred) ** 2))
-    assert mse < 0.2
+    with pytest.raises(ValueError, match='solver="ccd"'):
+        tree.fit(X, y)
 
 
 def test_model_tree_hierarchical_shrinkage():
@@ -111,7 +106,9 @@ def test_model_tree_hierarchical_shrinkage():
     # Predictions should be measurably shrunk toward the sample mean
     var_raw = float(np.var(pred_raw))
     var_shrunk = float(np.var(pred_shrunk))
-    assert var_shrunk <= var_raw + 1e-6, "Shrinkage should dampen leaf prediction variance"
+    assert var_shrunk <= var_raw + 1e-6, (
+        "Shrinkage should dampen leaf prediction variance"
+    )
 
 
 def test_mars_regressor_quantile_knots():

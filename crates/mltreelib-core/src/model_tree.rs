@@ -690,6 +690,11 @@ impl ModelTree {
         w: &[f64],
         params: ModelTreeParams,
     ) -> Result<Self, String> {
+        crate::solver::check_group_solver(
+            params.leaf_solver,
+            params.groups.as_deref(),
+            params.group_l2,
+        )?;
         let n_all = y.len();
         if x.len() != n_all || w.len() != n_all {
             return Err("x, y and w length mismatch".to_string());
@@ -1289,6 +1294,11 @@ impl ModelTree {
         w: &[f64],
         control: LeafControl,
     ) -> Result<(), String> {
+        crate::solver::check_group_solver(
+            control.solver,
+            control.groups.as_deref(),
+            control.group_l2,
+        )?;
         let n_all = y.len();
         if x.len() != n_all || w.len() != n_all {
             return Err("x, y and w length mismatch".to_string());
