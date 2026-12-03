@@ -319,6 +319,27 @@ The reported ± values are standard deviations across seeds, not confidence inte
 ### What was dropped
 The earlier version of this study used scikit-learn for a median imputer, a scaler and its logistic regression. mltreelib forbids scikit-learn, and a median imputer breaks the no-imputation rule, so that baseline is gone. The stump replaces it, with missing values as indicator terms and the same clipping and scaling done in plain NumPy. The old median-imputed logistic regression cannot be reproduced without scikit-learn and is not reported. The paired t-tests use SciPy, and LightGBM provides the boosting comparator; both load for a single run and are not project dependencies.
 
+### Does the leaf's missing-value policy matter?
+Two columns have real gaps: `MonthlyIncome` (19.82% missing) and `NumberOfDependents` (2.62%), so nothing was injected. The same depth-3 tree (`min_rows=1000`, binomial deviance, scorecard inputs with NaN passing through) was fitted three ways on the same 20 splits. `impute_local` fills a missing leaf column with the leaf's fit-time mean, so it is model-internal imputation, opt-in. `drop_fallback` is the default: a primary model on complete rows plus a secondary model for the rows with gaps. The third row keeps the tree's native routing and uses constant leaves, so no leaf policy applies.
+
+| Missing-value handling (depth 3, 20 seeds) | AUROC | Log-loss | Brier |
+| :--- | :---: | :---: | :---: |
+| `impute_local` (leaf-mean fill at fit time) | 0.8594 ± 0.0046 | 0.1814 ± 0.0034 | 0.0500 ± 0.0010 |
+| `drop_fallback` (default) | 0.8595 ± 0.0045 | 0.1815 ± 0.0034 | 0.0500 ± 0.0010 |
+| Native routing only (constant leaves) | 0.8183 ± 0.0060 | 0.1917 ± 0.0032 | 0.0520 ± 0.0009 |
+
+The two leaf policies are indistinguishable on this data to four decimals. The constant-leaf tree is worse on all three metrics, but it also differs in leaf type (a rate per segment instead of a scorecard), so the gap is not a pure missing-value effect.
+
+### Does a bigger LightGBM help?
+Same ten features, LightGBM defaults except `seed=42` and one thread, 20 versus 200 boosting rounds, same splits.
+
+| LightGBM (20 seeds) | AUROC | Log-loss | Brier |
+| :--- | :---: | :---: | :---: |
+| 20 trees | 0.8618 ± 0.0044 | 0.1822 ± 0.0031 | 0.0500 ± 0.0010 |
+| 200 trees | 0.8614 ± 0.0041 | 0.1810 ± 0.0034 | 0.0500 ± 0.0010 |
+
+Ten times the trees changes AUROC by -0.0004 and log-loss by -0.0012, both well inside one seed-to-seed standard deviation. On this data, 20 trees already do what 200 do.
+
 ---
 
 ## 6. Regulatory and Operational Limitations
