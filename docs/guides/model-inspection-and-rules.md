@@ -130,6 +130,10 @@ regression the rule's `mae` and `rmse`, for classification `errors` and a pessim
 `"pessimistic"` drops preconditions when data is given. These are empirical
 scores, not calibrated prediction intervals.
 
+For survival leaves, rule text shows the Kaplan-Meier `median_time`, or `not reached` when the curve stays above 0.5.
+The survival default is a cover-weighted fallback value, not a pooled Kaplan-Meier median.
+These labels do not change `ruleset.predict()` or `r.prediction`.
+
 ### Production Deployment Checklist
 1. **Inputs Contract**: Record exact column names, data types, and unit scales.
 2. **Missing Fallbacks**: Verify whether missing values route left or right at each decision node.

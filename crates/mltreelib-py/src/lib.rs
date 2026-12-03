@@ -6016,6 +6016,8 @@ impl PyModelTree {
     /// `simplify="none"` keeps one rule per leaf (reproduces `predict`);
     /// `"pessimistic"` (default) drops preconditions by the pessimistic error
     /// bound and needs `x`, `y`. `prune` is the legacy boolean form.
+    /// Survival rule text reports the Kaplan-Meier median or states that it
+    /// is not reached. Numeric rule predictions remain unchanged.
     #[pyo3(signature = (x = None, y = None, prune = true, cf = 0.25, simplify = None))]
     fn extract_rules(
         &mut self,

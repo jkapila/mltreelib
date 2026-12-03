@@ -2435,6 +2435,8 @@ impl ModelTree {
     /// error bound (classification) or non-increasing RMSE (regression);
     /// rules left with identical conditions are merged. Without data, cover is
     /// the leaf size and error statistics are `None`.
+    /// Survival rule text shows the stored Kaplan-Meier median, or states
+    /// that it is not reached; numeric prediction behavior is unchanged.
     pub fn extract_rules(
         &self,
         x: Option<&[Vec<Option<f64>>]>,
