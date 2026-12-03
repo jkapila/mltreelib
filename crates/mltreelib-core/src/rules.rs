@@ -358,6 +358,89 @@ impl fmt::Display for RuleSet {
     }
 }
 
+/// One rule's row in a [`RuleReport`].
+#[derive(Clone, Debug)]
+pub struct RuleReportRow {
+    pub id: usize,
+    pub length: usize,
+    pub cover: usize,
+    /// Share of all rows the rule covers.
+    pub coverage: f64,
+    /// Hit rate of the rule's prediction on covered rows (classification), or the
+    /// mean outcome of covered rows (regression); `None` when nothing is covered.
+    pub precision: Option<f64>,
+}
+
+/// Rule-set metrics on data: per rule and overall, plus the ZeroR floor.
+#[derive(Clone, Debug)]
+pub struct RuleReport {
+    pub rows: Vec<RuleReportRow>,
+    pub n: usize,
+    /// Share of rows matched by at least one rule (the default rule is not counted).
+    pub coverage: f64,
+    pub mean_length: f64,
+    /// Accuracy (classification) or RMSE (regression) of the whole rule set.
+    pub score: f64,
+    /// The same score for the default (ZeroR) prediction alone.
+    pub floor_score: f64,
+}
+
+fn rule_miss(p: f64, t: f64, target: RuleTarget) -> bool {
+    match target {
+        RuleTarget::Binary => (p >= 0.5) != (t >= 0.5),
+        _ => (p - t).abs() > 1e-9,
+    }
+}
+
+impl RuleSet {
+    /// Coverage, precision, length and the ZeroR floor on `(x, y)`.
+    pub fn report(&self, x: &[Vec<Option<f64>>], y: &[f64], target: RuleTarget) -> RuleReport {
+        let n = x.len();
+        let reg = target == RuleTarget::Regression;
+        let score = |pred: &dyn Fn(&[Option<f64>]) -> f64| {
+            let e: f64 = x
+                .iter()
+                .zip(y)
+                .map(|(r, &t)| {
+                    let p = pred(r);
+                    if reg { (p - t) * (p - t) } else { rule_miss(p, t, target) as u8 as f64 }
+                })
+                .sum();
+            if reg { (e / n as f64).sqrt() } else { 1.0 - e / n as f64 }
+        };
+        let rows = self
+            .rules
+            .iter()
+            .map(|rule| {
+                let (mut cover, mut acc) = (0usize, 0.0f64);
+                for (r, &t) in x.iter().zip(y) {
+                    if rule.matches(r) {
+                        cover += 1;
+                        acc += if reg { t } else { !rule_miss(rule.predict_row(r), t, target) as u8 as f64 };
+                    }
+                }
+                RuleReportRow {
+                    id: rule.id,
+                    length: rule.conditions.len(),
+                    cover,
+                    coverage: cover as f64 / n as f64,
+                    precision: (cover > 0).then(|| acc / cover as f64),
+                }
+            })
+            .collect();
+        let covered = x.iter().filter(|r| self.rules.iter().any(|q| q.matches(r))).count();
+        let total_len: usize = self.rules.iter().map(|q| q.conditions.len()).sum();
+        RuleReport {
+            rows,
+            n,
+            coverage: covered as f64 / n as f64,
+            mean_length: total_len as f64 / self.rules.len().max(1) as f64,
+            score: score(&|r| self.predict_row(r)),
+            floor_score: score(&|_| self.default_prediction),
+        }
+    }
+}
+
 /// Compute Quinlan's pessimistic error upper bound using binomial normal approximation:
 /// e = number of errors, n = total cases, z = standard normal deviate corresponding to CF.
 pub fn pessimistic_error_bound(errors: usize, n: usize, z: f64) -> f64 {

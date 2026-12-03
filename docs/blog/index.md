@@ -1,6 +1,6 @@
 ---
 title: "Technical Articles & Case Studies"
-description: "Real-data business case studies: credit review, predictive maintenance, causal uplift, customer segmentation, customer churn, clinical missingness, anomaly queues, and constrained retail replenishment."
+description: "Explainable AI case studies on real data: credit scoring, churn, customer segmentation, uplift, predictive maintenance, anomaly review and safety stock."
 keywords:
   - decision tree case studies
   - glass box credit scoring
@@ -10,7 +10,7 @@ keywords:
   - distributional decision trees
   - two stage survival trees
 date: "2026-11-16"
-updated: "2026-12-02"
+updated: "2026-12-03"
 version: "0.4.21"
 ---
 

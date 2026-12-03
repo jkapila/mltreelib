@@ -1,6 +1,6 @@
 ---
 title: "Clinical Triage with Missing Lab Values: What a Readmission Tree Can Actually Tell You"
-description: "A real-data readmission case study on 71,518 Diabetes130US encounters: training-only imputation comparison, missingness profiles, readable rules, and limits before clinical use."
+description: "Clinical decision support with missing lab values: a readmission tree on 71,518 Diabetes130US encounters, imputation compared, readable rules and limits."
 keywords:
   - clinical decision support
   - missing lab values
@@ -8,20 +8,20 @@ keywords:
   - native missing value routing
   - readmission risk
 date: "2026-11-28"
-updated: "2026-11-29"
+updated: "2026-12-03"
 version: "0.4.21"
 ---
 
-# Clinical Triage with Missing Lab Values: What a Readmission Tree Can Actually Tell You
+# Can Clinical Decision Support Work With Missing Lab Values? A Readmission Tree Case Study
 
 Weight is missing in 68,665 of the 71,518 hospital encounters in this benchmark. A pipeline that requires a recorded weight cannot score most of the cohort. Filling the field makes the matrix complete, but it does not make the weight observed.
 
-That is the practical question here: can a small decision tree produce a usable readmission score while keeping missing values visible? On this split, native routing and an explicit median/mode baseline produce similar discrimination. The useful result is simpler preprocessing, not a demonstrated clinical accuracy advantage.
+That is the practical question for clinical decision support here: can a small, interpretable decision tree produce a usable readmission score while keeping missing values visible? On this split, native routing and an explicit median/mode baseline produce similar discrimination. The useful result is simpler preprocessing, not a demonstrated clinical accuracy advantage.
 
 !!! warning "Clinical scope"
     This is a retrospective software and modeling example. It is **not clinically validated** and does not establish a safe triage policy, medical diagnosis, or patient-care recommendation.
 
-## 1. Start with the decision and its timing
+## What decision does the readmission score support, and when?
 
 Imagine a discharge team that can offer a limited number of follow-up reviews. A readmission score could help prioritize those reviews, provided the features exist when the decision is made and the intervention actually helps. Those are two separate requirements.
 
@@ -43,7 +43,7 @@ This timeline is conceptual. The benchmark does not supply the timestamped featu
 
 **Next:** inspect what is actually recorded before choosing how to handle absent values.
 
-## 2. Inspect the missingness you really have
+## How much lab data is actually missing?
 
 The benchmark contains **71,518 rows**, **47 predictors**, and **137,663 missing cells**. Its binary target is `EarlyReadmission`: **6,293 positive encounters**, or **8.80%** of the cohort. A row represents an encounter, not a prospectively enrolled patient in a new clinical trial.
 
@@ -68,7 +68,7 @@ Native routing preserves that absence at the model boundary. It does not recover
 
 **Next:** compare handling strategies on the same rows, with every learned preprocessing value confined to training data.
 
-## 3. Build a fair comparison before fitting either tree
+## How do you compare native routing and imputation fairly?
 
 We use a stratified **75%/25%** split with seed 42: **53,638 training encounters** and **17,880 test encounters**. The test set contains **1,573 early readmissions**. Both pipelines use the same partitions and the same tree settings.
 
@@ -98,7 +98,7 @@ Both models use `gain="deviance"`, `leaf="mean"`, `family="binomial"`, `max_dept
 
 **Next:** run the native path and read its metrics before interpreting the comparison.
 
-## 4. Fit the native model through Dataset
+## How do you fit the native-routing tree?
 
 The code below loads the registered dataset, records the target role, splits once, and fits only training encounters. `kind="proba"` returns risk scores rather than thresholded class decisions. No imputation step changes the feature values.
 
@@ -142,7 +142,7 @@ uv run python examples/guides/clinical_triage_missing_labs.py
 
 **Next:** decide what the measured differences support, rather than treating any decimal advantage as a win.
 
-## 5. Similar discrimination, different preprocessing obligations
+## Does native routing discriminate better than imputation?
 
 The corrected training-only baseline produces these held-out results:
 
@@ -161,7 +161,7 @@ The modest discrimination is also a useful finding. This shallow model leaves su
 
 **Next:** inspect the learned route and ask what evidence a real review team needs.
 
-## 6. From a risk score to a review decision
+## How does a risk score become a review decision?
 
 A tree path identifies the conditions used by this model. It does not identify why a patient will return, nor which action will prevent a return. The [classification guide](../guides/classification.md) explains the distinction between probabilities and operating thresholds; the [missing-data routing guide](../concepts/missing-data-routing.md) explains how absent values traverse a split.
 
@@ -176,7 +176,7 @@ A useful review handoff includes the source encounter identifier, score, path, l
 
 The next experiment is therefore specific. Define discharge-time eligibility and a realistic review capacity. Freeze the fields available at discharge. Evaluate a locked policy on later encounters, including subgroup performance and missed readmissions. If patient identifiers are available, split by patient so repeated encounters do not cross the evaluation boundary.
 
-## Limits before clinical use
+## What are the limits before clinical use?
 
 The row-level random split cannot establish performance on another hospital or a later period. The processed benchmark does not provide a sufficient patient/time history for us to claim that those boundaries are checked. Administrative coding changes, repeated encounters, and changing care pathways can all alter the meaning of a learned route.
 

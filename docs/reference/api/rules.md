@@ -7,7 +7,7 @@ Quinlan C4.5 / C5.0 rule extraction, condition interval simplification, and pess
 ## RuleModel
 
 ```python
-class RuleModel(kind: 'str' = 'c50', *, max_depth: 'int' = 6, min_rows: 'int' = 20, prune: 'bool' = True, cf: 'float' = 0.25, simplify: 'str | None' = None) -> 'None'
+class RuleModel(kind: 'str' = 'c50', *, max_depth: 'int' = 6, min_rows: 'int' = 20, prune: 'bool' = True, cf: 'float' = 0.25, simplify: 'str | None' = None, task: 'str' = 'auto', min_bucket: 'int' = 6, categorical: 'Sequence[int | str] | None' = None) -> 'None'
 ```
 
 Unified Rule-Set Extraction and Pruning Model.
@@ -18,7 +18,8 @@ using Quinlan's pessimistic error bound.
 Parameters
 ----------
 kind : str, default="c50"
-    Rule mining family: ``"c50"``, ``"c45"``, or ``"tree"``.
+    Rule mining family: ``"c50"``, ``"c45"``, or ``"tree"`` (rules from a tree), or
+    the baselines ``"zeror"`` (majority class or mean, one rule) and ``"oner"``.
 max_depth : int, default=6
     Maximum tree depth for the underlying decision tree.
 min_rows : int, default=20
@@ -30,6 +31,20 @@ simplify : {"none", "pessimistic"}, optional
     tree's predictions); ``"pessimistic"`` drops preconditions.
 cf : float, default=0.25
     Quinlan's confidence factor CF for pessimistic pruning (default 0.25).
+task : {"auto", "classification", "regression"}, default="auto"
+    Used by ``"zeror"`` and ``"oner"``. ``"auto"`` means classification when every
+    target is an integer and there are at most 10 distinct values, else regression.
+min_bucket : int, default=6
+    ``"oner"``: minimum count of the majority class in a numeric bucket (Holte's 6).
+    Regression buckets hold at least ``max(min_bucket, n // 10)`` rows (an extension).
+categorical : list of int or str, optional
+    ``"oner"``: columns (index or name) treated by value, one rule per value.
+
+Notes
+-----
+``"oner"`` picks the single feature with the best training accuracy (regression:
+lowest squared error); ties go to the first feature. Missing values form their own
+bucket and are never imputed. ``"zeror"`` and ``"oner"`` cannot be saved yet.
 
 ### RuleModel.config
 
@@ -42,7 +57,7 @@ Return effective configuration dictionary.
 ### RuleModel.fit
 
 ```python
-fit(self, x: 'Sequence[Sequence[Any]] | _CoreModelTree', y: 'Sequence[float] | None' = None) -> 'RuleModel'
+fit(self, x: 'Sequence[Sequence[Any]] | _CoreModelTree', y: 'Sequence[float] | None' = None, col_names: 'Sequence[str] | None' = None) -> 'RuleModel'
 ```
 
 Fit rule set on training data (X, y) or extract rules from an existing tree.
@@ -74,6 +89,18 @@ predict(self, x: 'Sequence[Sequence[Any]]') -> 'list[float]'
 ```
 
 Predict target using the extracted rule set.
+
+### RuleModel.rule_metrics
+
+```python
+rule_metrics(self, x: 'Any', y: 'Sequence[float]') -> 'dict[str, Any]'
+```
+
+Coverage, precision, rule length and the ZeroR floor of the rules on ``(x, y)``.
+
+Precision is the hit rate of a rule's prediction on the rows it covers
+(regression: their mean outcome). ``floor`` is the default prediction
+scored the same way. Pass held-out data to score out of sample.
 
 ### RuleModel.save
 
@@ -142,6 +169,16 @@ class RuleSet()
 ```
 
 An ordered set of IF-THEN rules with fallback default prediction.
+
+### RuleSet.metrics
+
+```python
+metrics(self, /, x, y, task='class')
+```
+
+Coverage, precision (mean outcome for regression), rule length and the
+ZeroR floor on `(x, y)`. `task` is "regression", "binary" (probability
+rules, 0.5 cut) or "class" (label rules).
 
 ### RuleSet.predict
 

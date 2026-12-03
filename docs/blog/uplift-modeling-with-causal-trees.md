@@ -1,6 +1,6 @@
 ---
 title: "Uplift Modeling: Which Customers Does the Email Actually Help?"
-description: "A Hillstrom randomized email case study: honest causal trees, held-out ranking, budget-specific targeting, and the limits of a twenty-split comparison."
+description: "Uplift modeling on the Hillstrom randomized email trial: honest causal trees, held-out Qini ranking, budget-specific targeting and the limits of twenty splits."
 keywords:
   - causal trees
   - uplift modeling
@@ -10,7 +10,7 @@ keywords:
   - Hillstrom email benchmark
   - CATE estimation
 date: "2026-11-16"
-updated: "2026-11-29"
+updated: "2026-12-03"
 version: "0.4.21"
 ---
 
@@ -20,9 +20,9 @@ An email recipient visits the store. Marketing records a response. The awkward q
 
 That difference matters even when sending email is cheap. Attention, discounts, unsubscribe risk, and the team's capacity all have a cost. A response model can rank enthusiastic customers beautifully while telling us little about the value of contacting them.
 
-This case study compares causal trees and a two-model baseline on the Hillstrom randomized email trial. The honest tree ranks well in the recorded twenty-split comparison, but the business conclusion depends on the budget. Its average Qini score exceeds the alternatives, while the two-model baseline records higher uplift in the top fifth. Honesty does not deliver a clear win over the adaptive tree. Those limits are the useful part of the result.
+This uplift modeling case study compares causal trees (interpretable machine learning for heterogeneous treatment effects) and a two-model baseline on the Hillstrom randomized email trial. The honest tree ranks well in the recorded twenty-split comparison, but the business conclusion depends on the budget. Its average Qini score exceeds the alternatives, while the two-model baseline records higher uplift in the top fifth. Honesty does not deliver a clear win over the adaptive tree. Those limits are the useful part of the result.
 
-## 1. The quantity a campaign needs
+## What quantity does a campaign need?
 
 For customer features $x$, the conditional average treatment effect is
 
@@ -55,7 +55,7 @@ flowchart LR
 
 If each incremental outcome is worth $v$ and contact costs $c$, a simple expected-value rule contacts customers when $v\widehat\tau(x)>c$. That expression is an assumption about economics, not a result of the benchmark. Visits are not necessarily purchases, and purchases are not necessarily margin.
 
-## 2. Why split selection and effect estimation need separation
+## Why separate split selection from effect estimation?
 
 A causal tree searches for boundaries where treated and control outcomes differ. Using the same observations to search many boundaries and estimate the winning leaf effects can exaggerate those effects. The algorithm selected boundaries partly because their sampled differences looked large.
 
@@ -87,7 +87,7 @@ flowchart TD
 
 Honesty is not a general certificate of unbiased inference. Adequate leaf support, treatment overlap, identification assumptions, and the conditions behind an interval still matter. Repeatedly inspecting test results and changing the model also leaks information, even if each fitted tree uses an honest internal split.
 
-## 3. What the Hillstrom experiment actually measures
+## What does the Hillstrom experiment measure?
 
 The analysis keeps the Women's E-Mail and No E-Mail arms of the original 64,000-customer Hillstrom trial. That leaves 42,693 records: 21,387 treated customers and 21,306 controls. The outcome is a site visit within two weeks. The overall recorded visit-rate difference is +4.52 percentage points, approximately 15.1% versus 10.6%.
 
@@ -134,7 +134,7 @@ The validation partition is deliberately unused in this fitting block. It become
 
 The supporting [causal uplift script](https://github.com/jkapila/mltreelib/blob/main/examples/guides/causal_uplift.py) supplies the existing figures and repeated-split table. Its explicit integer split sizes differ slightly from this page's fraction-based split. The page's displayed single-seed output uses 8,539 test customers; the benchmark script allocates 8,540. Do not join their rows as though they were one identical run.
 
-## 4. Inspect the segments before deciding whom to contact
+## Which segments should you inspect before contacting anyone?
 
 Print the root split to see which baseline feature separates the fitted effect groups:
 
@@ -184,7 +184,7 @@ Ties also matter. A four-leaf tree can assign the same score to more customers t
 
 The left panel shows cumulative incremental visit gains as more customers enter the ranked list. The right panel shows empirical treated-minus-control visit rates by ranked decile; it is not a graph of predicted effects. The figure comes from the separate script, not this page's runnable blocks, so its exact values need not equal the block output.
 
-## 5. Twenty splits reveal a budget-dependent result
+## Does the result depend on the contact budget?
 
 The supporting script compares an honest tree, an adaptive tree, and a T-learner. The T-learner fits separate outcome models in treated and control records and subtracts their predictions. That simple approach can spend model capacity on baseline response patterns, but it remains a useful competitor.
 
@@ -205,7 +205,7 @@ The honest tree exceeds the T-learner on Qini in 15 of twenty splits. Yet the T-
 
 Against the adaptive tree, the honest tree's mean Qini advantage is only 0.91, with wins in 12 of twenty splits. The supplied script does not calculate a paired significance test, and reused customers make split-level comparisons dependent. These results support no strong claim that honesty improves finite-sample ranking here. Its methodological purpose and its empirical ranking performance are separate questions.
 
-## 6. Turn a ranking into a policy, then test that policy
+## How do you turn a ranking into a tested policy?
 
 A ranking says who enters a queue first. A policy states who receives treatment. Moving between them requires a budget or value threshold, a tie rule, and an outcome worth buying.
 
@@ -223,7 +223,7 @@ For an email campaign, compare the selected policy with contacting everyone and 
 
 Do not translate the reported visit uplift directly into revenue. The experiment measures a short observation window and one response event. Purchase margin, discount use, future visits, unsubscribe behavior, and contact fatigue can change the best decision. If those outcomes matter, measure them in the pilot rather than inventing a multiplier.
 
-## Assumptions that the tree cannot repair
+## What assumptions can the tree not repair?
 
 Randomization supports treatment comparisons in this trial, subject to its execution and outcome recording. In observational campaign logs, contacted customers often differ systematically from controls. Treatment weighting or adjustment requires overlap and a defensible no-unmeasured-confounding assumption; adding weights alone does not establish causality.
 
