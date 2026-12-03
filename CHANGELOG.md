@@ -4,6 +4,44 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+## v0.4.21
+
+### Summary
+
+A correctness release. It fixes places where v0.4.20 returned a silently wrong answer. Some of those places now raise an error or warning instead, so code that ran on v0.4.20 can fail; see the table below.
+
+- Ridge and lasso linear leaves now print inference: ridge leaves show standard errors, t, p, effective degrees of freedom and R²; lasso and elastic-net leaves show the active set without p-values (#48).
+- Survival tree pruning uses the exponential deviance, so the tree no longer changes with the time unit (#54).
+- Unsupervised random forests draw synthetic rows from independent marginals, so clusters and proximities work (#52).
+- `extract_rules(simplify="none" | "pessimistic")`: `"none"` reproduces `predict` exactly; rule statistics are computed, not invented; survival rules show the median survival time (#55).
+- L-BFGS leaves that do not converge retry IRLS and otherwise raise; they never return all-zero coefficients (#59).
+- `drop_fallback` leaves fit a secondary model without the missing columns when enough rows allow it, and log warnings for mostly-missing columns in `training_log()` (#61).
+- Integer class labels: new `task="auto" | "regression" | "classification"`; classification preserves the original label type, including NumPy scalars and booleans (#58).
+- Varimax rotation maximises the varimax criterion on the reported PCA basis (#56).
+- PCA/NMF anomaly models no longer flag rows against a zero threshold when training residuals are only numerical noise.
+
+### Behaviour changes
+
+| Change | v0.4.20 | v0.4.21 | What to do |
+|---|---|---|---|
+| Linear leaves `standardize` default | raw columns | `True`; coefficients back-transformed to original units | Penalized fits give different numbers. Pass `standardize=False` for the old fit |
+| `leaf_na_policy` default | Rust default `indicator`, Python `drop_fallback` | `drop_fallback` on every surface | Pass `leaf_na_policy="indicator"` for indicator terms |
+| Integer targets with few distinct values | silently regression | still regression, with a warning | Pass `task="classification"` for class labels or `leaf_family="poisson"` for counts |
+| `groups` / `group_l2` with a solver other than CCD | silently ignored | `ValueError` | Pass `solver="ccd"` |
+| `prune="mdl"` on numeric targets | no-op | `ValueError` | Use `prune="bic"` or `"cp"` |
+| `MetricsReport("competing_risks", ...)` without `risk_scores` | C-index 0.5 | `ValueError` | Pass `risk_scores={cause: scores}` for every cause |
+| `n_clusters` with a cluster kind that does not use it | ignored | warning | Remove the argument |
+| `gain="deviance"` with `leaf_family="survival"` | panic | `ValueError` | Use the default gain or `gain="logrank"` |
+| `rotation="varimax"` | wrong rotation | different, correct components | Refit saved component models |
+| Survival trees, URF models, extracted rules | results above were wrong | different, correct results | Refit and re-extract |
+
+### Documentation and examples
+
+- Anomaly, survival, metrics, model-inspection, clustering, classification, uplift, evaluation, serving-contract and visualization guides corrected against the code; removed metrics that do not exist (Hosmer-Lemeshow, MedAE, pinball, decile Brier).
+- `gain="tobit"` is documented as a hurdle criterion.
+- Removed `plot_sklearn_comparisons.py`; fixed the clustering, anomaly, stump, competing-risks, missing-routing and honesty examples.
+- New credit-scoring, customer-segmentation and churn guides (Online Retail II loader `load_online_retail_ii`).
+
 ## v0.4.20
 
 ### Summary
