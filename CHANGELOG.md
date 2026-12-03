@@ -17,6 +17,7 @@ A correctness release. It fixes places where v0.4.20 returned a silently wrong a
 - L-BFGS leaves that do not converge retry IRLS and otherwise raise; they never return all-zero coefficients (#59).
 - `drop_fallback` leaves fit a secondary model without the missing columns when enough rows allow it, and log warnings for mostly-missing columns in `training_log()` (#61).
 - Integer class labels: new `task="auto" | "regression" | "classification"`; classification preserves the original label type, including NumPy scalars and booleans (#58).
+- ±inf targets are dropped like NaN for Gaussian leaves, with the existing warning, instead of panicking in debug builds. Other families still reject them.
 - Varimax rotation maximises the varimax criterion on the reported PCA basis (#56).
 - PCA/NMF anomaly models no longer flag rows against a zero threshold when training residuals are only numerical noise.
 

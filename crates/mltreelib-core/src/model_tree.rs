@@ -848,7 +848,7 @@ impl ModelTree {
                 return Err("weights must be non-negative".to_string());
             }
             let Some(t) = y[r] else { continue };
-            if t.is_nan() {
+            if t.is_nan() || (t.is_infinite() && params.leaf_family == LeafFamily::Gaussian) {
                 continue;
             }
             if w[r] == 0.0 {
@@ -1401,7 +1401,7 @@ impl ModelTree {
                 return Err("weights must be non-negative".to_string());
             }
             let Some(t) = y[r] else { continue };
-            if t.is_nan() {
+            if t.is_nan() || (t.is_infinite() && control.family == LeafFamily::Gaussian) {
                 continue;
             }
             if w[r] == 0.0 {

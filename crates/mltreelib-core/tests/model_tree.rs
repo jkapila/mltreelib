@@ -4339,3 +4339,21 @@ fn impute_local_and_indicator_still_fit() {
     assert_eq!(leaf.linear.as_ref().unwrap().na_coef.len(), 2);
     assert!((t.predict(&[vec![Some(0.5), None]])[0] - 11.0).abs() < 1e-6);
 }
+
+#[test]
+fn non_finite_targets_are_dropped_like_nan() {
+    let mut x = Vec::new();
+    let mut y = Vec::new();
+    for i in 0..100 {
+        let a = i as f64 / 100.0;
+        x.push(vec![Some(a)]);
+        y.push(Some(1.0 + 2.0 * a));
+    }
+    for bad in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+        x.push(vec![Some(0.5)]);
+        y.push(Some(bad));
+    }
+    let p = ModelTreeParams { max_depth: 0, min_rows: 5, ..Default::default() };
+    let tree = ModelTree::fit(&x, &y, p).unwrap();
+    assert_eq!(tree.leaves()[0].1, 100, "non-finite targets must be dropped");
+}
