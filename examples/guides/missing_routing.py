@@ -5,7 +5,8 @@ Demonstrates mltreelib's first-class missing data contract:
    on the branch that minimizes deviance/SSE.
 2. Surrogate splits (maxsurrogate=1): when the primary split feature is missing
    at inference time, the best surrogate feature routes the row.
-3. NA coefficients in linear leaves: linear leaves estimate dedicated NA-indicator
+3. NA coefficients in linear leaves (leaf_na_policy="indicator"; the default is
+   "drop_fallback"): linear leaves estimate dedicated NA-indicator
    terms so missing values in leaves do not fail or require imputation.
 """
 
@@ -96,7 +97,7 @@ def run_linear_leaf_na():
         x.append([x0, x1])
         y.append(y_val)
 
-    tree = ModelTree(max_depth=1, leaf="linear", l2=0.01)
+    tree = ModelTree(max_depth=1, leaf="linear", l2=0.01, leaf_na_policy="indicator")
     tree.fit(x, y)
 
     leaves = tree.leaves()
