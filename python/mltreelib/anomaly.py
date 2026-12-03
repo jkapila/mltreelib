@@ -253,7 +253,7 @@ class AnomalyModel(_UnsupervisedSnapshot):
                     if values:
                         # PCA centers columns; constant offsets do not define its residual scale.
                         magnitude = max(values) - min(values) if k == "pca" else max(map(abs, values))
-                        noise_bound += (64.0 * math.ulp(magnitude)) ** 2
+                        noise_bound += (64.0 * math.ulp(magnitude)) * (64.0 * math.ulp(magnitude))  # multiply: ** raises OverflowError
                 if math.isfinite(noise_bound) and sorted_scores[-1] <= noise_bound:
                     self._threshold = sorted_scores[-1]
                     self._threshold_strict = True

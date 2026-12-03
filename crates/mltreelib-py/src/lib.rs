@@ -4008,6 +4008,9 @@ fn target_scalar_kind(value: &Bound<'_, PyAny>) -> PyResult<TargetScalarKind> {
     if value.extract::<String>().is_ok() {
         return Ok(TargetScalarKind::String);
     }
+    if value.getattr("dtype").and_then(|d| d.getattr("kind")?.extract::<String>()).is_ok_and(|k| k == "b") {
+        return Ok(TargetScalarKind::Boolean);
+    }
     // NumPy scalars: integer-likes via __index__, other reals via __float__.
     if value.hasattr("__index__")? && value.extract::<i64>().is_ok() {
         return Ok(TargetScalarKind::Integer);

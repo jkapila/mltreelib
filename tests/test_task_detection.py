@@ -160,3 +160,11 @@ def test_retrain_uses_stored_class_encoding():
         assert set((out if mode == "external" else model).predict(x, kind="class")) == {-1, 1}
     with pytest.raises(ValueError, match="not seen"):
         model.retrain(x, [7] * 20)
+
+
+def test_numpy_bool_targets_behave_like_python_bools():
+    np = pytest.importorskip("numpy")
+    x = [[float(i)] for i in range(40)]
+    model = ModelTree(max_depth=1, min_rows=2, prune="none")
+    model.fit(x, list(np.array([False, True] * 20)))
+    assert model.classes_ == [False, True]

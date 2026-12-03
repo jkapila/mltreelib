@@ -129,3 +129,7 @@ def test_roundoff_guard_is_per_feature_not_global():
     data = [[1e12, 1.0]] * 99 + [[1e12, 1.01]]
     model = AnomalyTree(kind=kind, n_components=1, contamination=0.01).fit(data)
     assert model.predict(data)[-1] == 1
+
+
+def test_roundoff_guard_survives_huge_columns():
+    AnomalyTree(kind="nmf", n_components=1, contamination=0.05).fit([[1e170, 1.0]] * 16)
