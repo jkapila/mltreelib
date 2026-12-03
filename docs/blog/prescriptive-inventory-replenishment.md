@@ -1,6 +1,6 @@
 ---
 title: "Inventory Replenishment with Model Trees: A Real-Sales Replay Under Shared Constraints"
-description: "A chronological UCI Online Retail case study connecting sales forecasts, asymmetric inventory costs, and shared purchasing limits, with explicit assumptions and measured policy tradeoffs."
+description: "Safety stock calculation from sales forecasts: a UCI Online Retail replay of asymmetric stock costs and shared purchasing limits, with explicit assumptions."
 keywords:
   - prescriptive analytics
   - inventory replenishment
@@ -14,15 +14,15 @@ updated: "2026-11-29"
 version: "0.4.21"
 ---
 
-# Inventory Replenishment with Model Trees: A Real-Sales Replay Under Shared Constraints
+# How Do You Calculate Safety Stock When Orders Share Budget and Space Limits? A Real-Sales Replay
 
 A buyer cannot place an order for “a lower forecast error.” They need quantities for particular products, within the purchasing budget and the space available that day. A forecast helps, but the ordering decision also depends on what shortages and surplus stock cost.
 
-**This case study replays three ordering rules against real UCI Online Retail sales.** The sales and selling prices are observed. Procurement costs, space weights, and budgets are explicit assumptions. We measure how the rules behave under those assumptions, without claiming an inventory policy was deployed or that recorded sales reveal all customer demand.
+**This safety stock calculation case study replays three ordering rules against real UCI Online Retail sales.** The cost-based quantity above the forecast plays the role of safety stock; reorder points and lead times are out of scope. The sales and selling prices are observed. Procurement costs, space weights, and budgets are explicit assumptions. We measure how the rules behave under those assumptions, without claiming an inventory policy was deployed or that recorded sales reveal all customer demand.
 
 The distinction matters. A method can reduce an assumed shortage penalty while barely changing the fraction of units served. Which outcome does your buying team actually need?
 
-## 1. Start with the ordering decision
+## What ordering decision are we making?
 
 Suppose several products compete for one daily purchasing allowance. Ordering every product's mean forecast can use the entire allowance before the buyer accounts for uncertainty. Ordering a high quantile for every product can exceed it even faster.
 
@@ -47,7 +47,7 @@ flowchart LR
 
 A useful operational comparison must show what each rule sacrifices. Here we report shortage-plus-overage penalty, unit fill, selling-price-weighted fill, and peak use of both resources. A single cost number cannot describe all four.
 
-## 2. What is real, and what is assumed?
+## What is real, and what is assumed?
 
 [UCI Online Retail](https://archive.ics.uci.edu/dataset/352/online+retail), donated by Daqing Chen, contains invoice transactions for a UK-based non-store retailer. It is available under CC BY 4.0. The source includes cancellations and customers from several countries, and many customers are wholesalers.
 
@@ -68,7 +68,7 @@ An absent product-day invoice group becomes zero recorded positive sales. That i
 
 The costs are deliberately simple enough to inspect. A team with an actual procurement ledger must replace them with its own accounting and operational definitions before interpreting the policy economically.
 
-## 3. Keep the chronology intact
+## How do you keep the chronology intact?
 
 The replay chooses 12 products from the training period, fits their trees, then evaluates the following 28 complete calendar days. It excludes the source's final partial day. No product selection, price estimate, model fitting, or cap calculation uses those held-out dates.
 
@@ -86,7 +86,7 @@ Each SKU receives a shallow ModelTree with mean leaves, max_depth=3, min_rows=20
 
 These are modest models. They do not know stock availability, supplier delays, promotions, or order-book demand. That restriction makes the decision mechanics easy to follow, while limiting the forecast quality a buying team can expect.
 
-## 4. From a forecast to a critical fractile
+## How does a forecast become a safety stock quantity?
 
 For product $k$, let $Y_k$ denote the next period's recorded-sales target, and let $q_k$ be the proposed quantity. Let $s_k$ be the shortage penalty and $h_k$ the overage penalty. The single-period loss is
 
@@ -110,7 +110,7 @@ The tree's quantile(x, tau) method provides an empirical training-leaf quantile.
 
 *The dark line shows recorded sales, the dashed line shows the mean forecast, and the band shows historical leaf quantiles.* Large spikes expose what calendar-only trees miss. A wide band signals variation in training observations; it does not identify a stockout probability or establish the correct order quantity by itself.
 
-## 5. What shared limits change
+## What do shared limits change?
 
 Let $v_k$ be a product's assumed space weight and $c_k$ its assumed procurement cost. The daily allocation must satisfy
 
@@ -139,7 +139,7 @@ The implementation searches the two prices with bounded coordinate bisection. Em
 
 *Each group is one SKU, and each bar is its mean proposed daily allocation.* This picture explains the mechanism behind the aggregate results. Selective allocation changes which products receive the allowance. It does not create extra warehouse space or purchasing capital.
 
-## 6. Measured results on the real-sales replay
+## What did the real-sales replay measure?
 
 The following block is generated by the script's --update-docs option. The same command regenerates all three charts on this page.
 
@@ -165,7 +165,7 @@ The large remaining shortfall deserves attention. This portfolio is selected for
 
 “Price-weighted fill” uses training median prices as fixed weights. It is not realized revenue, contribution margin, or customer lifetime value. Similarly, the penalty column evaluates the stated loss function. It is not money saved in an intervention at the retailer.
 
-## 7. What a buying team can use from this exercise
+## What can a buying team use from this exercise?
 
 The transferable idea is to keep three objects separate: the forecast distribution, the economic assumptions, and the allocation rule. Updating a shortage penalty need not change the forecasting model. Updating a purchasing cap need not redefine the outcome.
 
