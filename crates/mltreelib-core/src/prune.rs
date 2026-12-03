@@ -33,12 +33,19 @@ impl PruneCost {
     }
 }
 impl<'a> Grower<'a> {
-    /// Leaf deviance used for pruning. Survival leaves use the exponential
-    /// deviance `-2(D ln(D/T) - D)` (D = weighted events, T = weighted time at
-    /// risk) instead of squared error on raw durations: rescaling time by `c`
-    /// shifts it by `2 D ln c`, which cancels between a parent and its children.
+    /// Leaf deviance used for pruning. Survival-family leaves (KM, AFT, Cure,
+    /// Spline) use the exponential deviance `-2(D ln(D/T) - D)` (D = weighted
+    /// events, T = weighted time at risk) instead of squared error on raw
+    /// durations: rescaling time by `c` shifts it by `2 D ln c`, which cancels
+    /// between a parent and its children.
     fn prune_deviance(&self, rows: &[usize], leaf: &crate::node_stats::LeafModel) -> f64 {
-        if self.params.leaf_family != crate::family::LeafFamily::Survival {
+        if !matches!(
+            self.params.leaf_family,
+            crate::family::LeafFamily::Survival
+                | crate::family::LeafFamily::Aft
+                | crate::family::LeafFamily::Cure
+                | crate::family::LeafFamily::Spline
+        ) {
             return self.leaf_deviance(rows, leaf);
         }
         let (mut d, mut t) = (0.0, 0.0);
