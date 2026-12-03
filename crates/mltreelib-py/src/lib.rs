@@ -3671,6 +3671,24 @@ fn rules_zeror(y: Vec<f64>, regression: bool, col_names: Vec<String>) -> PyResul
     Ok(PyRuleSet { inner: mltreelib_core::rule_learners::zeror(&y, regression, col_names) })
 }
 
+/// OneR rule set: the best single feature cut into buckets (`categorical` columns by value).
+#[pyfunction]
+#[pyo3(signature = (x, y, col_names = Vec::new(), categorical = Vec::new(), min_bucket = 6, regression = false))]
+fn rules_oner(
+    x: Vec<Vec<Option<f64>>>,
+    y: Vec<f64>,
+    col_names: Vec<String>,
+    categorical: Vec<bool>,
+    min_bucket: usize,
+    regression: bool,
+) -> PyResult<(PyRuleSet, usize)> {
+    if x.is_empty() || x.len() != y.len() || min_bucket == 0 {
+        return Err(PyValueError::new_err("OneR needs matching non-empty x and y and min_bucket >= 1"));
+    }
+    let (inner, chosen) = mltreelib_core::rule_learners::oner(&x, &y, col_names, &categorical, min_bucket, regression);
+    Ok((PyRuleSet { inner }, chosen))
+}
+
 /// Model tree: greedy splits with Gaussian, binomial-logit or Poisson-log
 /// leaves, NA-aware (learned split directions + NA-indicator leaf terms).
 /// Task: regression, binary probability estimation, or count modeling.
@@ -8520,6 +8538,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(calendar_features, m)?)?;
     m.add_function(wrap_pyfunction!(winnow, m)?)?;
     m.add_function(wrap_pyfunction!(rules_zeror, m)?)?;
+    m.add_function(wrap_pyfunction!(rules_oner, m)?)?;
     m.add_function(wrap_pyfunction!(decomposed_transform, m)?)?;
     m.add_function(wrap_pyfunction!(generate, m)?)?;
     m.add_function(wrap_pyfunction!(grouped_scale, m)?)?;

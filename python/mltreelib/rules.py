@@ -11,6 +11,7 @@ from typing import Any
 
 from mltreelib._core import ModelTree as _CoreModelTree
 from mltreelib._core import RuleSet as _CoreRuleSet
+from mltreelib._core import rules_oner as _rules_oner
 from mltreelib._core import rules_zeror as _rules_zeror
 from mltreelib._model_inputs import _numeric_rows
 from mltreelib._tables import to_rows
@@ -57,6 +58,17 @@ class RuleModel:
     task : {"auto", "classification", "regression"}, default="auto"
         Used by ``"zeror"`` and ``"oner"``. ``"auto"`` means classification when every
         target is an integer and there are at most 10 distinct values, else regression.
+    min_bucket : int, default=6
+        ``"oner"``: minimum count of the majority class in a numeric bucket (Holte's 6).
+        Regression buckets hold at least ``max(min_bucket, n // 10)`` rows (an extension).
+    categorical : list of int or str, optional
+        ``"oner"``: columns (index or name) treated by value, one rule per value.
+
+    Notes
+    -----
+    ``"oner"`` picks the single feature with the best training accuracy (regression:
+    lowest squared error); ties go to the first feature. Missing values form their own
+    bucket and are never imputed. ``"zeror"`` and ``"oner"`` cannot be saved yet.
     """
 
     _snapshot_format = "mltreelib.rule_model"
@@ -71,6 +83,8 @@ class RuleModel:
         cf: float = 0.25,
         simplify: str | None = None,
         task: str = "auto",
+        min_bucket: int = 6,
+        categorical: Sequence[int | str] | None = None,
     ) -> None:
         if simplify is not None:
             if simplify not in ("none", "pessimistic"):
@@ -84,6 +98,9 @@ class RuleModel:
         if task not in ("auto", "classification", "regression"):
             raise ValueError("task must be 'auto', 'classification' or 'regression'.")
         self.task = task
+        self.min_bucket = min_bucket
+        self.categorical = list(categorical) if categorical is not None else None
+        self.chosen_feature_: int | None = None
 
         self._fitted = False
         self._ruleset: _CoreRuleSet | None = None
@@ -144,7 +161,14 @@ class RuleModel:
             self._regression = not (len(set(yv)) <= 10 and all(v == int(v) for v in yv))
         else:
             self._regression = self.task == "regression"
-        self._ruleset = _rules_zeror(yv, self._regression, names)
+        if self.kind == "zeror":
+            self._ruleset = _rules_zeror(yv, self._regression, names)
+        else:
+            cat = set(self.categorical or [])
+            flags = [j in cat or names[j] in cat for j in range(self._n_features)]
+            self._ruleset, self.chosen_feature_ = _rules_oner(
+                dense, yv, names, flags, self.min_bucket, self._regression
+            )
         self._tree = None
         self._fitted = True
         return self
@@ -227,6 +251,8 @@ class RuleModel:
             "cf": self.cf,
             "simplify": "pessimistic" if self.prune else "none",
             "task": self.task,
+            "min_bucket": self.min_bucket,
+            "categorical": self.categorical,
         }
 
     def to_json(self) -> str:
