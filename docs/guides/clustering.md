@@ -115,6 +115,9 @@ The following observations are from a small numeric, two-group synthetic check. 
 
 The sample check returned 8 PCT leaves, 3 CLTree groups plus unassigned points, 2 HDBSCAN groups, and a highly imbalanced URF assignment. These results depend on the data and settings. They do not rank the engines. Check whether a segment is stable and useful before assigning an action to it.
 
+Only URF uses `n_clusters` (default 2). PCT, CLTree, and HDBSCAN determine their own cluster count and warn if you supply it.
+For PCT, control the partition with `max_depth`, `min_rows`, and `min_variance_reduction` instead.
+
 For URF, `tree.predict(x, kind="distances")` returns one row per query and one column per training row in fit order. Each distance is the square root of one minus the fraction of trees in which the two rows share a leaf.
 
 For a fitted PCT, `tree.save("clusters.json")` stores the model, training assignments, and rules. Use `ClusterModel.load("clusters.json")` to restore the fitted tree. The [API reference](../reference/api/cluster.md) lists the JSON and byte methods.
@@ -130,7 +133,7 @@ from mltreelib import ClusterModel
 
 rng = random.Random(42)
 x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(60)]
-model = ClusterModel(kind="pct", n_clusters=2, max_depth=2, min_rows=15)
+model = ClusterModel(kind="pct", max_depth=2, min_rows=15)
 model.fit(x, col_names=["f0", "f1", "f2"])
 print(model.summary())
 ```
