@@ -108,7 +108,7 @@ pub struct ModelTreeParams {
     /// Distribution fitted by each leaf; Gaussian preserves least squares.
     /// Binomial (logit) and Poisson (log) support mean and linear shapes.
     pub leaf_family: LeafFamily,
-    /// Leaf model optimization solver: Irls (default), Lbfgs, or Ccd.
+    /// Leaf model optimization solver: Auto (default), Irls, Lbfgs, or Ccd.
     pub leaf_solver: LeafSolver,
     /// Ridge penalty on leaf coefficients (intercept unpenalized).
     #[serde(with = "crate::persistence::float")]
@@ -405,7 +405,7 @@ impl Default for ModelTreeParams {
             leaf_cols: LeafCols::All,
             leaf: LeafKind::Linear,
             leaf_family: LeafFamily::Gaussian,
-            leaf_solver: LeafSolver::Irls,
+            leaf_solver: LeafSolver::Auto,
             l2: 0.5,
             l1: 0.0,
             tree_monotone: Vec::new(),
@@ -3138,7 +3138,9 @@ impl ModelTree {
                         || self.params.non_negative_intercept;
                     let is_supported_solver = matches!(
                         self.params.leaf_solver,
-                        crate::leaf::LeafSolver::Irls | crate::leaf::LeafSolver::Lbfgs
+                        crate::leaf::LeafSolver::Auto
+                            | crate::leaf::LeafSolver::Irls
+                            | crate::leaf::LeafSolver::Lbfgs
                     );
 
                     if let Some(qi) = &lm.quantile_info {

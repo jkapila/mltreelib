@@ -100,6 +100,8 @@ pub enum LeafKind {
 /// Optimization solver used for fitting leaf regression models.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum LeafSolver {
+    /// Select a supported solver from the problem dimensions and penalties.
+    Auto,
     /// Iteratively Reweighted Least Squares (IRLS) and exact Cholesky.
     Irls,
     /// Quasi-Newton L-BFGS for non-linear GLM deviance minimization.
@@ -566,7 +568,7 @@ impl Default for LeafControl {
     fn default() -> Self {
         Self {
             leaf: LeafKind::Linear,
-            solver: LeafSolver::Irls,
+            solver: LeafSolver::Auto,
             family: LeafFamily::Gaussian,
             leaf_cols: LeafCols::All,
             l2: 0.5,
@@ -747,10 +749,14 @@ impl LeafControl {
             {
                 return Err("group penalties require the gaussian family with solver=\"ccd\"".into());
             }
-            if self.family == LeafFamily::NegativeBinomial && self.solver != LeafSolver::Irls {
+            if self.family == LeafFamily::NegativeBinomial
+                && !matches!(self.solver, LeafSolver::Auto | LeafSolver::Irls)
+            {
                 return Err("negative binomial coefficient and shape fitting require solver=\"irls\" (including L1 and elastic net)".into());
             }
-            if self.family == LeafFamily::Softmax && self.solver != LeafSolver::Irls {
+            if self.family == LeafFamily::Softmax
+                && !matches!(self.solver, LeafSolver::Auto | LeafSolver::Irls)
+            {
                 return Err("softmax linear leaves use one-vs-rest binomials; use solver=\"irls\"".into());
             }
         }

@@ -36,6 +36,11 @@ Non-empty `groups` or positive `group_l2` require `leaf_solver="ccd"`. Other sol
 Group members use 1-based predictor indices in the selected leaf design. Index 0 is the intercept and raises.
 Out-of-range indices also raise before fitting or changing an existing model during retraining.
 
+The default `solver="auto"` uses IRLS. It selects L-BFGS for smooth problems with
+at least 20 predictors and 200 rows, with no L1 or group penalty. It selects CCD
+for group penalties. It never selects a stochastic solver. If a family or
+constraint does not support L-BFGS, auto selects IRLS instead.
+
 Softmax linear leaves currently fit one-vs-rest binomials, then normalize their probabilities.
 Only the default `solver="irls"` is accepted. Other explicit solvers raise instead of being ignored.
 These leaves are not multinomial logit fits.

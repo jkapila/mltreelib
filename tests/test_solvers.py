@@ -1,3 +1,8 @@
+import csv
+import math
+import time
+from pathlib import Path
+
 import pytest
 
 from mltreelib import LeafControl, ModelTree
@@ -30,7 +35,7 @@ def test_standalone_weighted_binomial_fit():
 
 def test_leaf_control_solver_property():
     ctrl_default = LeafControl(leaf="linear")
-    assert ctrl_default.leaf_solver == "irls"
+    assert ctrl_default.leaf_solver == "auto"
 
     ctrl_lbfgs = LeafControl(leaf="linear", leaf_family="binomial", leaf_solver="lbfgs")
     assert ctrl_lbfgs.leaf_solver == "lbfgs"
@@ -41,6 +46,44 @@ def test_leaf_control_solver_property():
     for solver_name in ["cmaes", "shade", "nes", "ga"]:
         ctrl = LeafControl(leaf="linear", leaf_solver=solver_name)
         assert ctrl.leaf_solver == solver_name
+
+
+def test_auto_solver_is_default_on_standalone_and_model_tree():
+    result = fit([[float(i), float(i % 3)] for i in range(40)], [float(i) for i in range(40)])
+    assert result.converged
+    assert ModelTree(max_depth=0, leaf="linear").config()["leaf_solver"] == "auto"
+
+
+def test_auto_solver_matches_supported_explicit_paths():
+    X = [[math.sin(i * 0.07 * (j + 1)) + 0.01 * (j + 1) * math.cos(i * 0.013) for j in range(30)] for i in range(200)]
+    y = [1.0 + 0.4 * row[0] - 0.2 * row[1] for row in X]
+    for options, explicit in [({}, "lbfgs"), ({"l1": 0.2}, "irls"), ({"non_negative": True}, "irls"), ({"groups": {"g": [1, 2]}, "group_l2": 0.1}, "ccd")]:
+        auto = ModelTree(max_depth=0, leaf="linear", **options)
+        direct = ModelTree(max_depth=0, leaf="linear", solver=explicit, **options)
+        auto.fit(X, y)
+        direct.fit(X, y)
+        assert auto.predict(X[:8]) == pytest.approx(direct.predict(X[:8]), rel=1e-7, abs=1e-8)
+    y_binary = [float(row[0] > 0.0) for row in X]
+    auto = ModelTree(max_depth=0, leaf="linear", leaf_family="binomial")
+    direct = ModelTree(max_depth=0, leaf="linear", leaf_family="binomial", solver="lbfgs")
+    auto.fit(X, y_binary)
+    direct.fit(X, y_binary)
+    assert auto.predict(X[:8]) == pytest.approx(direct.predict(X[:8]), rel=1e-6, abs=1e-7)
+
+
+def test_auto_solver_timing_stays_within_baseline_budget():
+    baseline = Path(__file__).parents[1] / "benchmarks/results/part-g-solver-timing-v0.4.21.csv"
+    reference = max(
+        float(row["median_ms"])
+        for row in csv.DictReader(baseline.open())
+        if row["family"] == "gaussian" and row["n"] == "200" and row["p"] == "50" and row["penalty"] == "none" and row["status"] == "ok"
+    )
+    X = [[math.sin(i * 0.03 * (j + 1)) for j in range(50)] for i in range(200)]
+    y = [math.sin(i * 0.11) + 0.2 * math.cos(i * 0.07) for i in range(200)]
+    started = time.perf_counter()
+    ModelTree(max_depth=0, leaf="linear", l2=0.0).fit(X, y)
+    elapsed_ms = (time.perf_counter() - started) * 1000.0
+    assert elapsed_ms < reference * 100.0
 
 
 def test_model_tree_leaf_solvers_evolutionary():

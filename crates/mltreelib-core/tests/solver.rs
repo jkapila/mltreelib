@@ -5,6 +5,19 @@ use mltreelib_core::solver::{
 };
 
 #[test]
+fn auto_solver_uses_the_documented_routing_rules() {
+    use mltreelib_core::family::LeafFamily;
+    use mltreelib_core::leaf::LeafSolver;
+    use mltreelib_core::solver::select_auto_solver;
+
+    assert_eq!(select_auto_solver(LeafFamily::Gaussian, 10, 100, 0.0, false, false, false), LeafSolver::Irls);
+    assert_eq!(select_auto_solver(LeafFamily::Gaussian, 20, 200, 0.0, false, false, false), LeafSolver::Lbfgs);
+    assert_eq!(select_auto_solver(LeafFamily::Gaussian, 10, 100, 1.0, false, false, false), LeafSolver::Irls);
+    assert_eq!(select_auto_solver(LeafFamily::Binomial, 10, 100, 0.0, false, false, true), LeafSolver::Irls);
+    assert_eq!(select_auto_solver(LeafFamily::Gaussian, 10, 100, 0.0, true, false, false), LeafSolver::Ccd);
+}
+
+#[test]
 fn test_standalone_weighted_gaussian_matches_replicated_rows() {
     let x = vec![vec![0.0], vec![1.0], vec![2.0], vec![3.0]];
     let y = vec![1.0, 3.0, 5.0, 7.0];

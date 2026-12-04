@@ -53,6 +53,34 @@ pub use problems::{
 pub use sparse_rule::{fit_sparse_rule_selection, predict_sparse_rules, SparseRuleResult};
 pub use summary::{CoeffStats, GlmSummary};
 
+/// Selects the default leaf solver from the complete problem shape.
+///
+/// The rule keeps IRLS as the safe default, uses L-BFGS only for large smooth
+/// problems, and sends penalties or constraints to a compatible solver.
+pub fn select_auto_solver(
+    family: crate::family::LeafFamily,
+    p: usize,
+    n: usize,
+    l1: f64,
+    has_groups: bool,
+    has_group_l2: bool,
+    has_monotone: bool,
+) -> crate::leaf::LeafSolver {
+    use crate::family::LeafFamily;
+    use crate::leaf::LeafSolver;
+    if has_groups || has_group_l2 {
+        return LeafSolver::Ccd;
+    }
+    if has_monotone || l1 > 0.0 {
+        return LeafSolver::Irls;
+    }
+    if p >= 20 && n >= 200 && !matches!(family, LeafFamily::NegativeBinomial | LeafFamily::Softmax) {
+        LeafSolver::Lbfgs
+    } else {
+        LeafSolver::Irls
+    }
+}
+
 /// Report summarizing group selection outcomes in Group and Sparse-Group Lasso.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct GroupSelectionReport {
@@ -358,6 +386,7 @@ pub struct LeafSolverCompatibility {
 /// Returns the single capability declaration for one solver.
 pub fn solver_capabilities(solver: LeafSolver) -> SolverCapabilities {
     match solver {
+        LeafSolver::Auto => solver_capabilities(LeafSolver::Irls),
         LeafSolver::Irls => SolverCapabilities {
             supports_gradients: true,
             supports_derivative_free: false,
@@ -423,6 +452,15 @@ pub fn check_leaf_solver_compatibility(
     solver: LeafSolver,
     requirements: LeafSolverRequirements,
 ) -> Result<LeafSolverCompatibility, String> {
+    if solver == crate::leaf::LeafSolver::Auto {
+        return check_leaf_solver_compatibility(
+            leaf, family, crate::leaf::LeafSolver::Irls, requirements,
+        )
+        .map(|mut result| {
+            result.solver = solver;
+            result
+        });
+    }
     let problem = LeafProblemType::for_leaf(leaf, family);
     let capabilities = solver_capabilities(solver);
     match problem {
@@ -537,7 +575,9 @@ pub(crate) fn check_group_solver(
     groups: Option<&[GroupSpec]>,
     group_l2: f64,
 ) -> Result<(), String> {
-    if solver != LeafSolver::Ccd && (groups.is_some_and(|g| !g.is_empty()) || group_l2 > 0.0) {
+    if !matches!(solver, LeafSolver::Auto | LeafSolver::Ccd)
+        && (groups.is_some_and(|g| !g.is_empty()) || group_l2 > 0.0)
+    {
         return Err("groups and group_l2 require solver=\"ccd\"".into());
     }
     Ok(())
@@ -681,7 +721,9 @@ fn stochastic_start<D: DesignMatrix>(
 }
 
 fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput, String> {
-    check_group_solver(problem.solver, problem.groups.as_deref(), problem.group_l2)?;
+    if problem.solver != LeafSolver::Auto {
+        check_group_solver(problem.solver, problem.groups.as_deref(), problem.group_l2)?;
+    }
     check_leaf_solver_compatibility(
         crate::leaf::LeafKind::Linear,
         problem.family,
@@ -1107,7 +1149,27 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         && problem.group_l2 == 0.0
         && !constrained
         && !problem.with_indicators;
-    match problem.solver {
+    let has_extra_constraints = problem.extra.is_some_and(|extra| {
+        extra.get("non_negative").is_some_and(|v| *v > 0.0)
+            || extra
+                .get("non_negative_intercept")
+                .is_some_and(|v| *v > 0.0)
+    });
+    let solver = if problem.solver == LeafSolver::Auto {
+        crate::solver::select_auto_solver(
+            problem.family,
+            problem.chosen.len() + if problem.with_indicators { problem.chosen.len() } else { 0 },
+            problem.rows.len(),
+            problem.l1,
+            problem.groups.as_ref().is_some_and(|g| !g.is_empty()),
+            problem.group_l2 > 0.0,
+            constrained || has_extra_constraints,
+        )
+    } else {
+        problem.solver
+    };
+    match solver {
+        LeafSolver::Auto => unreachable!("auto solver must be resolved before fitting"),
         LeafSolver::Irls if problem.family == LeafFamily::Gaussian && problem.l1 == 0.0 => {
             let mut gram = crate::node_stats::Gram::new(view.n_features());
             let mut row = vec![0.0; view.n_features()];
