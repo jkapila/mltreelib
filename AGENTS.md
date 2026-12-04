@@ -241,18 +241,7 @@ structure follow the rules above regardless.
 
 ## Task Observer Protocol
 
-The Task Observer skill is how this project and its agents improve themselves. Follow [contributing/agents.md](contributing/agents.md).
-
-- **Session start (first tool batch):** invoke the `task-observer` skill and run its scan. Workspace: `$HOME/.claude`.
-  ```sh
-  bash "$HOME/.claude/skills/task-observer/scripts/session-start-scan.sh" "$HOME/.claude"
-  ```
-- **Log observations** (corrections from the maintainer, a rule broken, a workaround after a failure, an unresolved defect) without interrupting the task:
-  ```sh
-  bash "$HOME/.claude/skills/task-observer/scripts/new-observation.sh" --body <file> <slug> "$HOME/.claude"
-  ```
-- **Subagents** do not write to the log; they report findings to the primary assistant, who logs them.
-- **End of each task:** report one line from the log (ids and titles logged, or "none logged" and why).
+Claude Code only: the skill and its log live under `$HOME/.claude`. Claude Code follows it from [CLAUDE.md](CLAUDE.md). Other agents (Codex, Antigravity, pi) skip it and do not look for `$HOME/.claude`.
 
 ## MCP Tools: code-review-graph
 
