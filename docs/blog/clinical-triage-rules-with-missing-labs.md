@@ -9,7 +9,7 @@ keywords:
   - readmission risk
 date: "2026-11-28"
 updated: "2026-12-03"
-version: "0.4.21"
+version: "0.4.22"
 ---
 
 # Can Clinical Decision Support Work With Missing Lab Values? A Readmission Tree Case Study

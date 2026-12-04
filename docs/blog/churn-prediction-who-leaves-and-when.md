@@ -10,7 +10,7 @@ keywords:
   - customer churn timing
 date: "2026-12-02"
 updated: "2026-12-02"
-version: "0.4.21"
+version: "0.4.22"
 ---
 
 # Customer Churn Prediction: Who Leaves, and When? One Curve per Risk Group

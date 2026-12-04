@@ -1,7 +1,7 @@
 ---
 date: "2026-10-28"
 updated: "2026-12-03"
-version: "0.4.21"
+version: "0.4.22"
 ---
 
 # mltreelib
@@ -73,7 +73,7 @@ uv run python examples/guides/real_tree_studies.py wine  # after downloading Win
 | I want to… | go to |
 |---|---|
 | install it | [Installation](installation.md) |
-| check the current release | [v0.4.21 release notes](https://github.com/jkapila/mltreelib/releases/tag/v0.4.21) |
+| check the current release | [v0.4.22 release notes](https://github.com/jkapila/mltreelib/releases/tag/v0.4.22) |
 | see it work in 30 seconds | [Quickstart](quickstart.md) |
 | understand how a feature works | [How it works](guides/index.md) |
 | choose a modeling task | [Practical modeling pathways](guides/index.md) |

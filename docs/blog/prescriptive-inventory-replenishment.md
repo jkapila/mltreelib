@@ -11,7 +11,7 @@ keywords:
   - retail supply chain
 date: "2026-11-29"
 updated: "2026-12-03"
-version: "0.4.21"
+version: "0.4.22"
 ---
 
 # How Do You Calculate Safety Stock When Orders Share Budget and Space Limits? A Real-Sales Replay

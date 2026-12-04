@@ -317,9 +317,11 @@ Acceptance:
 
 ## Part G: One Linear Leaf Solver Contract
 
-Status: Proposed (maintainer-critical, 2026-12-02). Work ID S36-14. Research:
+Status: Implemented (2026-12-04, v0.4.22). Work ID S36-14. Research:
 `references/research/2026-12-02-leaf-model-audit.md` and
 `references/research/2026-12-02-penalized-glm-solver-conventions.md`.
+Final conformance run (`benchmarks/results/part-g-conformance-v0.4.21-partg.md`): AGREE=128, CLOSE=16, DIFFER=1, RAISES=135, SILENT-IGNORE=0.
+The one remaining DIFFER cell (gaussian + group + CCD) reaches a lower objective than the FISTA reference; it is recorded, not a bug.
 
 **Problem (verified):** linear leaves behave differently by solver.
 - Lasso for GLM families works only under IRLS; the default L-BFGS raises.
@@ -423,7 +425,7 @@ penalty; the docs show the support matrix.
 | S36-10 | Part E1 (2026-12-01) | Proposed | `ModelStump` versus `ModelTree(max_depth=0)` parity per leaf kind, predictions and summary | Needs the shared leaf catalogue and Spec 33 defaults |
 | S36-11 | Part E2 (2026-12-01) | Deferred/gated | Method values on `ClusterModel` and `AnomalyModel`; shared result shape; unknown method raises | Native Rust only; no new dependency |
 | S36-12 | Part E3 (2026-12-01) | Proposed | Summary conformance over every public object: text, table and dict agree | Gates any "stable" family status |
-| S36-14 | Part G (2026-12-02) | Proposed | One penalized IRLS + CD core for all linear leaf families; glmnet scaling; other solvers agree or raise; convergence reported; conformance matrix vs statsmodels | Maintainer-critical; builds on #59 (standardize) |
+| S36-14 | Part G (2026-12-02) | Implemented (2026-12-04, v0.4.22) | One penalized IRLS + CD core for all linear leaf families; glmnet scaling; other solvers agree or raise; convergence reported; conformance matrix vs statsmodels | Maintainer-critical; builds on #59 (standardize) |
 | S36-13 | Part F (2026-12-02) | Deferred/gated | `rules()` on tree models and ensembles, `explain_rules` surrogate, coverage/precision/fidelity, `RuleModel` migration | Ensemble rules need S36-08; not required to close S36-01..08 |
 
 ### Spec 20 coverage matrix

@@ -4,14 +4,30 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+## v0.4.22
+
+### Summary
+
+A linear-leaf solver release. Every linear leaf family now minimises one penalized objective, and unsupported solver and penalty pairs raise instead of being ignored. The default solver changed, so fits that used it can differ; the old value for each change is listed below.
+
+- Linear-leaf conformance against statsmodels and glmnet references: 128 cells agree, up from 20 in v0.4.21, and silent ignores drop from 45 to 0 (`benchmarks/results/part-g-conformance-v0.4.21-partg.md`). One cell (Gaussian group penalty with CCD) reaches a lower objective than the FISTA reference and is recorded, not a bug.
+- Rule ladder: `RuleModel(kind="zeror")` and `"oner"`, rule metrics, `explain_rules` and `rule_ladder` (Spec 36 Part F).
+- Fixed defaults and errors on every surface: the solver default is `"auto"`, and each old value is listed below so you can pin it.
+
 ### Behaviour changes
 
-- `solver` / `leaf_solver` now defaults to `"auto"` across Rust and Python (`irls` everywhere, `lbfgs` for smooth GLMs with `p >= 20` and `n >= 200` and no L1/group/monotone constraints, `ccd` for group penalties; stochastic solvers are never selected automatically).
-- `leaf_family="softmax"` with `leaf="linear"` now fits a true multinomial logit model (class 0 reference) under `solver="irls"` (damped Newton) or `solver="lbfgs"` with `l2 >= 0`, falling back to class frequencies when any class is absent in a leaf (`converged=False`); unsupported solvers, L1 penalties, monotone constraints, and non-negative constraints now raise `ValueError`.
-- Invalid leaf solver/penalty combinations now raise explicit errors instead of being silently ignored: `groups`/`group_l2` with non-CCD solvers or non-Gaussian families (`negative_binomial`, `softmax`), 0-based or out-of-range group member indices, and non-IRLS solvers for `negative_binomial` (including L1/elastic net).
-- `standardize=False` is now honored as raw-column sum-form penalties (`alpha = (l1 + l2)/n`, `L1_wt = l1/(l1 + l2)`) in both IRLS L1 and CCD L1/group penalties.
-- Negative-binomial linear leaves now fit L1 and elastic-net penalties via penalized IRLS with fixed or alternating unpenalized shape (`nb_alpha`), and stochastic linear solvers (`cmaes`, `shade`, `nes`, `ga`) initialize from penalized IRLS and optimize the full penalized objective.
-- Linear leaves now expose `converged`, `iterations`, `final_objective_gap`, and `stop_reason` in `leaf_summary()`, `leaves()[i]["convergence"]`, `report().to_dict()["diagnostics"]["linear_leaves"]`, and `training_log()`.
+- **Default `solver` / `leaf_solver` is `"auto"`.** Old: Rust `LeafControl::default()` used `irls` (`crates/mltreelib-core/src/leaf.rs:569` at v0.4.21); Python `leaf_solver=None` used IRLS for Gaussian, quantile, Huber, expectile, negative binomial and beta, and L-BFGS for every other family (`crates/mltreelib-py/src/lib.rs` near line 4557 at v0.4.21). New: IRLS, except L-BFGS when `p >= 20` and `n >= 200` with no L1 or group term, and coordinate descent for group penalties. To keep the old fit, pass `solver="irls"` for Gaussian-type families or `solver="lbfgs"` for the others.
+- **Softmax linear leaves fit a true multinomial logit.** `leaf_family="softmax"` with `leaf="linear"` used to fit K one-vs-rest binomial models and ignore `solver` (B-44). Now class 0 is the reference and the solver is used. No switch restores the one-vs-rest fit; pin v0.4.21 to keep those numbers.
+- **Unsupported solver and penalty pairs raise `ValueError`.** Old: these were accepted and the penalty was dropped, or the fit returned an all-zero, NaN-intercept model (B-36).
+  - `groups` or `group_l2 > 0` with any solver other than `solver="ccd"` (#60), or with a family other than Gaussian (`negative_binomial`, `softmax`, and the other GLM families). Pass `solver="ccd"` with a Gaussian family.
+  - Group member indices that are 0-based or out of range.
+  - `leaf_family="negative_binomial"` with a solver other than `"irls"`, including L1 or elastic net. Old: under IRLS the L1 and elastic-net terms were not applied (the v0.4.21 branch passed only `l2`). Now they are applied; to keep the old fit, set `l1=0`.
+  - `leaf_family="softmax"` with `leaf="linear"` and a solver other than `"irls"` or `"lbfgs"`, with `l1 > 0`, or with monotone or non-negative constraints. Old: accepted, and the solver was ignored.
+- **`standardize=False` penalizes raw coefficients.** Old: L1 and group penalties in CCD and IRLS acted on the standardized-scale coefficient even when `standardize=False`. Penalized fits with `standardize=False` now give different numbers; unpenalized fits do not change. Keep the old penalty scale with the default `standardize=True`.
+- **Stochastic linear solvers start from penalized IRLS** (`cmaes`, `shade`, `nes`, `ga`). Old: cold start from the default point, so their results differ. There is no switch; pin v0.4.21 for the old numbers.
+- **All-missing PCT clustering prototypes are `NaN`** (B-37). Old: `0.0`. Treat `NaN` as missing in downstream code; there is no switch.
+- **Extended Isolation Trees standardize continuous columns** by training mean and standard deviation, and project missing rows consistently at fit and predict (B-34). Old: unstandardized scores; the APSFailure default ROC-AUC moved from 0.5614 to 0.9373. Refit saved EIF models; there is no switch.
+- **AFT, Cure and Spline survival pruning uses the exponential deviance** (B-26), as `leaf_family="survival"` already did. Old: the pruned tree depended on the time unit, so structures may change. Refit; there is no switch.
 
 ### Other changes
 
@@ -19,9 +35,7 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 - `RuleSet.metrics(x, y, task)` and `RuleModel.rule_metrics(x, y)`: per-rule and overall coverage, precision, rule length and the ZeroR floor.
 - `explain_rules(model, X)`: rules fitted to any fitted model's predictions, with fidelity. `rule_ladder(X, y)`: ZeroR, OneR, depth 1-3 trees and C5.0-style rules on one held-out split (Spec 36 Part F).
 - Loading a saved non-URF `ClusterModel` created with `n_clusters` no longer re-emits the unused-parameter `UserWarning`, and subsample stability refits do not emit duplicate warnings (B-35).
-- Clustering missing values (Spec 22): PCT numeric splits now route missing values left without NaN target poisoning, Python `y` accepts `None`/`pd.NA`, and all-missing leaf target prototypes return `NaN` instead of `0.0` (**behaviour change**: all-missing PCT prototypes are `NaN`, not `0.0`) (B-37).
-- Extended Isolation Trees (`kind="eif"`) now standardize continuous columns by training mean/std (stored in snapshots) and project missing rows over observed active coordinates consistently at fit and predict (**behaviour change**: EIF scores and APSFailure default ROC-AUC change from 0.5614 to 0.9373) (B-34).
-- AFT, Cure, and Spline survival leaves now prune with the time-scale-invariant exponential deviance, matching `leaf_family="survival"` across 0.01x/1x/100x time units (**behaviour change**: pruned tree structures on these families may change) (B-26).
+- Clustering missing values (Spec 22): PCT numeric splits route missing values left without NaN target poisoning, and Python `y` accepts `None`/`pd.NA`. All-missing prototypes are `NaN` (see Behaviour changes) (B-37).
 - Binary `MetricsReport("classification", ..., proba=...)` and `Metrics.hosmer_lemeshow` now compute the Hosmer-Lemeshow goodness-of-fit test (`hosmer_lemeshow_stat`, `hosmer_lemeshow_df`, `hosmer_lemeshow_p`, and `hosmer_lemeshow` decile table; documented in `docs/guides/metrics-plots.md`) (#49, B-02).
 
 ## v0.4.21

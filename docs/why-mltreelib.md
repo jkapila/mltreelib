@@ -3,7 +3,7 @@ title: Why mltreelib
 description: Why mltreelib exists, what it is for, and where it is not the right tool.
 date: "2026-11-25"
 updated: "2026-11-25"
-version: "0.4.21"
+version: "0.4.22"
 ---
 
 # Why mltreelib
