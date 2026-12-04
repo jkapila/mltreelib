@@ -57,7 +57,7 @@ def main():
                          median_ms=f"{1000 * statistics.median(times):.3f}" if times else ""))
         print(rows[-1], flush=True)
     with open(OUT, "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
 

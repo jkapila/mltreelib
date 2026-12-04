@@ -477,7 +477,7 @@ def scaling_probe():
         rows.append(dict(family=family, penalty=pen, solver=solver, scenario=scen, l=strength,
                          eff_factor_times_n=f"{10 ** r.x * N:.4g}", resid=f"{r.fun:.2e}", detail=""))
     with open(SCALING_CSV, "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
 
@@ -495,7 +495,7 @@ def main():
             "mapping", "fit_s", "detail"]
     OUT_CSV.parent.mkdir(exist_ok=True)
     with open(OUT_CSV, "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=cols)
+        w = csv.DictWriter(fh, fieldnames=cols, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
     write_md(rows)
