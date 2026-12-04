@@ -199,6 +199,18 @@ pub fn solve_quantile_lbfgs<D: DesignMatrix>(
     tol: f64,
     warm_start: Option<&[f64]>,
 ) -> Result<Vec<f64>, String> {
+    solve_quantile_lbfgs_report(design, tau, eps, l2, max_iter, tol, warm_start).map(|(beta, _)| beta)
+}
+
+pub(crate) fn solve_quantile_lbfgs_report<D: DesignMatrix>(
+    design: &D,
+    tau: f64,
+    eps: f64,
+    l2: f64,
+    max_iter: usize,
+    tol: f64,
+    warm_start: Option<&[f64]>,
+) -> Result<(Vec<f64>, crate::solver::Convergence), String> {
     let n = design.n_rows();
     let p = design.n_features();
     if n == 0 || p == 0 {
@@ -245,10 +257,11 @@ pub fn solve_quantile_lbfgs<D: DesignMatrix>(
     let mut alphas = vec![0.0; m_history];
     let mut trial_beta = vec![0.0; p];
 
-    for _iter in 0..max_iter {
+    let mut final_gap = 0.0;
+    for iter in 0..max_iter {
         let max_grad = grad.iter().fold(0.0f64, |acc, &g| acc.max(g.abs()));
         if max_grad < tol {
-            return Ok(beta);
+            return Ok((beta, crate::solver::Convergence::tolerance(iter).with_gap(final_gap)));
         }
 
         let k = s_history.len();
@@ -369,14 +382,15 @@ pub fn solve_quantile_lbfgs<D: DesignMatrix>(
 
         beta.copy_from_slice(&trial_beta);
         grad.copy_from_slice(&new_grad);
+        final_gap = (current_loss - new_loss).abs();
         current_loss = new_loss;
 
         if delta_norm < tol {
-            return Ok(beta);
+            return Ok((beta, crate::solver::Convergence::tolerance(iter + 1).with_gap(final_gap)));
         }
     }
 
-    Ok(beta)
+    Ok((beta, crate::solver::Convergence::limit(max_iter).with_gap(final_gap)))
 }
 
 /// Summary report of row-level quantile crossings across multiple evaluated quantiles.

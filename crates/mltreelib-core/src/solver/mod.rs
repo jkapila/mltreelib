@@ -249,8 +249,9 @@ impl StopReason {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Convergence {
+    pub final_objective_gap: Option<f64>,
     pub iterations: usize,
     pub reason: StopReason,
 }
@@ -259,6 +260,7 @@ impl Convergence {
     pub(crate) fn tolerance(iterations: usize) -> Self {
         Self {
             iterations,
+            final_objective_gap: None,
             reason: StopReason::Tolerance,
         }
     }
@@ -266,8 +268,14 @@ impl Convergence {
     pub(crate) fn limit(iterations: usize) -> Self {
         Self {
             iterations,
+            final_objective_gap: None,
             reason: StopReason::IterationLimit,
         }
+    }
+
+    pub(crate) fn with_gap(mut self, gap: f64) -> Self {
+        self.final_objective_gap = gap.is_finite().then_some(gap.abs());
+        self
     }
 
     pub fn converged(self) -> bool {
@@ -556,6 +564,7 @@ pub(crate) fn solve_iterative<D: DesignMatrix>(
                 group_l2: options.group_l2,
             },
             warm_start,
+            false, // The leaf caller already applies its requested standardization.
         ),
         LeafSolver::Lbfgs => lbfgs::solve_lbfgs_report(
             design,
@@ -653,6 +662,24 @@ pub(crate) fn solve_leaf_problem(problem: &LeafFitProblem<'_>) -> Result<LeafSol
     }
 }
 
+// Share the penalized start between dense fits and tree leaves.
+fn stochastic_start<D: DesignMatrix>(
+    design: &D, chosen: &[usize], monotone: &[i8], family: LeafFamily, mean: f64,
+    extra: Option<&std::collections::HashMap<String, f64>>, options: &SolverOptions,
+) -> Result<(Vec<f64>, Convergence), String> {
+    let (model, status) = crate::node_stats::fit_glm_design(
+        design, chosen, monotone, family, mean, extra,
+        &SolverOptions { tol: 1e-11, ..options.clone() },
+    ).map_err(|e| format!("stochastic IRLS initialization failed; use solver=\"irls\": {e}"))?;
+    if !status.converged() {
+        return Err("stochastic IRLS initialization did not converge; use solver=\"irls\"".into());
+    }
+    let mut warm = vec![model.intercept];
+    warm.extend_from_slice(&model.coef);
+    warm.extend_from_slice(&model.na_coef);
+    Ok((warm, status))
+}
+
 fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput, String> {
     check_group_solver(problem.solver, problem.groups.as_deref(), problem.group_l2)?;
     check_leaf_solver_compatibility(
@@ -687,7 +714,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             .and_then(|e| e.get("tau"))
             .copied()
             .unwrap_or(0.5);
-        let solution = crate::solver::problems::quantile::solve_quantile_lbfgs(
+        let (solution, status) = crate::solver::problems::quantile::solve_quantile_lbfgs_report(
             &view,
             tau,
             1e-4,
@@ -713,6 +740,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             intercept: solution[0],
             summary: None,
             quantile_info: None,
+            convergence: Some(status.into()),
             huber_info: None,
         };
         let is_constrained = problem.monotone.iter().any(|&m| m != 0)
@@ -784,6 +812,11 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             intercept: solution[0],
             summary: None,
             quantile_info: None,
+            convergence: Some(crate::node_stats::LinearFitDiagnostics {
+                converged: result.converged, iterations: result.n_iter,
+                final_objective_gap: result.final_objective_gap,
+                stop_reason: if result.converged { "tolerance" } else { "iteration_limit" }.into(),
+            }),
             huber_info: Some(crate::node_stats::HuberFitSummary {
                 delta: result.delta,
                 scale: result.scale,
@@ -837,6 +870,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             intercept: solution[0],
             summary: None,
             quantile_info: None,
+            convergence: result.convergence.clone(),
             huber_info: None,
         };
         apply_feature_means(&mut model, problem.impute_means);
@@ -859,7 +893,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             .and_then(|e| e.get("expectile_tau"))
             .copied()
             .unwrap_or(0.5);
-        let solution = crate::solver::problems::expectile::solve_expectile_lbfgs(
+        let (solution, status) = crate::solver::problems::expectile::solve_expectile_lbfgs_report(
             &view,
             tau,
             problem.l2,
@@ -884,6 +918,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             intercept: solution[0],
             summary: None,
             quantile_info: None,
+            convergence: Some(status.into()),
             huber_info: None,
         };
         apply_feature_means(&mut model, problem.impute_means);
@@ -905,12 +940,15 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             .extra
             .and_then(|e| e.get("nb_alpha"))
             .copied();
-        let result = crate::solver::problems::glm_extra::solve_negative_binomial_regression(
+        let std = problem.standardize.then(|| Standardization::fit(problem.cols, problem.w, problem.rows, problem.chosen));
+        let view = match &std { Some(s) => view.with_scaling(s.clone()), None => view };
+        let result = crate::solver::problems::glm_extra::solve_penalized_negative_binomial(
             &view,
             initial_alpha,
+            problem.l1,
             problem.l2,
-            15,
-            1e-5,
+            100,
+            1e-8,
         )?;
         let nb_alpha = result.alpha;
         let solution = result.coefficients;
@@ -931,6 +969,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             intercept: solution[0],
             summary: None,
             quantile_info: None,
+            convergence: result.convergence.clone(),
             huber_info: None,
         };
         let is_constrained = problem.monotone.iter().any(|&m| m != 0)
@@ -960,6 +999,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 None,
             );
         }
+        if let Some(s) = &std { s.back_transform(&mut model, problem.impute_means.is_some()); }
         apply_feature_means(&mut model, problem.impute_means);
         return Ok(LeafSolveOutput {
             linear: Some(model),
@@ -1005,6 +1045,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             intercept: solution[0],
             summary: None,
             quantile_info: None,
+            convergence: result.convergence.clone(),
             huber_info: None,
         };
         let is_constrained = problem.monotone.iter().any(|&m| m != 0)
@@ -1041,12 +1082,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             diagnostic: LeafSolverDiagnostic::Applied(problem.solver),
         });
     }
-    let std = (problem.standardize
-        && matches!(
-            problem.solver,
-            LeafSolver::Irls | LeafSolver::Lbfgs | LeafSolver::Ccd
-        ))
-    .then(|| Standardization::fit(problem.cols, problem.w, problem.rows, problem.chosen));
+    let std = problem.standardize
+        .then(|| Standardization::fit(problem.cols, problem.w, problem.rows, problem.chosen));
     let back_matrix = std.as_ref().map(Standardization::back_matrix);
     let back = back_matrix.as_deref();
     let view = match &std {
@@ -1059,26 +1096,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         }
         apply_feature_means(model, problem.impute_means);
     };
-    let ws: f64 = problem
-        .rows
-        .iter()
-        .map(|&r| problem.w[r])
-        .filter(|w| *w > 0.0)
-        .sum();
-    // Penalties act on unit-variance columns of the solvers' sum-form objective
-    // (loss + l1*|b| + l2/2*b^2). glmnet's per-observation form would multiply both
-    // penalties by sum(w) here (`PENALTY_PER_OBSERVATION`); that also changes the meaning of
-    // the default l2 = 0.5, so it is a maintainer decision (see the #59 report).
-    // Solvers that rescale to unit norm internally (elastic net) get l1/sqrt(sum(w)) and l2/sum(w).
-    const PENALTY_PER_OBSERVATION: bool = false;
-    let scaled = std.is_some() && ws > 0.0;
-    let k = if scaled && PENALTY_PER_OBSERVATION { ws } else { 1.0 };
-    let (l1_sum, l2_sum) = (problem.l1 * k, problem.l2 * k);
-    let (l1_irls, l2_irls) = if scaled && problem.l1 > 0.0 {
-        (l1_sum / ws.sqrt(), l2_sum / ws)
-    } else {
-        (l1_sum, l2_sum)
-    };
+    let (l1_sum, l2_sum) = (problem.l1, problem.l2);
+    let k = 1.0;
     let constrained = problem
         .chosen
         .iter()
@@ -1089,7 +1108,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         && !constrained
         && !problem.with_indicators;
     match problem.solver {
-        LeafSolver::Irls if problem.family == LeafFamily::Gaussian => {
+        LeafSolver::Irls if problem.family == LeafFamily::Gaussian && problem.l1 == 0.0 => {
             let mut gram = crate::node_stats::Gram::new(view.n_features());
             let mut row = vec![0.0; view.n_features()];
             for i in 0..view.n_rows() {
@@ -1101,8 +1120,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 problem.chosen,
                 problem.with_indicators,
                 problem.monotone,
-                l1_irls,
-                l2_irls,
+                l1_sum,
+                l2_sum,
             );
             let mut sol = vec![model.intercept];
             sol.extend_from_slice(&model.coef);
@@ -1133,6 +1152,9 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                     back,
                 );
             }
+            model.convergence = Some(Convergence {
+                iterations: 0, reason: StopReason::Exact, final_objective_gap: Some(0.0),
+            }.into());
             finish(&mut model);
             Ok(LeafSolveOutput {
                 linear: Some(model),
@@ -1142,8 +1164,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         }
         LeafSolver::Irls => {
             let options = SolverOptions {
-                l1: l1_irls,
-                l2: l2_irls,
+                l1: l1_sum,
+                l2: l2_sum,
                 max_iter: 100,
                 tol: 1e-11,
                 verbose: problem.verbose,
@@ -1175,6 +1197,17 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                         back,
                     );
                 }
+            }
+            if problem.family == LeafFamily::Gaussian && problem.l1 > 0.0
+                && problem.group_l2 == 0.0 && !constrained && !problem.with_indicators
+            {
+                let gram = view.compute_gram(None);
+                let mut solution = vec![model.intercept];
+                solution.extend_from_slice(&model.coef);
+                model.summary = crate::node_stats::compute_penalized_summary(
+                    &gram.xtx, &gram.xty, gram.yty, gram.n, &solution, problem.chosen,
+                    problem.l1, problem.l2, back,
+                );
             }
             finish(&mut model);
             Ok(LeafSolveOutput {
@@ -1215,7 +1248,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 Err(_) => false,
             };
             let mut model = if usable {
-                let (solution, _) = attempt.expect("usable attempt is Ok");
+                let (solution, convergence) = attempt.expect("usable attempt is Ok");
                 crate::node_stats::LinearModel {
                     cols: problem.chosen.to_vec(),
                     coef: solution[1..1 + nc].to_vec(),
@@ -1228,6 +1261,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                     intercept: solution[0],
                     summary: None,
                     quantile_info: None,
+                    convergence: Some(convergence.into()),
                     huber_info: None,
                 }
             } else {
@@ -1252,7 +1286,13 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                     problem.extra,
                     &irls,
                 ) {
-                    Ok((model, convergence)) if convergence.reason == StopReason::Tolerance => model,
+                    Ok((mut model, convergence)) if convergence.reason == StopReason::Tolerance => {
+                        if let Some(status) = &mut model.convergence {
+                            status.stop_reason = format!("irls_retry_after_{why}");
+                            status.iterations += attempt.as_ref().map(|(_,s)| s.iterations).unwrap_or(0);
+                        }
+                        model
+                    },
                     Ok((_, convergence)) => {
                         return Err(format!(
                             "L-BFGS did not converge ({why}) and the IRLS retry stopped with {}",
@@ -1317,6 +1357,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 intercept: solution[0],
                 summary: None,
                 quantile_info: None,
+                convergence: Some(convergence.into()),
                 huber_info: None,
             };
             finish(&mut model);
@@ -1353,7 +1394,12 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 groups: problem.groups.clone(),
                 group_l2: problem.group_l2,
             };
-            let (solution, _) = solve_iterative(&view, problem.solver, &options, 42, None)?;
+            let (warm, status) = stochastic_start(
+                &view, problem.chosen, problem.monotone, problem.family,
+                problem.mean, problem.extra, &options,
+            )?;
+            let (solution, mut convergence) = solve_iterative(&view, problem.solver, &options, 42, Some(&warm))?;
+            convergence.iterations += status.iterations;
             if !solution.iter().all(|value| value.is_finite()) {
                 return Err(format!("{:?} produced a non-finite leaf model", problem.solver));
             }
@@ -1369,6 +1415,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 intercept: solution[0],
                 summary: None,
             quantile_info: None,
+            convergence: Some(convergence.into()),
             huber_info: None,
             };
             let is_constrained = problem.monotone.iter().any(|&m| m != 0)
@@ -1394,10 +1441,10 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                     problem.tweedie_p,
                     problem.tobit_threshold,
                     None,
-                    None,
+                    back,
                 );
             }
-            apply_feature_means(&mut model, problem.impute_means);
+            finish(&mut model);
             Ok(LeafSolveOutput {
                 linear: Some(model),
                 center: None,

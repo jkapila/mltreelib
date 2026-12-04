@@ -45,13 +45,14 @@ pub fn solve_ccd<D: DesignMatrix>(
     options: &CcdOptions,
     warm_start: Option<&[f64]>,
 ) -> Result<Vec<f64>, String> {
-    solve_ccd_report(design, options, warm_start).map(|(beta, _)| beta)
+    solve_ccd_report(design, options, warm_start, true).map(|(beta, _)| beta)
 }
 
 pub(super) fn solve_ccd_report<D: DesignMatrix>(
     design: &D,
     options: &CcdOptions,
     warm_start: Option<&[f64]>,
+    standardize: bool,
 ) -> Result<(Vec<f64>, super::Convergence), String> {
     let n = design.n_rows();
     let p = design.n_features();
@@ -67,7 +68,7 @@ pub(super) fn solve_ccd_report<D: DesignMatrix>(
         || options.group_l2 > 0.0;
 
     if has_groups {
-        return solve_ccd_grouped_report(design, options, warm_start);
+        return solve_ccd_grouped_report(design, options, warm_start, standardize);
     }
 
     // Scalar Coordinate Descent Path
@@ -77,7 +78,7 @@ pub(super) fn solve_ccd_report<D: DesignMatrix>(
     for j in 0..p {
         let norm_sq = design.col_norm_sq(j, None);
         col_norms[j] = norm_sq;
-        if j > 0 && options.l1 > 0.0 {
+        if standardize && j > 0 && options.l1 > 0.0 {
             let scale = (norm_sq / (n as f64).max(1.0)).sqrt();
             if scale > 1e-12 {
                 col_scales[j] = scale;
@@ -115,6 +116,23 @@ pub(super) fn solve_ccd_report<D: DesignMatrix>(
     let mut row_buf = vec![0.0; p];
 
     // 4. Main Active-Set Coordinate Descent Loop
+    let objective = |beta: &[f64]| {
+        let mut b = beta.to_vec();
+        let mut value = super::evolutionary::eval_fitness(
+            design, &super::GlmFamily::Gaussian, &mut b, 0.0, 0.0, &[],
+        );
+        for j in 1..beta.len() {
+            let b = beta[j] * col_scales[j];
+            value += options.l1 * b.abs() + 0.5 * options.l2 * b*b;
+        }
+        if let Some(groups) = &options.groups {
+            let b: Vec<_> = beta.iter().zip(&col_scales).map(|(b,s)| b*s).collect();
+            value += super::group_lasso_penalty(&b, groups, options.group_l2);
+        }
+        value
+    };
+    let mut previous_objective = objective(&beta);
+    let mut final_gap = 0.0;
     for iter in 0..options.max_iter {
         let mut max_active_delta = 0.0f64;
 
@@ -210,12 +228,15 @@ pub(super) fn solve_ccd_report<D: DesignMatrix>(
             }
         }
 
+        let next_objective = objective(&beta);
+        final_gap = (previous_objective - next_objective).abs();
+        previous_objective = next_objective;
         if !new_active_added && max_active_delta < options.tol {
-            return Ok((beta, super::Convergence::tolerance(iter + 1)));
+            return Ok((beta, super::Convergence::tolerance(iter + 1).with_gap(final_gap)));
         }
     }
 
-    Ok((beta, super::Convergence::limit(options.max_iter)))
+    Ok((beta, super::Convergence::limit(options.max_iter).with_gap(final_gap)))
 }
 
 /// Group Lasso and Sparse-Group Lasso solver using active-set coordinate descent.
@@ -223,6 +244,7 @@ fn solve_ccd_grouped_report<D: DesignMatrix>(
     design: &D,
     options: &CcdOptions,
     warm_start: Option<&[f64]>,
+    standardize: bool,
 ) -> Result<(Vec<f64>, super::Convergence), String> {
     let n = design.n_rows();
     let p = design.n_features();
@@ -247,7 +269,7 @@ fn solve_ccd_grouped_report<D: DesignMatrix>(
     for j in 0..p {
         let norm_sq = design.col_norm_sq(j, None);
         col_norms[j] = norm_sq;
-        if j > 0 && (options.l1 > 0.0 || options.group_l2 > 0.0) {
+        if standardize && j > 0 && (options.l1 > 0.0 || options.group_l2 > 0.0) {
             let scale = (norm_sq / (n as f64).max(1.0)).sqrt();
             if scale > 1e-12 {
                 col_scales[j] = scale;
@@ -370,6 +392,23 @@ fn solve_ccd_grouped_report<D: DesignMatrix>(
     let mut row_buf = vec![0.0; p];
 
     // Main Coordinate Descent Loop
+    let objective = |beta: &[f64]| {
+        let mut b = beta.to_vec();
+        let mut value = super::evolutionary::eval_fitness(
+            design, &super::GlmFamily::Gaussian, &mut b, 0.0, 0.0, &[],
+        );
+        for j in 1..beta.len() {
+            let b = beta[j] * col_scales[j];
+            value += options.l1 * b.abs() + 0.5 * options.l2 * b*b;
+        }
+        if let Some(groups) = &options.groups {
+            let b: Vec<_> = beta.iter().zip(&col_scales).map(|(b,s)| b*s).collect();
+            value += super::group_lasso_penalty(&b, groups, options.group_l2);
+        }
+        value
+    };
+    let mut previous_objective = objective(&beta);
+    let mut final_gap = 0.0;
     for iter in 0..options.max_iter {
         let mut max_active_delta = 0.0f64;
 
@@ -570,10 +609,13 @@ fn solve_ccd_grouped_report<D: DesignMatrix>(
             }
         }
 
+        let next_objective = objective(&beta);
+        final_gap = (previous_objective - next_objective).abs();
+        previous_objective = next_objective;
         if !new_active_added && max_active_delta < options.tol {
-            return Ok((beta, super::Convergence::tolerance(iter + 1)));
+            return Ok((beta, super::Convergence::tolerance(iter + 1).with_gap(final_gap)));
         }
     }
 
-    Ok((beta, super::Convergence::limit(options.max_iter)))
+    Ok((beta, super::Convergence::limit(options.max_iter).with_gap(final_gap)))
 }

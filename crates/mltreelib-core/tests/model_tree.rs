@@ -1935,12 +1935,19 @@ fn oracle_solve(rows: &[Vec<f64>], y: &[f64], w: &[f64], dim: usize, l2: f64) ->
 /// l2 > 0, hence the same unique optimum). Coefficients come back
 /// unstandardized, intercept free, same score convention as `oracle_solve`.
 fn oracle_elastic(
+    rows: &[Vec<f64>], y: &[f64], w: &[f64], dim: usize, l1: f64, l2: f64,
+) -> (Vec<f64>, f64) {
+    oracle_elastic_scaled(rows, y, w, dim, l1, l2, true)
+}
+
+fn oracle_elastic_scaled(
     rows: &[Vec<f64>],
     y: &[f64],
     w: &[f64],
     dim: usize,
     l1: f64,
     l2: f64,
+    column_norms: bool,
 ) -> (Vec<f64>, f64) {
     let n = rows.len();
     let sw: f64 = w.iter().sum::<f64>().max(1e-300);
@@ -1953,7 +1960,7 @@ fn oracle_elastic(
             .zip(w)
             .map(|(r, wi)| wi * (r[j] - mean[j]) * (r[j] - mean[j]))
             .sum();
-        scale[j] = if var > 1e-12 { var.sqrt() } else { 1.0 };
+        scale[j] = if column_norms && var > 1e-12 { var.sqrt() } else { 1.0 };
     }
     let z: Vec<Vec<f64>> = rows
         .iter()
@@ -2192,7 +2199,7 @@ fn oracle_leaf_predict(
     let sy: Vec<f64> = side_rows.iter().map(|&i| y[i]).collect();
     let sw: Vec<f64> = side_rows.iter().map(|&i| w[i]).collect();
     let (coef, _) = if l1 > 0.0 {
-        oracle_elastic(&rows, &sy, &sw, dim, l1, l2)
+        oracle_elastic_scaled(&rows, &sy, &sw, dim, l1, l2, false)
     } else {
         oracle_solve(&rows, &sy, &sw, dim, l2)
     };
@@ -2353,7 +2360,7 @@ fn oracle_agrees_on_collinear_ridge() {
 fn oracle_agrees_with_elastic_net() {
     // l1 > 0 path (coordinate descent, warm-started in the implementation):
     // same strictly-convex optimum as the brute-force descent, so the split
-    // and the predictions must agree to solver tolerance.
+    // and the raw-coefficient leaf predictions must agree to solver tolerance.
     let mut x = Vec::new();
     let mut y = Vec::new();
     let mut w = Vec::new();
@@ -3316,7 +3323,7 @@ fn test_training_telemetry_verbosity_levels() {
         y.push(Some(if i < 50 { 10.0 } else { 50.0 }));
     }
 
-    // 1. verbose = 0: trace must be empty
+    // 1. verbose = 0: retain convergence data without progress messages
     let p0 = ModelTreeParams {
         max_depth: 2,
         min_rows: 10,
@@ -3324,7 +3331,9 @@ fn test_training_telemetry_verbosity_levels() {
         ..Default::default()
     };
     let tree0 = ModelTree::fit(&x, &y, p0).unwrap();
-    assert!(tree0.trace.is_empty(), "verbose=0 must have empty trace");
+    assert!(!tree0.trace.is_empty(), "convergence data is always recorded");
+    assert!(tree0.trace.iter().all(|line| line.starts_with("[linear convergence]")),
+        "verbose=0 must omit progress messages");
 
     // 2. verbose = 1: depth progress, fit start, and fit complete
     let p1 = ModelTreeParams {
@@ -3657,7 +3666,7 @@ fn report_reflects_fitted_loss_convergence_and_controls() {
     let final_val = rep.objective.final_value.expect("Gaussian linear fit reports final_value");
     assert!(final_val.abs() < 1e-12, "expected 0.0 fitted SSE, got {final_val}");
     assert_eq!(rep.objective.units.as_deref(), Some("SSE"));
-    assert_eq!(rep.diagnostics.converged, None);
+    assert_eq!(rep.diagnostics.converged, Some(true));
     assert!(rep.controller.config.contains_key("min_gain"));
     assert!(rep.controller.config.contains_key("leaf_cols"));
     assert!(rep.controller.config.contains_key("leaf_na_policy"));

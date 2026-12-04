@@ -742,13 +742,13 @@ impl LeafControl {
     /// Check that an explicitly selected optimizer applies to this leaf.
     pub fn validate_solver(&self) -> Result<(), String> {
         if self.leaf == LeafKind::Linear {
-            if self.family == LeafFamily::NegativeBinomial && self.l1 > 0.0 {
-                return Err("negative binomial L1 is unsupported; use l1=0 with solver=\"irls\" or a supported GLM family".into());
-            }
             if (self.group_l2 > 0.0 || self.groups.as_ref().is_some_and(|g| !g.is_empty()))
                 && matches!(self.family, LeafFamily::NegativeBinomial | LeafFamily::Softmax)
             {
                 return Err("group penalties require the gaussian family with solver=\"ccd\"".into());
+            }
+            if self.family == LeafFamily::NegativeBinomial && self.solver != LeafSolver::Irls {
+                return Err("negative binomial coefficient and shape fitting require solver=\"irls\" (including L1 and elastic net)".into());
             }
             if self.family == LeafFamily::Softmax && self.solver != LeafSolver::Irls {
                 return Err("softmax linear leaves use one-vs-rest binomials; use solver=\"irls\"".into());
@@ -767,16 +767,8 @@ impl LeafControl {
     }
 
     /// Check controls before fitting can replace an invalid solve with a fallback.
-    pub(crate) fn validate_design(&self, n_features: usize) -> Result<(), String> {
-        self.validate_solver()?;
-        if self.leaf == LeafKind::Linear && n_features >= 20
-            && (self.l1 > 0.0 || self.l2 > 0.0)
-            && matches!(self.solver, LeafSolver::CmaEs | LeafSolver::Shade
-                | LeafSolver::NaturalGradient | LeafSolver::GeneticAlgorithm)
-        {
-            return Err("penalized stochastic linear fits with p >= 20 are not certified; use solver=\"irls\"".into());
-        }
-        Ok(())
+    pub(crate) fn validate_design(&self, _n_features: usize) -> Result<(), String> {
+        self.validate_solver()
     }
 
     pub fn new() -> Self {
@@ -1213,6 +1205,7 @@ pub fn fit_leaf_model(
                         intercept: lm_t.intercept - lm_c.intercept,
                         summary: None,
             quantile_info: None,
+            convergence: None,
             huber_info: None,
                                 })
                 }
@@ -1326,6 +1319,7 @@ pub fn fit_leaf_model(
                         intercept: mean_c.ln() - (1.0 - mean_c).ln(),
                         summary: None,
             quantile_info: None,
+            convergence: None,
             huber_info: None,
                                 });
                     models.push(lm);
@@ -1945,6 +1939,7 @@ pub fn fit_leaf_model(
                                     intercept: f64::NAN,
                                     summary: None,
             quantile_info: None,
+            convergence: None,
             huber_info: None,
                                                         })
                             }
@@ -1972,6 +1967,7 @@ pub fn fit_leaf_model(
                                 intercept: f64::NAN,
                                 summary: None,
             quantile_info: None,
+            convergence: None,
             huber_info: None,
                                                 })
                         }

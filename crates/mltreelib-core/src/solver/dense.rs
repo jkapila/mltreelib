@@ -179,18 +179,6 @@ pub fn fit_dense(
     }
 
     let design = DenseView::new(x, y, weights, true);
-    let (beta, convergence, summary, scales) = if direct {
-        let (beta, summary) = solve_normal(&design, l2, None)?;
-        (
-            beta,
-            Convergence {
-                iterations: 0,
-                reason: StopReason::Exact,
-            },
-            summary,
-            Vec::new(),
-        )
-    } else if solver == Some(LeafSolver::Irls) {
         let mut extra = std::collections::HashMap::new();
         match family {
             GlmFamily::Tweedie { p } => {
@@ -209,6 +197,19 @@ pub fn fit_dense(
             mean = mean.clamp(1e-12, 1.0 - 1e-12);
         }
         let chosen: Vec<_> = (0..cols).collect();
+    let (beta, convergence, summary, scales) = if direct {
+        let (beta, summary) = solve_normal(&design, l2, None)?;
+        (
+            beta,
+            Convergence {
+                iterations: 0,
+                final_objective_gap: Some(0.0),
+                reason: StopReason::Exact,
+            },
+            summary,
+            Vec::new(),
+        )
+    } else if solver == Some(LeafSolver::Irls) {
         let (model, report) = fit_glm_design(
             &design,
             &chosen,
@@ -237,7 +238,11 @@ pub fn fit_dense(
         (beta, report, None, scales)
     } else {
         let solver = solver.unwrap();
-        let (beta, report) = solve_iterative(&design, solver, options, seed, None)?;
+        let start = if super::EvolutionaryKind::from_leaf_solver(solver).is_some() {
+            Some(super::stochastic_start(&design, &chosen, monotone, leaf_family, mean, Some(&extra), options)?)
+        } else { None };
+        let (beta, mut report) = solve_iterative(&design, solver, options, seed, start.as_ref().map(|s| s.0.as_slice()))?;
+        if let Some((_, status)) = start { report.iterations += status.iterations; }
         let scales = if l1 > 0.0 && solver == LeafSolver::Ccd {
             (1..=cols)
                 .map(|j| {

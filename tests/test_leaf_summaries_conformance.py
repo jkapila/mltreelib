@@ -516,7 +516,7 @@ def test_model_tree_report_fitted_loss_and_controls() -> None:
     assert math.isclose(rep["objective"]["final_value"], 0.0, rel_tol=1e-12, abs_tol=1e-12)
     assert rep["objective"]["units"] == "SSE"
     assert rep["objective"]["direction"] == "minimize"
-    assert rep["diagnostics"]["converged"] is None
+    assert rep["diagnostics"]["converged"] is True
     cfg = rep["controller"]["config"]
     for key in ("min_gain", "leaf_cols", "leaf_na_policy", "leaf_solver", "minprob"):
         assert key in cfg

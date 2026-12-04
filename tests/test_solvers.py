@@ -106,7 +106,7 @@ def test_evolutionary_model_fit_matches_a_single_weighted_leaf(solver):
     weights = [1.0 + (i % 4) for i in range(len(x))]
     options = {"l1": 0.05, "l2": 0.1}
     standalone = fit(x, y, solver=solver, sample_weight=weights, max_iter=100, tol=1e-6, **options)
-    model = ModelTree(max_depth=0, leaf="linear", leaf_solver=solver, **options)
+    model = ModelTree(max_depth=0, leaf="linear", leaf_solver=solver, standardize=False, **options)
     model.fit(x, y, sample_weight=weights)
     assert model.predict(x) == pytest.approx(standalone.predict(x), abs=1e-10)
 

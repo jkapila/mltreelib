@@ -4,10 +4,10 @@ import pytest
 from mltreelib import ModelTree
 
 
-@pytest.mark.parametrize("solver", ["irls", "lbfgs", "ccd", "cmaes", "shade", "nes", "ga"])
+@pytest.mark.parametrize("solver", ["lbfgs", "ccd", "cmaes", "shade", "nes", "ga"])
 @pytest.mark.parametrize("l2", [0.0, 1.0])
 def test_nb_l1_rejects_instead_of_ignoring(solver, l2):
-    with pytest.raises(ValueError, match="L1.*irls"):
+    with pytest.raises(ValueError, match="irls.*L1"):
         ModelTree(leaf="linear", leaf_family="negative_binomial", solver=solver,
                   l1=1.0, l2=l2, max_depth=0).fit(
             [[i / 40.0] for i in range(40)], [float(i % 5) for i in range(40)])
@@ -20,14 +20,6 @@ def test_unsupported_group_family_raises(family):
                   group_l2=1.0, max_depth=0).fit(
             [[i / 40.0] for i in range(40)], [float(i % 3) for i in range(40)])
 
-
-@pytest.mark.parametrize("solver", ["cmaes", "shade", "nes", "ga"])
-@pytest.mark.parametrize("penalty", [{"l1": 1.0, "l2": 0.0}, {"l2": 1.0}])
-def test_high_dimensional_stochastic_penalty_raises(solver, penalty):
-    with pytest.raises(ValueError, match="irls"):
-        ModelTree(leaf="linear", solver=solver, max_depth=0, **penalty).fit(
-            [[float(i * (j + 1) % 17) for j in range(30)] for i in range(40)],
-            [float(i % 5) for i in range(40)])
 
 
 def test_stochastic_guard_counts_selected_leaf_columns():
@@ -56,17 +48,3 @@ def test_softmax_default_summary_names_one_vs_rest():
     assert "one-vs-rest" in summary
     assert "multinomial" not in summary.lower()
     assert "over-parameterized K-class logits" not in summary
-
-
-def test_stochastic_guard_covers_exact_twenty_predictor_fallback_and_retrain():
-    from mltreelib import LeafControl
-    x = [[math.sin((i + 1) * (j + 1) * 0.1) for j in range(20)] for i in range(10)]
-    y = [float(i % 3) for i in range(10)]
-    with pytest.raises(ValueError, match="irls"):
-        ModelTree(leaf="linear", solver="cmaes", l2=1.0, max_depth=0).fit(x, y)
-    model = ModelTree(leaf="linear", max_depth=0)
-    model.fit(x, y)
-    before = model.predict(x)
-    with pytest.raises(ValueError, match="irls"):
-        model.retrain(x, y, control=LeafControl(leaf="linear", solver="cmaes", l2=1.0))
-    assert model.predict(x) == before

@@ -3016,8 +3016,8 @@ fn extract_leaf_control<'py>(
 /// - `standardize=True`: fit linear leaves on centred, unit-variance columns (statistics from
 ///   observed values only; constant columns left unscaled) and report coefficients and standard
 ///   errors in original units; penalties act on the standardized scale. `False` fits and
-///   penalizes on the raw scale. Applies to Gaussian/GLM IRLS, L-BFGS and coordinate descent;
-///   quantile, Huber, expectile, negative binomial, beta, NNLS and evolutionary solvers use the raw scale.
+///   penalizes on the raw scale. Applies to Gaussian/GLM IRLS, L-BFGS, coordinate descent and stochastic solvers;
+///   quantile, Huber, expectile, beta and NNLS use the raw scale.
 /// - `leaf_digest=True`: keep each leaf's t-digest for quantile and interval prediction.
 /// - `tau=0.5`, `huber_delta=1.345`, `expectile_tau=0.5`: quantile level, Huber constant, expectile level.
 /// - `non_negative=False`, `non_negative_intercept=False`: constrain slopes (and intercept) to be non-negative.
@@ -6338,6 +6338,18 @@ impl PyModelTree {
             d.set_item("coef", coef)?;
             d.set_item("na_coef", na_coef)?;
             d.set_item("intercept", intercept)?;
+            let convergence = match leaf.linear_convergence() {
+                Some(status) => {
+                    let record = PyDict::new(py);
+                    record.set_item("converged", status.converged)?;
+                    record.set_item("iterations", status.iterations)?;
+                    record.set_item("final_objective_gap", status.final_objective_gap)?;
+                    record.set_item("stop_reason", status.stop_reason)?;
+                    Some(record)
+                }
+                None => None,
+            };
+            d.set_item("convergence", convergence)?;
             // Secondary model for rows with missing leaf columns (drop_fallback).
             let fallback = match &leaf.na_fallback {
                 Some(f) => {

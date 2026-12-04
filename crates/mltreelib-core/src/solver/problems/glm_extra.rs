@@ -17,6 +17,8 @@ pub struct NegativeBinomialFitResult {
     pub deviance: f64,
     /// Total outer iterations performed.
     pub iterations: usize,
+    #[serde(default)]
+    pub convergence: Option<crate::node_stats::LinearFitDiagnostics>,
     /// Whether ridge fallback stabilization was applied during IRLS.
     #[serde(default)]
     pub stabilized: bool,
@@ -33,6 +35,8 @@ pub struct BetaFitResult {
     pub deviance: f64,
     /// Total outer iterations performed.
     pub iterations: usize,
+    #[serde(default)]
+    pub convergence: Option<crate::node_stats::LinearFitDiagnostics>,
     /// Whether ridge fallback stabilization was applied during IRLS.
     #[serde(default)]
     pub stabilized: bool,
@@ -95,8 +99,16 @@ pub fn eval_nb2_deviance<D: DesignMatrix>(
 
 /// Fits Negative Binomial (NB2) regression via alternating IRLS and method-of-moments dispersion estimation.
 pub fn solve_negative_binomial_regression<D: DesignMatrix>(
+    design: &D, initial_alpha: Option<f64>, l2: f64, max_outer_iter: usize, tol: f64,
+) -> Result<NegativeBinomialFitResult, String> {
+    solve_penalized_negative_binomial(design, initial_alpha, 0.0, l2, max_outer_iter, tol)
+}
+
+/// Fit NB2 with an unpenalized shape and sum-form coefficient penalties.
+pub fn solve_penalized_negative_binomial<D: DesignMatrix>(
     design: &D,
     initial_alpha: Option<f64>,
+    l1: f64,
     l2: f64,
     max_outer_iter: usize,
     tol: f64,
@@ -126,182 +138,52 @@ pub fn solve_negative_binomial_regression<D: DesignMatrix>(
     }
     let mean_y = (sum_wy / sum_w).max(1e-4);
 
+    let mut alpha = initial_alpha.unwrap_or(0.1);
     let mut beta = vec![0.0; p];
-    beta[0] = mean_y.ln();
-
-    // Initial alpha: from parameter or estimated from Poisson variance
-    let mut alpha = initial_alpha.unwrap_or_else(|| {
+    let mut total_iter = 0;
+    let chosen: Vec<_> = (0..p - 1).collect();
+    let mut converged = false;
+    let mut final_status = None;
+    for _ in 0..max_outer {
+        let extra = std::collections::HashMap::from([("nb_alpha".into(), alpha)]);
+        let options = crate::solver::SolverOptions {
+            l1, l2, max_iter: 200, tol: 1e-13, ..Default::default()
+        };
+        let (model, status) = crate::node_stats::fit_glm_design(
+            design, &chosen, &[], crate::family::LeafFamily::NegativeBinomial,
+            mean_y, Some(&extra), &options,
+        )?;
+        total_iter += status.iterations;
+        final_status = Some(status);
+        beta[0] = model.intercept;
+        beta[1..].copy_from_slice(&model.coef);
+        if !status.converged() {
+            return Err("negative binomial coefficient IRLS did not converge".into());
+        }
+        if initial_alpha.is_some() {
+            converged = true;
+            break;
+        }
         let mut num = 0.0;
         let mut den = 0.0;
         for i in 0..n {
             let w = design.get_weight(i);
-            let y = design.get_y(i);
             if w > 0.0 {
-                let diff = y - mean_y;
-                num += w * (diff * diff - mean_y);
-                den += w * (mean_y * mean_y);
+                let mu = design.eval_row(i, &beta).clamp(-30.0, 30.0).exp();
+                num += w * ((design.get_y(i) - mu).powi(2) - mu);
+                den += w * mu * mu;
             }
         }
-        if den > 0.0 {
-            (num / den).clamp(0.0, 10.0)
-        } else {
-            0.0
-        }
-    });
-
-    let mut row_buf = vec![0.0; p];
-    let mut total_iter = 0;
-
-    // Feature standardization for numerical stability across unnormalized tabular columns
-    let mut means = vec![0.0; p];
-    let mut stds = vec![1.0; p];
-    if p > 1 {
-        let mut row_tmp = vec![0.0; p];
-        for i in 0..n {
-            let w = design.get_weight(i);
-            if w > 0.0 {
-                design.copy_design_row(i, &mut row_tmp);
-                for j in 1..p {
-                    means[j] += w * row_tmp[j];
-                }
-            }
-        }
-        for j in 1..p {
-            means[j] /= sum_w;
-        }
-        let mut var_accum = vec![0.0; p];
-        for i in 0..n {
-            let w = design.get_weight(i);
-            if w > 0.0 {
-                design.copy_design_row(i, &mut row_tmp);
-                for j in 1..p {
-                    let d = row_tmp[j] - means[j];
-                    var_accum[j] += w * d * d;
-                }
-            }
-        }
-        for j in 1..p {
-            let s = (var_accum[j] / sum_w).sqrt();
-            stds[j] = if s > 1e-6 { s } else { 1.0 };
-        }
-    }
-
-    let mut stabilized = false;
-
-    for outer in 0..max_outer {
-        total_iter = outer + 1;
-
-        // IRLS inner loop for beta given current alpha
-        for _irls_iter in 0..20 {
-            let mut g = vec![vec![0.0; p]; p];
-            let mut c = vec![0.0; p];
-
-            for i in 0..n {
-                let w = design.get_weight(i);
-                if w > 0.0 {
-                    design.copy_design_row(i, &mut row_buf);
-                    for j in 1..p {
-                        row_buf[j] = (row_buf[j] - means[j]) / stds[j];
-                    }
-                    let mut eta = beta[0];
-                    for j in 1..p {
-                        eta += beta[j] * row_buf[j];
-                    }
-                    let eta = eta.clamp(-25.0, 25.0);
-                    let mu = eta.exp();
-                    let y = design.get_y(i);
-
-                    // Working weight W_i = w_i * mu / (1 + alpha * mu)
-                    let w_work = (w * mu) / (1.0 + alpha * mu).max(1e-12);
-                    // Working response z_i = eta + (y - mu) / mu
-                    let z_work = eta + (y - mu) / mu.max(1e-12);
-
-                    for j in 0..p {
-                        let w_xj = w_work * row_buf[j];
-                        c[j] += w_xj * z_work;
-                        for k in 0..=j {
-                            let val = w_xj * row_buf[k];
-                            g[j][k] += val;
-                            if j != k {
-                                g[k][j] += val;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if l2 > 0.0 {
-                for j in 1..p {
-                    g[j][j] += l2;
-                }
-            }
-            let new_beta = match solve_cholesky(&g, &c) {
-                Some(b) => b,
-                None => {
-                    // Ridge fallback for collinear/degenerate leaves
-                    stabilized = true;
-                    let fallback_ridge = (l2 + 1e-4).max(1e-4);
-                    for j in 1..p {
-                        g[j][j] += fallback_ridge;
-                    }
-                    g[0][0] += 1e-6;
-                    match solve_cholesky(&g, &c) {
-                        Some(b) => b,
-                        None => break,
-                    }
-                }
-            };
-
-            let mut diff = 0.0f64;
-            for j in 0..p {
-                let step = (new_beta[j] - beta[j]).clamp(-2.5, 2.5);
-                let updated = beta[j] + step;
-                let d = (updated - beta[j]).abs() / (1.0 + beta[j].abs());
-                diff = diff.max(d);
-                beta[j] = updated;
-            }
-            if diff < tol {
-                break;
-            }
-        }
-
-        // Update dispersion alpha using Pearson chi-square / method of moments
-        if initial_alpha.is_none() {
-            let mut num = 0.0;
-            let mut den = 0.0;
-            for i in 0..n {
-                let w = design.get_weight(i);
-                if w > 0.0 {
-                    design.copy_design_row(i, &mut row_buf);
-                    for j in 1..p {
-                        row_buf[j] = (row_buf[j] - means[j]) / stds[j];
-                    }
-                    let mut eta = beta[0];
-                    for j in 1..p {
-                        eta += beta[j] * row_buf[j];
-                    }
-                    let eta = eta.clamp(-30.0, 30.0);
-                    let mu = eta.exp();
-                    let y = design.get_y(i);
-                    let diff = y - mu;
-                    num += w * (diff * diff - mu);
-                    den += w * (mu * mu);
-                }
-            }
-            let new_alpha = if den > 0.0 {
-                (num / den).clamp(0.0, 50.0)
-            } else {
-                0.0
-            };
-
-            if (new_alpha - alpha).abs() / (1.0 + alpha) < tol {
-                alpha = new_alpha;
-                break;
-            }
-            alpha = new_alpha;
-        } else {
+        let next = if den > 0.0 { (num / den).clamp(0.0, 50.0) } else { 0.0 };
+        if (next - alpha).abs() <= tol * (1.0 + alpha) {
+            // Keep the shape used by the final coefficient solve.
+            converged = true;
             break;
         }
+        alpha = next;
+    }
+    if !converged {
+        return Err("negative binomial shape update did not converge".into());
     }
 
     // Cameron-Trivedi test for overdispersion against Poisson
@@ -324,13 +206,6 @@ pub fn solve_negative_binomial_regression<D: DesignMatrix>(
     };
     let dispersion_p_value = (1.0 - std_norm_cdf(z_score)).clamp(0.0, 1.0);
 
-    // Unstandardize coefficients back to natural design scale
-    for j in 1..p {
-        let natural_coef = beta[j] / stds[j];
-        beta[0] -= natural_coef * means[j];
-        beta[j] = natural_coef;
-    }
-
     let deviance = eval_nb2_deviance(design, &beta, alpha, l2);
 
     Ok(NegativeBinomialFitResult {
@@ -339,7 +214,8 @@ pub fn solve_negative_binomial_regression<D: DesignMatrix>(
         dispersion_p_value,
         deviance,
         iterations: total_iter,
-        stabilized,
+        convergence: final_status.map(|mut status| { status.iterations = total_iter; status.into() }),
+        stabilized: false,
     })
 }
 
@@ -471,11 +347,28 @@ pub fn solve_beta_regression<D: DesignMatrix>(
         }
     }
 
+    let objective = |beta: &[f64]| -> f64 {
+        let mut row = vec![0.0; p];
+        let mut loss = 0.0;
+        for i in 0..n {
+            let w = design.get_weight(i);
+            if w <= 0.0 { continue; }
+            design.copy_design_row(i, &mut row);
+            let eta = beta[0] + (1..p).map(|j| beta[j]*(row[j]-means[j])/stds[j]).sum::<f64>();
+            let mean = 1.0 / (1.0 + (-eta.clamp(-25.0, 25.0)).exp());
+            loss += 0.5*w*beta_unit_deviance(design.get_y(i), mean);
+        }
+        loss + 0.5*l2*beta.iter().skip(1).map(|b|b*b).sum::<f64>()
+    };
+    let mut final_gap = None;
+    let mut coeff_converged = false;
+    let mut shape_converged = initial_phi.is_some();
     let mut stabilized = false;
 
     for outer in 0..max_outer {
         total_iter = outer + 1;
 
+        coeff_converged = false;
         // IRLS for beta with logit link
         for _irls_iter in 0..20 {
             let mut g = vec![vec![0.0; p]; p];
@@ -538,6 +431,7 @@ pub fn solve_beta_regression<D: DesignMatrix>(
                 }
             };
 
+            let old_objective = objective(&beta);
             let mut diff = 0.0f64;
             for j in 0..p {
                 let step = (new_beta[j] - beta[j]).clamp(-2.5, 2.5);
@@ -546,7 +440,9 @@ pub fn solve_beta_regression<D: DesignMatrix>(
                 diff = diff.max(d);
                 beta[j] = updated;
             }
+            final_gap = Some((old_objective - objective(&beta)).abs());
             if diff < tol {
+                coeff_converged = true;
                 break;
             }
         }
@@ -580,6 +476,7 @@ pub fn solve_beta_regression<D: DesignMatrix>(
 
             if (new_phi - phi).abs() / (1.0 + phi) < tol {
                 phi = new_phi;
+                shape_converged = true;
                 break;
             }
             phi = new_phi;
@@ -602,6 +499,11 @@ pub fn solve_beta_regression<D: DesignMatrix>(
         phi,
         deviance,
         iterations: total_iter,
+        convergence: Some(crate::node_stats::LinearFitDiagnostics {
+            converged: coeff_converged && shape_converged, iterations: total_iter,
+            final_objective_gap: final_gap,
+            stop_reason: if coeff_converged && shape_converged { "tolerance" } else { "iteration_limit" }.into(),
+        }),
         stabilized,
     })
 }

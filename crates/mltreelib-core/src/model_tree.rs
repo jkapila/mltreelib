@@ -1258,6 +1258,7 @@ impl ModelTree {
             col_stds,
         });
 
+        tree.refresh_convergence_log();
         Ok(tree)
     }
 
@@ -1635,6 +1636,7 @@ impl ModelTree {
             col_stds,
         });
 
+        self.refresh_convergence_log();
         Ok(())
     }
 
@@ -2777,6 +2779,15 @@ impl ModelTree {
         adjusted
     }
 
+    fn refresh_convergence_log(&mut self) {
+        self.trace.retain(|s| !s.starts_with("[linear convergence]"));
+        if self.params.leaf != LeafKind::Linear { return; }
+        let lines: Vec<_> = self.leaf_entries().iter().map(|(leaf, _, id, _)|
+            format!("[linear convergence] leaf={id} {}", leaf.convergence_text())
+        ).collect();
+        self.trace.extend(lines);
+    }
+
     /// Format a leaf's model as an R `summary(lm)` / Python `statsmodels`-style table.
     /// Adds the secondary (missing-value) model and missing-value warnings when present.
     pub fn leaf_summary(&self, leaf_id: usize) -> Result<String, String> {
@@ -2784,6 +2795,9 @@ impl ModelTree {
         let Some((leaf, _, _, _)) = self.leaf_entries().into_iter().find(|e| e.2 == leaf_id) else {
             return Ok(out);
         };
+        if self.params.leaf == LeafKind::Linear {
+            out.push_str(&format!("\nSolver: {}\n", leaf.convergence_text()));
+        }
         let name = |j: usize| self.col_names.get(j).cloned().unwrap_or_else(|| format!("x{j}"));
         if let Some(fb) = &leaf.na_fallback {
             let m = &fb.model;
@@ -3605,7 +3619,12 @@ impl ModelTree {
             crate::report::OptimizationDirection::Minimize
         };
 
-        let mut converged: Option<bool> = None;
+        let linear_leaves: std::collections::BTreeMap<_, _> = if self.params.leaf == LeafKind::Linear {
+            self.leaf_entries().iter().map(|(leaf, _, id, _)| (*id, leaf.linear_convergence())).collect()
+        } else { Default::default() };
+        let mut converged = if linear_leaves.is_empty() || linear_leaves.values().any(Option::is_none) {
+            None
+        } else { Some(linear_leaves.values().all(|s| s.as_ref().unwrap().converged)) };
         let mut warnings = Vec::new();
         for (idx, ok) in self.reachable().into_iter().enumerate() {
             if !ok {
@@ -3626,7 +3645,7 @@ impl ModelTree {
             }
         }
         let stop_reason = if converged == Some(false) {
-            Some("Tree growth completed with leaf solver failures".to_string())
+            Some("One or more linear leaf fits did not converge".to_string())
         } else {
             Some("Tree growth and leaf fitting completed".to_string())
         };
@@ -3666,6 +3685,7 @@ impl ModelTree {
                 fallback_reason: None,
             },
             crate::report::DiagnosticsSection {
+                linear_leaves,
                 converged,
                 stop_reason,
                 fit_time_sec: None,
