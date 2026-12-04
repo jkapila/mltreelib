@@ -45,6 +45,12 @@
 - id: missing-routing-benchmark
   script: benchmarks/suites/missing_routing_benchmark.py
   publish: false
+- id: linear-leaf-conformance
+  script: benchmarks/suites/linear_leaf_conformance.py
+  publish: false
+- id: linear-leaf-solver-timing
+  script: benchmarks/suites/linear_leaf_solver_timing.py
+  publish: false
 - id: solver-benchmarks
   script: benchmarks/suites/solver_benchmarks.py
   publish: false

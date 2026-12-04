@@ -135,7 +135,7 @@ secondary model: ['x0'] n = 40
 |---|---|
 | mean, median, quantile, expectile, Huber, prob, odds (constant leaves) | Reads no feature columns: nothing to handle. |
 | Linear / GLM (Gaussian, binomial, Poisson, gamma, ...) | `leaf_na_policy`, as above. |
-| Softmax (one-vs-rest linear leaves) | Per-class linear models follow `leaf_na_policy` for fitting; at predict time a row with a gap gets the leaf class frequencies (no secondary model). |
+| Softmax (multinomial linear leaves) | Multinomial class-0-reference linear models follow `leaf_na_policy` for fitting; at predict time a row with a gap gets the leaf class frequencies (no secondary model). |
 | Survival (Kaplan-Meier, Nelson-Aalen, competing risks) | Reads no feature columns: nothing to handle. |
 | Causal (uplift, CATE) | The difference-in-means effect reads no feature columns. The optional linear CATE follows `leaf_na_policy` per arm; at predict time a row with a gap gets the leaf's marginal effect. |
 | kNN | Distances use only the coordinates observed in both rows (Gower-style pairwise deletion). A row with no observed coordinate is at distance 0 from every sample, so its neighbours are arbitrary: the prediction is the leaf average. |

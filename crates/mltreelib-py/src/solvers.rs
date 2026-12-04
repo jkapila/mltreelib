@@ -157,14 +157,9 @@ fn fit_glm(
     };
     use mltreelib_core::leaf::LeafSolver;
     let monotone = monotone.unwrap_or_default();
-    let constrained = monotone.iter().any(|&s| s != 0);
     let solver = match solver {
         "direct" => None,
-        "auto" if family == GlmFamily::Gaussian => {
-            (l1 > 0.0 || constrained).then_some(LeafSolver::Ccd)
-        }
-        "auto" if l1 > 0.0 || constrained => Some(LeafSolver::Irls),
-        "auto" => Some(LeafSolver::Lbfgs),
+        "auto" => Some(LeafSolver::Auto),
         name => Some(super::parse_leaf_solver(name)?),
     };
     let options = SolverOptions {

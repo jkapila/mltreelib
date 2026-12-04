@@ -31,7 +31,7 @@ print("Latent predictions:", model.predict(x[120:])[:3])
 
 <!-- output -->
 ```text
-Latent predictions: [2.1563467225757877, -1.77260291473879, -1.204424229710249]
+Latent predictions: [2.156346979556452, -1.7725976194873019, -1.2044196630601314]
 ```
 
 The response above is the fitted latent expectation, so negative values are possible even though observations are censored at zero. Evaluate the desired observed outcome separately. Correct censoring assumptions do not guarantee an unbiased result on every dataset. See [Tobin (1958)](https://doi.org/10.2307/1907382).

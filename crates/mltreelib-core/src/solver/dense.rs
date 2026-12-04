@@ -114,12 +114,36 @@ pub fn fit_dense(
     options: &SolverOptions,
     seed: u64,
 ) -> Result<FittedGlm, String> {
+    let cols = x.first().ok_or("X must contain at least one row")?.len();
+    let resolved_solver = solver.map(|selected| {
+        if selected == LeafSolver::Auto {
+            super::select_auto_solver(
+                match options.family {
+                    GlmFamily::Gaussian => LeafFamily::Gaussian,
+                    GlmFamily::Binomial => LeafFamily::Binomial,
+                    GlmFamily::Probit => LeafFamily::Probit,
+                    GlmFamily::Poisson => LeafFamily::Poisson,
+                    GlmFamily::Gamma => LeafFamily::Gamma,
+                    GlmFamily::Tweedie { .. } => LeafFamily::Tweedie,
+                    GlmFamily::Tobit { .. } => LeafFamily::Tobit,
+                },
+                cols,
+                x.len(),
+                options.l1,
+                options.groups.as_ref().is_some_and(|g| !g.is_empty()),
+                options.group_l2 > 0.0,
+                options.monotone.iter().any(|&m| m != 0),
+            )
+        } else {
+            selected
+        }
+    });
+    let solver = resolved_solver;
     super::check_group_solver(
         solver.unwrap_or(LeafSolver::Irls),
         options.groups.as_deref(),
         options.group_l2,
     )?;
-    let cols = x.first().ok_or("X must contain at least one row")?.len();
     check_features(x, cols)?;
     let family = options.family;
     let mass = check_response(y, weights, x.len(), family)?;

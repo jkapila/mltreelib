@@ -141,7 +141,7 @@ Model Report: ModelTree Report
 ------------------------------------------------------------------------------
   Target Goal:       Gini split + Linear Binomial leaf
   Direction:         minimize
-  Final Loss/Value:  11.617878 deviance
+  Final Loss/Value:  11.617876 deviance
 
 2. LEARNER
 ------------------------------------------------------------------------------
@@ -158,7 +158,7 @@ Model Report: ModelTree Report
 
 3. CONTROLLER
 ------------------------------------------------------------------------------
-  Selected Kind:     Lbfgs
+  Selected Kind:     Auto
   Random Seed:       42
   Missing Policy:    native_routing
   Knobs:
@@ -178,7 +178,7 @@ Model Report: ModelTree Report
     - leaf: Linear
     - leaf_cols: All
     - leaf_na_policy: DropFallback
-    - leaf_solver: Lbfgs
+    - leaf_solver: Auto
     - max_depth: 2
     - maxsurrogate: 0
     - min_gain: 0.000000001

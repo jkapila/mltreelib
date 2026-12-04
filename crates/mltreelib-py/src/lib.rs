@@ -2496,19 +2496,21 @@ fn parse_feature_indices(
 
 fn parse_leaf_solver(name: &str) -> PyResult<LeafSolver> {
     match name {
+        "auto" => Ok(LeafSolver::Auto),
         "irls" => Ok(LeafSolver::Irls),
         "lbfgs" => Ok(LeafSolver::Lbfgs),
         "ccd" => Ok(LeafSolver::Ccd),
         other => EvolutionaryKind::from_name(other)
             .map(EvolutionaryKind::leaf_solver)
             .ok_or_else(|| PyValueError::new_err(format!(
-                "solver must be 'irls', 'lbfgs', 'ccd', 'cmaes', 'shade', 'nes', or 'ga', got {other:?}"
+                "solver must be 'auto', 'irls', 'lbfgs', 'ccd', 'cmaes', 'shade', 'nes', or 'ga', got {other:?}"
             ))),
     }
 }
 
 fn leaf_solver_name(solver: LeafSolver) -> &'static str {
     match solver {
+        LeafSolver::Auto => "auto",
         LeafSolver::Irls => "irls",
         LeafSolver::Lbfgs => "lbfgs",
         LeafSolver::Ccd => "ccd",
@@ -3009,7 +3011,7 @@ fn extract_leaf_control<'py>(
 ///
 /// - `leaf='linear'`: leaf model kind.
 /// - `leaf_family=None`: response family (default Gaussian, or inferred from the target).
-/// - `leaf_solver=None`: optimizer (default IRLS for Gaussian, L-BFGS for other families).
+/// - `leaf_solver=None`: optimizer selected by the Rust `solver="auto"` rule.
 /// - `leaf_cols='all'`: predictor columns the leaf model may use.
 /// - `l1=0.0`: lasso penalty on the standardized coefficients (intercept unpenalized).
 /// - `l2=0.5`: ridge penalty on the standardized coefficients (intercept unpenalized).
@@ -3204,7 +3206,7 @@ impl PyLeafControl {
             "beta" => LeafFamily::Beta,
             other => return Err(PyValueError::new_err(format!("unrecognized leaf family '{other}'"))),
         };
-        let solver = parse_leaf_solver(leaf_solver.unwrap_or("irls"))?;
+        let solver = parse_leaf_solver(leaf_solver.unwrap_or("auto"))?;
         let leaf_na_policy_enum = match leaf_na_policy {
             "drop_fallback" | "drop" | "fallback" => mltreelib_core::leaf::LeafNaPolicy::DropFallback,
             "impute_local" | "impute" | "local" => mltreelib_core::leaf::LeafNaPolicy::ImputeLocal,
@@ -4674,23 +4676,7 @@ impl PyModelTree {
                 )))
             }
         };
-        let leaf_solver_enum = match leaf_solver {
-            Some(name) => parse_leaf_solver(name)?,
-            None if matches!(
-                family,
-                LeafFamily::Gaussian
-                    | LeafFamily::Softmax
-                    | LeafFamily::Quantile
-                    | LeafFamily::Huber
-                    | LeafFamily::Expectile
-                    | LeafFamily::NegativeBinomial
-                    | LeafFamily::Beta
-            ) =>
-            {
-                LeafSolver::Irls
-            }
-            None => LeafSolver::Lbfgs,
-        };
+        let leaf_solver_enum = parse_leaf_solver(leaf_solver.unwrap_or("auto"))?;
         let leaf_na_policy_enum = match leaf_na_policy {
             "drop_fallback" | "drop" | "fallback" => mltreelib_core::leaf::LeafNaPolicy::DropFallback,
             "impute_local" | "impute" | "local" => mltreelib_core::leaf::LeafNaPolicy::ImputeLocal,

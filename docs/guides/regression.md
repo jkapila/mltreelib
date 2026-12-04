@@ -121,6 +121,8 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
 
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
+
 
 ======================================================================
 Leaf Node 1 (Leaf ID 1) [n=643] [Gaussian, link=identity, scale=mean response]
@@ -145,6 +147,8 @@ z                     3791.7983     929.3732       4.08     5.080e-5 ***
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
+
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
 
 
 ======================================================================
@@ -171,6 +175,8 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
 
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
+
 
 ======================================================================
 Leaf Node 4 (Leaf ID 3) [n=67] [Gaussian, link=identity, scale=mean response]
@@ -195,6 +201,8 @@ z                      507.0741    1543.4654       0.33       0.7437
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
+
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
 
 
 ======================================================================
@@ -221,6 +229,8 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
 
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
+
 
 ======================================================================
 Leaf Node 8 (Leaf ID 5) [n=125] [Gaussian, link=identity, scale=mean response]
@@ -245,6 +255,8 @@ z                      543.0528    1395.9642       0.39       0.6980
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
+
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
 
 
 ======================================================================
@@ -271,6 +283,8 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
 
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
+
 
 ======================================================================
 Leaf Node 11 (Leaf ID 7) [n=62] [Gaussian, link=identity, scale=mean response]
@@ -295,6 +309,8 @@ z                      600.3301    1574.8267       0.38       0.7046
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
+
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
 
 
 ======================================================================
@@ -321,6 +337,8 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
 
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
+
 
 ======================================================================
 Leaf Node 16 (Leaf ID 9) [n=186] [Gaussian, link=identity, scale=mean response]
@@ -345,6 +363,8 @@ z                    -4362.2721    2271.0101      -1.92       0.0564 .
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
+
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
 
 
 ======================================================================
@@ -371,6 +391,8 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
 
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
+
 
 ======================================================================
 Leaf Node 19 (Leaf ID 11) [n=213] [Gaussian, link=identity, scale=mean response]
@@ -395,6 +417,8 @@ z                     3672.0252    9434.8887       0.39       0.6975
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
+
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
 
 
 ======================================================================
@@ -421,6 +445,8 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
 
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
+
 
 ======================================================================
 Leaf Node 23 (Leaf ID 13) [n=130] [Gaussian, link=identity, scale=mean response]
@@ -445,6 +471,8 @@ z                    -9573.6024   11195.9698      -0.86       0.3942
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
+
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
 
 
 ======================================================================
@@ -471,6 +499,8 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
 
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
+
 
 ======================================================================
 Leaf Node 26 (Leaf ID 15) [n=106] [Gaussian, link=identity, scale=mean response]
@@ -495,6 +525,8 @@ z                     -740.4442    2232.6524      -0.33       0.7409
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
+
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
 
 
 
@@ -522,6 +554,8 @@ z                      436.5070     747.1471       0.58       0.5592
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 Ridge estimates are shrunk (biased toward zero); t and p follow the ridge covariance (Cule, Vineis & De Iorio 2011).
 ======================================================================
+
+Solver: converged=true iterations=0 final_objective_gap=0.000000000000e0 stop_reason=exact
 ```
 
 **What to read in the output:**

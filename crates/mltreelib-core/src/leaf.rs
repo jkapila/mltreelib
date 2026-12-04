@@ -4,7 +4,7 @@
 use crate::family::LeafFamily;
 use crate::model_tree::Grower;
 use crate::node_stats::{
-    design_row, fit_glm_imputed, fit_linear, Gram, HeteroscedasticModel, LeafModel, LeafStats,
+    design_row, fit_linear, Gram, HeteroscedasticModel, LeafModel, LeafStats,
     LinearModel, NaFallback, SoftmaxModel, SurvivalStats,
 };
 use crate::solver::generic::{Bounds, Objective, ObjectiveError, SmoothObjective};
@@ -100,6 +100,8 @@ pub enum LeafKind {
 /// Optimization solver used for fitting leaf regression models.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum LeafSolver {
+    /// Select a supported solver from the problem dimensions and penalties.
+    Auto,
     /// Iteratively Reweighted Least Squares (IRLS) and exact Cholesky.
     Irls,
     /// Quasi-Newton L-BFGS for non-linear GLM deviance minimization.
@@ -566,7 +568,7 @@ impl Default for LeafControl {
     fn default() -> Self {
         Self {
             leaf: LeafKind::Linear,
-            solver: LeafSolver::Irls,
+            solver: LeafSolver::Auto,
             family: LeafFamily::Gaussian,
             leaf_cols: LeafCols::All,
             l2: 0.5,
@@ -747,11 +749,39 @@ impl LeafControl {
             {
                 return Err("group penalties require the gaussian family with solver=\"ccd\"".into());
             }
-            if self.family == LeafFamily::NegativeBinomial && self.solver != LeafSolver::Irls {
+            if self.family == LeafFamily::NegativeBinomial
+                && !matches!(self.solver, LeafSolver::Auto | LeafSolver::Irls)
+            {
                 return Err("negative binomial coefficient and shape fitting require solver=\"irls\" (including L1 and elastic net)".into());
             }
-            if self.family == LeafFamily::Softmax && self.solver != LeafSolver::Irls {
-                return Err("softmax linear leaves use one-vs-rest binomials; use solver=\"irls\"".into());
+            if self.family == LeafFamily::Softmax {
+                if !matches!(
+                    self.solver,
+                    LeafSolver::Auto | LeafSolver::Irls | LeafSolver::Lbfgs
+                ) {
+                    return Err(
+                        "softmax multinomial linear leaves require solver=\"irls\" or solver=\"lbfgs\""
+                            .into(),
+                    );
+                }
+                if self.l1 != 0.0 {
+                    return Err(
+                        "softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0"
+                            .into(),
+                    );
+                }
+                if self.effective_leaf_monotone().iter().any(|&sign| sign != 0) {
+                    return Err(
+                        "softmax multinomial linear leaves do not support monotone constraints"
+                            .into(),
+                    );
+                }
+                if self.non_negative || self.non_negative_intercept {
+                    return Err(
+                        "softmax multinomial linear leaves do not support non-negative constraints"
+                            .into(),
+                    );
+                }
             }
         }
         crate::solver::check_leaf_solver_compatibility(
@@ -1276,57 +1306,156 @@ pub fn fit_leaf_model(
             .map(|(c, _)| c as f64)
             .unwrap_or(0.0);
 
+        let mut sm_convergence = None;
+        let mut fallback_reason = None;
+        let mut na_notes = Vec::new();
         let linear_models = if control.leaf == LeafKind::Linear {
             let design_ctx = prepare_leaf_design(cols, w, rows, path, active, control);
-            if design_ctx.valid {
-                let mut models = Vec::with_capacity(n_classes);
-                for c in 0..n_classes {
-                    let mut binary_y: Vec<f64> = Vec::with_capacity(y.len());
-                    for &val in y.iter() {
-                        binary_y.push(if val as usize == c { 1.0 } else { 0.0 });
+            na_notes = design_ctx.notes.clone();
+            if let Err(reason) = control.validate_solver() {
+                solver_used = LeafSolverDiagnostic::Rejected {
+                    solver: control.solver,
+                    reason: reason.clone(),
+                };
+                fallback_reason = Some(reason);
+                None
+            } else if !design_ctx.valid {
+                let reason = "insufficient valid design rows or predictors for multinomial fit".to_string();
+                solver_used = LeafSolverDiagnostic::Failed {
+                    solver: control.solver,
+                    reason: reason.clone(),
+                };
+                fallback_reason = Some(reason);
+                None
+            } else {
+                let mut class_weights = vec![0.0; n_classes];
+                for &r in &design_ctx.rows {
+                    let wt = w[r];
+                    if wt > 0.0 {
+                        let c = y[r] as usize;
+                        if c < n_classes {
+                            class_weights[c] += wt;
+                        }
                     }
-                    let mean_c = probs[c].clamp(1e-6, 1.0 - 1e-6);
-                    let fitted = fit_glm_imputed(
+                }
+                if class_weights.iter().any(|&cw| cw <= 0.0) {
+                    let reason = "absent class in leaf training rows".to_string();
+                    solver_used = LeafSolverDiagnostic::Failed {
+                        solver: control.solver,
+                        reason: reason.clone(),
+                    };
+                    fallback_reason = Some(reason);
+                    None
+                } else {
+                    let actual_solver = if control.solver == LeafSolver::Auto {
+                        let n_feats = design_ctx.chosen.len()
+                            + if design_ctx.with_indicators {
+                                design_ctx.chosen.len()
+                            } else {
+                                0
+                            };
+                        crate::solver::select_auto_solver(
+                            family,
+                            n_feats,
+                            design_ctx.rows.len(),
+                            control.l1,
+                            control.groups.as_ref().is_some_and(|g| !g.is_empty()),
+                            control.group_l2 > 0.0,
+                            false,
+                        )
+                    } else {
+                        control.solver
+                    };
+                    let view = crate::solver::ColumnSliceView::new_with_imputation(
                         cols,
-                        &binary_y,
+                        y,
                         w,
                         &design_ctx.rows,
                         &design_ctx.chosen,
                         design_ctx.with_indicators,
                         design_ctx.impute_means.as_deref(),
-                        &control.monotone,
-                        control.l1,
-                        control.l2,
-                        LeafFamily::Binomial,
-                        mean_c,
-                        Some(&control.extra),
-                        control.verbose,
                     );
-                    let f_means = design_ctx
-                        .impute_means
-                        .as_ref()
-                        .map(|m| m.iter().map(|&v| Some(v)).collect())
-                        .unwrap_or_default();
-                    let lm = fitted.unwrap_or_else(|| LinearModel {
-                        coef: vec![0.0; design_ctx.chosen.len()],
-                        na_coef: if design_ctx.with_indicators {
-                            vec![0.0; design_ctx.chosen.len()]
-                        } else {
-                            Vec::new()
-                        },
-                        feature_means: f_means,
-                        cols: design_ctx.chosen.clone(),
-                        intercept: mean_c.ln() - (1.0 - mean_c).ln(),
-                        summary: None,
-            quantile_info: None,
-            convergence: None,
-            huber_info: None,
-                                });
-                    models.push(lm);
+                    let std = control.standardize.then(|| {
+                        crate::solver::Standardization::fit(
+                            cols,
+                            w,
+                            &design_ctx.rows,
+                            &design_ctx.chosen,
+                        )
+                    });
+                    let view = match &std {
+                        Some(s) => view.with_scaling(s.clone()),
+                        None => view,
+                    };
+                    match crate::solver::problems::solve_multinomial_logit(
+                        &view,
+                        n_classes,
+                        actual_solver,
+                        control.l2,
+                        200,
+                        1e-10,
+                    ) {
+                        Ok(result)
+                            if result
+                                .class_betas
+                                .iter()
+                                .flatten()
+                                .all(|v| v.is_finite()) =>
+                        {
+                            let nc = design_ctx.chosen.len();
+                            let f_means: Vec<Option<f64>> = design_ctx
+                                .impute_means
+                                .as_ref()
+                                .map(|m| m.iter().map(|&v| Some(v)).collect())
+                                .unwrap_or_default();
+                            let mut models = Vec::with_capacity(n_classes);
+                            for c in 0..n_classes {
+                                let beta = &result.class_betas[c];
+                                let mut lm = LinearModel {
+                                    coef: beta[1..1 + nc].to_vec(),
+                                    na_coef: if design_ctx.with_indicators {
+                                        beta[1 + nc..].to_vec()
+                                    } else {
+                                        Vec::new()
+                                    },
+                                    feature_means: f_means.clone(),
+                                    cols: design_ctx.chosen.clone(),
+                                    intercept: beta[0],
+                                    summary: None,
+                                    quantile_info: None,
+                                    convergence: None,
+                                    huber_info: None,
+                                };
+                                if c > 0 {
+                                    if let Some(s) = &std {
+                                        s.back_transform(&mut lm, design_ctx.impute_means.is_some());
+                                    }
+                                }
+                                models.push(lm);
+                            }
+                            solver_used = LeafSolverDiagnostic::Applied(actual_solver);
+                            sm_convergence = Some(result.convergence);
+                            Some(models)
+                        }
+                        Ok(_) => {
+                            let reason = "multinomial solver produced non-finite coefficients".to_string();
+                            solver_used = LeafSolverDiagnostic::Failed {
+                                solver: control.solver,
+                                reason: reason.clone(),
+                            };
+                            fallback_reason = Some(reason);
+                            None
+                        }
+                        Err(reason) => {
+                            solver_used = LeafSolverDiagnostic::Failed {
+                                solver: control.solver,
+                                reason: reason.clone(),
+                            };
+                            fallback_reason = Some(reason);
+                            None
+                        }
+                    }
                 }
-                Some(models)
-            } else {
-                None
             }
         } else {
             None
@@ -1341,6 +1470,8 @@ pub fn fit_leaf_model(
                 n_classes,
                 probs,
                 linear_models,
+                convergence: sm_convergence,
+                fallback_reason,
             }),
             survival: None,
             heteroscedastic: None,
@@ -1356,7 +1487,7 @@ pub fn fit_leaf_model(
             solver_used: solver_used.clone(),
             leaf_problem_type: leaf_problem_type.clone(),
             na_fallback: None,
-            na_notes: Vec::new(),
+            na_notes,
         };
     }
 

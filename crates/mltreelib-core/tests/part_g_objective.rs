@@ -96,3 +96,51 @@ fn linear_convergence_is_public_data() {
     assert_eq!(tree.report().diagnostics.converged, Some(true));
     assert!(tree.trace.iter().any(|s| s.contains("final_objective_gap=")));
 }
+
+#[test]
+fn softmax_multinomial_matches_weighted_class_frequencies_and_ridge_score() {
+    let x = vec![vec![Some(-2.0)]; 3]
+        .into_iter()
+        .chain(vec![vec![Some(2.0)]; 3])
+        .collect::<Vec<_>>();
+    let y = [Some(0.0), Some(1.0), Some(2.0), Some(0.0), Some(1.0), Some(2.0)];
+    let w = [6.0, 1.0, 3.0, 1.0, 7.0, 2.0];
+    for solver in [LeafSolver::Irls, LeafSolver::Lbfgs] {
+        for (l2, standardize) in [(0.0, false), (4.0, false), (4.0, true)] {
+            let tree = ModelTree::fit_weighted(
+                &x,
+                &y,
+                &w,
+                ModelTreeParams {
+                    leaf: LeafKind::Linear,
+                    leaf_family: LeafFamily::Softmax,
+                    leaf_solver: solver,
+                    max_depth: 0,
+                    l2,
+                    standardize,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            let prediction = tree.predict_proba_matrix(&[x[0].clone(), x[3].clone()]).unwrap();
+            let (lo, hi) = (&prediction[0], &prediction[1]);
+            if l2 == 0.0 {
+                for (actual, expected) in lo.iter().chain(hi).zip(w.map(|n| n / 10.0)) {
+                    assert!((actual - expected).abs() < 1e-7, "{solver:?}: {prediction:?}");
+                }
+            }
+            for class in 1..3 {
+                let slope = ((hi[class] / hi[0]).ln() - (lo[class] / lo[0]).ln()) / 4.0;
+                let lo_error = 10.0 * lo[class] - w[class];
+                let hi_error = 10.0 * hi[class] - w[3 + class];
+                let penalty_scale = if standardize { 4.0 } else { 1.0 };
+                assert!((lo_error + hi_error).abs() < 1e-6, "{solver:?}: {prediction:?}");
+                assert!(
+                    (2.0 * (hi_error - lo_error) + l2 * penalty_scale * slope).abs() < 1e-6,
+                    "{solver:?}: {prediction:?}"
+                );
+            }
+            assert_eq!(tree.report().diagnostics.converged, Some(true));
+        }
+    }
+}

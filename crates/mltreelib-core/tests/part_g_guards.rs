@@ -52,15 +52,34 @@ fn stochastic_guard_uses_selected_predictors() {
 }
 
 #[test]
-fn softmax_nondefault_solvers_raise_and_default_summary_names_ovr() {
+fn softmax_unsupported_solvers_and_l1_raise_and_summary_names_multinomial() {
     let x: Vec<_> = (0..60).map(|i| vec![Some((i % 7) as f64)]).collect();
     let y: Vec<_> = (0..60).map(|i| Some((i % 3) as f64)).collect();
-    for solver in [LeafSolver::Lbfgs, LeafSolver::Ccd, LeafSolver::CmaEs,
-        LeafSolver::Shade, LeafSolver::NaturalGradient, LeafSolver::GeneticAlgorithm] {
+    for solver in [
+        LeafSolver::Ccd,
+        LeafSolver::CmaEs,
+        LeafSolver::Shade,
+        LeafSolver::NaturalGradient,
+        LeafSolver::GeneticAlgorithm,
+    ] {
         let error = ModelTree::fit(&x, &y, ModelTreeParams {
             leaf: LeafKind::Linear, leaf_family: LeafFamily::Softmax,
             leaf_solver: solver, max_depth: 0, ..Default::default()
-        }).err().expect("softmax must not ignore selected solver");
-        assert!(error.contains("one-vs-rest") && error.contains("irls"), "{error}");
+        }).err().expect("softmax must not ignore unsupported solver");
+        assert!(error.contains("irls") && error.contains("lbfgs"), "{error}");
     }
+    for solver in [LeafSolver::Auto, LeafSolver::Irls, LeafSolver::Lbfgs] {
+        let error = ModelTree::fit(&x, &y, ModelTreeParams {
+            leaf: LeafKind::Linear, leaf_family: LeafFamily::Softmax,
+            leaf_solver: solver, l1: 1.0, max_depth: 0, ..Default::default()
+        }).err().expect("softmax must reject L1 penalty");
+        assert!(error.contains("L1"), "{error}");
+    }
+    let tree = ModelTree::fit(&x, &y, ModelTreeParams {
+        leaf: LeafKind::Linear, leaf_family: LeafFamily::Softmax,
+        max_depth: 0, ..Default::default()
+    }).unwrap();
+    let summary = tree.leaf_summary(0).unwrap();
+    assert!(summary.contains("multinomial logit (class 0 is the reference)"), "{summary}");
+    assert!(!summary.contains("one-vs-rest"), "{summary}");
 }

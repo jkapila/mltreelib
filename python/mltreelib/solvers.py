@@ -4,14 +4,16 @@ Pass a complete numeric matrix and one response per row. Use nonnegative
 case weights with positive total weight. An intercept is always included
 and excluded from the penalty.
 
-Use `direct` for Gaussian OLS or ridge, and `ccd` for Gaussian fits with
-L1 or coefficient signs. Use `lbfgs` for smooth GLMs with L2. Use `irls`
-for GLMs with L1 or sign constraints. `cmaes`, `shade`, `nes`, and `ga`
+Use `solver="auto"` (the default) for the Rust compatibility and size rule.
+It uses IRLS by default, L-BFGS for large smooth fits, and CCD for groups.
+Use `direct` for Gaussian OLS or ridge, and `ccd` for explicit Gaussian group
+fits. Use `lbfgs` for explicit smooth GLMs with L2. Use `irls`
+for explicit GLMs with L1 or sign constraints. `cmaes`, `shade`, `nes`, and `ga`
 also support L1, L2, and coefficient signs across all families. The
 stochastic solvers use `seed` for reproducibility.
 
-CCD and GLM IRLS apply L1 and L2 to scaled coefficients when L1 is positive.
-The remaining solvers penalize coefficients on the original scale.
+Standalone CCD applies L1 and L2 to RMS-scaled coefficients when L1 is positive.
+IRLS and the remaining standalone solvers penalize coefficients on the original scale.
 
 `optimize` minimizes a callable scalar objective inside bounds. The objective
 receives one list of parameter values and returns one finite scalar. Pass

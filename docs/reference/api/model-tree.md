@@ -506,15 +506,15 @@ Defaults and meaning of every parameter:
 
 - `leaf='linear'`: leaf model kind.
 - `leaf_family=None`: response family (default Gaussian, or inferred from the target).
-- `leaf_solver=None`: optimizer (default IRLS for Gaussian, L-BFGS for other families).
+- `leaf_solver=None`: optimizer selected by the Rust `solver="auto"` rule.
 - `leaf_cols='all'`: predictor columns the leaf model may use.
 - `l1=0.0`: lasso penalty on the standardized coefficients (intercept unpenalized).
 - `l2=0.5`: ridge penalty on the standardized coefficients (intercept unpenalized).
 - `standardize=True`: fit linear leaves on centred, unit-variance columns (statistics from
   observed values only; constant columns left unscaled) and report coefficients and standard
   errors in original units; penalties act on the standardized scale. `False` fits and
-  penalizes on the raw scale. Applies to Gaussian/GLM IRLS, L-BFGS and coordinate descent;
-  quantile, Huber, expectile, negative binomial, beta, NNLS and evolutionary solvers use the raw scale.
+  penalizes on the raw scale. Applies to Gaussian/GLM IRLS, L-BFGS, coordinate descent and stochastic solvers;
+  quantile, Huber, expectile, beta and NNLS use the raw scale.
 - `leaf_digest=True`: keep each leaf's t-digest for quantile and interval prediction.
 - `tau=0.5`, `huber_delta=1.345`, `expectile_tau=0.5`: quantile level, Huber constant, expectile level.
 - `non_negative=False`, `non_negative_intercept=False`: constrain slopes (and intercept) to be non-negative.
