@@ -186,6 +186,7 @@ is_na(NumberOfDependents)      -0.2203
 
 Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage > 0); estimates only.
 ======================================================================
+Solver: converged=true iterations=37 final_objective_gap=5.847341526533e-6 stop_reason=tolerance
 ```
 
 The table is the explainable scorecard: one coefficient per feature, in log-odds per standard deviation. Higher utilization and more past-due events raise risk; age and income lower it. The negative debt-ratio sign is not what a credit officer expects, and a signal worth a review: debt ratio is heavily skewed and correlated with income, and a coefficient read alone can mislead. The `is_na(MonthlyIncome)` term says that, given everything else, an applicant with no recorded income sits higher in log-odds than the observed-income baseline, and `is_na(NumberOfDependents)` sits lower. Those are associations with the way the data was collected, not facts about borrowers. The zero rows are indicator terms for columns with no missing values.

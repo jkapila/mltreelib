@@ -391,6 +391,7 @@ Survival leaf model (n=24, events=16, median_time=10.8875)
 
 Assumptions: non-informative censoring, independent observations, Greenwood asymptotic 95% CI.
 ======================================================================
+Solver: converged=unavailable iterations=unavailable final_objective_gap=unavailable stop_reason=NotApplicable(Auto)
 ```
 
 ## Next steps and references

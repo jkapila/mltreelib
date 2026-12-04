@@ -4,6 +4,17 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+### Behaviour changes
+
+- `solver` / `leaf_solver` now defaults to `"auto"` across Rust and Python (`irls` everywhere, `lbfgs` for smooth GLMs with `p >= 20` and `n >= 200` and no L1/group/monotone constraints, `ccd` for group penalties; stochastic solvers are never selected automatically).
+- `leaf_family="softmax"` with `leaf="linear"` now fits a true multinomial logit model (class 0 reference) under `solver="irls"` (damped Newton) or `solver="lbfgs"` with `l2 >= 0`, falling back to class frequencies when any class is absent in a leaf (`converged=False`); unsupported solvers, L1 penalties, monotone constraints, and non-negative constraints now raise `ValueError`.
+- Invalid leaf solver/penalty combinations now raise explicit errors instead of being silently ignored: `groups`/`group_l2` with non-CCD solvers or non-Gaussian families (`negative_binomial`, `softmax`), 0-based or out-of-range group member indices, and non-IRLS solvers for `negative_binomial` (including L1/elastic net).
+- `standardize=False` is now honored as raw-column sum-form penalties (`alpha = (l1 + l2)/n`, `L1_wt = l1/(l1 + l2)`) in both IRLS L1 and CCD L1/group penalties.
+- Negative-binomial linear leaves now fit L1 and elastic-net penalties via penalized IRLS with fixed or alternating unpenalized shape (`nb_alpha`), and stochastic linear solvers (`cmaes`, `shade`, `nes`, `ga`) initialize from penalized IRLS and optimize the full penalized objective.
+- Linear leaves now expose `converged`, `iterations`, `final_objective_gap`, and `stop_reason` in `leaf_summary()`, `leaves()[i]["convergence"]`, `report().to_dict()["diagnostics"]["linear_leaves"]`, and `training_log()`.
+
+### Other changes
+
 - `RuleModel(kind="zeror")` and `RuleModel(kind="oner")` (Holte 1993; missing values form their own bucket; regression variant is an extension), with a new `task`, `min_bucket` and `categorical` option. Neither can be saved yet.
 - `RuleSet.metrics(x, y, task)` and `RuleModel.rule_metrics(x, y)`: per-rule and overall coverage, precision, rule length and the ZeroR floor.
 - `explain_rules(model, X)`: rules fitted to any fitted model's predictions, with fidelity. `rule_ladder(X, y)`: ZeroR, OneR, depth 1-3 trees and C5.0-style rules on one held-out split (Spec 36 Part F).

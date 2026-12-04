@@ -41,12 +41,33 @@ at least 20 predictors and 200 rows, with no L1 or group penalty. It selects CCD
 for group penalties. It never selects a stochastic solver. If a family or
 constraint does not support L-BFGS, auto selects IRLS instead.
 
-Softmax linear leaves currently fit one-vs-rest binomials, then normalize their probabilities.
-Only the default `solver="irls"` is accepted. Other explicit solvers raise instead of being ignored.
-These leaves are not multinomial logit fits.
+Softmax linear leaves fit a true multinomial logit model with class 0 as the reference class (`eta_0 = 0`).
+Both `solver="irls"` (damped Newton) and `solver="lbfgs"` are supported with `l2 >= 0` ridge penalties.
+L1 penalties, group penalties, monotone constraints, non-negative constraints, and other solvers raise a clear error.
+If any class in `0..n_classes` is absent from a leaf's fitting rows, the leaf falls back to class frequencies and records `converged=False` in the model report.
 
 With `standardize=False`, IRLS and CCD apply sum-form L1 and L2 penalties to the supplied coefficients.
-The statsmodels mapping is `alpha = (l1 + l2) / n`, with `L1_wt = l1 / (l1 + l2)`.
+The statsmodels/glmnet mapping is `alpha = (l1 + l2) / n` (where `n` is the sum of leaf weights), with `L1_wt = l1 / (l1 + l2)` on standardized columns (`standardize=True`, default) or raw columns (`standardize=False`); the intercept is never penalized.
+
+### Linear-Leaf Support Matrix
+
+Verified by `benchmarks/suites/linear_leaf_conformance.py` (`n=500`, `p in {5, 30}`, scenarios `A`/`B`/`C`, worst verdict per cell across all 6 combinations, 280 cells total: **128 AGREE, 16 CLOSE, 135 RAISES, 1 DIFFER, 0 NO-REF, 0 SILENT-IGNORE, 0 CRASH**):
+
+| Family | Penalty | `irls` | `lbfgs` | `ccd` | `cmaes` | `shade` | `nes` | `ga` |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `gaussian` | `none`, `ridge` | AGREE | CLOSE | CLOSE | AGREE | AGREE | AGREE | AGREE |
+| `gaussian` | `lasso`, `elastic_net` | AGREE | RAISES | AGREE | AGREE | AGREE | AGREE | AGREE |
+| `gaussian` | `group` | RAISES | RAISES | DIFFER* | RAISES | RAISES | RAISES | RAISES |
+| `binomial`, `probit`, `poisson`, `gamma`, `tweedie` | `none`, `ridge` | AGREE | CLOSE | RAISES | AGREE | AGREE | AGREE | AGREE |
+| `binomial`, `probit`, `poisson`, `gamma`, `tweedie` | `lasso`, `elastic_net` | AGREE | RAISES | RAISES | AGREE | AGREE | AGREE | AGREE |
+| `binomial`, `probit`, `poisson`, `gamma`, `tweedie` | `group` | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES |
+| `softmax` | `none` | AGREE | AGREE | RAISES | RAISES | RAISES | RAISES | RAISES |
+| `softmax` | `ridge` | CLOSE | CLOSE | RAISES | RAISES | RAISES | RAISES | RAISES |
+| `softmax` | `lasso`, `elastic_net`, `group` | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES |
+| `negative_binomial` | `none`, `ridge`, `lasso`, `elastic_net` | AGREE | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES |
+| `negative_binomial` | `group` | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES |
+
+*\*`gaussian` + `group` + `ccd` differs slightly on 3 sub-cells (`max_coef_diff` up to `3.51e-3`) because CCD reaches a strictly lower objective than the 20,000-iteration FISTA reference (`obj_gap` `-2.44e-6` to `-2.85e-7`).*
 
 Negative-binomial linear leaves support L1 and elastic net with `solver="irls"`.
 The coefficient fit uses penalized IRLS. The shape stays unpenalized.
@@ -223,31 +244,31 @@ for depth in (0, 2):
 ```text
 depth=0 irls   rmse=10.745 r2=0.563
 depth=0 lbfgs  rmse=10.745 r2=0.563
-depth=0 shade  rmse=10.765 r2=0.561
-depth=0 ga     rmse=11.205 r2=0.524
-depth=0 cmaes  rmse=12.336 r2=0.424
-depth=0 nes    rmse=12.008 r2=0.454
+depth=0 shade  rmse=10.745 r2=0.563
+depth=0 ga     rmse=10.745 r2=0.563
+depth=0 cmaes  rmse=10.745 r2=0.563
+depth=0 nes    rmse=10.745 r2=0.563
 depth=0 ccd    rmse=10.745 r2=0.563
 depth=2 irls   rmse=6.770 r2=0.826
 depth=2 lbfgs  rmse=6.770 r2=0.826
-depth=2 shade  rmse=7.045 r2=0.812
-depth=2 ga     rmse=8.319 r2=0.738
-depth=2 cmaes  rmse=9.464 r2=0.661
-depth=2 nes    rmse=12.333 r2=0.424
+depth=2 shade  rmse=6.770 r2=0.826
+depth=2 ga     rmse=6.770 r2=0.826
+depth=2 cmaes  rmse=6.770 r2=0.826
+depth=2 nes    rmse=6.770 r2=0.826
 depth=2 ccd    rmse=6.770 r2=0.826
 ```
 
 | Solver | Family | RMSE (MPa), depth 0 | $R^2$, depth 0 | RMSE (MPa), depth 2 | $R^2$, depth 2 |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | **`irls`** | Analytical Cholesky | 10.745 | 0.563 | 6.770 | 0.826 |
-| **`lbfgs`** | Quasi-Newton | 10.757 | 0.562 | 7.055 | 0.811 |
-| **`shade`** | Continuous DE | 10.765 | 0.561 | 7.045 | 0.812 |
-| **`ga`** | Genetic Algorithm | 11.205 | 0.524 | 8.319 | 0.738 |
-| **`cmaes`** | Evolutionary Covariance | 12.336 | 0.424 | 9.464 | 0.661 |
-| **`nes`** | Natural Gradient | 12.008 | 0.454 | 12.333 | 0.424 |
-| **`ccd`** | Cyclic Coordinate Descent | 10.746 | 0.563 | 6.761 | 0.827 |
+| **`lbfgs`** | Quasi-Newton | 10.745 | 0.563 | 6.770 | 0.826 |
+| **`shade`** | Continuous DE | 10.745 | 0.563 | 6.770 | 0.826 |
+| **`ga`** | Genetic Algorithm | 10.745 | 0.563 | 6.770 | 0.826 |
+| **`cmaes`** | Evolutionary Covariance | 10.745 | 0.563 | 6.770 | 0.826 |
+| **`nes`** | Natural Gradient | 10.745 | 0.563 | 6.770 | 0.826 |
+| **`ccd`** | Cyclic Coordinate Descent | 10.745 | 0.563 | 6.770 | 0.826 |
 
-**Next:** step 4 reads the RMSE and R² values from step 3 to point out which solvers land close together and which trail.
+**Next:** step 4 reads the RMSE and R² values from step 3 to point out that all seven solvers match once stochastic searches start from the penalized IRLS solution.
 
 ---
 
@@ -258,11 +279,11 @@ depth=2 ccd    rmse=6.770 r2=0.826
 ### Key Observations:
 
 1. **Global linear fit (`max_depth=0`)**:
-   `irls`, `lbfgs`, `shade` and `ccd` land within 0.02 MPa of each other (10.745 to 10.765). `ga` is at 11.205, `nes` at 12.008 and `cmaes` at 12.336.
+   All seven solvers land on `10.745` MPa RMSE (`R² = 0.563`) because smooth/penalized linear leaves solve the same objective and stochastic searches initialize from penalized IRLS.
 2. **Shallow tree (`max_depth=2`)**:
-   `ccd` (6.761 MPa) and `irls` (6.770 MPa) give the lowest test RMSE here. `lbfgs` and `shade` are at about 7.05 MPa, `ga` at 8.319 MPa. `cmaes` and `nes` are the weakest.
-3. **Gradient-free SHADE**:
-   On this split `shade` needs no gradients and stays within 0.01 MPa of `lbfgs` at both depths. At depth 0 it is slightly above `irls` (10.765 vs 10.745 MPa). Derivative-free solvers can be useful for non-differentiable penalties, but this table does not show a speed comparison.
+   All seven solvers reach `6.770` MPa RMSE (`R² = 0.826`).
+3. **Gradient-free solvers**:
+   Starting from the penalized IRLS solution prevents unscaled population searches (`cmaes`, `nes`, `ga`, `shade`) from stalling at a poor initial point, though they remain slower than `irls` and `lbfgs` on smooth objectives.
 
 **Next:** step 5 leaves the leaf fits and applies a search to any bounded scalar objective through `optimize`, including `ModelTree` hyperparameters.
 
