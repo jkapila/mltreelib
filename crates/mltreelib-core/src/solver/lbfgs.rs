@@ -168,6 +168,7 @@ pub(super) fn solve_lbfgs_report<D: DesignMatrix>(
     let mut alphas = vec![0.0; m_history];
     let mut trial_beta = vec![0.0; p];
 
+    let mut final_gap = None;
     for iter in 0..options.max_iter {
         // Check gradient convergence: max |grad_j| < tol
         let max_grad = grad.iter().fold(0.0f64, |acc, &g| acc.max(g.abs()));
@@ -178,7 +179,7 @@ pub(super) fn solve_lbfgs_report<D: DesignMatrix>(
                     iter, current_loss, max_grad
                 );
             }
-            return Ok((beta, super::Convergence::tolerance(iter)));
+            return Ok((beta, super::Convergence::tolerance(iter).with_gap(final_gap.unwrap_or(0.0))));
         }
 
         // Two-Loop Recursion to compute descent direction dir = - H_k grad
@@ -276,11 +277,13 @@ pub(super) fn solve_lbfgs_report<D: DesignMatrix>(
                 super::Convergence {
                     iterations: iter,
                     reason: super::StopReason::LineSearchFailed,
+                    final_objective_gap: final_gap,
                 },
             ));
         }
 
         let loss_diff = current_loss - trial_loss;
+        final_gap = Some(loss_diff.abs());
         let mut next_grad = vec![0.0; p];
         let _ = eval_objective_and_grad(
             design,
@@ -327,9 +330,11 @@ pub(super) fn solve_lbfgs_report<D: DesignMatrix>(
                     current_loss
                 );
             }
-            return Ok((beta, super::Convergence::tolerance(iter + 1)));
+            return Ok((beta, super::Convergence::tolerance(iter + 1).with_gap(loss_diff)));
         }
     }
 
-    Ok((beta, super::Convergence::limit(options.max_iter)))
+    let mut status = super::Convergence::limit(options.max_iter);
+    status.final_objective_gap = final_gap;
+    Ok((beta, status))
 }

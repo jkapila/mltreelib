@@ -7,7 +7,8 @@ def test_modeltree_telemetry_verbose_0():
     y = [10.0 if i < 50 else 50.0 for i in range(100)]
     tree = ModelTree(max_depth=2, min_rows=10, verbose=0)
     tree.fit(x, y)
-    assert len(tree.training_log()) == 0
+    assert tree.training_log()
+    assert all(line.startswith("[linear convergence]") for line in tree.training_log())
 
 
 def test_modeltree_telemetry_verbose_1_and_2():

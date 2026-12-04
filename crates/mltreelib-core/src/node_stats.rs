@@ -502,7 +502,29 @@ pub struct LinearModel {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quantile_info: Option<QuantileFitSummary>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub convergence: Option<crate::node_stats::LinearFitDiagnostics>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub huber_info: Option<HuberFitSummary>,
+}
+
+/// Solver termination data. The gap is the final absolute objective change, not an optimality bound.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct LinearFitDiagnostics {
+    pub converged: bool,
+    pub iterations: usize,
+    pub final_objective_gap: Option<f64>,
+    pub stop_reason: String,
+}
+
+impl From<crate::solver::Convergence> for LinearFitDiagnostics {
+    fn from(status: crate::solver::Convergence) -> Self {
+        Self {
+            converged: status.converged(),
+            iterations: status.iterations,
+            final_objective_gap: status.final_objective_gap,
+            stop_reason: status.reason.as_str().into(),
+        }
+    }
 }
 
 /// Secondary linear model fitted on the rows dropped from the primary fit,
@@ -523,6 +545,7 @@ impl LinearModel {
             intercept,
             summary: None,
             quantile_info: None,
+            convergence: None,
             huber_info: None,
         }
     }
@@ -542,6 +565,7 @@ impl LinearModel {
             intercept,
             summary: None,
             quantile_info: None,
+            convergence: None,
             huber_info: None,
         }
     }
@@ -830,6 +854,34 @@ pub struct LeafModel {
 }
 
 impl LeafModel {
+    pub fn linear_convergence(&self) -> Option<LinearFitDiagnostics> {
+        if let Some(model) = &self.linear {
+            return model.convergence.clone();
+        }
+        let models = self.softmax.as_ref()?.linear_models.as_ref()?;
+        let fits: Option<Vec<_>> = models.iter().map(|m| m.convergence.as_ref()).collect();
+        let fits = fits?;
+        if fits.is_empty() { return None; }
+        let converged = fits.iter().all(|s| s.converged);
+        let gaps: Option<Vec<_>> = fits.iter().map(|s| s.final_objective_gap).collect();
+        Some(LinearFitDiagnostics {
+            converged,
+            iterations: fits.iter().map(|s| s.iterations).sum(),
+            final_objective_gap: gaps.map(|g| g.iter().sum()),
+            stop_reason: if converged { "tolerance" } else { "class_fit_incomplete" }.into(),
+        })
+    }
+
+    pub fn convergence_text(&self) -> String {
+        match self.linear_convergence() {
+            Some(s) => format!("converged={} iterations={} final_objective_gap={} stop_reason={}",
+                s.converged, s.iterations,
+                s.final_objective_gap.map(|v| format!("{v:.12e}")).unwrap_or_else(|| "unavailable".into()),
+                s.stop_reason),
+            None => format!("converged=unavailable iterations=unavailable final_objective_gap=unavailable stop_reason={:?}", self.solver_used),
+        }
+    }
+
     /// Linear model that scores a row: the primary model when it handles the
     /// row's missing pattern (complete row, or indicator/impute terms), else
     /// the secondary model when every column it uses is observed, else `None`
@@ -1894,6 +1946,7 @@ pub fn fit_linear(
         intercept: sol[0],
         summary,
         quantile_info: None,
+        convergence: None,
         huber_info: None,
     }
 }
@@ -2730,6 +2783,7 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
         },
         summary: None,
         quantile_info: None,
+        convergence: None,
         huber_info: None,
     };
     let mut gram = Gram::new(dim);
@@ -2765,7 +2819,14 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
             }
             design.copy_design_row(r, row);
             let mean = family.inverse_link(model.eval_design(row));
-            loss += 0.5 * w * family.deviance_with_params(y, mean, tweedie_p, tobit_threshold);
+            let deviance = if family == LeafFamily::NegativeBinomial {
+                crate::solver::problems::nb2_unit_deviance(
+                    y, mean, extra.and_then(|e| e.get("nb_alpha")).copied().unwrap_or(0.1),
+                )
+            } else {
+                family.deviance_with_params(y, mean, tweedie_p, tobit_threshold)
+            };
+            loss += 0.5 * w * deviance;
         }
         loss + penalty(model)
     };
@@ -2786,6 +2847,7 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
         );
     }
     let mut beta = vec![0.0; dim];
+    let mut final_gap = None;
     for iter in 0..max_iter {
         gram.xtx.fill(0.0);
         gram.xty.fill(0.0);
@@ -2841,7 +2903,7 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
                     gram.add_row(&row, y_latent, w);
                 }
                 LeafFamily::NegativeBinomial => {
-                    let alpha = 0.1;
+                    let alpha = extra.and_then(|e| e.get("nb_alpha")).copied().unwrap_or(0.1);
                     let working = eta + (y - mean) / mean.max(1e-12);
                     let weight = w * mean.max(1e-12) / (1.0 + alpha * mean);
                     gram.add_row(&row, working, weight.max(1e-12));
@@ -2946,6 +3008,7 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
                 intercept: beta[0],
                 summary: None,
                 quantile_info: None,
+                convergence: None,
                 huber_info: None,
             }
         };
@@ -2981,7 +3044,10 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
                     design, chosen, &current, family, tweedie_p, tobit_threshold, None, None,
                 );
             }
-            return Ok((current, crate::solver::Convergence::tolerance(iter + 1)));
+            let status = crate::solver::Convergence::tolerance(iter + 1)
+                .with_gap((old_objective - next_objective).abs());
+            current.convergence = Some(status.into());
+            return Ok((current, status));
         }
         if !next_objective.is_finite() || next_objective > old_objective {
             return Ok((
@@ -2989,10 +3055,12 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
                 crate::solver::Convergence {
                     iterations: iter,
                     reason: crate::solver::StopReason::LineSearchFailed,
+                    final_objective_gap: final_gap,
                 },
             ));
         }
         let improvement = old_objective - next_objective;
+        final_gap = Some(improvement.abs());
         current = candidate;
         if verbose >= 3 {
             println!(
@@ -3020,14 +3088,20 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
                     None,
                 );
             }
-            return Ok((current, crate::solver::Convergence::tolerance(iter + 1)));
+            let status = crate::solver::Convergence::tolerance(iter + 1)
+                .with_gap((old_objective - next_objective).abs());
+            current.convergence = Some(status.into());
+            return Ok((current, status));
         }
         old_objective = next_objective;
     }
     if verbose >= 3 {
         println!("      [glm did not converge after {max_iter} iters]");
     }
-    Ok((current, crate::solver::Convergence::limit(max_iter)))
+    let mut status = crate::solver::Convergence::limit(max_iter);
+    status.final_objective_gap = final_gap;
+    current.convergence = Some(status.into());
+    Ok((current, status))
 }
 
 /// Per-node frame statistics for printing (rpart's `frame`): count, weighted

@@ -6,7 +6,7 @@ use mltreelib_core::model_tree::{ModelTree, ModelTreeParams};
 fn negative_binomial_l1_is_not_silently_ignored() {
     let x: Vec<_> = (0..40).map(|i| vec![Some(i as f64 / 40.0)]).collect();
     let y: Vec<_> = (0..40).map(|i| Some((i % 5) as f64)).collect();
-    for solver in [LeafSolver::Irls, LeafSolver::Lbfgs, LeafSolver::Ccd,
+    for solver in [LeafSolver::Lbfgs, LeafSolver::Ccd,
         LeafSolver::CmaEs, LeafSolver::Shade, LeafSolver::NaturalGradient, LeafSolver::GeneticAlgorithm] {
         for l2 in [0.0, 1.0] {
             let result = ModelTree::fit(&x, &y, ModelTreeParams {
@@ -34,20 +34,6 @@ fn unsupported_group_families_raise_before_leaf_fallback() {
     }
 }
 
-#[test]
-fn high_dimensional_stochastic_penalties_require_certified_solver() {
-    let x: Vec<_> = (0..40).map(|i| (0..30).map(|j| Some(((i * (j+1)) % 17) as f64)).collect()).collect();
-    let y: Vec<_> = (0..40).map(|i| Some((i % 5) as f64)).collect();
-    for solver in [LeafSolver::CmaEs, LeafSolver::Shade, LeafSolver::NaturalGradient, LeafSolver::GeneticAlgorithm] {
-        for (l1, l2) in [(1.0,0.0), (0.0,1.0)] {
-            let err = ModelTree::fit(&x, &y, ModelTreeParams {
-                leaf: LeafKind::Linear, leaf_solver: solver,
-                l1, l2, max_depth: 0, ..Default::default()
-            }).err().expect("uncertified high-dimensional penalty must raise");
-            assert!(err.contains("irls"), "{err}");
-        }
-    }
-}
 
 #[test]
 fn stochastic_guard_uses_selected_predictors() {
@@ -79,14 +65,3 @@ fn softmax_nondefault_solvers_raise_and_default_summary_names_ovr() {
     }
 }
 
-#[test]
-fn stochastic_guard_covers_exact_twenty_predictor_fallback_leaves() {
-    let x: Vec<_> = (0..10).map(|i| (0..20).map(|j|
-        Some(((i + 1) as f64 * (j + 1) as f64 * 0.1).sin())).collect()).collect();
-    let y: Vec<_> = (0..10).map(|i| Some((i % 3) as f64)).collect();
-    let error = ModelTree::fit(&x, &y, ModelTreeParams {
-        leaf: LeafKind::Linear, leaf_solver: LeafSolver::CmaEs,
-        l2: 1.0, max_depth: 0, ..Default::default()
-    }).err().expect("fallback must not hide unsupported selected design");
-    assert!(error.contains("irls"), "{error}");
-}

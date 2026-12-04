@@ -73,6 +73,8 @@ pub struct ControllerSection {
 /// Diagnostics section with convergence, quality metrics, and warnings.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DiagnosticsSection {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub linear_leaves: BTreeMap<usize, Option<crate::node_stats::LinearFitDiagnostics>>,
     pub converged: Option<bool>,
     pub stop_reason: Option<String>,
     pub fit_time_sec: Option<f64>,

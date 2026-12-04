@@ -14,6 +14,8 @@ pub struct NnlsFitResult {
     pub loss: f64,
     /// Number of active-set outer iterations performed.
     pub iterations: usize,
+    #[serde(default)]
+    pub convergence: Option<crate::node_stats::LinearFitDiagnostics>,
 }
 
 /// Solves a symmetric positive-definite linear system $A x = b$ using Cholesky decomposition ($A = L L^\top$).
@@ -162,10 +164,20 @@ pub fn solve_nnls<D: DesignMatrix>(
         }
     }
 
+    let objective = |b: &[f64]| -> f64 {
+        let quadratic: f64 = (0..p).map(|j| (0..p).map(|k| b[j]*g[j][k]*b[k]).sum::<f64>()).sum();
+        0.5 * quadratic - c.iter().zip(b).map(|(c,b)| c*b).sum::<f64>()
+    };
+    let mut previous = objective(&beta);
+    let mut final_gap = 0.0;
+    let mut converged = false;
     let mut outer_iter = 0;
 
     while outer_iter < max_iter {
         outer_iter += 1;
+        let next = objective(&beta);
+        final_gap = (previous - next).abs();
+        previous = next;
 
         // Compute dual vector w = c - G * beta
         let mut dual = vec![0.0; p];
@@ -190,6 +202,7 @@ pub fn solve_nnls<D: DesignMatrix>(
 
         // KKT condition: all dual values in Z are <= tol
         if max_dual <= tol || best_z_idx.is_none() {
+            converged = true;
             break;
         }
 
@@ -315,5 +328,9 @@ pub fn solve_nnls<D: DesignMatrix>(
         active_set,
         loss,
         iterations: outer_iter,
+        convergence: Some(crate::node_stats::LinearFitDiagnostics {
+            converged, iterations: outer_iter, final_objective_gap: Some(final_gap),
+            stop_reason: if converged { "tolerance" } else { "iteration_limit" }.into(),
+        }),
     })
 }

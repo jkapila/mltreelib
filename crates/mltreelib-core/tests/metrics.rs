@@ -515,6 +515,7 @@ fn cluster_validity_ari_silhouette_and_report_tables() {
             fallback_reason: None,
         },
         DiagnosticsSection {
+            linear_leaves: Default::default(),
             converged: Some(true),
             stop_reason: None,
             fit_time_sec: None,

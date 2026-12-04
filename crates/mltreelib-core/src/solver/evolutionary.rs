@@ -357,7 +357,9 @@ fn cmaes<E>(
         .map(|_| (vec![0.0; n], vec![0.0; n], vec![0.0; n], 0.0))
         .collect();
 
+    let mut final_gap = 0.0;
     for gen in 0..options.max_generations {
+        let previous_best = best_fitness;
         next_generation()?;
         let l_mat = cholesky_factor(&cov, n);
 
@@ -429,6 +431,7 @@ fn cmaes<E>(
         sigma *= ((cs / damps) * (ps_norm / chi_n - 1.0)).exp();
         m = m_new;
 
+        final_gap = (previous_best - best_fitness).abs();
         if options.verbose >= 3 && (gen % 10 == 0 || gen == options.max_generations - 1) {
             println!(
                 "      [CMA-ES gen {}] best_fit={:.6} sigma={:.4e}",
@@ -439,13 +442,13 @@ fn cmaes<E>(
         if sigma < options.tol
             || (candidates.last().unwrap().3 - candidates[0].3).abs() < options.tol
         {
-            return Ok((best_solution, super::Convergence::tolerance(gen + 1)));
+            return Ok((best_solution, super::Convergence::tolerance(gen + 1).with_gap(final_gap)));
         }
     }
 
     Ok((
         best_solution,
-        super::Convergence::limit(options.max_generations),
+        super::Convergence::limit(options.max_generations).with_gap(final_gap),
     ))
 }
 
@@ -514,7 +517,9 @@ fn shade<E>(
         }
     }
 
+    let mut final_gap = 0.0;
     for gen in 0..options.max_generations {
+        let previous_best = best_fitness;
         next_generation()?;
         let mut s_cr = Vec::new();
         let mut s_f = Vec::new();
@@ -615,6 +620,7 @@ fn shade<E>(
             }
         }
 
+        final_gap = (previous_best - best_fitness).abs();
         if options.verbose >= 3 && (gen % 10 == 0 || gen == options.max_generations - 1) {
             println!(
                 "      [SHADE gen {}] best_fit={:.6} archive_sz={}",
@@ -627,7 +633,7 @@ fn shade<E>(
 
     Ok((
         best_solution,
-        super::Convergence::limit(options.max_generations),
+        super::Convergence::limit(options.max_generations).with_gap(final_gap),
     ))
 }
 
@@ -680,7 +686,9 @@ fn snes<E>(
         .map(|_| (vec![0.0; n], vec![0.0; n], 0.0))
         .collect();
 
+    let mut final_gap = 0.0;
     for gen in 0..options.max_generations {
+        let previous_best = best_fitness;
         next_generation()?;
         for (x_k, z_k, fit_k) in candidates.iter_mut() {
             for j in 0..n {
@@ -718,6 +726,7 @@ fn snes<E>(
             max_step = max_step.max(delta_m.abs());
         }
 
+        final_gap = (previous_best - best_fitness).abs();
         if options.verbose >= 3 && (gen % 10 == 0 || gen == options.max_generations - 1) {
             println!(
                 "      [sNES gen {}] best_fit={:.6} max_step={:.4e}",
@@ -726,13 +735,13 @@ fn snes<E>(
         }
 
         if max_step < options.tol {
-            return Ok((best_solution, super::Convergence::tolerance(gen + 1)));
+            return Ok((best_solution, super::Convergence::tolerance(gen + 1).with_gap(final_gap)));
         }
     }
 
     Ok((
         best_solution,
-        super::Convergence::limit(options.max_generations),
+        super::Convergence::limit(options.max_generations).with_gap(final_gap),
     ))
 }
 
@@ -786,7 +795,9 @@ fn rcga<E>(
     let mut best_solution = population[0].clone();
     let mut best_fitness = fitness[0];
 
+    let mut final_gap = 0.0;
     for gen in 0..options.max_generations {
+        let previous_best = best_fitness;
         next_generation()?;
         let mut next_pop: Vec<Vec<f64>> = Vec::with_capacity(pop_size);
 
@@ -856,6 +867,7 @@ fn rcga<E>(
             fitness[i] = evaluate(&mut population[i])?;
         }
 
+        final_gap = (previous_best - best_fitness).abs();
         if options.verbose >= 3 && (gen % 20 == 0 || gen == options.max_generations - 1) {
             println!("      [RCGA gen {}] best_fit={:.6}", gen, best_fitness);
         }
@@ -863,7 +875,7 @@ fn rcga<E>(
 
     Ok((
         best_solution,
-        super::Convergence::limit(options.max_generations),
+        super::Convergence::limit(options.max_generations).with_gap(final_gap),
     ))
 }
 

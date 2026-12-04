@@ -43,11 +43,29 @@ These leaves are not multinomial logit fits.
 With `standardize=False`, IRLS and CCD apply sum-form L1 and L2 penalties to the supplied coefficients.
 The statsmodels mapping is `alpha = (l1 + l2) / n`, with `L1_wt = l1 / (l1 + l2)`.
 
-Negative-binomial L1 and elastic net raise until the penalized coefficient solver is available.
+Negative-binomial linear leaves support L1 and elastic net with `solver="irls"`.
+The coefficient fit uses penalized IRLS. The shape stays unpenalized.
+Set `nb_alpha` to fix the shape, or leave it unset to alternate coefficient and shape updates.
+Other negative-binomial solvers raise. Both standardization settings use the same sum-form penalty contract.
 Negative-binomial and softmax group penalties raise. Use Gaussian with `solver="ccd"` for group penalties.
-Penalized stochastic linear fits with 20 or more predictors raise. Use `solver="irls"` for those fits.
+Stochastic linear solvers start from a penalized IRLS fit, then minimize the same complete objective.
+This prevents an unchanged intercept-only starting point from masquerading as a high-dimensional penalized fit.
+The `standardize` setting applies before both stages. Failed initialization raises a clear error.
 
-All seven choices apply to Gaussian linear leaves with fewer than 20 predictors. Supported non-Gaussian linear GLMs use IRLS or L-BFGS.
+Linear leaf summaries and `training_log()` record `converged`, `iterations`,
+`final_objective_gap`, and `stop_reason`. The same record appears in
+`leaves()[i]["convergence"]` and `report().to_dict()["diagnostics"]["linear_leaves"]`,
+keyed by leaf ID in the report. The record survives save/load and updates on retraining.
+An iteration-limited population search reports `converged=False`, even when its IRLS start fits well.
+
+The final objective gap is the absolute objective change between the last two solver updates.
+It is not a bound on distance from the optimum. A zero gap alone does not imply convergence.
+For NB and Huber, it refers to the last coefficient update at fixed shape or scale.
+Exact Gaussian solves report zero iterations and zero gap.
+A constant fallback or an older snapshot without solver history reports unavailable values and its solver status.
+The diagnostics describe the fitted coefficients before any hierarchical shrinkage.
+
+All seven choices apply to Gaussian linear leaves. Supported non-Gaussian linear GLMs use IRLS or L-BFGS.
 
 ```mermaid
 flowchart LR

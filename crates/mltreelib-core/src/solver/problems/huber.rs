@@ -407,6 +407,7 @@ pub struct HuberFitResult {
     pub n_iter: usize,
     /// Whether outer scale-location iterations converged within tolerance.
     pub converged: bool,
+    pub final_objective_gap: Option<f64>,
 }
 
 /// Alternating outer loop for multivariate Huber M-regression with robust scale estimation:
@@ -455,6 +456,7 @@ pub fn solve_huber_regression<D: DesignMatrix>(
     let mut scale = weighted_mad_scale(&resids);
 
     let mut converged = false;
+    let mut final_objective_gap = None;
     let mut total_iter = 0;
     let outer_iters = max_outer_iter.max(1);
 
@@ -501,6 +503,10 @@ pub fn solve_huber_regression<D: DesignMatrix>(
             coef_diff = coef_diff.max(diff);
         }
 
+        final_objective_gap = Some((
+            eval_huber_loss(design, delta, scale, &beta, l2)
+            - eval_huber_loss(design, delta, scale, &new_beta, l2)
+        ).abs());
         beta = new_beta;
         scale = new_scale;
 
@@ -524,5 +530,6 @@ pub fn solve_huber_regression<D: DesignMatrix>(
         loss,
         n_iter: total_iter,
         converged,
+        final_objective_gap,
     })
 }

@@ -586,6 +586,7 @@ impl PcaModel {
                 fallback_reason: None,
             },
             DiagnosticsSection {
+                linear_leaves: Default::default(),
                 converged: Some(true),
                 stop_reason: Some("Exact SVD decomposition completed".into()),
                 fit_time_sec: None,
@@ -789,6 +790,7 @@ impl TruncatedSvdModel {
                 fallback_reason: None,
             },
             DiagnosticsSection {
+                linear_leaves: Default::default(),
                 converged: Some(true),
                 stop_reason: Some("Exact SVD factorization completed".into()),
                 fit_time_sec: None,
@@ -952,6 +954,7 @@ impl WhiteningModel {
                 fallback_reason: None,
             },
             DiagnosticsSection {
+                linear_leaves: Default::default(),
                 converged: Some(true),
                 stop_reason: Some("Exact covariance eigendecomposition completed".into()),
                 fit_time_sec: None,
@@ -1203,6 +1206,7 @@ impl FastIcaModel {
                 fallback_reason: None,
             },
             DiagnosticsSection {
+                linear_leaves: Default::default(),
                 converged: Some(self.converged),
                 stop_reason: Some(if self.converged { "Convergence tolerance achieved".into() } else { "Maximum iterations reached".into() }),
                 fit_time_sec: None,
@@ -1582,6 +1586,7 @@ impl NmfModel {
                 fallback_reason: None,
             },
             DiagnosticsSection {
+                linear_leaves: Default::default(),
                 converged: Some(self.converged),
                 stop_reason: Some(if self.converged { "Convergence tolerance achieved".into() } else { "Maximum iterations reached".into() }),
                 fit_time_sec: None,
@@ -2001,6 +2006,7 @@ impl FactorAnalysisModel {
                 fallback_reason: None,
             },
             DiagnosticsSection {
+                linear_leaves: Default::default(),
                 converged: Some(self.converged),
                 stop_reason: Some(if self.converged { "Communality convergence achieved".into() } else { "Maximum iterations reached".into() }),
                 fit_time_sec: None,
