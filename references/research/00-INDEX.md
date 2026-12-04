@@ -198,3 +198,4 @@ These 10 concrete implementations operationalize >85% of the theoretical advance
 - `2026-12-02-leaf-model-audit.md`: penalties, solvers, internal scaling and missing-value policies per leaf family; root cause of #59; issues #60 and #61.
 - `2026-12-02-penalized-glm-solver-conventions.md`: how statsmodels, glmnet and R fit penalized GLMs (objective scaling, standardization, solvers, inference, convergence) and the target family × penalty matrix for mltreelib.
 - `2026-12-03-part-g-conformance-baseline.md`: v0.4.21 linear-leaf conformance matrix vs statsmodels (family × penalty × solver), penalty-scaling answer, silent-ignore/differ causes, per-leaf solver timing and a proposed `solver="auto"` rule (Spec 36 G6/G3).
+- `2026-12-04-part-g-test-crash.md`: SIGSEGV in the focused Part G test binary traced to a corrupted executable (126,976 zero bytes in `.text`); fixed by relinking, all four tests pass.
