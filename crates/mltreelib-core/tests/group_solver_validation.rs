@@ -63,3 +63,42 @@ fn retrain_rejects_group_controls_before_mutating_model() {
     assert!(error.contains("solver=\"ccd\""), "{error}");
     assert_eq!(before, tree.predict(&x));
 }
+
+#[test]
+fn invalid_group_members_raise_before_fit_and_retrain() {
+    use mltreelib_core::leaf::LeafControl;
+    let x: Vec<_> = (0..20).map(|i| vec![Some(i as f64)]).collect();
+    let y: Vec<_> = (0..20).map(|i| Some(2.0 * i as f64 + 0.25)).collect();
+    for member in [0, 2, 99] {
+        let groups = Some(vec![GroupSpec::new(GroupKind::CoefficientGroup, "x", vec![member])]);
+        let error = ModelTree::fit(&x, &y, ModelTreeParams {
+            leaf: LeafKind::Linear, leaf_solver: LeafSolver::Ccd,
+            groups: groups.clone(), group_l2: 1.0, max_depth: 0,
+            ..Default::default()
+        }).err().expect("invalid group member must raise");
+        assert!(error.contains("Intercept") || error.contains("out of range"), "{error}");
+        let mut model = ModelTree::fit(&x, &y, ModelTreeParams {
+            leaf: LeafKind::Linear, max_depth: 0, ..Default::default()
+        }).unwrap();
+        let before = model.predict(&x);
+        assert!(model.retrain(&x, &y, LeafControl {
+            leaf: LeafKind::Linear, solver: LeafSolver::Ccd,
+            groups, group_l2: 1.0, ..Default::default()
+        }).is_err());
+        assert_eq!(model.predict(&x), before);
+    }
+}
+
+#[test]
+fn groups_reject_indices_outside_selected_design_even_without_a_linear_fit() {
+    use mltreelib_core::leaf::LeafCols;
+    let x: Vec<_> = (0..20).map(|i| vec![Some(i as f64)]).collect();
+    let y: Vec<_> = (0..20).map(|i| Some(i as f64)).collect();
+    let error = ModelTree::fit(&x, &y, ModelTreeParams {
+        leaf: LeafKind::Linear, leaf_solver: LeafSolver::Ccd,
+        leaf_cols: LeafCols::PathUsed, max_depth: 0,
+        groups: Some(vec![GroupSpec::new(GroupKind::CoefficientGroup, "x", vec![1])]),
+        group_l2: 1.0, ..Default::default()
+    }).err().expect("empty selected design must reject group member");
+    assert!(error.contains("out of range"), "{error}");
+}

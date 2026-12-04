@@ -44,3 +44,27 @@ def test_retrain_rejects_non_ccd_groups_without_changing_model(mode, controls):
             control=LeafControl(leaf="linear", solver="irls", **controls),
         )
     assert tree.predict(x) == before
+
+
+@pytest.mark.parametrize("member", [0, 2, 99])
+def test_invalid_group_members_raise_without_mutating_retrain(member):
+    from mltreelib import LeafControl
+    x = [[float(i)] for i in range(20)]
+    y = [2.0 * i + 0.25 for i in range(20)]
+    controls = {"groups": {"x": [member]}, "group_l2": 1.0}
+    with pytest.raises(ValueError, match="Intercept|out of range"):
+        ModelTree(leaf="linear", solver="ccd", max_depth=0, **controls).fit(x, y)
+    model = ModelTree(leaf="linear", max_depth=0)
+    model.fit(x, y)
+    before = model.predict(x)
+    with pytest.raises(ValueError, match="Intercept|out of range"):
+        model.retrain(x, y, control=LeafControl(leaf="linear", solver="ccd", **controls))
+    assert model.predict(x) == before
+
+
+def test_group_members_must_fit_the_selected_leaf_design():
+    x = [[float(i), float(i % 3)] for i in range(20)]
+    y = [2.0 * i + 0.25 for i in range(20)]
+    with pytest.raises(ValueError, match="out of range"):
+        ModelTree(leaf="linear", solver="ccd", max_depth=0, leaf_cols="path",
+                  groups={"x": [1]}, group_l2=1.0).fit(x, y)

@@ -593,7 +593,7 @@ pub struct SurvivalStats {
     pub median_reached: bool,
 }
 
-/// Fitted multinomial softmax parameters for a leaf.
+/// Fitted class frequencies and optional one-vs-rest binomial models for a softmax leaf.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SoftmaxModel {
     pub n_classes: usize,

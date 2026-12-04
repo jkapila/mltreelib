@@ -1,0 +1,163 @@
+family,penalty,solver,scenario,l,eff_factor_times_n,resid,detail
+gaussian,ridge,irls,A,1.0,1,3.45e-09,
+gaussian,ridge,irls,A,25.0,1,5.76e-07,
+gaussian,ridge,irls,A,100.0,1,2.57e-07,
+gaussian,ridge,irls,B,1.0,1,1.03e-08,
+gaussian,ridge,irls,B,25.0,1,2.26e-06,
+gaussian,ridge,irls,B,100.0,1,1.34e-05,
+gaussian,ridge,irls,C,1.0,1,2.40e-08,
+gaussian,ridge,irls,C,25.0,1,8.47e-06,
+gaussian,ridge,irls,C,100.0,1,1.78e-05,
+gaussian,ridge,lbfgs,A,1.0,0.9999,1.62e-07,
+gaussian,ridge,lbfgs,A,25.0,1,5.74e-07,
+gaussian,ridge,lbfgs,A,100.0,1,2.64e-07,
+gaussian,ridge,lbfgs,B,1.0,0.9999,2.64e-07,
+gaussian,ridge,lbfgs,B,25.0,1,2.11e-06,
+gaussian,ridge,lbfgs,B,100.0,1,1.33e-05,
+gaussian,ridge,lbfgs,C,1.0,1.016,2.23e-05,
+gaussian,ridge,lbfgs,C,25.0,1,9.48e-06,
+gaussian,ridge,lbfgs,C,100.0,1,5.76e-05,
+gaussian,ridge,ccd,A,1.0,1,3.45e-09,
+gaussian,ridge,ccd,A,25.0,1,5.76e-07,
+gaussian,ridge,ccd,A,100.0,1,2.57e-07,
+gaussian,ridge,ccd,B,1.0,1,1.03e-08,
+gaussian,ridge,ccd,B,25.0,1,2.26e-06,
+gaussian,ridge,ccd,B,100.0,1,1.34e-05,
+gaussian,ridge,ccd,C,1.0,1,2.34e-07,
+gaussian,ridge,ccd,C,25.0,1,8.33e-06,
+gaussian,ridge,ccd,C,100.0,1,1.77e-05,
+gaussian,lasso,irls,A,1.0,22.36,7.62e-07,
+gaussian,lasso,irls,A,25.0,49.99,0.00e+00,
+gaussian,lasso,irls,A,100.0,8.89,0.00e+00,
+gaussian,lasso,irls,B,1.0,1,1.57e-08,
+gaussian,lasso,irls,B,25.0,1,3.94e-07,
+gaussian,lasso,irls,B,100.0,1,4.73e-05,
+gaussian,lasso,irls,C,1.0,12.72,2.88e-02,
+gaussian,lasso,irls,C,25.0,57.28,0.00e+00,
+gaussian,lasso,irls,C,100.0,28.11,0.00e+00,
+gaussian,lasso,lbfgs,A,1.0,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,lbfgs,A,25.0,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,lbfgs,A,100.0,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,lbfgs,B,1.0,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,lbfgs,B,25.0,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,lbfgs,B,100.0,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,lbfgs,C,1.0,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,lbfgs,C,25.0,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,lbfgs,C,100.0,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,ccd,A,1.0,1,5.09e-09,
+gaussian,lasso,ccd,A,25.0,1,1.27e-07,
+gaussian,lasso,ccd,A,100.0,1,7.93e-06,
+gaussian,lasso,ccd,B,1.0,1,1.57e-08,
+gaussian,lasso,ccd,B,25.0,1,3.94e-07,
+gaussian,lasso,ccd,B,100.0,1,4.73e-05,
+gaussian,lasso,ccd,C,1.0,1.874,1.19e-03,
+gaussian,lasso,ccd,C,25.0,1.874,2.98e-02,
+gaussian,lasso,ccd,C,100.0,1.992,1.85e-01,
+binomial,ridge,irls,A,1.0,1,4.62e-07,
+binomial,ridge,irls,A,25.0,1,3.48e-06,
+binomial,ridge,irls,A,100.0,1,3.11e-06,
+binomial,ridge,irls,B,1.0,1,1.43e-06,
+binomial,ridge,irls,B,25.0,1,9.81e-06,
+binomial,ridge,irls,B,100.0,1,1.03e-05,
+binomial,ridge,irls,C,1.0,1,1.29e-06,
+binomial,ridge,irls,C,25.0,1,2.45e-07,
+binomial,ridge,irls,C,100.0,1,4.64e-06,
+binomial,ridge,lbfgs,A,1.0,1,2.43e-06,
+binomial,ridge,lbfgs,A,25.0,1,3.43e-06,
+binomial,ridge,lbfgs,A,100.0,1,4.50e-06,
+binomial,ridge,lbfgs,B,1.0,0.9999,3.94e-06,
+binomial,ridge,lbfgs,B,25.0,1,9.77e-06,
+binomial,ridge,lbfgs,B,100.0,1,8.75e-06,
+binomial,ridge,lbfgs,C,1.0,0.9834,4.82e-04,
+binomial,ridge,lbfgs,C,25.0,0.9995,5.66e-05,
+binomial,ridge,lbfgs,C,100.0,1,2.60e-05,
+binomial,ridge,ccd,A,1.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,ccd,A,25.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,ccd,A,100.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,ccd,B,1.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,ccd,B,25.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,ccd,B,100.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,ccd,C,1.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,ccd,C,25.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,ccd,C,100.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,irls,A,1.0,22.36,4.30e-07,
+binomial,lasso,irls,A,25.0,8.89,6.87e-16,
+binomial,lasso,irls,A,100.0,1.019,6.87e-16,
+binomial,lasso,irls,B,1.0,1,2.46e-06,
+binomial,lasso,irls,B,25.0,1,5.29e-06,
+binomial,lasso,irls,B,100.0,1.019,6.87e-16,
+binomial,lasso,irls,C,1.0,18.11,1.91e-01,
+binomial,lasso,irls,C,25.0,10.19,6.87e-16,
+binomial,lasso,irls,C,100.0,4.999,6.87e-16,
+binomial,lasso,lbfgs,A,1.0,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,lbfgs,A,25.0,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,lbfgs,A,100.0,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,lbfgs,B,1.0,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,lbfgs,B,25.0,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,lbfgs,B,100.0,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,lbfgs,C,1.0,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,lbfgs,C,25.0,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,lbfgs,C,100.0,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,ccd,A,1.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,ccd,A,25.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,ccd,A,100.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,ccd,B,1.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,ccd,B,25.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,ccd,B,100.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,ccd,C,1.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,ccd,C,25.0,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,ccd,C,100.0,,,ValueError: solver Ccd does not support the Binomial response family
+poisson,ridge,irls,A,1.0,1,8.16e-10,
+poisson,ridge,irls,A,25.0,1,3.12e-07,
+poisson,ridge,irls,A,100.0,1,8.47e-07,
+poisson,ridge,irls,B,1.0,1,1.96e-09,
+poisson,ridge,irls,B,25.0,1,8.81e-07,
+poisson,ridge,irls,B,100.0,1,1.01e-06,
+poisson,ridge,irls,C,1.0,1,6.41e-09,
+poisson,ridge,irls,C,25.0,1,1.73e-06,
+poisson,ridge,irls,C,100.0,1,3.87e-06,
+poisson,ridge,lbfgs,A,1.0,0.9996,1.55e-06,
+poisson,ridge,lbfgs,A,25.0,1,1.55e-06,
+poisson,ridge,lbfgs,A,100.0,1,1.18e-06,
+poisson,ridge,lbfgs,B,1.0,1,1.72e-06,
+poisson,ridge,lbfgs,B,25.0,1,1.08e-06,
+poisson,ridge,lbfgs,B,100.0,1,2.14e-06,
+poisson,ridge,lbfgs,C,1.0,1.007,2.65e-05,
+poisson,ridge,lbfgs,C,25.0,0.9996,1.39e-05,
+poisson,ridge,lbfgs,C,100.0,1,5.44e-05,
+poisson,ridge,ccd,A,1.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,ccd,A,25.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,ccd,A,100.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,ccd,B,1.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,ccd,B,25.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,ccd,B,100.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,ccd,C,1.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,ccd,C,25.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,ccd,C,100.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,irls,A,1.0,22.36,4.86e-07,
+poisson,lasso,irls,A,25.0,49.99,4.88e-15,
+poisson,lasso,irls,A,100.0,8.89,4.88e-15,
+poisson,lasso,irls,B,1.0,1,5.39e-09,
+poisson,lasso,irls,B,25.0,1,2.59e-06,
+poisson,lasso,irls,B,100.0,1,1.89e-05,
+poisson,lasso,irls,C,1.0,11.09,1.34e-02,
+poisson,lasso,irls,C,25.0,57.28,4.88e-15,
+poisson,lasso,irls,C,100.0,28.11,4.88e-15,
+poisson,lasso,lbfgs,A,1.0,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,lbfgs,A,25.0,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,lbfgs,A,100.0,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,lbfgs,B,1.0,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,lbfgs,B,25.0,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,lbfgs,B,100.0,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,lbfgs,C,1.0,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,lbfgs,C,25.0,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,lbfgs,C,100.0,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,ccd,A,1.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,ccd,A,25.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,ccd,A,100.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,ccd,B,1.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,ccd,B,25.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,ccd,B,100.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,ccd,C,1.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,ccd,C,25.0,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,ccd,C,100.0,,,ValueError: solver Ccd does not support the Poisson response family

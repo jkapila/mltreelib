@@ -1,0 +1,541 @@
+family,n,p,penalty,solver,status,median_ms
+gaussian,15,2,none,irls,ok,0.040
+gaussian,15,2,none,lbfgs,ok,0.039
+gaussian,15,2,none,ccd,ok,0.026
+gaussian,15,2,none,cmaes,ok,0.142
+gaussian,15,2,ridge,irls,ok,0.025
+gaussian,15,2,ridge,lbfgs,ok,0.025
+gaussian,15,2,ridge,ccd,ok,0.022
+gaussian,15,2,ridge,cmaes,ok,0.117
+gaussian,15,2,lasso,irls,ok,0.021
+gaussian,15,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,15,2,lasso,ccd,ok,0.023
+gaussian,15,2,lasso,cmaes,ok,0.133
+gaussian,15,10,none,irls,ok,0.041
+gaussian,15,10,none,lbfgs,ok,0.056
+gaussian,15,10,none,ccd,ok,0.150
+gaussian,15,10,none,cmaes,ok,0.749
+gaussian,15,10,ridge,irls,ok,0.041
+gaussian,15,10,ridge,lbfgs,ok,0.056
+gaussian,15,10,ridge,ccd,ok,0.125
+gaussian,15,10,ridge,cmaes,ok,0.773
+gaussian,15,10,lasso,irls,ok,0.038
+gaussian,15,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,15,10,lasso,ccd,ok,0.133
+gaussian,15,10,lasso,cmaes,ok,0.759
+gaussian,15,50,none,irls,ok,0.077
+gaussian,15,50,none,lbfgs,ok,0.053
+gaussian,15,50,none,ccd,ok,0.051
+gaussian,15,50,none,cmaes,ok,0.050
+gaussian,15,50,ridge,irls,ok,0.052
+gaussian,15,50,ridge,lbfgs,ok,0.052
+gaussian,15,50,ridge,ccd,ok,0.050
+gaussian,15,50,ridge,cmaes,ok,0.051
+gaussian,15,50,lasso,irls,ok,0.052
+gaussian,15,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,15,50,lasso,ccd,ok,0.050
+gaussian,15,50,lasso,cmaes,ok,0.051
+gaussian,50,2,none,irls,ok,0.056
+gaussian,50,2,none,lbfgs,ok,0.049
+gaussian,50,2,none,ccd,ok,0.044
+gaussian,50,2,none,cmaes,ok,0.310
+gaussian,50,2,ridge,irls,ok,0.043
+gaussian,50,2,ridge,lbfgs,ok,0.049
+gaussian,50,2,ridge,ccd,ok,0.044
+gaussian,50,2,ridge,cmaes,ok,0.307
+gaussian,50,2,lasso,irls,ok,0.039
+gaussian,50,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,50,2,lasso,ccd,ok,0.047
+gaussian,50,2,lasso,cmaes,ok,0.305
+gaussian,50,10,none,irls,ok,0.077
+gaussian,50,10,none,lbfgs,ok,0.101
+gaussian,50,10,none,ccd,ok,0.245
+gaussian,50,10,none,cmaes,ok,1.358
+gaussian,50,10,ridge,irls,ok,0.097
+gaussian,50,10,ridge,lbfgs,ok,0.099
+gaussian,50,10,ridge,ccd,ok,0.231
+gaussian,50,10,ridge,cmaes,ok,1.394
+gaussian,50,10,lasso,irls,ok,0.067
+gaussian,50,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,50,10,lasso,ccd,ok,0.215
+gaussian,50,10,lasso,cmaes,ok,1.374
+gaussian,50,50,none,irls,ok,0.156
+gaussian,50,50,none,lbfgs,ok,0.130
+gaussian,50,50,none,ccd,ok,0.126
+gaussian,50,50,none,cmaes,ok,0.123
+gaussian,50,50,ridge,irls,ok,0.124
+gaussian,50,50,ridge,lbfgs,ok,0.123
+gaussian,50,50,ridge,ccd,ok,0.124
+gaussian,50,50,ridge,cmaes,ok,0.125
+gaussian,50,50,lasso,irls,ok,0.143
+gaussian,50,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,50,50,lasso,ccd,ok,0.126
+gaussian,50,50,lasso,cmaes,ok,0.125
+gaussian,200,2,none,irls,ok,0.107
+gaussian,200,2,none,lbfgs,ok,0.153
+gaussian,200,2,none,ccd,ok,0.126
+gaussian,200,2,none,cmaes,ok,0.960
+gaussian,200,2,ridge,irls,ok,0.107
+gaussian,200,2,ridge,lbfgs,ok,0.169
+gaussian,200,2,ridge,ccd,ok,0.137
+gaussian,200,2,ridge,cmaes,ok,0.982
+gaussian,200,2,lasso,irls,ok,0.099
+gaussian,200,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,200,2,lasso,ccd,ok,0.128
+gaussian,200,2,lasso,cmaes,ok,0.923
+gaussian,200,10,none,irls,ok,0.187
+gaussian,200,10,none,lbfgs,ok,0.286
+gaussian,200,10,none,ccd,ok,0.539
+gaussian,200,10,none,cmaes,ok,3.821
+gaussian,200,10,ridge,irls,ok,0.194
+gaussian,200,10,ridge,lbfgs,ok,0.283
+gaussian,200,10,ridge,ccd,ok,0.505
+gaussian,200,10,ridge,cmaes,ok,3.930
+gaussian,200,10,lasso,irls,ok,0.182
+gaussian,200,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,200,10,lasso,ccd,ok,0.462
+gaussian,200,10,lasso,cmaes,ok,3.993
+gaussian,200,50,none,irls,ok,0.776
+gaussian,200,50,none,lbfgs,ok,1.390
+gaussian,200,50,none,ccd,ok,21.155
+gaussian,200,50,none,cmaes,ok,21.608
+gaussian,200,50,ridge,irls,ok,0.987
+gaussian,200,50,ridge,lbfgs,ok,1.406
+gaussian,200,50,ridge,ccd,ok,19.615
+gaussian,200,50,ridge,cmaes,ok,22.345
+gaussian,200,50,lasso,irls,ok,0.695
+gaussian,200,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,200,50,lasso,ccd,ok,18.045
+gaussian,200,50,lasso,cmaes,ok,23.462
+gaussian,1000,2,none,irls,ok,0.490
+gaussian,1000,2,none,lbfgs,ok,0.685
+gaussian,1000,2,none,ccd,ok,0.557
+gaussian,1000,2,none,cmaes,ok,6.317
+gaussian,1000,2,ridge,irls,ok,0.438
+gaussian,1000,2,ridge,lbfgs,ok,0.590
+gaussian,1000,2,ridge,ccd,ok,0.527
+gaussian,1000,2,ridge,cmaes,ok,5.220
+gaussian,1000,2,lasso,irls,ok,0.472
+gaussian,1000,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,1000,2,lasso,ccd,ok,0.534
+gaussian,1000,2,lasso,cmaes,ok,5.666
+gaussian,1000,10,none,irls,ok,0.826
+gaussian,1000,10,none,lbfgs,ok,1.348
+gaussian,1000,10,none,ccd,ok,2.332
+gaussian,1000,10,none,cmaes,ok,17.930
+gaussian,1000,10,ridge,irls,ok,0.943
+gaussian,1000,10,ridge,lbfgs,ok,1.202
+gaussian,1000,10,ridge,ccd,ok,2.331
+gaussian,1000,10,ridge,cmaes,ok,18.405
+gaussian,1000,10,lasso,irls,ok,0.826
+gaussian,1000,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,1000,10,lasso,ccd,ok,1.813
+gaussian,1000,10,lasso,cmaes,ok,18.712
+gaussian,1000,50,none,irls,ok,4.625
+gaussian,1000,50,none,lbfgs,ok,7.955
+gaussian,1000,50,none,ccd,ok,42.312
+gaussian,1000,50,none,cmaes,ok,90.035
+gaussian,1000,50,ridge,irls,ok,3.758
+gaussian,1000,50,ridge,lbfgs,ok,6.561
+gaussian,1000,50,ridge,ccd,ok,41.809
+gaussian,1000,50,ridge,cmaes,ok,93.347
+gaussian,1000,50,lasso,irls,ok,3.699
+gaussian,1000,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,1000,50,lasso,ccd,ok,13.781
+gaussian,1000,50,lasso,cmaes,ok,93.860
+gaussian,5000,2,none,irls,ok,2.358
+gaussian,5000,2,none,lbfgs,ok,3.523
+gaussian,5000,2,none,ccd,ok,2.931
+gaussian,5000,2,none,cmaes,ok,27.035
+gaussian,5000,2,ridge,irls,ok,2.290
+gaussian,5000,2,ridge,lbfgs,ok,3.400
+gaussian,5000,2,ridge,ccd,ok,2.857
+gaussian,5000,2,ridge,cmaes,ok,27.349
+gaussian,5000,2,lasso,irls,ok,3.480
+gaussian,5000,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,5000,2,lasso,ccd,ok,3.088
+gaussian,5000,2,lasso,cmaes,ok,28.534
+gaussian,5000,10,none,irls,ok,5.513
+gaussian,5000,10,none,lbfgs,ok,8.021
+gaussian,5000,10,none,ccd,ok,14.008
+gaussian,5000,10,none,cmaes,ok,89.892
+gaussian,5000,10,ridge,irls,ok,4.977
+gaussian,5000,10,ridge,lbfgs,ok,7.835
+gaussian,5000,10,ridge,ccd,ok,11.711
+gaussian,5000,10,ridge,cmaes,ok,93.636
+gaussian,5000,10,lasso,irls,ok,5.321
+gaussian,5000,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,5000,10,lasso,ccd,ok,9.631
+gaussian,5000,10,lasso,cmaes,ok,88.452
+gaussian,5000,50,none,irls,ok,32.143
+gaussian,5000,50,none,lbfgs,ok,43.403
+gaussian,5000,50,none,ccd,ok,188.724
+gaussian,5000,50,none,cmaes,ok,496.366
+gaussian,5000,50,ridge,irls,ok,27.920
+gaussian,5000,50,ridge,lbfgs,ok,44.745
+gaussian,5000,50,ridge,ccd,ok,213.513
+gaussian,5000,50,ridge,cmaes,ok,512.253
+gaussian,5000,50,lasso,irls,ok,33.800
+gaussian,5000,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+gaussian,5000,50,lasso,ccd,ok,45.938
+gaussian,5000,50,lasso,cmaes,ok,531.624
+binomial,15,2,none,irls,ok,0.076
+binomial,15,2,none,lbfgs,ok,0.061
+binomial,15,2,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,15,2,none,cmaes,ok,0.517
+binomial,15,2,ridge,irls,ok,0.047
+binomial,15,2,ridge,lbfgs,ok,0.049
+binomial,15,2,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,15,2,ridge,cmaes,ok,0.482
+binomial,15,2,lasso,irls,ok,0.043
+binomial,15,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,15,2,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,15,2,lasso,cmaes,ok,0.481
+binomial,15,10,none,irls,ok,0.491
+binomial,15,10,none,lbfgs,ok,0.195
+binomial,15,10,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,15,10,none,cmaes,ok,0.984
+binomial,15,10,ridge,irls,ok,0.092
+binomial,15,10,ridge,lbfgs,ok,0.102
+binomial,15,10,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,15,10,ridge,cmaes,ok,2.332
+binomial,15,10,lasso,irls,ok,0.125
+binomial,15,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,15,10,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,15,10,lasso,cmaes,ok,2.271
+binomial,15,50,none,irls,ok,0.059
+binomial,15,50,none,lbfgs,ok,0.057
+binomial,15,50,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,15,50,none,cmaes,ok,0.060
+binomial,15,50,ridge,irls,ok,0.057
+binomial,15,50,ridge,lbfgs,ok,0.057
+binomial,15,50,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,15,50,ridge,cmaes,ok,0.057
+binomial,15,50,lasso,irls,ok,0.057
+binomial,15,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,15,50,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,15,50,lasso,cmaes,ok,0.057
+binomial,50,2,none,irls,ok,0.134
+binomial,50,2,none,lbfgs,ok,0.145
+binomial,50,2,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,50,2,none,cmaes,ok,1.334
+binomial,50,2,ridge,irls,ok,0.091
+binomial,50,2,ridge,lbfgs,ok,0.119
+binomial,50,2,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,50,2,ridge,cmaes,ok,1.330
+binomial,50,2,lasso,irls,ok,0.098
+binomial,50,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,50,2,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,50,2,lasso,cmaes,ok,1.223
+binomial,50,10,none,irls,ok,0.303
+binomial,50,10,none,lbfgs,ok,0.352
+binomial,50,10,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,50,10,none,cmaes,ok,5.076
+binomial,50,10,ridge,irls,ok,0.159
+binomial,50,10,ridge,lbfgs,ok,0.212
+binomial,50,10,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,50,10,ridge,cmaes,ok,5.238
+binomial,50,10,lasso,irls,ok,0.177
+binomial,50,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,50,10,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,50,10,lasso,cmaes,ok,5.234
+binomial,50,50,none,irls,ok,0.146
+binomial,50,50,none,lbfgs,ok,0.135
+binomial,50,50,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,50,50,none,cmaes,ok,0.135
+binomial,50,50,ridge,irls,ok,0.134
+binomial,50,50,ridge,lbfgs,ok,0.132
+binomial,50,50,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,50,50,ridge,cmaes,ok,0.138
+binomial,50,50,lasso,irls,ok,0.132
+binomial,50,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,50,50,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,50,50,lasso,cmaes,ok,0.140
+binomial,200,2,none,irls,ok,0.387
+binomial,200,2,none,lbfgs,ok,0.456
+binomial,200,2,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,200,2,none,cmaes,ok,5.168
+binomial,200,2,ridge,irls,ok,0.278
+binomial,200,2,ridge,lbfgs,ok,0.436
+binomial,200,2,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,200,2,ridge,cmaes,ok,5.902
+binomial,200,2,lasso,irls,ok,0.272
+binomial,200,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,200,2,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,200,2,lasso,cmaes,ok,5.128
+binomial,200,10,none,irls,ok,0.680
+binomial,200,10,none,lbfgs,ok,0.779
+binomial,200,10,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,200,10,none,cmaes,ok,17.620
+binomial,200,10,ridge,irls,ok,0.478
+binomial,200,10,ridge,lbfgs,ok,0.713
+binomial,200,10,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,200,10,ridge,cmaes,ok,18.719
+binomial,200,10,lasso,irls,ok,0.474
+binomial,200,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,200,10,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,200,10,lasso,cmaes,ok,20.219
+binomial,200,50,none,irls,ok,5.657
+binomial,200,50,none,lbfgs,ok,4.808
+binomial,200,50,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,200,50,none,cmaes,ok,83.927
+binomial,200,50,ridge,irls,ok,2.944
+binomial,200,50,ridge,lbfgs,ok,2.790
+binomial,200,50,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,200,50,ridge,cmaes,ok,74.201
+binomial,200,50,lasso,irls,ok,5.265
+binomial,200,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,200,50,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,200,50,lasso,cmaes,ok,69.182
+binomial,1000,2,none,irls,ok,2.030
+binomial,1000,2,none,lbfgs,ok,2.570
+binomial,1000,2,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,1000,2,none,cmaes,ok,28.745
+binomial,1000,2,ridge,irls,ok,1.250
+binomial,1000,2,ridge,lbfgs,ok,2.336
+binomial,1000,2,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,1000,2,ridge,cmaes,ok,29.152
+binomial,1000,2,lasso,irls,ok,1.188
+binomial,1000,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,1000,2,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,1000,2,lasso,cmaes,ok,28.666
+binomial,1000,10,none,irls,ok,3.314
+binomial,1000,10,none,lbfgs,ok,6.262
+binomial,1000,10,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,1000,10,none,cmaes,ok,89.793
+binomial,1000,10,ridge,irls,ok,2.284
+binomial,1000,10,ridge,lbfgs,ok,4.015
+binomial,1000,10,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,1000,10,ridge,cmaes,ok,89.927
+binomial,1000,10,lasso,irls,ok,2.572
+binomial,1000,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,1000,10,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,1000,10,lasso,cmaes,ok,87.743
+binomial,1000,50,none,irls,ok,19.930
+binomial,1000,50,none,lbfgs,ok,15.839
+binomial,1000,50,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,1000,50,none,cmaes,ok,336.233
+binomial,1000,50,ridge,irls,ok,12.961
+binomial,1000,50,ridge,lbfgs,ok,11.568
+binomial,1000,50,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,1000,50,ridge,cmaes,ok,302.367
+binomial,1000,50,lasso,irls,ok,12.382
+binomial,1000,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,1000,50,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,1000,50,lasso,cmaes,ok,363.533
+binomial,5000,2,none,irls,ok,11.772
+binomial,5000,2,none,lbfgs,ok,14.922
+binomial,5000,2,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,5000,2,none,cmaes,ok,162.362
+binomial,5000,2,ridge,irls,ok,6.015
+binomial,5000,2,ridge,lbfgs,ok,11.267
+binomial,5000,2,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,5000,2,ridge,cmaes,ok,190.148
+binomial,5000,2,lasso,irls,ok,8.808
+binomial,5000,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,5000,2,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,5000,2,lasso,cmaes,ok,153.383
+binomial,5000,10,none,irls,ok,16.531
+binomial,5000,10,none,lbfgs,ok,22.211
+binomial,5000,10,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,5000,10,none,cmaes,ok,448.253
+binomial,5000,10,ridge,irls,ok,11.336
+binomial,5000,10,ridge,lbfgs,ok,22.746
+binomial,5000,10,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,5000,10,ridge,cmaes,ok,472.853
+binomial,5000,10,lasso,irls,ok,13.627
+binomial,5000,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,5000,10,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,5000,10,lasso,cmaes,ok,456.829
+binomial,5000,50,none,irls,ok,111.666
+binomial,5000,50,none,lbfgs,ok,99.314
+binomial,5000,50,none,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,5000,50,none,cmaes,ok,1472.072
+binomial,5000,50,ridge,irls,ok,60.912
+binomial,5000,50,ridge,lbfgs,ok,62.052
+binomial,5000,50,ridge,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,5000,50,ridge,cmaes,ok,1559.073
+binomial,5000,50,lasso,irls,ok,84.582
+binomial,5000,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+binomial,5000,50,lasso,ccd,RAISES: solver Ccd does not support the Binomial response family,
+binomial,5000,50,lasso,cmaes,ok,1654.572
+poisson,15,2,none,irls,ok,0.063
+poisson,15,2,none,lbfgs,ok,0.049
+poisson,15,2,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,15,2,none,cmaes,ok,0.379
+poisson,15,2,ridge,irls,ok,0.040
+poisson,15,2,ridge,lbfgs,ok,0.043
+poisson,15,2,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,15,2,ridge,cmaes,ok,0.384
+poisson,15,2,lasso,irls,ok,0.037
+poisson,15,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,15,2,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,15,2,lasso,cmaes,ok,0.398
+poisson,15,10,none,irls,ok,0.133
+poisson,15,10,none,lbfgs,ok,0.131
+poisson,15,10,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,15,10,none,cmaes,ok,1.899
+poisson,15,10,ridge,irls,ok,0.070
+poisson,15,10,ridge,lbfgs,ok,0.102
+poisson,15,10,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,15,10,ridge,cmaes,ok,1.975
+poisson,15,10,lasso,irls,ok,0.103
+poisson,15,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,15,10,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,15,10,lasso,cmaes,ok,1.892
+poisson,15,50,none,irls,ok,0.056
+poisson,15,50,none,lbfgs,ok,0.056
+poisson,15,50,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,15,50,none,cmaes,ok,0.054
+poisson,15,50,ridge,irls,ok,0.055
+poisson,15,50,ridge,lbfgs,ok,0.054
+poisson,15,50,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,15,50,ridge,cmaes,ok,0.053
+poisson,15,50,lasso,irls,ok,0.053
+poisson,15,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,15,50,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,15,50,lasso,cmaes,ok,0.054
+poisson,50,2,none,irls,ok,0.104
+poisson,50,2,none,lbfgs,ok,0.106
+poisson,50,2,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,50,2,none,cmaes,ok,1.028
+poisson,50,2,ridge,irls,ok,0.080
+poisson,50,2,ridge,lbfgs,ok,0.092
+poisson,50,2,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,50,2,ridge,cmaes,ok,0.894
+poisson,50,2,lasso,irls,ok,0.089
+poisson,50,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,50,2,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,50,2,lasso,cmaes,ok,1.039
+poisson,50,10,none,irls,ok,0.327
+poisson,50,10,none,lbfgs,ok,0.240
+poisson,50,10,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,50,10,none,cmaes,ok,4.339
+poisson,50,10,ridge,irls,ok,0.172
+poisson,50,10,ridge,lbfgs,ok,0.237
+poisson,50,10,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,50,10,ridge,cmaes,ok,4.372
+poisson,50,10,lasso,irls,ok,0.175
+poisson,50,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,50,10,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,50,10,lasso,cmaes,ok,4.270
+poisson,50,50,none,irls,ok,0.135
+poisson,50,50,none,lbfgs,ok,0.125
+poisson,50,50,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,50,50,none,cmaes,ok,0.122
+poisson,50,50,ridge,irls,ok,0.122
+poisson,50,50,ridge,lbfgs,ok,0.124
+poisson,50,50,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,50,50,ridge,cmaes,ok,0.123
+poisson,50,50,lasso,irls,ok,0.123
+poisson,50,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,50,50,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,50,50,lasso,cmaes,ok,0.122
+poisson,200,2,none,irls,ok,0.292
+poisson,200,2,none,lbfgs,ok,0.389
+poisson,200,2,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,200,2,none,cmaes,ok,4.534
+poisson,200,2,ridge,irls,ok,0.337
+poisson,200,2,ridge,lbfgs,ok,0.443
+poisson,200,2,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,200,2,ridge,cmaes,ok,6.465
+poisson,200,2,lasso,irls,ok,0.425
+poisson,200,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,200,2,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,200,2,lasso,cmaes,ok,5.113
+poisson,200,10,none,irls,ok,0.685
+poisson,200,10,none,lbfgs,ok,0.791
+poisson,200,10,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,200,10,none,cmaes,ok,14.608
+poisson,200,10,ridge,irls,ok,0.465
+poisson,200,10,ridge,lbfgs,ok,0.703
+poisson,200,10,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,200,10,ridge,cmaes,ok,14.169
+poisson,200,10,lasso,irls,ok,0.505
+poisson,200,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,200,10,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,200,10,lasso,cmaes,ok,14.982
+poisson,200,50,none,irls,ok,5.192
+poisson,200,50,none,lbfgs,ok,4.820
+poisson,200,50,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,200,50,none,cmaes,ok,66.334
+poisson,200,50,ridge,irls,ok,2.665
+poisson,200,50,ridge,lbfgs,ok,3.391
+poisson,200,50,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,200,50,ridge,cmaes,ok,57.614
+poisson,200,50,lasso,irls,ok,3.769
+poisson,200,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,200,50,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,200,50,lasso,cmaes,ok,57.245
+poisson,1000,2,none,irls,ok,1.734
+poisson,1000,2,none,lbfgs,ok,1.986
+poisson,1000,2,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,1000,2,none,cmaes,ok,21.806
+poisson,1000,2,ridge,irls,ok,1.133
+poisson,1000,2,ridge,lbfgs,ok,2.039
+poisson,1000,2,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,1000,2,ridge,cmaes,ok,24.970
+poisson,1000,2,lasso,irls,ok,1.093
+poisson,1000,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,1000,2,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,1000,2,lasso,cmaes,ok,20.868
+poisson,1000,10,none,irls,ok,3.132
+poisson,1000,10,none,lbfgs,ok,3.750
+poisson,1000,10,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,1000,10,none,cmaes,ok,70.785
+poisson,1000,10,ridge,irls,ok,2.750
+poisson,1000,10,ridge,lbfgs,ok,3.650
+poisson,1000,10,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,1000,10,ridge,cmaes,ok,71.534
+poisson,1000,10,lasso,irls,ok,2.329
+poisson,1000,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,1000,10,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,1000,10,lasso,cmaes,ok,70.735
+poisson,1000,50,none,irls,ok,19.636
+poisson,1000,50,none,lbfgs,ok,15.845
+poisson,1000,50,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,1000,50,none,cmaes,ok,306.617
+poisson,1000,50,ridge,irls,ok,12.911
+poisson,1000,50,ridge,lbfgs,ok,12.783
+poisson,1000,50,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,1000,50,ridge,cmaes,ok,263.385
+poisson,1000,50,lasso,irls,ok,12.770
+poisson,1000,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,1000,50,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,1000,50,lasso,cmaes,ok,277.758
+poisson,5000,2,none,irls,ok,6.436
+poisson,5000,2,none,lbfgs,ok,10.998
+poisson,5000,2,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,5000,2,none,cmaes,ok,125.567
+poisson,5000,2,ridge,irls,ok,5.628
+poisson,5000,2,ridge,lbfgs,ok,10.597
+poisson,5000,2,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,5000,2,ridge,cmaes,ok,122.972
+poisson,5000,2,lasso,irls,ok,6.061
+poisson,5000,2,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,5000,2,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,5000,2,lasso,cmaes,ok,125.316
+poisson,5000,10,none,irls,ok,13.728
+poisson,5000,10,none,lbfgs,ok,19.022
+poisson,5000,10,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,5000,10,none,cmaes,ok,366.226
+poisson,5000,10,ridge,irls,ok,11.928
+poisson,5000,10,ridge,lbfgs,ok,17.575
+poisson,5000,10,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,5000,10,ridge,cmaes,ok,347.835
+poisson,5000,10,lasso,irls,ok,11.082
+poisson,5000,10,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,5000,10,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,5000,10,lasso,cmaes,ok,346.460
+poisson,5000,50,none,irls,ok,116.912
+poisson,5000,50,none,lbfgs,ok,85.098
+poisson,5000,50,none,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,5000,50,none,cmaes,ok,1506.666
+poisson,5000,50,ridge,irls,ok,115.978
+poisson,5000,50,ridge,lbfgs,ok,84.354
+poisson,5000,50,ridge,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,5000,50,ridge,cmaes,ok,1768.444
+poisson,5000,50,lasso,irls,ok,80.795
+poisson,5000,50,lasso,lbfgs,RAISES: solver Lbfgs does not support L1 penalties,
+poisson,5000,50,lasso,ccd,RAISES: solver Ccd does not support the Poisson response family,
+poisson,5000,50,lasso,cmaes,ok,1508.991

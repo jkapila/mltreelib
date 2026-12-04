@@ -695,11 +695,16 @@ impl ModelTree {
             params.groups.as_deref(),
             params.group_l2,
         )?;
+        LeafControl::from(&params).validate_design(0)?;
         let n_all = y.len();
         if x.len() != n_all || w.len() != n_all {
             return Err("x, y and w length mismatch".to_string());
         }
         let d = col_names.len();
+        if let Some(groups) = &params.groups {
+            crate::solver::groups::validate_groups(groups, d + 1, true, Some(n_all))
+                .map_err(|error| error.to_string())?;
+        }
         if d == 0 {
             return Err("no predictor columns".to_string());
         }
@@ -1128,6 +1133,24 @@ impl ModelTree {
             mut trace,
             ..
         } = grower;
+        let control = LeafControl::from(&params);
+        let mut stack = vec![(root, Vec::new())];
+        while let Some((i, mut path)) = stack.pop() {
+            let node = &nodes[i];
+            if let (Some(split), Some(left), Some(right)) = (&node.split, node.left, node.right) {
+                path.push(split.col);
+                stack.push((left, path.clone()));
+                stack.push((right, path));
+            } else {
+                let chosen = crate::leaf::chosen_cols_policy(control.leaf_cols,
+                    control.leaf_features.as_deref(), &active_cols, &path);
+                control.validate_design(chosen.len())?;
+                if let Some(groups) = &control.groups {
+                    crate::solver::groups::validate_groups(groups, chosen.len() + 1, true, None)
+                        .map_err(|error| error.to_string())?;
+                }
+            }
+        }
         if params.leaf_family != LeafFamily::Gaussian {
             let mut stack = vec![root];
             while let Some(i) = stack.pop() {
@@ -1312,11 +1335,16 @@ impl ModelTree {
             control.groups.as_deref(),
             control.group_l2,
         )?;
+        control.validate_design(0)?;
         let n_all = y.len();
         if x.len() != n_all || w.len() != n_all {
             return Err("x, y and w length mismatch".to_string());
         }
         let d = data_col_names.len();
+        if let Some(groups) = &control.groups {
+            crate::solver::groups::validate_groups(groups, d + 1, true, Some(n_all))
+                .map_err(|error| error.to_string())?;
+        }
         for r in x {
             if r.len() != d {
                 return Err("row width != number of data column names".to_string());
@@ -1490,8 +1518,21 @@ impl ModelTree {
 
         let active_cols: Vec<usize> = (0..d).collect();
 
-        // 3. For each active leaf in the tree, refit its LeafModel
+        // Reject unsupported selected designs before changing any existing leaf.
         let reachable = self.reachable();
+        for (i, path) in node_paths.iter().enumerate() {
+            if reachable[i] && self.nodes[i].leaf.is_some() && leaf_rows_map.contains_key(&i) {
+                let chosen = crate::leaf::chosen_cols_policy(control.leaf_cols,
+                    control.leaf_features.as_deref(), &active_cols, path);
+                control.validate_design(chosen.len())?;
+                if let Some(groups) = &control.groups {
+                    crate::solver::groups::validate_groups(groups, chosen.len() + 1, true, None)
+                        .map_err(|error| error.to_string())?;
+                }
+            }
+        }
+
+        // 3. For each active leaf in the tree, refit its LeafModel
         for i in 0..self.nodes.len() {
             if !reachable[i] || self.nodes[i].leaf.is_none() {
                 continue;
@@ -2949,7 +2990,7 @@ impl ModelTree {
 
                 if let Some(sm) = &leaf_model.softmax {
                     let mut out = format!(
-                        "{bar}\n{title}\n{sub}\nSoftmax leaf model (n={}, classes={})\nParameterization: over-parameterized K-class logits normalized via p_c = exp(eta_c) / sum_j exp(eta_j)\n\n{:<14} {:>12}\n",
+                        "{bar}\n{title}\n{sub}\nSoftmax leaf model (n={}, classes={})\nParameterization: class frequencies or normalized one-vs-rest binomial probabilities\n\n{:<14} {:>12}\n",
                         n_rows, sm.n_classes, "Class", "Prob"
                     );
                     let class_name = |c_idx: usize| -> String {
@@ -2963,7 +3004,7 @@ impl ModelTree {
                         out.push_str(&format!("{:<14} {:>12.4}\n", class_name(c_idx), p));
                     }
                     if let Some(lms) = &sm.linear_models {
-                        out.push_str("\nPer-class linear logits (link=logit/softmax; estimates only):\n");
+                        out.push_str("\nPer-class one-vs-rest binomial logits (estimates only):\n");
                         for (c_idx, lm) in lms.iter().enumerate() {
                             out.push_str(&format!(
                                 "Class {}:\n  {:<18} {:>12.4}\n",
