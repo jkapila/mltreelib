@@ -212,6 +212,11 @@ def softmax_ref(Xs, y, l1, l2, factor, full_k):
     yi = y.astype(int)
     Xc = np.c_[np.ones(len(y)), Xs]
     q = Xs.shape[1]
+    if l1 == 0 and l2 == 0:
+        fit = sm.MNLogit(yi, Xc).fit(method="newton", maxiter=200, tol=1e-12, disp=0)
+        if not fit.mle_retvals["converged"]:
+            return None
+        return np.asarray(fit.predict(Xc))
     if l1 > 0 and l2 == 0:
         a = np.r_[0.0, np.full(q, factor * l1)]
         with warnings.catch_warnings():
@@ -408,7 +413,8 @@ def softmax_cell(row, got, unpen, pen, l1, l2, gl2, Xs, y, p, scen, cache):
         rk = ("smx", pen, p, scen)
         if rk not in cache:
             try:
-                cache[rk] = {"mnlogit": softmax_ref(Xs, y, 0.0, 1e-9, 1.0, False)}
+                ref = softmax_ref(Xs, y, 0.0, 0.0, 1.0, False)
+                cache[rk] = {"mnlogit": ref} if ref is not None else {}
             except Exception as e:  # noqa: BLE001
                 cache[rk] = {}
         cands = cache[rk]

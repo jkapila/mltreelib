@@ -468,7 +468,6 @@ pub fn check_leaf_solver_compatibility(
         | LeafProblemType::ClosedFormMeanTransform(_)
         | LeafProblemType::InternalMars(_)
         | LeafProblemType::Knn(_)
-        | LeafProblemType::MulticlassGlm(_)
         | LeafProblemType::Survival(_)
         | LeafProblemType::Heteroscedastic(_)
         | LeafProblemType::Aft(_)
@@ -477,6 +476,29 @@ pub fn check_leaf_solver_compatibility(
             solver,
             solver_applies: false,
         }),
+        LeafProblemType::MulticlassGlm(_) => {
+            if !matches!(solver, LeafSolver::Irls | LeafSolver::Lbfgs) {
+                return Err(
+                    "softmax multinomial linear leaves require solver=\"irls\" or solver=\"lbfgs\""
+                        .into(),
+                );
+            }
+            if requirements.l1 {
+                return Err(
+                    "softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0"
+                        .into(),
+                );
+            }
+            if requirements.monotone {
+                return Err(
+                    "softmax multinomial linear leaves do not support monotone constraints".into(),
+                );
+            }
+            Ok(LeafSolverCompatibility {
+                solver,
+                solver_applies: true,
+            })
+        }
         LeafProblemType::WeightedMedian(_) | LeafProblemType::WeightedQuantile { .. } => {
             if solver == LeafSolver::Irls {
                 return Ok(LeafSolverCompatibility {

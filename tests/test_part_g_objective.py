@@ -109,3 +109,45 @@ def test_linear_convergence_is_public_data_for_families(family):
     assert model.report().to_dict()["diagnostics"]["linear_leaves"]["0"] == status
     assert "final_objective_gap=" in model.leaf_summary(0)
     assert any("final_objective_gap=" in line for line in model.training_log())
+
+
+@pytest.mark.parametrize("solver", ["auto", "irls", "lbfgs"])
+def test_softmax_multinomial_matches_class_frequencies_and_roundtrips(solver):
+    x = [[-2.0]] * 3 + [[2.0]] * 3 + [[None], [float("nan")]]
+    y = [0, 1, 2, 0, 1, 2, 0, 1]
+    weights = [6, 1, 3, 1, 7, 2, 2, 3]
+    model = ModelTree(leaf="linear", leaf_family="softmax", solver=solver, l2=0, max_depth=0)
+    model.fit(x, y, sample_weight=weights)
+
+    query = [[-2.0], [2.0], [None], [float("nan")]]
+    probabilities = model.predict_proba(query)
+    for row, expected in zip(probabilities, [[0.6, 0.1, 0.3], [0.1, 0.7, 0.2], [0.36, 0.44, 0.2], [0.36, 0.44, 0.2]]):
+        assert row == pytest.approx(expected, abs=1e-7)
+    assert model.predict(query) == [0, 1, 1, 1]
+    assert x[:7] == [[-2.0]] * 3 + [[2.0]] * 3 + [[None]]
+    assert math.isnan(x[7][0])
+    assert y == [0, 1, 2, 0, 1, 2, 0, 1]
+    assert weights == [6, 1, 3, 1, 7, 2, 2, 3]
+
+    status = model.leaves()[0]["convergence"]
+    assert status["converged"] is True
+    assert math.isfinite(status["final_objective_gap"])
+    assert "class 0 is the reference" in model.leaf_summary(0)
+    assert "converged=true" in model.leaf_summary(0)
+    assert model.report().to_dict()["diagnostics"]["linear_leaves"]["0"] == status
+    assert len([line for line in model.training_log() if line.startswith("[linear convergence]")]) == 1
+    snapshot = model.to_json()
+    model.fit(x, y, sample_weight=weights)
+    assert model.to_json() == snapshot
+    restored = ModelTree.from_json(snapshot)
+    assert restored.predict_proba(query) == probabilities
+    assert restored.leaf_summary(0) == model.leaf_summary(0)
+
+
+def test_softmax_multinomial_reports_frequency_fallback():
+    model = ModelTree(leaf="linear", leaf_family="softmax", n_classes=3, max_depth=0)
+    model.fit([[-2.0], [-2.0], [2.0], [2.0]], [0, 1, 1, 1])
+    assert model.predict_proba([[-2.0], [None]]) == [[0.25, 0.75, 0.0]] * 2
+    assert "class frequencies" in model.leaf_summary(0)
+    assert "absent class" in model.leaf_summary(0)
+    assert model.report().to_dict()["diagnostics"]["converged"] is False

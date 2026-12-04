@@ -3003,10 +3003,6 @@ impl ModelTree {
                 }
 
                 if let Some(sm) = &leaf_model.softmax {
-                    let mut out = format!(
-                        "{bar}\n{title}\n{sub}\nSoftmax leaf model (n={}, classes={})\nParameterization: class frequencies or normalized one-vs-rest binomial probabilities\n\n{:<14} {:>12}\n",
-                        n_rows, sm.n_classes, "Class", "Prob"
-                    );
                     let class_name = |c_idx: usize| -> String {
                         self.class_labels
                             .as_ref()
@@ -3014,12 +3010,33 @@ impl ModelTree {
                             .cloned()
                             .unwrap_or_else(|| c_idx.to_string())
                     };
+                    let parameterization = if sm.linear_models.is_some() {
+                        format!("multinomial logit (class {} is the reference)", class_name(0))
+                    } else {
+                        "class frequencies".to_string()
+                    };
+                    let mut out = format!(
+                        "{bar}\n{title}\n{sub}\nSoftmax leaf model (n={}, classes={})\nParameterization: {}\n\n{:<14} {:>12}\n",
+                        n_rows, sm.n_classes, parameterization, "Class", "Prob"
+                    );
                     for (c_idx, &p) in sm.probs.iter().enumerate() {
                         out.push_str(&format!("{:<14} {:>12.4}\n", class_name(c_idx), p));
                     }
                     if let Some(lms) = &sm.linear_models {
-                        out.push_str("\nPer-class one-vs-rest binomial logits (estimates only):\n");
+                        out.push_str(&format!(
+                            "\nMultinomial log-odds relative to class {} (estimates only):\n",
+                            class_name(0)
+                        ));
                         for (c_idx, lm) in lms.iter().enumerate() {
+                            if c_idx == 0 {
+                                out.push_str(&format!(
+                                    "Class {} (reference):\n  {:<18} {:>12.4}\n",
+                                    class_name(c_idx),
+                                    "(Intercept)",
+                                    lm.intercept
+                                ));
+                                continue;
+                            }
                             out.push_str(&format!(
                                 "Class {}:\n  {:<18} {:>12.4}\n",
                                 class_name(c_idx),
@@ -3030,6 +3047,8 @@ impl ModelTree {
                                 out.push_str(&format!("  {:<18} {:>12.4}\n", col_label(col_idx), b));
                             }
                         }
+                    } else if let Some(reason) = &sm.fallback_reason {
+                        out.push_str(&format!("\nFallback: class frequencies ({reason})\n"));
                     }
                     out.push_str(bar);
                     return Ok(out);

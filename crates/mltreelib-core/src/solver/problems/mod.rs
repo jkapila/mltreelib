@@ -9,6 +9,7 @@
 pub mod expectile;
 pub mod glm_extra;
 pub mod huber;
+pub mod multinomial;
 pub mod nnls;
 pub mod quantile;
 
@@ -25,6 +26,7 @@ pub use huber::{
     eval_huber_loss, eval_huber_loss_and_grad, huber_loss, huber_psi, solve_huber_location_lbfgs,
     solve_huber_regression, weighted_mad_scale, HuberFitResult, HuberObjective,
 };
+pub use multinomial::{solve_multinomial_logit, MultinomialFitResult};
 pub use nnls::{solve_cholesky, solve_nnls, NnlsFitResult};
 pub use quantile::{
     asymmetric_weight, detect_quantile_crossings, pinball_loss, smoothed_pinball_loss,

@@ -33,7 +33,7 @@ def _count_data(n: int = 80) -> tuple[list[list[float]], list[float]]:
 def _bin_data(n: int = 80) -> tuple[list[list[float]], list[float]]:
     rng = random.Random(104)
     x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(n)]
-    y = [1.0 if r[0] + 0.5 * r[1] > 0.0 else 0.0 for r in x]
+    y = [1.0 if r[0] + 0.5 * r[1] + 0.5 * rng.gauss(0.0, 1.0) > 0.0 else 0.0 for r in x]
     return x, y
 
 
@@ -613,7 +613,7 @@ def test_faithful_family_summaries_and_knn_query_gam_python() -> None:
     msm = ModelTree(leaf="linear", family="softmax", leaf_cols="all", max_depth=0, min_rows=5, prune="none")
     msm.fit(x, y_sm, col_names=["f0", "f1"])
     ssm = msm.leaf_summary(0)
-    assert "normalized one-vs-rest binomial probabilities" in ssm
+    assert "multinomial logit (class 0 is the reference)" in ssm
     assert "f0" in ssm and "f1" in ssm
 
     # Heteroscedastic: separate location + Harvey 1976 scale links & terms

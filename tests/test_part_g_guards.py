@@ -34,17 +34,23 @@ def test_stochastic_guard_counts_selected_leaf_columns():
     assert all(math.isfinite(v) for v in model.predict(x))
 
 
-@pytest.mark.parametrize("solver", ["lbfgs", "ccd", "cmaes", "shade", "nes", "ga"])
+@pytest.mark.parametrize("solver", ["ccd", "cmaes", "shade", "nes", "ga"])
 def test_softmax_rejects_ignored_solver(solver):
-    with pytest.raises(ValueError, match="one-vs-rest.*irls"):
+    with pytest.raises(ValueError, match="irls.*lbfgs"):
         ModelTree(leaf="linear", leaf_family="softmax", solver=solver, max_depth=0).fit(
             [[float(i % 7)] for i in range(60)], [float(i % 3) for i in range(60)])
 
 
-def test_softmax_default_summary_names_one_vs_rest():
+@pytest.mark.parametrize("solver", ["auto", "irls", "lbfgs"])
+def test_softmax_rejects_l1_penalty(solver):
+    with pytest.raises(ValueError, match="L1"):
+        ModelTree(leaf="linear", leaf_family="softmax", solver=solver, l1=1.0, max_depth=0).fit(
+            [[float(i % 7)] for i in range(60)], [float(i % 3) for i in range(60)])
+
+
+def test_softmax_default_summary_names_multinomial():
     model = ModelTree(leaf="linear", leaf_family="softmax", max_depth=0)
     model.fit([[float(i % 7)] for i in range(60)], [float(i % 3) for i in range(60)])
     summary = model.leaf_summary(0)
-    assert "one-vs-rest" in summary
-    assert "multinomial" not in summary.lower()
-    assert "over-parameterized K-class logits" not in summary
+    assert "multinomial logit (class 0 is the reference)" in summary
+    assert "one-vs-rest" not in summary.lower()

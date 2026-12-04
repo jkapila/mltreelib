@@ -617,13 +617,17 @@ pub struct SurvivalStats {
     pub median_reached: bool,
 }
 
-/// Fitted class frequencies and optional one-vs-rest binomial models for a softmax leaf.
+/// Fitted class frequencies and optional multinomial logit models (class 0 reference) for a softmax leaf.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SoftmaxModel {
     pub n_classes: usize,
     #[serde(with = "crate::persistence::float")]
     pub probs: Vec<f64>,
     pub linear_models: Option<Vec<LinearModel>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub convergence: Option<LinearFitDiagnostics>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fallback_reason: Option<String>,
 }
 
 /// Fitted heteroscedastic location-scale parameters for a leaf.
@@ -858,7 +862,11 @@ impl LeafModel {
         if let Some(model) = &self.linear {
             return model.convergence.clone();
         }
-        let models = self.softmax.as_ref()?.linear_models.as_ref()?;
+        let sm = self.softmax.as_ref()?;
+        if let Some(status) = &sm.convergence {
+            return Some(status.clone());
+        }
+        let models = sm.linear_models.as_ref()?;
         let fits: Option<Vec<_>> = models.iter().map(|m| m.convergence.as_ref()).collect();
         let fits = fits?;
         if fits.is_empty() { return None; }
@@ -998,28 +1006,14 @@ impl LeafModel {
         }
         match self.family {
             LeafFamily::Softmax => {
-                if let Some(sm) = &self.softmax {
-                    if let Some(models) = &sm.linear_models {
-                        let mut best_c = 0;
-                        let mut max_eta = f64::NEG_INFINITY;
-                        for (c, m) in models.iter().enumerate() {
-                            let eta = m.predict(x);
-                            if eta > max_eta {
-                                max_eta = eta;
-                                best_c = c;
-                            }
-                        }
-                        best_c as f64
-                    } else {
-                        sm.probs
-                            .iter()
-                            .enumerate()
-                            .max_by(|a, b| {
-                                a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal)
-                            })
-                            .map(|(c, _)| c as f64)
-                            .unwrap_or(0.0)
-                    }
+                if self.softmax.is_some() {
+                    let probs = self.predict_proba_row(x);
+                    probs
+                        .iter()
+                        .enumerate()
+                        .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
+                        .map(|(c, _)| c as f64)
+                        .unwrap_or(0.0)
                 } else {
                     self.center.unwrap_or(self.stats.mean)
                 }
