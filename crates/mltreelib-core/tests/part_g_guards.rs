@@ -64,4 +64,3 @@ fn softmax_nondefault_solvers_raise_and_default_summary_names_ovr() {
         assert!(error.contains("one-vs-rest") && error.contains("irls"), "{error}");
     }
 }
-

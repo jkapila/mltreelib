@@ -48,4 +48,3 @@ def test_softmax_default_summary_names_one_vs_rest():
     assert "one-vs-rest" in summary
     assert "multinomial" not in summary.lower()
     assert "over-parameterized K-class logits" not in summary
-
