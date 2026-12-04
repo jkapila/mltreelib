@@ -71,7 +71,7 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 
 | B-28 | — | blog numbers | Predictive-maintenance post single-seed figures were stale (cost $14,040 → $12,330, FP 1,004 → 533, AUROC 0.9785 → 0.9840); inventory post verified (22 figures, 0 mismatches) | Fixed | ☑ | ☑ | 154feb2 |
 | B-29 | #59 | leaf solver | Binomial logistic leaf on raw, unscaled features returns all-zero coefficients (silent intercept-only model). Root cause: the default L-BFGS solver discards its convergence reason (`solver/mod.rs` around L1122) and returns the start point; fix = convergence check + internal standardization with back-transform (scaling knob); credit example works around it by clipping and standardizing | Fixed | ☑ | ☑ | see #59 |
-| B-30 | #60 | penalties | Non-CCD group controls now error before fitting/retraining; L1 scaling unification remains Spec 36 Part G | Open (partial) | ☑ | ☑ | 5cb1161 |
+| B-30 | #60 | penalties | Non-CCD group controls now error before fitting/retraining; L1 scaling unified with `standardize` across solvers in Spec 36 Part G (v0.4.22) | Fixed | ☑ | ☑ | 5cb1161, 31672c4, 2007e95 |
 | B-31 | #61 | leaf missing values | Rust default `Indicator` vs Python default `drop_fallback` (breaks the one-defaults rule); `impute_local` imputes, against the docs' promise | Fixed | ☑ | ☑ | see #61 |
 | B-32 | — | rules (survival) | Rule text reports the stored KM median or not reached, with an honest weighted default label; numeric predictions remain unchanged | Fixed | ☑ | ☑ | 4aad5e9 |
 | B-33 | — | API consistency | `ModelTree.fit` returns None while `ClusterModel.fit` returns self (Spec 36 Part E2 consistency) | Open | ☐ | ☐ | |

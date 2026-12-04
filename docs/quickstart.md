@@ -1,7 +1,7 @@
 ---
 date: "2026-10-28"
 updated: "2026-12-02"
-version: "0.4.21"
+version: "0.4.22"
 ---
 
 # Quickstart

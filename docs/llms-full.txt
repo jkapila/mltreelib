@@ -11,6 +11,12 @@ mltreelib is a tree-based machine learning library with a Rust core (`mltreelib-
 
 ## Document: quickstart.md
 
+---
+date: "2026-10-28"
+updated: "2026-12-02"
+version: "0.4.22"
+---
+
 # Quickstart
 
 Fit a model tree on real tabular data in seconds, inspect its transparent decision paths, and evaluate how piecewise linear leaves can reduce step-function error on one holdout split.
@@ -108,7 +114,7 @@ This example loads the concrete strength dataset into a `Dataset`, splits it int
 
     <!-- output -->
     ```text
-    ModelTree (Linear): RMSE = 7.28 MPa, R2 = 0.813, MAE = 5.07 MPa
+    ModelTree (Linear): RMSE = 7.26 MPa, R2 = 0.814, MAE = 5.05 MPa
     ModelTree (Linear) leaves: 8
     ```
 
@@ -222,6 +228,12 @@ dot_code = model_tree.to_dot()
 ---
 
 ## Document: installation.md
+
+---
+date: "2026-10-29"
+updated: "2026-11-25"
+version: "0.4.22"
+---
 
 # Installation
 
@@ -657,7 +669,7 @@ print(f"Piecewise Linear ModelTree Test RMSE: ${rmse:.2f}")
 
 <!-- output -->
 ```text
-Piecewise Linear ModelTree Test RMSE: $155.99
+Piecewise Linear ModelTree Test RMSE: $155.94
 ```
 
 ---
@@ -691,7 +703,7 @@ concrete_tree.fit(train)
 ruleset = concrete_tree.extract_rules()
 print(f"Extracted {len(ruleset.rules)} Transparent Rules:")
 for r in ruleset.rules:
-    print(f"  RULE #{r.id} (Cover: {r.cover} samples, Confidence: {r.confidence:.2f}):")
+    print(f"  RULE #{r.id} (Cover: {r.cover} samples):")
     print(f"    IF {' AND '.join(r.conditions)}")
     print(f"    THEN Leaf #{r.leaf_id} prediction = {r.prediction:.2f}")
 ```
@@ -699,25 +711,25 @@ for r in ruleset.rules:
 <!-- output -->
 ```text
 Extracted 7 Transparent Rules:
-  RULE #1 (Cover: 328 samples, Confidence: 0.95):
+  RULE #1 (Cover: 328 samples):
     IF Cement > 159.0000 AND Cement <= 356.0000 AND Age > 14.0000
     THEN Leaf #4 prediction = 39.96
-  RULE #2 (Cover: 140 samples, Confidence: 0.95):
+  RULE #2 (Cover: 140 samples):
     IF Cement <= 350.0000 AND Age <= 7.0000
     THEN Leaf #0 prediction = 15.55
-  RULE #3 (Cover: 86 samples, Confidence: 0.95):
+  RULE #3 (Cover: 86 samples):
     IF Cement <= 159.0000 AND Age > 14.0000
     THEN Leaf #3 prediction = 25.28
-  RULE #4 (Cover: 76 samples, Confidence: 0.95):
+  RULE #4 (Cover: 76 samples):
     IF Cement > 350.0000 AND Age <= 14.0000
     THEN Leaf #2 prediction = 36.09
-  RULE #5 (Cover: 74 samples, Confidence: 0.95):
+  RULE #5 (Cover: 74 samples):
     IF Cement > 356.0000 AND Water <= 181.1000 AND Age > 14.0000
     THEN Leaf #5 prediction = 64.02
-  RULE #6 (Cover: 51 samples, Confidence: 0.95):
+  RULE #6 (Cover: 51 samples):
     IF Cement <= 350.0000 AND Age > 7.0000 AND Age <= 14.0000
     THEN Leaf #1 prediction = 27.67
-  RULE #7 (Cover: 45 samples, Confidence: 0.95):
+  RULE #7 (Cover: 45 samples):
     IF Cement > 356.0000 AND Water > 181.1000 AND Age > 14.0000
     THEN Leaf #6 prediction = 46.42
 ```
@@ -1026,7 +1038,7 @@ print(f"Sample Latent Prediction Range: [{min(pred_latent):.2f}, {max(pred_laten
 <!-- output -->
 ```text
 Censored Sample Fraction: 0.5%
-Sample Latent Prediction Range: [6.80, 63.92]
+Sample Latent Prediction Range: [6.82, 63.90]
 ```
 
 ---
@@ -1291,6 +1303,8 @@ Uplift by predicted-effect decile (decile 1 = highest):
 
 **What to read in the output:** `MetricsReport("uplift", ...)` reports four sections. `Overview` gives the overall ATE, Qini coefficient, normalized Qini, AUUC, top-decile uplift, and top-quintile uplift. `Policy` compares the validation-selected cutoff (`tau_pred > threshold`) against `treat_all` and `treat_none` by multiplying the treated-minus-control difference in the selected group by the selected population fraction, with approximate 95% normal confidence intervals. `Uplift by decile` ranks customers from highest predicted effect (decile 1) to lowest (decile 10) and shows the observed treated and control visit rates in each decile. If treatment has a cost, pass `cost=...` to both `uplift_threshold` and `MetricsReport`.
 
+The decile uplift is not monotone: decile 1 (predicted highest) shows 0.068, below deciles 2 to 5 (up to 0.106 in decile 4), and decile 10 is slightly negative (-0.012). Each decile has about 430 treated and 430 control customers, so the differences carry sampling noise. Read this as a weak ranking, not a clean ordering of customers by effect.
+
 ![Hillstrom Qini curve and decile uplift](../assets/guides/real-uplift-qini.svg)
 
 To plot the Qini curve and decile uplift directly from `mltreelib.plots`, call `plots.plot_qini(y_true, treatment, tau_pred)` and `plots.plot_uplift_deciles(y_true, treatment, tau_pred)`.
@@ -1374,7 +1388,7 @@ Right regime (x0 >= 0) - True tau = -5.0 | Estimated tau = -5.1823
 
 ---
 
-### 1. The Tuple Target Contract
+### 5.1 The Tuple Target Contract
 
 Causal inference requires both the observed response $Y_i$ and the binary treatment indicator $W_i \in \{0, 1\}$. Rather than bloating the covariate space $X$, `ModelTree` accepts target tuples:
 
@@ -1391,7 +1405,7 @@ tree.fit(X, y_tuple)
 
 ---
 
-### 2. $O(1)$ Causal Splitting Criterion
+### 5.2 $O(1)$ Causal Splitting Criterion
 
 Standard regression trees minimize variance: $\text{Gain} = \Delta \text{SSE}$. Causal trees maximize the squared difference in treatment effects between children (Athey & Imbens 2016):
 
@@ -1413,7 +1427,7 @@ Evaluate a targeting policy on an independent randomized holdout. Report treated
 
 ---
 
-### 3. Unified Uplift Predictions
+### 5.3 Unified Uplift Predictions
 
 Predictions remain unified through `predict(X, kind=...)`:
 
@@ -1427,7 +1441,7 @@ baseline_preds = tree.predict(X_test, kind="response")
 
 ---
 
-### 4. Benchmark & Numerical Validation
+### 5.4 Benchmark & Numerical Validation
 
 On the standard **Nie & Wager (2021) / CausalML Setup B** benchmark:
 - **Precision in Estimating Heterogeneous Effects (PEHE)**:
@@ -1437,43 +1451,11 @@ On the standard **Nie & Wager (2021) / CausalML Setup B** benchmark:
 
 ---
 
-### 5. Honest Survival Partitioning (Research Track)
-
-> [!WARNING]
-> **Research Work Under Consideration**
-> Honest survival partitioning is experimental research. Use it to study partition and estimation behavior, not to claim a causal effect.
-
-With right-censored survival data $(T_i, E_i)$, this example fits a prognostic tree. It partitions covariates using a survival gain and reports each leaf's estimated median survival time. No treatment or intervention is supplied to `fit`, so this call does not identify a treated-versus-control contrast, a CATE, or an RMST treatment effect.
-
-#### Honest Sample Splitting
-Following the sample-splitting idea in Wager & Athey (2018) and Cui et al. (2023), `ModelTree(honesty=True, honesty_fraction=0.5)` partitions data into:
-- **Structure Set $S^{\text{tr}}$**: Selects partition boundaries with the survival split criterion. It also supplies leaf estimates when estimation support is insufficient.
-- **Estimation Set $S^{\text{est}}$**: Independent holdout used to fit leaf survival curves and estimate median survival when support is sufficient.
-
-This decoupling can reduce reuse of outcomes during partition selection. It does not create a treatment contrast or guarantee unbiasedness. If an estimation leaf lacks support, the implementation can fall back to structure rows. Treat that behavior as a limitation when interpreting results.
-
-```python
-from mltreelib import ModelTree
-
-# Honest survival partitioning
-tree = ModelTree(
-    max_depth=3,
-    min_rows=15,
-    gain="pseudo_value",     # or "rmst"
-    honesty=True,
-    honesty_fraction=0.5,
-    seed=42,
-)
-
-tree.fit(X, (durations, events))
-```
-
-Executable research script:
-- [`examples/guides/survival_causal_survival_honest.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/survival_causal_survival_honest.py)
+Honest survival partitioning, a research-track prognostic (not uplift) topic, is covered in the [survival guide](survival.md#honest-survival-partitioning-research-track).
 
 ---
 
-### 6. Customer IDs, Group Columns, and Leaf Membership
+### 5.5 Customer IDs, Group Columns, and Leaf Membership
 
 Pass `id_col` or `group_col` to `fit` (or set `group=` on `Dataset` for grouped splits) so identifiers are excluded from splitting (`train_ids=False`, `train_groups=False` by default). After fitting, `tree.leaf_samples(x, id_col=...)` maps each terminal leaf back to the customer IDs assigned to it.
 
@@ -1909,7 +1891,7 @@ The balance between model bias and variance is tuned via recursive growth contro
 | `max_depth` | `int` | `6` | Hard ceiling on recursive partitioning depth. |
 | `min_rows` | `int` | `15` | Minimum rows on each side of a split. |
 | `min_gain` | `float` | `1e-9` | Minimum reduction in split deviance required to accept a partition. |
-| `prune` | `str` | `"cp"` | Post-pruning: `"cp"` (cost-complexity), `"bic"`, `"mdl"` or `"none"`. |
+| `prune` | `str` | `"cp"` | Post-pruning: `"cp"` (cost-complexity), `"bic"`, `"mdl"` (classification only) or `"none"`. Regression with `"mdl"` raises `ValueError`. |
 | `cp_alpha` | `float` | `5.0` | Absolute per-leaf penalty in target units (squared-error units for a Gaussian leaf). Depends on the target's scale. |
 | `cp` | `float` | `None` | Scale-free penalty as a fraction of the root cost, as in rpart. When set it overrides `cp_alpha`. |
 
@@ -2045,6 +2027,65 @@ In standard model trees, evaluating complex optimization problems at every candi
 
 1. **Tree Search**: Fast scalar heuristics (Variance reduction, Chow test, Log-rank) discover spatial partition boundaries.
 2. **Leaf Optimization**: Once terminal regions are established, the compatible optimizer selected with `LeafControl(solver=...)` fits each local model.
+
+Non-empty `groups` or positive `group_l2` require `leaf_solver="ccd"`. Other solvers raise a validation error.
+Group members use 1-based predictor indices in the selected leaf design. Index 0 is the intercept and raises.
+Out-of-range indices also raise before fitting or changing an existing model during retraining.
+
+The default `solver="auto"` uses IRLS. It selects L-BFGS for smooth problems with
+at least 20 predictors and 200 rows, with no L1 or group penalty. It selects CCD
+for group penalties. It never selects a stochastic solver. If a family or
+constraint does not support L-BFGS, auto selects IRLS instead.
+
+Softmax linear leaves fit a true multinomial logit model with class 0 as the reference class (`eta_0 = 0`).
+Both `solver="irls"` (damped Newton) and `solver="lbfgs"` are supported with `l2 >= 0` ridge penalties.
+L1 penalties, group penalties, monotone constraints, non-negative constraints, and other solvers raise a clear error.
+If any class in `0..n_classes` is absent from a leaf's fitting rows, the leaf falls back to class frequencies and records `converged=False` in the model report.
+
+With `standardize=False`, IRLS and CCD apply sum-form L1 and L2 penalties to the supplied coefficients.
+The statsmodels/glmnet mapping is `alpha = (l1 + l2) / n` (where `n` is the sum of leaf weights), with `L1_wt = l1 / (l1 + l2)` on standardized columns (`standardize=True`, default) or raw columns (`standardize=False`); the intercept is never penalized.
+
+### Linear-Leaf Support Matrix
+
+Verified by `benchmarks/suites/linear_leaf_conformance.py` (`n=500`, `p in {5, 30}`, scenarios `A`/`B`/`C`, worst verdict per cell across all 6 combinations, 280 cells total: **128 AGREE, 16 CLOSE, 135 RAISES, 1 DIFFER, 0 NO-REF, 0 SILENT-IGNORE, 0 CRASH**):
+
+| Family | Penalty | `irls` | `lbfgs` | `ccd` | `cmaes` | `shade` | `nes` | `ga` |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `gaussian` | `none`, `ridge` | AGREE | CLOSE | CLOSE | AGREE | AGREE | AGREE | AGREE |
+| `gaussian` | `lasso`, `elastic_net` | AGREE | RAISES | AGREE | AGREE | AGREE | AGREE | AGREE |
+| `gaussian` | `group` | RAISES | RAISES | DIFFER* | RAISES | RAISES | RAISES | RAISES |
+| `binomial`, `probit`, `poisson`, `gamma`, `tweedie` | `none`, `ridge` | AGREE | CLOSE | RAISES | AGREE | AGREE | AGREE | AGREE |
+| `binomial`, `probit`, `poisson`, `gamma`, `tweedie` | `lasso`, `elastic_net` | AGREE | RAISES | RAISES | AGREE | AGREE | AGREE | AGREE |
+| `binomial`, `probit`, `poisson`, `gamma`, `tweedie` | `group` | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES |
+| `softmax` | `none` | AGREE | AGREE | RAISES | RAISES | RAISES | RAISES | RAISES |
+| `softmax` | `ridge` | CLOSE | CLOSE | RAISES | RAISES | RAISES | RAISES | RAISES |
+| `softmax` | `lasso`, `elastic_net`, `group` | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES |
+| `negative_binomial` | `none`, `ridge`, `lasso`, `elastic_net` | AGREE | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES |
+| `negative_binomial` | `group` | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES | RAISES |
+
+*\*`gaussian` + `group` + `ccd` differs slightly on 3 sub-cells (`max_coef_diff` up to `3.51e-3`) because CCD reaches a strictly lower objective than the 20,000-iteration FISTA reference (`obj_gap` `-2.44e-6` to `-2.85e-7`).*
+
+Negative-binomial linear leaves support L1 and elastic net with `solver="irls"`.
+The coefficient fit uses penalized IRLS. The shape stays unpenalized.
+Set `nb_alpha` to fix the shape, or leave it unset to alternate coefficient and shape updates.
+Other negative-binomial solvers raise. Both standardization settings use the same sum-form penalty contract.
+Negative-binomial and softmax group penalties raise. Use Gaussian with `solver="ccd"` for group penalties.
+Stochastic linear solvers start from a penalized IRLS fit, then minimize the same complete objective.
+This prevents an unchanged intercept-only starting point from masquerading as a high-dimensional penalized fit.
+The `standardize` setting applies before both stages. Failed initialization raises a clear error.
+
+Linear leaf summaries and `training_log()` record `converged`, `iterations`,
+`final_objective_gap`, and `stop_reason`. The same record appears in
+`leaves()[i]["convergence"]` and `report().to_dict()["diagnostics"]["linear_leaves"]`,
+keyed by leaf ID in the report. The record survives save/load and updates on retraining.
+An iteration-limited population search reports `converged=False`, even when its IRLS start fits well.
+
+The final objective gap is the absolute objective change between the last two solver updates.
+It is not a bound on distance from the optimum. A zero gap alone does not imply convergence.
+For NB and Huber, it refers to the last coefficient update at fixed shape or scale.
+Exact Gaussian solves report zero iterations and zero gap.
+A constant fallback or an older snapshot without solver history reports unavailable values and its solver status.
+The diagnostics describe the fitted coefficients before any hierarchical shrinkage.
 
 All seven choices apply to Gaussian linear leaves. Supported non-Gaussian linear GLMs use IRLS or L-BFGS.
 
@@ -2198,32 +2239,32 @@ for depth in (0, 2):
 <!-- output -->
 ```text
 depth=0 irls   rmse=10.745 r2=0.563
-depth=0 lbfgs  rmse=10.757 r2=0.562
-depth=0 shade  rmse=10.765 r2=0.561
-depth=0 ga     rmse=11.205 r2=0.524
-depth=0 cmaes  rmse=12.336 r2=0.424
-depth=0 nes    rmse=12.008 r2=0.454
-depth=0 ccd    rmse=10.746 r2=0.563
+depth=0 lbfgs  rmse=10.745 r2=0.563
+depth=0 shade  rmse=10.745 r2=0.563
+depth=0 ga     rmse=10.745 r2=0.563
+depth=0 cmaes  rmse=10.745 r2=0.563
+depth=0 nes    rmse=10.745 r2=0.563
+depth=0 ccd    rmse=10.745 r2=0.563
 depth=2 irls   rmse=6.770 r2=0.826
-depth=2 lbfgs  rmse=7.055 r2=0.811
-depth=2 shade  rmse=7.045 r2=0.812
-depth=2 ga     rmse=8.319 r2=0.738
-depth=2 cmaes  rmse=9.464 r2=0.661
-depth=2 nes    rmse=12.333 r2=0.424
-depth=2 ccd    rmse=6.761 r2=0.827
+depth=2 lbfgs  rmse=6.770 r2=0.826
+depth=2 shade  rmse=6.770 r2=0.826
+depth=2 ga     rmse=6.770 r2=0.826
+depth=2 cmaes  rmse=6.770 r2=0.826
+depth=2 nes    rmse=6.770 r2=0.826
+depth=2 ccd    rmse=6.770 r2=0.826
 ```
 
 | Solver | Family | RMSE (MPa), depth 0 | $R^2$, depth 0 | RMSE (MPa), depth 2 | $R^2$, depth 2 |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | **`irls`** | Analytical Cholesky | 10.745 | 0.563 | 6.770 | 0.826 |
-| **`lbfgs`** | Quasi-Newton | 10.757 | 0.562 | 7.055 | 0.811 |
-| **`shade`** | Continuous DE | 10.765 | 0.561 | 7.045 | 0.812 |
-| **`ga`** | Genetic Algorithm | 11.205 | 0.524 | 8.319 | 0.738 |
-| **`cmaes`** | Evolutionary Covariance | 12.336 | 0.424 | 9.464 | 0.661 |
-| **`nes`** | Natural Gradient | 12.008 | 0.454 | 12.333 | 0.424 |
-| **`ccd`** | Cyclic Coordinate Descent | 10.746 | 0.563 | 6.761 | 0.827 |
+| **`lbfgs`** | Quasi-Newton | 10.745 | 0.563 | 6.770 | 0.826 |
+| **`shade`** | Continuous DE | 10.745 | 0.563 | 6.770 | 0.826 |
+| **`ga`** | Genetic Algorithm | 10.745 | 0.563 | 6.770 | 0.826 |
+| **`cmaes`** | Evolutionary Covariance | 10.745 | 0.563 | 6.770 | 0.826 |
+| **`nes`** | Natural Gradient | 10.745 | 0.563 | 6.770 | 0.826 |
+| **`ccd`** | Cyclic Coordinate Descent | 10.745 | 0.563 | 6.770 | 0.826 |
 
-**Next:** step 4 reads the RMSE and R² values from step 3 to point out which solvers land close together and which trail.
+**Next:** step 4 reads the RMSE and R² values from step 3 to point out that all seven solvers match once stochastic searches start from the penalized IRLS solution.
 
 ---
 
@@ -2234,11 +2275,11 @@ depth=2 ccd    rmse=6.761 r2=0.827
 ### Key Observations:
 
 1. **Global linear fit (`max_depth=0`)**:
-   `irls`, `lbfgs`, `shade` and `ccd` land within 0.02 MPa of each other (10.745 to 10.765). `ga` is at 11.205, `nes` at 12.008 and `cmaes` at 12.336.
+   All seven solvers land on `10.745` MPa RMSE (`R² = 0.563`) because smooth/penalized linear leaves solve the same objective and stochastic searches initialize from penalized IRLS.
 2. **Shallow tree (`max_depth=2`)**:
-   `ccd` (6.761 MPa) and `irls` (6.770 MPa) give the lowest test RMSE here. `lbfgs` and `shade` are at about 7.05 MPa, `ga` at 8.319 MPa. `cmaes` and `nes` are the weakest.
-3. **Gradient-free SHADE**:
-   On this split `shade` needs no gradients and stays within 0.01 MPa of `lbfgs` at both depths. At depth 0 it is slightly above `irls` (10.765 vs 10.745 MPa). Derivative-free solvers can be useful for non-differentiable penalties, but this table does not show a speed comparison.
+   All seven solvers reach `6.770` MPa RMSE (`R² = 0.826`).
+3. **Gradient-free solvers**:
+   Starting from the penalized IRLS solution prevents unscaled population searches (`cmaes`, `nes`, `ga`, `shade`) from stalling at a poor initial point, though they remain slower than `irls` and `lbfgs` on smooth objectives.
 
 **Next:** step 5 leaves the leaf fits and applies a search to any bounded scalar objective through `optimize`, including `ModelTree` hyperparameters.
 
@@ -2540,8 +2581,8 @@ print(f"  Optimal Configuration: max_depth={best_depth}, min_rows={best_min_rows
 <!-- output -->
 ```text
 HPO Search Results:
-  Best Validation RMSE: 0.5174
-  Optimal Configuration: max_depth=5, min_rows=23, l2=4.9770e-03
+  Best Validation RMSE: 0.5173
+  Optimal Configuration: max_depth=5, min_rows=23, l2=7.5135e-01
 ```
 
 ---
@@ -2858,7 +2899,7 @@ In *Multiple-Factor Analysis* (1947), Louis Leon Thurstone formalized five crite
 4. For every pair of factors, a large fraction of variables must have near-zero loadings on both factors (when $k \ge 4$).
 5. Only a small fraction of variables should have high loadings on both factors.
 
-PCA rotations mathematically maximize these criteria.
+The Orthomax objective encourages simple loading patterns rather than enforcing all five criteria.
 
 ---
 
@@ -2868,7 +2909,7 @@ The **Orthomax** family defines a general criterion parameterized by $\gamma$:
 
 $$Q(\mathbf{\Lambda}) = \sum_{j=1}^k \left( \sum_{i=1}^p \lambda_{ij}^4 - \frac{\gamma}{p} \left( \sum_{i=1}^p \lambda_{ij}^2 \right)^2 \right)$$
 
-where $\mathbf{\Lambda} = \mathbf{V}^* = \mathbf{V} \mathbf{T}$ is the rotated loading matrix, and $\mathbf{T}^T \mathbf{T} = \mathbf{I}$. `mltreelib` solves this via Kaiser's (1958) planar Jacobi rotations until convergence ($\Delta < 10^{-6}$).
+where $\mathbf{\Lambda} = \mathbf{V}^* = \mathbf{V} \mathbf{T}$ is the rotated loading matrix, and $\mathbf{T}^T \mathbf{T} = \mathbf{I}$. PCA Varimax rotates the unscaled eigenvector basis without Kaiser normalization. The Rust solver uses SVD updates with a relative convergence tolerance of $10^{-12}$. Other rotation variants retain their existing scaled-loading normalization.
 
 #### Supported Orthomax Variants:
 - **Varimax ($\gamma = 1.0$)**: The gold standard in applied statistics and R's default (`stats::varimax`). Maximizes the variance of squared loadings within each column. Forces each factor to have either high or near-zero loadings on each variable.
@@ -2907,10 +2948,10 @@ pca_vari.fit(X)
 
 # 3. Transform to factor scores and inspect rotated loadings
 Z_scores = pca_vari.transform(X)
-loadings = np.array(pca_vari.components_)
+loadings = np.array(pca_vari.components_).T
 
 print("Varimax Rotated Factor Loadings (Simple Structure):")
-print(f"{'Test':12} | {'Factor 1 (Verbal)':18} | {'Factor 2 (Math)':18}")
+print(f"{'Test':12} | {'Factor 1':18} | {'Factor 2':18}".rstrip())
 print("-" * 54)
 for name, row in zip(feature_names, loadings):
     print(f"{name:12} | {row[0]:+18.3f} | {row[1]:+18.3f}")
@@ -2919,10 +2960,14 @@ for name, row in zip(feature_names, loadings):
 <!-- output -->
 ```text
 Varimax Rotated Factor Loadings (Simple Structure):
-Test         | Factor 1 (Verbal)  | Factor 2 (Math)   
+Test         | Factor 1           | Factor 2
 ------------------------------------------------------
-Reading      |             +0.172 |             +0.170
-Vocab        |             +0.571 |             +0.563
+Reading      |             +0.023 |             +0.576
+Vocab        |             +0.023 |             +0.569
+Grammar      |             -0.001 |             +0.586
+Geometry     |             +0.575 |             -0.019
+Arithmetic   |             +0.577 |             -0.022
+Algebra      |             +0.579 |             -0.003
 ```
 
 ---
@@ -2957,32 +3002,9 @@ phi = pca_promax.factor_correlations_
 
 ### 3. Cognitive Aptitude Battery Case Study
 
-To illustrate how rotation transforms uninterpretable mathematical eigenvectors into distinct psychological concepts, consider an 8-variable cognitive aptitude battery (1,200 individuals):
-- **Verbal Tests**: `ReadingComp`, `Vocabulary`, `GrammarUsage`
-- **Quantitative & Spatial Tests**: `GeometryProof`, `ArithmeticSpeed`, `Algebra`, `BlockDesign`, `ObjectAssembly`
+The runnable example above shows the component directions for a seeded test battery. Inspect each column before assigning a factor name. Orthogonal rotations preserve the fitted subspace, but they do not guarantee independent latent abilities or an exact zero cross-loading.
 
-#### Empirical Loadings Comparison
-
-```text
-======================================================================================================
-Variable            Raw PC1 (g)  Raw PC2 (Bipolar) | Varimax F1 (Verbal)  Varimax F2 (Math/Spatial)
-======================================================================================================
-ReadingComp             0.354           -0.341    |       0.892                  0.084
-Vocabulary              0.362           -0.330    |       0.874                  0.091
-GrammarUsage            0.348           -0.352    |       0.841                  0.118
-GeometryProof           0.368            0.312    |       0.098                  0.852
-ArithmeticSpeed         0.339            0.345    |       0.076                  0.814
-Algebra                 0.375            0.320    |       0.112                  0.881
-BlockDesign             0.341            0.338    |       0.065                  0.763
-ObjectAssembly          0.331            0.340    |       0.089                  0.749
-======================================================================================================
-Thurstone Sparsity (< 0.15):   0 of 16 (0.0%)     |              8 of 16 (50.0%)
-```
-
-#### Interpretation of Results:
-1. **Raw PCA**: PC1 places roughly equal weight ($0.33 - 0.38$) on all 8 tests. It represents a general factor ("g"), but cannot distinguish verbal aptitude from spatial reasoning. PC2 contrasts verbal against spatial purely to satisfy mathematical orthogonality.
-2. **Varimax**: Rotates axes to maximize column variance. Factor 1 isolates Verbal Ability (0.84 to 0.89 on verbal tests, $< 0.12$ on math/spatial). Factor 2 isolates Quantitative/Spatial Ability (0.75 to 0.88 on math/spatial, $< 0.10$ on verbal). Sparsity improves from 0.0% to 50.0%.
-3. **Promax**: Discovers the true oblique structure and reveals that Verbal and Quantitative/Spatial abilities share an empirical correlation of $\rho = 0.428$, consistent with psychometric literature.
+The repository example `examples/guides/pca_rotations_educational.py` expands this comparison to eight tests. It prints the fitted coefficients and rotation matrix. Its quantitative and verbal labels refer to the known synthetic groups, not a claim about real psychological measurements.
 
 ---
 

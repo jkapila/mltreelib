@@ -10,8 +10,8 @@ keywords:
   - Give Me Some Credit benchmark
   - credit risk probability calibration
 date: "2026-11-16"
-updated: "2026-12-03"
-version: "0.4.21"
+updated: "2026-12-04"
+version: "0.4.22"
 ---
 
 # How Do You Build a Credit Scoring Model Underwriters Can Read? Glass-Box Trees Under a 5:1 Error Cost

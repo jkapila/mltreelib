@@ -3,7 +3,7 @@ title: Examples
 description: Runnable example scripts for mltreelib, one per topic.
 date: "2026-11-25"
 updated: "2026-12-03"
-version: "0.4.21"
+version: "0.4.22"
 ---
 
 # Examples
