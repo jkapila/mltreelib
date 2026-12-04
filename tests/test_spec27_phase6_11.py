@@ -57,7 +57,7 @@ def test_gam_regressor_vs_linear_fit():
 
 
 def test_model_tree_with_group_lasso():
-    """Reject group penalties with the default non-CCD solver instead of ignoring them."""
+    """Reject group penalties with a non-CCD solver instead of ignoring them."""
     np.random.seed(42)
     n = 150
     x1 = np.random.uniform(-1.0, 1.0, n)
@@ -68,9 +68,10 @@ def test_model_tree_with_group_lasso():
     y = 2.0 * x1 - 1.5 * x2 + np.random.normal(0.0, 0.1, n)
     X = np.column_stack([x1, x2, x3, x4])
 
-    groups = {"signal": [0, 1], "noise": [2, 3]}
+    groups = {"signal": [1, 2], "noise": [3, 4]}
     tree = ModelTree(
         leaf="linear",
+        solver="irls",
         alpha=1.0,
         l1=0.0,
         group_l2=5.0,
