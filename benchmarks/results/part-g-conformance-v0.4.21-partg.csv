@@ -1,0 +1,1681 @@
+family,penalty,solver,p,scenario,class_,max_coef_diff,obj_gap,mapping,fit_s,detail
+gaussian,none,irls,5,A,AGREE,1.367e-15,0.000e+00,,0.0272,
+gaussian,none,irls,5,B,AGREE,2.618e-16,0.000e+00,,0.0015,
+gaussian,none,irls,5,C,AGREE,8.146e-15,-5.551e-17,,0.0007,
+gaussian,none,lbfgs,5,A,AGREE,1.975e-07,4.180e-14,,0.0022,
+gaussian,none,lbfgs,5,B,AGREE,2.253e-07,4.186e-14,,0.0007,
+gaussian,none,lbfgs,5,C,CLOSE,1.469e-05,9.420e-10,,0.0017,
+gaussian,none,ccd,5,A,AGREE,5.326e-11,-5.551e-17,,0.0007,
+gaussian,none,ccd,5,B,AGREE,1.474e-11,0.000e+00,,0.0008,
+gaussian,none,ccd,5,C,AGREE,3.867e-07,5.224e-14,,0.0114,
+gaussian,none,cmaes,5,A,AGREE,1.157e-15,-5.551e-17,,0.0082,
+gaussian,none,cmaes,5,B,AGREE,2.327e-16,0.000e+00,,0.0097,
+gaussian,none,cmaes,5,C,AGREE,5.818e-15,-5.551e-17,,0.0069,
+gaussian,none,shade,5,A,AGREE,1.157e-15,-5.551e-17,,0.0238,
+gaussian,none,shade,5,B,AGREE,2.327e-16,0.000e+00,,0.0232,
+gaussian,none,shade,5,C,AGREE,5.818e-15,-5.551e-17,,0.0179,
+gaussian,none,nes,5,A,AGREE,1.157e-15,-5.551e-17,,0.0080,
+gaussian,none,nes,5,B,AGREE,2.327e-16,0.000e+00,,0.0080,
+gaussian,none,nes,5,C,AGREE,5.818e-15,-5.551e-17,,0.0071,
+gaussian,none,ga,5,A,AGREE,1.157e-15,-5.551e-17,,0.0306,
+gaussian,none,ga,5,B,AGREE,7.548e-10,0.000e+00,,0.0368,
+gaussian,none,ga,5,C,AGREE,1.247e-09,-5.551e-17,,0.0276,
+gaussian,ridge,irls,5,A,AGREE,8.412e-16,0.000e+00,l/n,0.0012,ref=own
+gaussian,ridge,irls,5,B,AGREE,1.328e-15,-5.551e-17,l/n|sd,0.0010,ref=own
+gaussian,ridge,irls,5,C,AGREE,5.817e-15,0.000e+00,l/n,0.0012,ref=own
+gaussian,ridge,lbfgs,5,A,AGREE,8.876e-08,1.210e-14,l/n,0.0009,ref=own
+gaussian,ridge,lbfgs,5,B,AGREE,1.359e-07,1.210e-14,l/n|sd,0.0006,ref=own
+gaussian,ridge,lbfgs,5,C,CLOSE,2.134e-06,1.541e-10,l/n,0.0015,ref=own
+gaussian,ridge,ccd,5,A,AGREE,2.509e-11,5.551e-17,l/n,0.0009,ref=own
+gaussian,ridge,ccd,5,B,AGREE,7.200e-12,-5.551e-17,l/n|sd,0.0010,ref=own
+gaussian,ridge,ccd,5,C,AGREE,3.299e-07,3.703e-14,l/n,0.0151,ref=own
+gaussian,ridge,cmaes,5,A,AGREE,9.464e-16,0.000e+00,l/n,0.0108,ref=own
+gaussian,ridge,cmaes,5,B,AGREE,8.450e-16,-5.551e-17,l/n|sd,0.0104,ref=own
+gaussian,ridge,cmaes,5,C,AGREE,4.300e-15,0.000e+00,l/n,0.0072,ref=own
+gaussian,ridge,shade,5,A,AGREE,9.464e-16,0.000e+00,l/n,0.0179,ref=own
+gaussian,ridge,shade,5,B,AGREE,8.450e-16,-5.551e-17,l/n|sd,0.0219,ref=own
+gaussian,ridge,shade,5,C,AGREE,4.300e-15,0.000e+00,l/n,0.0181,ref=own
+gaussian,ridge,nes,5,A,AGREE,9.464e-16,0.000e+00,l/n,0.0076,ref=own
+gaussian,ridge,nes,5,B,AGREE,8.450e-16,-5.551e-17,l/n|sd,0.0075,ref=own
+gaussian,ridge,nes,5,C,AGREE,4.300e-15,0.000e+00,l/n,0.0090,ref=own
+gaussian,ridge,ga,5,A,AGREE,2.441e-09,-5.551e-17,l/n,0.0291,ref=own
+gaussian,ridge,ga,5,B,AGREE,7.006e-10,-5.551e-17,l/n|sd,0.0323,ref=own
+gaussian,ridge,ga,5,C,AGREE,4.756e-11,0.000e+00,l/n,0.0300,ref=own
+gaussian,lasso,irls,5,A,AGREE,1.016e-13,1.110e-16,l/n,0.0007,
+gaussian,lasso,irls,5,B,AGREE,3.359e-13,1.110e-16,l/n|sd,0.0008,ref=own
+gaussian,lasso,irls,5,C,AGREE,1.462e-09,1.110e-16,l/n,0.0023,
+gaussian,lasso,lbfgs,5,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,lbfgs,5,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,lbfgs,5,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,ccd,5,A,AGREE,4.667e-11,0.000e+00,l/n,0.0012,
+gaussian,lasso,ccd,5,B,AGREE,1.336e-11,1.110e-16,l/n|sd,0.0008,ref=own
+gaussian,lasso,ccd,5,C,AGREE,4.128e-07,5.174e-14,l/n,0.0106,
+gaussian,lasso,cmaes,5,A,AGREE,1.016e-13,1.110e-16,l/n,0.0069,
+gaussian,lasso,cmaes,5,B,AGREE,3.359e-13,1.110e-16,l/n|sd,0.0082,ref=own
+gaussian,lasso,cmaes,5,C,AGREE,1.462e-09,1.110e-16,l/n,0.0071,
+gaussian,lasso,shade,5,A,AGREE,1.016e-13,1.110e-16,l/n,0.0175,
+gaussian,lasso,shade,5,B,AGREE,3.359e-13,1.110e-16,l/n|sd,0.0213,ref=own
+gaussian,lasso,shade,5,C,AGREE,1.462e-09,1.110e-16,l/n,0.0154,
+gaussian,lasso,nes,5,A,AGREE,1.016e-13,1.110e-16,l/n,0.0061,
+gaussian,lasso,nes,5,B,AGREE,3.359e-13,1.110e-16,l/n|sd,0.0078,ref=own
+gaussian,lasso,nes,5,C,AGREE,1.462e-09,1.110e-16,l/n,0.0060,
+gaussian,lasso,ga,5,A,AGREE,8.206e-11,1.110e-16,l/n,0.0257,
+gaussian,lasso,ga,5,B,AGREE,1.233e-10,1.110e-16,l/n|sd,0.0309,ref=own
+gaussian,lasso,ga,5,C,AGREE,1.365e-09,1.110e-16,l/n,0.0290,
+gaussian,elastic_net,irls,5,A,AGREE,8.412e-16,0.000e+00,l/n,0.0006,
+gaussian,elastic_net,irls,5,B,AGREE,4.179e-12,1.110e-16,l/n|sd,0.0009,
+gaussian,elastic_net,irls,5,C,AGREE,1.203e-09,-1.110e-16,l/n,0.0007,
+gaussian,elastic_net,lbfgs,5,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,elastic_net,lbfgs,5,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,elastic_net,lbfgs,5,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,elastic_net,ccd,5,A,AGREE,2.191e-11,0.000e+00,l/n,0.0010,
+gaussian,elastic_net,ccd,5,B,AGREE,6.490e-12,1.110e-16,l/n|sd,0.0010,
+gaussian,elastic_net,ccd,5,C,AGREE,3.603e-07,3.875e-14,l/n,0.0094,
+gaussian,elastic_net,cmaes,5,A,AGREE,8.412e-16,0.000e+00,l/n,0.0064,
+gaussian,elastic_net,cmaes,5,B,AGREE,4.179e-12,1.110e-16,l/n|sd,0.0081,
+gaussian,elastic_net,cmaes,5,C,AGREE,1.203e-09,-1.110e-16,l/n,0.0132,
+gaussian,elastic_net,shade,5,A,AGREE,8.412e-16,0.000e+00,l/n,0.0195,
+gaussian,elastic_net,shade,5,B,AGREE,4.179e-12,1.110e-16,l/n|sd,0.0285,
+gaussian,elastic_net,shade,5,C,AGREE,1.203e-09,-1.110e-16,l/n,0.0179,
+gaussian,elastic_net,nes,5,A,AGREE,8.412e-16,0.000e+00,l/n,0.0067,
+gaussian,elastic_net,nes,5,B,AGREE,4.179e-12,1.110e-16,l/n|sd,0.0076,
+gaussian,elastic_net,nes,5,C,AGREE,1.203e-09,-1.110e-16,l/n,0.0088,
+gaussian,elastic_net,ga,5,A,AGREE,3.402e-09,0.000e+00,l/n,0.0283,
+gaussian,elastic_net,ga,5,B,AGREE,4.252e-12,1.110e-16,l/n|sd,0.0342,
+gaussian,elastic_net,ga,5,C,AGREE,1.203e-09,-1.110e-16,l/n,0.0305,
+gaussian,group,irls,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,irls,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,irls,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,lbfgs,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,lbfgs,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,lbfgs,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,ccd,5,A,AGREE,3.331e-08,-1.364e-15,documented,0.0012,
+gaussian,group,ccd,5,B,CLOSE,2.053e-04,-1.164e-08,documented|sd,0.0018,
+gaussian,group,ccd,5,C,DIFFER,3.510e-03,-2.437e-06,documented,0.6762,
+gaussian,group,cmaes,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,cmaes,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,cmaes,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,shade,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,shade,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,shade,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,nes,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,nes,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,nes,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,ga,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,ga,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,ga,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,none,irls,30,A,AGREE,8.453e-16,0.000e+00,,0.0241,
+gaussian,none,irls,30,B,AGREE,6.435e-16,0.000e+00,,0.0023,
+gaussian,none,irls,30,C,AGREE,9.337e-14,0.000e+00,,0.0014,
+gaussian,none,lbfgs,30,A,CLOSE,2.652e-06,1.773e-11,,0.0019,
+gaussian,none,lbfgs,30,B,CLOSE,3.193e-06,1.773e-11,,0.0024,
+gaussian,none,lbfgs,30,C,AGREE,9.127e-14,0.000e+00,,0.0190,
+gaussian,none,ccd,30,A,AGREE,2.320e-09,5.551e-17,,0.0073,
+gaussian,none,ccd,30,B,AGREE,5.972e-10,0.000e+00,,0.0110,
+gaussian,none,ccd,30,C,CLOSE,1.260e-06,1.351e-13,,0.5559,
+gaussian,none,cmaes,30,A,AGREE,8.666e-16,0.000e+00,,0.0374,
+gaussian,none,cmaes,30,B,AGREE,7.020e-16,0.000e+00,,0.0445,
+gaussian,none,cmaes,30,C,AGREE,9.127e-14,0.000e+00,,0.0368,
+gaussian,none,shade,30,A,AGREE,8.666e-16,0.000e+00,,0.0551,
+gaussian,none,shade,30,B,AGREE,7.020e-16,0.000e+00,,0.0705,
+gaussian,none,shade,30,C,AGREE,9.127e-14,0.000e+00,,0.0530,
+gaussian,none,nes,30,A,AGREE,8.666e-16,0.000e+00,,0.0336,
+gaussian,none,nes,30,B,AGREE,7.020e-16,0.000e+00,,0.0450,
+gaussian,none,nes,30,C,AGREE,9.127e-14,0.000e+00,,0.0291,
+gaussian,none,ga,30,A,AGREE,2.148e-08,3.331e-16,,0.0792,
+gaussian,none,ga,30,B,AGREE,2.960e-09,0.000e+00,,0.1192,
+gaussian,none,ga,30,C,AGREE,1.879e-09,1.110e-16,,0.0828,
+gaussian,ridge,irls,30,A,AGREE,7.955e-16,0.000e+00,l/n,0.0017,ref=own
+gaussian,ridge,irls,30,B,AGREE,1.654e-14,-1.110e-16,l/n|sd,0.0020,ref=own
+gaussian,ridge,irls,30,C,AGREE,1.045e-13,0.000e+00,l/n,0.0017,ref=own
+gaussian,ridge,lbfgs,30,A,CLOSE,1.937e-06,1.018e-11,l/n,0.0038,ref=own
+gaussian,ridge,lbfgs,30,B,CLOSE,2.237e-06,1.018e-11,l/n|sd,0.0026,ref=own
+gaussian,ridge,lbfgs,30,C,AGREE,1.015e-13,0.000e+00,l/n,0.0238,ref=own
+gaussian,ridge,ccd,30,A,AGREE,1.219e-09,0.000e+00,l/n,0.0080,ref=own
+gaussian,ridge,ccd,30,B,AGREE,3.262e-10,-1.110e-16,l/n|sd,0.0121,ref=own
+gaussian,ridge,ccd,30,C,CLOSE,1.208e-06,1.185e-13,l/n,0.5154,ref=own
+gaussian,ridge,cmaes,30,A,AGREE,6.819e-16,0.000e+00,l/n,0.0349,ref=own
+gaussian,ridge,cmaes,30,B,AGREE,1.618e-14,-1.110e-16,l/n|sd,0.0428,ref=own
+gaussian,ridge,cmaes,30,C,AGREE,1.015e-13,0.000e+00,l/n,0.0364,ref=own
+gaussian,ridge,shade,30,A,AGREE,6.819e-16,0.000e+00,l/n,0.0562,ref=own
+gaussian,ridge,shade,30,B,AGREE,1.618e-14,-1.110e-16,l/n|sd,0.0732,ref=own
+gaussian,ridge,shade,30,C,AGREE,1.015e-13,0.000e+00,l/n,0.0557,ref=own
+gaussian,ridge,nes,30,A,AGREE,6.819e-16,0.000e+00,l/n,0.0343,ref=own
+gaussian,ridge,nes,30,B,AGREE,1.618e-14,-1.110e-16,l/n|sd,0.0452,ref=own
+gaussian,ridge,nes,30,C,AGREE,1.015e-13,0.000e+00,l/n,0.0356,ref=own
+gaussian,ridge,ga,30,A,AGREE,9.523e-09,1.110e-16,l/n,0.0974,ref=own
+gaussian,ridge,ga,30,B,AGREE,2.694e-08,2.220e-16,l/n|sd,0.1145,ref=own
+gaussian,ridge,ga,30,C,AGREE,2.804e-13,0.000e+00,l/n,0.0830,ref=own
+gaussian,lasso,irls,30,A,AGREE,2.776e-12,0.000e+00,l/n,0.0022,
+gaussian,lasso,irls,30,B,AGREE,4.741e-12,0.000e+00,l/n|sd,0.0034,ref=own
+gaussian,lasso,irls,30,C,AGREE,3.419e-09,0.000e+00,l/n,0.0034,ref=own
+gaussian,lasso,lbfgs,30,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,lbfgs,30,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,lbfgs,30,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,lasso,ccd,30,A,AGREE,1.562e-10,0.000e+00,l/n,0.0064,
+gaussian,lasso,ccd,30,B,AGREE,1.361e-10,0.000e+00,l/n|sd,0.0086,ref=own
+gaussian,lasso,ccd,30,C,AGREE,9.653e-07,8.671e-14,l/n,0.2908,ref=own
+gaussian,lasso,cmaes,30,A,AGREE,2.776e-12,0.000e+00,l/n,0.0306,
+gaussian,lasso,cmaes,30,B,AGREE,4.741e-12,0.000e+00,l/n|sd,0.0397,ref=own
+gaussian,lasso,cmaes,30,C,AGREE,3.419e-09,0.000e+00,l/n,0.0337,ref=own
+gaussian,lasso,shade,30,A,AGREE,2.776e-12,0.000e+00,l/n,0.0518,
+gaussian,lasso,shade,30,B,AGREE,4.741e-12,0.000e+00,l/n|sd,0.0755,ref=own
+gaussian,lasso,shade,30,C,AGREE,3.419e-09,0.000e+00,l/n,0.0558,ref=own
+gaussian,lasso,nes,30,A,AGREE,2.776e-12,0.000e+00,l/n,0.0311,
+gaussian,lasso,nes,30,B,AGREE,4.741e-12,0.000e+00,l/n|sd,0.0457,ref=own
+gaussian,lasso,nes,30,C,AGREE,3.419e-09,0.000e+00,l/n,0.0313,ref=own
+gaussian,lasso,ga,30,A,AGREE,7.380e-09,1.110e-16,l/n,0.0776,
+gaussian,lasso,ga,30,B,AGREE,2.083e-09,0.000e+00,l/n|sd,0.1315,ref=own
+gaussian,lasso,ga,30,C,AGREE,3.419e-09,0.000e+00,l/n,0.0902,ref=own
+gaussian,elastic_net,irls,30,A,AGREE,1.924e-13,1.110e-16,l/n,0.0028,
+gaussian,elastic_net,irls,30,B,AGREE,3.166e-13,0.000e+00,l/n|sd,0.0022,ref=own
+gaussian,elastic_net,irls,30,C,AGREE,2.952e-09,-1.110e-16,l/n,0.0026,ref=own
+gaussian,elastic_net,lbfgs,30,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,elastic_net,lbfgs,30,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,elastic_net,lbfgs,30,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gaussian,elastic_net,ccd,30,A,AGREE,3.593e-11,0.000e+00,l/n,0.0059,
+gaussian,elastic_net,ccd,30,B,AGREE,7.554e-11,-1.110e-16,l/n|sd,0.0084,ref=own
+gaussian,elastic_net,ccd,30,C,AGREE,8.883e-07,7.205e-14,l/n,0.2537,ref=own
+gaussian,elastic_net,cmaes,30,A,AGREE,1.924e-13,1.110e-16,l/n,0.0396,
+gaussian,elastic_net,cmaes,30,B,AGREE,3.166e-13,0.000e+00,l/n|sd,0.0450,ref=own
+gaussian,elastic_net,cmaes,30,C,AGREE,2.952e-09,-1.110e-16,l/n,0.0334,ref=own
+gaussian,elastic_net,shade,30,A,AGREE,1.924e-13,1.110e-16,l/n,0.0522,
+gaussian,elastic_net,shade,30,B,AGREE,3.166e-13,0.000e+00,l/n|sd,0.0730,ref=own
+gaussian,elastic_net,shade,30,C,AGREE,2.952e-09,-1.110e-16,l/n,0.0529,ref=own
+gaussian,elastic_net,nes,30,A,AGREE,1.924e-13,1.110e-16,l/n,0.0405,
+gaussian,elastic_net,nes,30,B,AGREE,3.166e-13,0.000e+00,l/n|sd,0.0393,ref=own
+gaussian,elastic_net,nes,30,C,AGREE,2.952e-09,-1.110e-16,l/n,0.0322,ref=own
+gaussian,elastic_net,ga,30,A,AGREE,1.223e-09,0.000e+00,l/n,0.0789,
+gaussian,elastic_net,ga,30,B,AGREE,3.723e-10,0.000e+00,l/n|sd,0.1118,ref=own
+gaussian,elastic_net,ga,30,C,AGREE,2.952e-09,0.000e+00,l/n,0.0797,ref=own
+gaussian,group,irls,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,irls,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,irls,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,lbfgs,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,lbfgs,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,lbfgs,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,ccd,30,A,AGREE,6.688e-09,0.000e+00,documented,0.0047,
+gaussian,group,ccd,30,B,DIFFER,2.745e-03,-1.528e-06,documented|sd,0.0070,
+gaussian,group,ccd,30,C,DIFFER,1.789e-03,-2.848e-07,documented,9.8776,
+gaussian,group,cmaes,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,cmaes,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,cmaes,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,shade,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,shade,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,shade,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,nes,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,nes,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,nes,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,ga,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,ga,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gaussian,group,ga,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,none,irls,5,A,AGREE,3.697e-15,1.110e-16,,0.0019,
+binomial,none,irls,5,B,AGREE,3.300e-15,0.000e+00,,0.0021,
+binomial,none,irls,5,C,AGREE,5.988e-14,1.110e-16,,0.0018,
+binomial,none,lbfgs,5,A,AGREE,1.366e-07,2.998e-15,,0.0023,
+binomial,none,lbfgs,5,B,AGREE,6.262e-08,2.887e-15,,0.0027,
+binomial,none,lbfgs,5,C,CLOSE,1.034e-04,6.138e-09,,0.0107,
+binomial,none,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,none,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,none,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,none,cmaes,5,A,AGREE,3.697e-15,1.110e-16,,0.0318,
+binomial,none,cmaes,5,B,AGREE,3.300e-15,0.000e+00,,0.0359,
+binomial,none,cmaes,5,C,AGREE,5.988e-14,1.110e-16,,0.0333,
+binomial,none,shade,5,A,AGREE,3.697e-15,1.110e-16,,0.0846,
+binomial,none,shade,5,B,AGREE,3.300e-15,0.000e+00,,0.1047,
+binomial,none,shade,5,C,AGREE,5.988e-14,1.110e-16,,0.0908,
+binomial,none,nes,5,A,AGREE,3.697e-15,1.110e-16,,0.0341,
+binomial,none,nes,5,B,AGREE,3.300e-15,0.000e+00,,0.0386,
+binomial,none,nes,5,C,AGREE,5.988e-14,1.110e-16,,0.0349,
+binomial,none,ga,5,A,AGREE,4.893e-12,0.000e+00,,0.1411,
+binomial,none,ga,5,B,AGREE,6.171e-10,0.000e+00,,0.1648,
+binomial,none,ga,5,C,AGREE,8.228e-09,2.220e-16,,0.1322,
+binomial,ridge,irls,5,A,AGREE,5.234e-12,0.000e+00,l/n,0.0013,ref=own
+binomial,ridge,irls,5,B,AGREE,5.711e-12,0.000e+00,l/n|sd,0.0013,ref=own
+binomial,ridge,irls,5,C,AGREE,1.125e-10,0.000e+00,l/n,0.0017,ref=own
+binomial,ridge,lbfgs,5,A,CLOSE,1.401e-06,1.465e-13,l/n,0.0015,ref=own
+binomial,ridge,lbfgs,5,B,AGREE,2.352e-07,1.465e-13,l/n|sd,0.0017,ref=own
+binomial,ridge,lbfgs,5,C,CLOSE,1.160e-04,1.040e-09,l/n,0.0064,ref=own
+binomial,ridge,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,cmaes,5,A,AGREE,5.234e-12,0.000e+00,l/n,0.0519,ref=own
+binomial,ridge,cmaes,5,B,AGREE,5.711e-12,0.000e+00,l/n|sd,0.0378,ref=own
+binomial,ridge,cmaes,5,C,AGREE,1.125e-10,0.000e+00,l/n,0.0381,ref=own
+binomial,ridge,shade,5,A,AGREE,5.234e-12,0.000e+00,l/n,0.0870,ref=own
+binomial,ridge,shade,5,B,AGREE,5.711e-12,0.000e+00,l/n|sd,0.1072,ref=own
+binomial,ridge,shade,5,C,AGREE,1.125e-10,0.000e+00,l/n,0.0908,ref=own
+binomial,ridge,nes,5,A,AGREE,5.234e-12,0.000e+00,l/n,0.0366,ref=own
+binomial,ridge,nes,5,B,AGREE,5.711e-12,0.000e+00,l/n|sd,0.0420,ref=own
+binomial,ridge,nes,5,C,AGREE,1.125e-10,0.000e+00,l/n,0.0336,ref=own
+binomial,ridge,ga,5,A,AGREE,4.475e-09,-1.110e-16,l/n,0.1391,ref=own
+binomial,ridge,ga,5,B,AGREE,2.166e-09,1.110e-16,l/n|sd,0.1614,ref=own
+binomial,ridge,ga,5,C,AGREE,2.095e-09,0.000e+00,l/n,0.1412,ref=own
+binomial,lasso,irls,5,A,AGREE,5.354e-11,1.110e-16,l/n,0.0014,
+binomial,lasso,irls,5,B,AGREE,5.320e-11,-1.110e-16,l/n|sd,0.0020,ref=own
+binomial,lasso,irls,5,C,AGREE,1.772e-09,0.000e+00,l/n,0.0016,ref=own
+binomial,lasso,lbfgs,5,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,lbfgs,5,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,lbfgs,5,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,cmaes,5,A,AGREE,5.354e-11,1.110e-16,l/n,0.0344,
+binomial,lasso,cmaes,5,B,AGREE,5.320e-11,-1.110e-16,l/n|sd,0.0411,ref=own
+binomial,lasso,cmaes,5,C,AGREE,1.772e-09,0.000e+00,l/n,0.0340,ref=own
+binomial,lasso,shade,5,A,AGREE,5.354e-11,1.110e-16,l/n,0.0903,
+binomial,lasso,shade,5,B,AGREE,5.320e-11,-1.110e-16,l/n|sd,0.1189,ref=own
+binomial,lasso,shade,5,C,AGREE,1.772e-09,0.000e+00,l/n,0.0877,ref=own
+binomial,lasso,nes,5,A,AGREE,5.354e-11,1.110e-16,l/n,0.0316,
+binomial,lasso,nes,5,B,AGREE,5.320e-11,-1.110e-16,l/n|sd,0.0401,ref=own
+binomial,lasso,nes,5,C,AGREE,1.772e-09,0.000e+00,l/n,0.0331,ref=own
+binomial,lasso,ga,5,A,AGREE,5.354e-11,1.110e-16,l/n,0.1323,
+binomial,lasso,ga,5,B,AGREE,5.320e-11,-1.110e-16,l/n|sd,0.1589,ref=own
+binomial,lasso,ga,5,C,AGREE,6.703e-09,-1.110e-16,l/n,0.1340,ref=own
+binomial,elastic_net,irls,5,A,AGREE,4.795e-14,0.000e+00,l/n,0.0012,
+binomial,elastic_net,irls,5,B,AGREE,1.115e-14,-1.110e-16,l/n|sd,0.0012,ref=own
+binomial,elastic_net,irls,5,C,AGREE,8.265e-10,0.000e+00,l/n,0.0012,ref=own
+binomial,elastic_net,lbfgs,5,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,elastic_net,lbfgs,5,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,elastic_net,lbfgs,5,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,elastic_net,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,elastic_net,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,elastic_net,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,elastic_net,cmaes,5,A,AGREE,4.795e-14,0.000e+00,l/n,0.0310,
+binomial,elastic_net,cmaes,5,B,AGREE,1.115e-14,-1.110e-16,l/n|sd,0.0362,ref=own
+binomial,elastic_net,cmaes,5,C,AGREE,8.265e-10,0.000e+00,l/n,0.0324,ref=own
+binomial,elastic_net,shade,5,A,AGREE,4.795e-14,0.000e+00,l/n,0.0819,
+binomial,elastic_net,shade,5,B,AGREE,1.115e-14,-1.110e-16,l/n|sd,0.1080,ref=own
+binomial,elastic_net,shade,5,C,AGREE,8.265e-10,0.000e+00,l/n,0.0843,ref=own
+binomial,elastic_net,nes,5,A,AGREE,4.795e-14,0.000e+00,l/n,0.0319,
+binomial,elastic_net,nes,5,B,AGREE,1.115e-14,-1.110e-16,l/n|sd,0.0380,ref=own
+binomial,elastic_net,nes,5,C,AGREE,8.265e-10,0.000e+00,l/n,0.0307,ref=own
+binomial,elastic_net,ga,5,A,AGREE,3.672e-08,0.000e+00,l/n,0.1277,
+binomial,elastic_net,ga,5,B,AGREE,1.800e-08,-1.110e-16,l/n|sd,0.1606,ref=own
+binomial,elastic_net,ga,5,C,AGREE,8.265e-10,-1.110e-16,l/n,0.1301,ref=own
+binomial,group,irls,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,irls,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,irls,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,lbfgs,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,lbfgs,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,lbfgs,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,group,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,group,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,group,cmaes,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,cmaes,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,cmaes,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,shade,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,shade,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,shade,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,nes,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,nes,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,nes,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,ga,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,ga,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,ga,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,none,irls,30,A,AGREE,2.860e-15,-5.551e-17,,0.0056,
+binomial,none,irls,30,B,AGREE,2.180e-15,0.000e+00,,0.0058,
+binomial,none,irls,30,C,AGREE,7.373e-14,0.000e+00,,0.0056,
+binomial,none,lbfgs,30,A,CLOSE,2.749e-06,6.750e-12,,0.0064,
+binomial,none,lbfgs,30,B,CLOSE,1.399e-06,6.750e-12,,0.0082,
+binomial,none,lbfgs,30,C,AGREE,7.373e-14,0.000e+00,,0.0683,
+binomial,none,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,none,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,none,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,none,cmaes,30,A,AGREE,2.860e-15,-5.551e-17,,0.1149,
+binomial,none,cmaes,30,B,AGREE,2.180e-15,0.000e+00,,0.1422,
+binomial,none,cmaes,30,C,AGREE,7.373e-14,0.000e+00,,0.1133,
+binomial,none,shade,30,A,AGREE,2.860e-15,-5.551e-17,,0.2041,
+binomial,none,shade,30,B,AGREE,2.180e-15,0.000e+00,,0.2411,
+binomial,none,shade,30,C,AGREE,7.373e-14,0.000e+00,,0.1906,
+binomial,none,nes,30,A,AGREE,2.860e-15,-5.551e-17,,0.1167,
+binomial,none,nes,30,B,AGREE,2.180e-15,0.000e+00,,0.1425,
+binomial,none,nes,30,C,AGREE,7.373e-14,0.000e+00,,0.1193,
+binomial,none,ga,30,A,AGREE,6.768e-09,5.551e-17,,0.3290,
+binomial,none,ga,30,B,AGREE,1.673e-08,-5.551e-17,,0.3967,
+binomial,none,ga,30,C,AGREE,6.579e-09,0.000e+00,,0.3216,
+binomial,ridge,irls,30,A,AGREE,2.524e-09,1.110e-16,l/n,0.0044,ref=own
+binomial,ridge,irls,30,B,AGREE,3.834e-09,0.000e+00,l/n|sd,0.0092,ref=own
+binomial,ridge,irls,30,C,AGREE,9.641e-14,1.110e-16,l/n,0.0046,ref=own
+binomial,ridge,lbfgs,30,A,CLOSE,1.236e-05,3.036e-11,l/n,0.0038,ref=own
+binomial,ridge,lbfgs,30,B,CLOSE,1.796e-05,3.036e-11,l/n|sd,0.0042,ref=own
+binomial,ridge,lbfgs,30,C,AGREE,9.641e-14,1.110e-16,l/n,0.0609,ref=own
+binomial,ridge,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,ridge,cmaes,30,A,AGREE,2.524e-09,1.110e-16,l/n,0.1131,ref=own
+binomial,ridge,cmaes,30,B,AGREE,3.834e-09,0.000e+00,l/n|sd,0.1364,ref=own
+binomial,ridge,cmaes,30,C,AGREE,9.641e-14,1.110e-16,l/n,0.1076,ref=own
+binomial,ridge,shade,30,A,AGREE,2.524e-09,1.110e-16,l/n,0.1971,ref=own
+binomial,ridge,shade,30,B,AGREE,3.834e-09,0.000e+00,l/n|sd,0.2398,ref=own
+binomial,ridge,shade,30,C,AGREE,9.641e-14,1.110e-16,l/n,0.1946,ref=own
+binomial,ridge,nes,30,A,AGREE,2.524e-09,1.110e-16,l/n,0.1157,ref=own
+binomial,ridge,nes,30,B,AGREE,3.834e-09,0.000e+00,l/n|sd,0.1350,ref=own
+binomial,ridge,nes,30,C,AGREE,9.641e-14,1.110e-16,l/n,0.1053,ref=own
+binomial,ridge,ga,30,A,AGREE,3.358e-09,1.110e-16,l/n,0.3131,ref=own
+binomial,ridge,ga,30,B,AGREE,3.252e-09,0.000e+00,l/n|sd,0.3757,ref=own
+binomial,ridge,ga,30,C,AGREE,5.718e-09,1.110e-16,l/n,0.3039,ref=own
+binomial,lasso,irls,30,A,AGREE,3.258e-12,0.000e+00,l/n,0.0036,
+binomial,lasso,irls,30,B,AGREE,3.546e-12,0.000e+00,l/n|sd,0.0046,ref=own
+binomial,lasso,irls,30,C,AGREE,7.613e-10,0.000e+00,l/n,0.0082,ref=own
+binomial,lasso,lbfgs,30,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,lbfgs,30,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,lbfgs,30,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,lasso,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,lasso,cmaes,30,A,AGREE,3.258e-12,0.000e+00,l/n,0.1104,
+binomial,lasso,cmaes,30,B,AGREE,3.546e-12,0.000e+00,l/n|sd,0.1327,ref=own
+binomial,lasso,cmaes,30,C,AGREE,7.613e-10,0.000e+00,l/n,0.1133,ref=own
+binomial,lasso,shade,30,A,AGREE,3.258e-12,0.000e+00,l/n,0.1970,
+binomial,lasso,shade,30,B,AGREE,3.546e-12,0.000e+00,l/n|sd,0.2423,ref=own
+binomial,lasso,shade,30,C,AGREE,7.613e-10,0.000e+00,l/n,0.1885,ref=own
+binomial,lasso,nes,30,A,AGREE,3.258e-12,0.000e+00,l/n,0.1131,
+binomial,lasso,nes,30,B,AGREE,3.546e-12,0.000e+00,l/n|sd,0.1423,ref=own
+binomial,lasso,nes,30,C,AGREE,7.613e-10,0.000e+00,l/n,0.1089,ref=own
+binomial,lasso,ga,30,A,AGREE,3.258e-12,0.000e+00,l/n,0.3085,
+binomial,lasso,ga,30,B,AGREE,3.546e-12,0.000e+00,l/n|sd,0.3711,ref=own
+binomial,lasso,ga,30,C,AGREE,2.433e-09,1.110e-16,l/n,0.3097,ref=own
+binomial,elastic_net,irls,30,A,AGREE,7.853e-12,0.000e+00,l/n,0.0031,
+binomial,elastic_net,irls,30,B,AGREE,2.909e-12,-2.220e-16,l/n|sd,0.0040,ref=own
+binomial,elastic_net,irls,30,C,AGREE,9.485e-09,-2.220e-16,l/n,0.0053,ref=own
+binomial,elastic_net,lbfgs,30,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,elastic_net,lbfgs,30,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,elastic_net,lbfgs,30,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+binomial,elastic_net,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,elastic_net,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,elastic_net,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,elastic_net,cmaes,30,A,AGREE,7.853e-12,0.000e+00,l/n,0.1100,
+binomial,elastic_net,cmaes,30,B,AGREE,2.909e-12,-2.220e-16,l/n|sd,0.1374,ref=own
+binomial,elastic_net,cmaes,30,C,AGREE,9.485e-09,-2.220e-16,l/n,0.1147,ref=own
+binomial,elastic_net,shade,30,A,AGREE,7.853e-12,0.000e+00,l/n,0.1975,
+binomial,elastic_net,shade,30,B,AGREE,2.909e-12,-2.220e-16,l/n|sd,0.2751,ref=own
+binomial,elastic_net,shade,30,C,AGREE,9.485e-09,-2.220e-16,l/n,0.2134,ref=own
+binomial,elastic_net,nes,30,A,AGREE,7.853e-12,0.000e+00,l/n,0.1262,
+binomial,elastic_net,nes,30,B,AGREE,2.909e-12,-2.220e-16,l/n|sd,0.1572,ref=own
+binomial,elastic_net,nes,30,C,AGREE,9.485e-09,-2.220e-16,l/n,0.1210,ref=own
+binomial,elastic_net,ga,30,A,AGREE,3.589e-08,1.110e-16,l/n,0.4771,
+binomial,elastic_net,ga,30,B,AGREE,2.204e-08,-1.110e-16,l/n|sd,0.6059,ref=own
+binomial,elastic_net,ga,30,C,AGREE,2.973e-08,0.000e+00,l/n,0.3369,ref=own
+binomial,group,irls,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,irls,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,irls,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,lbfgs,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,lbfgs,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,lbfgs,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,group,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,group,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Binomial response family
+binomial,group,cmaes,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,cmaes,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,cmaes,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,shade,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,shade,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,shade,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,nes,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,nes,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,nes,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,ga,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,ga,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+binomial,group,ga,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,none,irls,5,A,AGREE,1.737e-15,0.000e+00,,0.0028,
+poisson,none,irls,5,B,AGREE,1.483e-15,0.000e+00,,0.0031,
+poisson,none,irls,5,C,AGREE,9.960e-15,0.000e+00,,0.0025,
+poisson,none,lbfgs,5,A,CLOSE,3.657e-06,5.912e-12,,0.0034,
+poisson,none,lbfgs,5,B,AGREE,8.363e-07,5.912e-12,,0.0039,
+poisson,none,lbfgs,5,C,CLOSE,7.383e-06,1.330e-10,,0.0127,
+poisson,none,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,none,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,none,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,none,cmaes,5,A,AGREE,1.737e-15,0.000e+00,,0.0427,
+poisson,none,cmaes,5,B,AGREE,1.483e-15,0.000e+00,,0.0461,
+poisson,none,cmaes,5,C,AGREE,9.960e-15,0.000e+00,,0.0418,
+poisson,none,shade,5,A,AGREE,1.737e-15,0.000e+00,,0.1073,
+poisson,none,shade,5,B,AGREE,1.483e-15,0.000e+00,,0.1239,
+poisson,none,shade,5,C,AGREE,9.960e-15,0.000e+00,,0.1221,
+poisson,none,nes,5,A,AGREE,1.737e-15,0.000e+00,,0.0462,
+poisson,none,nes,5,B,AGREE,1.483e-15,0.000e+00,,0.0489,
+poisson,none,nes,5,C,AGREE,9.960e-15,0.000e+00,,0.0392,
+poisson,none,ga,5,A,AGREE,1.341e-08,0.000e+00,,0.1917,
+poisson,none,ga,5,B,AGREE,3.077e-09,1.110e-16,,0.2085,
+poisson,none,ga,5,C,AGREE,3.574e-10,0.000e+00,,0.1801,
+poisson,ridge,irls,5,A,AGREE,2.155e-15,0.000e+00,l/n,0.0032,ref=own
+poisson,ridge,irls,5,B,AGREE,4.293e-15,-1.110e-16,l/n|sd,0.0020,ref=own
+poisson,ridge,irls,5,C,AGREE,6.404e-15,1.110e-16,l/n,0.0032,ref=own
+poisson,ridge,lbfgs,5,A,CLOSE,2.724e-06,4.297e-12,l/n,0.0031,ref=own
+poisson,ridge,lbfgs,5,B,AGREE,7.435e-07,4.297e-12,l/n|sd,0.0071,ref=own
+poisson,ridge,lbfgs,5,C,CLOSE,2.226e-05,2.548e-10,l/n,0.0117,ref=own
+poisson,ridge,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,cmaes,5,A,AGREE,2.155e-15,0.000e+00,l/n,0.0430,ref=own
+poisson,ridge,cmaes,5,B,AGREE,4.293e-15,-1.110e-16,l/n|sd,0.0570,ref=own
+poisson,ridge,cmaes,5,C,AGREE,6.404e-15,1.110e-16,l/n,0.0773,ref=own
+poisson,ridge,shade,5,A,AGREE,2.155e-15,0.000e+00,l/n,0.1851,ref=own
+poisson,ridge,shade,5,B,AGREE,4.293e-15,-1.110e-16,l/n|sd,0.1587,ref=own
+poisson,ridge,shade,5,C,AGREE,6.404e-15,1.110e-16,l/n,0.1858,ref=own
+poisson,ridge,nes,5,A,AGREE,2.155e-15,0.000e+00,l/n,0.0683,ref=own
+poisson,ridge,nes,5,B,AGREE,4.293e-15,-1.110e-16,l/n|sd,0.0573,ref=own
+poisson,ridge,nes,5,C,AGREE,6.404e-15,1.110e-16,l/n,0.0440,ref=own
+poisson,ridge,ga,5,A,AGREE,2.229e-09,0.000e+00,l/n,0.1940,ref=own
+poisson,ridge,ga,5,B,AGREE,2.056e-09,-1.110e-16,l/n|sd,0.2144,ref=own
+poisson,ridge,ga,5,C,AGREE,4.334e-09,2.220e-16,l/n,0.2060,ref=own
+poisson,lasso,irls,5,A,AGREE,4.753e-11,0.000e+00,l/n,0.0024,
+poisson,lasso,irls,5,B,AGREE,2.870e-12,1.110e-16,l/n|sd,0.0016,ref=own
+poisson,lasso,irls,5,C,AGREE,1.274e-08,0.000e+00,l/n,0.0025,
+poisson,lasso,lbfgs,5,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,lbfgs,5,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,lbfgs,5,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,cmaes,5,A,AGREE,4.753e-11,0.000e+00,l/n,0.0305,
+poisson,lasso,cmaes,5,B,AGREE,2.870e-12,1.110e-16,l/n|sd,0.0437,ref=own
+poisson,lasso,cmaes,5,C,AGREE,1.274e-08,0.000e+00,l/n,0.0284,
+poisson,lasso,shade,5,A,AGREE,4.753e-11,0.000e+00,l/n,0.0863,
+poisson,lasso,shade,5,B,AGREE,2.870e-12,1.110e-16,l/n|sd,0.0938,ref=own
+poisson,lasso,shade,5,C,AGREE,1.274e-08,0.000e+00,l/n,0.0828,
+poisson,lasso,nes,5,A,AGREE,4.753e-11,0.000e+00,l/n,0.0299,
+poisson,lasso,nes,5,B,AGREE,2.870e-12,1.110e-16,l/n|sd,0.0341,ref=own
+poisson,lasso,nes,5,C,AGREE,1.274e-08,0.000e+00,l/n,0.0302,
+poisson,lasso,ga,5,A,AGREE,7.249e-11,0.000e+00,l/n,0.1323,
+poisson,lasso,ga,5,B,AGREE,1.763e-11,1.110e-16,l/n|sd,0.1575,ref=own
+poisson,lasso,ga,5,C,AGREE,1.382e-08,2.220e-16,l/n,0.1275,
+poisson,elastic_net,irls,5,A,AGREE,2.254e-11,0.000e+00,l/n,0.0012,ref=own
+poisson,elastic_net,irls,5,B,AGREE,1.370e-12,0.000e+00,l/n|sd,0.0012,ref=own
+poisson,elastic_net,irls,5,C,AGREE,1.163e-09,-1.110e-16,l/n,0.0014,
+poisson,elastic_net,lbfgs,5,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,elastic_net,lbfgs,5,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,elastic_net,lbfgs,5,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,elastic_net,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,elastic_net,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,elastic_net,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,elastic_net,cmaes,5,A,AGREE,2.254e-11,0.000e+00,l/n,0.0294,ref=own
+poisson,elastic_net,cmaes,5,B,AGREE,1.370e-12,0.000e+00,l/n|sd,0.0357,ref=own
+poisson,elastic_net,cmaes,5,C,AGREE,1.163e-09,-1.110e-16,l/n,0.0310,
+poisson,elastic_net,shade,5,A,AGREE,2.254e-11,0.000e+00,l/n,0.0776,ref=own
+poisson,elastic_net,shade,5,B,AGREE,1.370e-12,0.000e+00,l/n|sd,0.0931,ref=own
+poisson,elastic_net,shade,5,C,AGREE,1.163e-09,-1.110e-16,l/n,0.0777,
+poisson,elastic_net,nes,5,A,AGREE,2.254e-11,0.000e+00,l/n,0.0293,ref=own
+poisson,elastic_net,nes,5,B,AGREE,1.370e-12,0.000e+00,l/n|sd,0.0328,ref=own
+poisson,elastic_net,nes,5,C,AGREE,1.163e-09,-1.110e-16,l/n,0.0285,
+poisson,elastic_net,ga,5,A,AGREE,2.642e-08,4.441e-16,l/n,0.1281,ref=own
+poisson,elastic_net,ga,5,B,AGREE,2.080e-10,1.110e-16,l/n|sd,0.1505,ref=own
+poisson,elastic_net,ga,5,C,AGREE,1.426e-09,0.000e+00,l/n,0.1244,
+poisson,group,irls,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,irls,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,irls,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,lbfgs,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,lbfgs,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,lbfgs,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,group,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,group,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,group,cmaes,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,cmaes,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,cmaes,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,shade,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,shade,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,shade,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,nes,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,nes,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,nes,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,ga,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,ga,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,ga,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,none,irls,30,A,AGREE,3.918e-12,0.000e+00,,0.0071,
+poisson,none,irls,30,B,AGREE,1.010e-12,1.110e-16,,0.0112,
+poisson,none,irls,30,C,AGREE,1.139e-12,0.000e+00,,0.0066,
+poisson,none,lbfgs,30,A,CLOSE,4.577e-06,2.893e-11,,0.0056,
+poisson,none,lbfgs,30,B,CLOSE,6.798e-06,2.893e-11,,0.0063,
+poisson,none,lbfgs,30,C,AGREE,1.139e-12,0.000e+00,,0.0695,
+poisson,none,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,none,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,none,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,none,cmaes,30,A,AGREE,3.918e-12,0.000e+00,,0.1146,
+poisson,none,cmaes,30,B,AGREE,1.010e-12,1.110e-16,,0.1326,
+poisson,none,cmaes,30,C,AGREE,1.139e-12,0.000e+00,,0.1111,
+poisson,none,shade,30,A,AGREE,3.918e-12,0.000e+00,,0.1766,
+poisson,none,shade,30,B,AGREE,1.010e-12,1.110e-16,,0.2344,
+poisson,none,shade,30,C,AGREE,1.139e-12,0.000e+00,,0.1839,
+poisson,none,nes,30,A,AGREE,3.918e-12,0.000e+00,,0.1008,
+poisson,none,nes,30,B,AGREE,1.010e-12,1.110e-16,,0.1445,
+poisson,none,nes,30,C,AGREE,1.139e-12,0.000e+00,,0.1039,
+poisson,none,ga,30,A,AGREE,1.248e-09,-1.110e-16,,0.2638,
+poisson,none,ga,30,B,AGREE,1.010e-12,0.000e+00,,0.3783,
+poisson,none,ga,30,C,AGREE,2.566e-12,0.000e+00,,0.2696,
+poisson,ridge,irls,30,A,AGREE,1.598e-12,1.110e-16,l/n,0.0036,ref=own
+poisson,ridge,irls,30,B,AGREE,4.250e-13,0.000e+00,l/n|sd,0.0051,ref=own
+poisson,ridge,irls,30,C,AGREE,6.412e-13,1.110e-16,l/n,0.0063,ref=own
+poisson,ridge,lbfgs,30,A,CLOSE,3.017e-06,1.503e-11,l/n,0.0045,ref=own
+poisson,ridge,lbfgs,30,B,CLOSE,4.694e-06,1.503e-11,l/n|sd,0.0064,ref=own
+poisson,ridge,lbfgs,30,C,AGREE,6.412e-13,1.110e-16,l/n,0.0550,ref=own
+poisson,ridge,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,ridge,cmaes,30,A,AGREE,1.598e-12,1.110e-16,l/n,0.0935,ref=own
+poisson,ridge,cmaes,30,B,AGREE,4.250e-13,0.000e+00,l/n|sd,0.1238,ref=own
+poisson,ridge,cmaes,30,C,AGREE,6.412e-13,1.110e-16,l/n,0.1042,ref=own
+poisson,ridge,shade,30,A,AGREE,1.598e-12,1.110e-16,l/n,0.1791,ref=own
+poisson,ridge,shade,30,B,AGREE,4.250e-13,0.000e+00,l/n|sd,0.2077,ref=own
+poisson,ridge,shade,30,C,AGREE,6.412e-13,1.110e-16,l/n,0.1648,ref=own
+poisson,ridge,nes,30,A,AGREE,1.598e-12,1.110e-16,l/n,0.0966,ref=own
+poisson,ridge,nes,30,B,AGREE,4.250e-13,0.000e+00,l/n|sd,0.1195,ref=own
+poisson,ridge,nes,30,C,AGREE,6.412e-13,1.110e-16,l/n,0.0941,ref=own
+poisson,ridge,ga,30,A,AGREE,1.234e-09,-1.110e-16,l/n,0.2675,ref=own
+poisson,ridge,ga,30,B,AGREE,1.690e-09,0.000e+00,l/n|sd,0.3551,ref=own
+poisson,ridge,ga,30,C,AGREE,2.568e-09,0.000e+00,l/n,0.2825,ref=own
+poisson,lasso,irls,30,A,AGREE,1.956e-11,0.000e+00,l/n,0.0058,ref=own
+poisson,lasso,irls,30,B,AGREE,5.456e-12,-1.110e-16,l/n|sd,0.0051,ref=own
+poisson,lasso,irls,30,C,AGREE,2.121e-09,1.110e-16,l/n,0.0101,ref=own
+poisson,lasso,lbfgs,30,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,lbfgs,30,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,lbfgs,30,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,lasso,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,lasso,cmaes,30,A,AGREE,1.956e-11,0.000e+00,l/n,0.1260,ref=own
+poisson,lasso,cmaes,30,B,AGREE,5.456e-12,-1.110e-16,l/n|sd,0.1171,ref=own
+poisson,lasso,cmaes,30,C,AGREE,2.121e-09,1.110e-16,l/n,0.0996,ref=own
+poisson,lasso,shade,30,A,AGREE,1.956e-11,0.000e+00,l/n,0.1595,ref=own
+poisson,lasso,shade,30,B,AGREE,5.456e-12,-1.110e-16,l/n|sd,0.2113,ref=own
+poisson,lasso,shade,30,C,AGREE,2.121e-09,1.110e-16,l/n,0.1597,ref=own
+poisson,lasso,nes,30,A,AGREE,1.956e-11,0.000e+00,l/n,0.0929,ref=own
+poisson,lasso,nes,30,B,AGREE,5.456e-12,-1.110e-16,l/n|sd,0.1177,ref=own
+poisson,lasso,nes,30,C,AGREE,2.121e-09,1.110e-16,l/n,0.0925,ref=own
+poisson,lasso,ga,30,A,AGREE,6.348e-10,0.000e+00,l/n,0.2593,ref=own
+poisson,lasso,ga,30,B,AGREE,1.111e-09,0.000e+00,l/n|sd,0.3257,ref=own
+poisson,lasso,ga,30,C,AGREE,2.121e-09,1.110e-16,l/n,0.2577,ref=own
+poisson,elastic_net,irls,30,A,AGREE,6.429e-12,-1.110e-16,l/n,0.0033,ref=own
+poisson,elastic_net,irls,30,B,AGREE,8.899e-13,0.000e+00,l/n|sd,0.0039,ref=own
+poisson,elastic_net,irls,30,C,AGREE,2.123e-09,0.000e+00,l/n,0.0077,ref=own
+poisson,elastic_net,lbfgs,30,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,elastic_net,lbfgs,30,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,elastic_net,lbfgs,30,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+poisson,elastic_net,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,elastic_net,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,elastic_net,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,elastic_net,cmaes,30,A,AGREE,6.429e-12,-1.110e-16,l/n,0.1022,ref=own
+poisson,elastic_net,cmaes,30,B,AGREE,8.899e-13,0.000e+00,l/n|sd,0.1307,ref=own
+poisson,elastic_net,cmaes,30,C,AGREE,2.123e-09,0.000e+00,l/n,0.1056,ref=own
+poisson,elastic_net,shade,30,A,AGREE,6.429e-12,-1.110e-16,l/n,0.1664,ref=own
+poisson,elastic_net,shade,30,B,AGREE,8.899e-13,0.000e+00,l/n|sd,0.2267,ref=own
+poisson,elastic_net,shade,30,C,AGREE,2.123e-09,0.000e+00,l/n,0.1903,ref=own
+poisson,elastic_net,nes,30,A,AGREE,6.429e-12,-1.110e-16,l/n,0.0981,ref=own
+poisson,elastic_net,nes,30,B,AGREE,8.899e-13,0.000e+00,l/n|sd,0.1257,ref=own
+poisson,elastic_net,nes,30,C,AGREE,2.123e-09,0.000e+00,l/n,0.0961,ref=own
+poisson,elastic_net,ga,30,A,AGREE,9.882e-10,-1.110e-16,l/n,0.2594,ref=own
+poisson,elastic_net,ga,30,B,AGREE,8.899e-13,0.000e+00,l/n|sd,0.3418,ref=own
+poisson,elastic_net,ga,30,C,AGREE,2.123e-09,0.000e+00,l/n,0.2865,ref=own
+poisson,group,irls,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,irls,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,irls,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,lbfgs,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,lbfgs,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,lbfgs,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,group,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,group,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Poisson response family
+poisson,group,cmaes,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,cmaes,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,cmaes,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,shade,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,shade,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,shade,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,nes,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,nes,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,nes,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,ga,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,ga,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+poisson,group,ga,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+softmax,none,irls,5,A,AGREE,5.582e-11,5.684e-14,mnlogit,0.0056,metric=max|proba diff| (no coef table)
+softmax,none,irls,5,B,AGREE,6.513e-11,0.000e+00,mnlogit,0.0050,metric=max|proba diff| (no coef table)
+softmax,none,irls,5,C,AGREE,6.513e-11,0.000e+00,mnlogit,0.0038,metric=max|proba diff| (no coef table)
+softmax,none,lbfgs,5,A,AGREE,7.804e-09,5.684e-14,mnlogit,0.0060,metric=max|proba diff| (no coef table)
+softmax,none,lbfgs,5,B,AGREE,7.804e-09,0.000e+00,mnlogit,0.0055,metric=max|proba diff| (no coef table)
+softmax,none,lbfgs,5,C,AGREE,6.513e-11,0.000e+00,mnlogit,0.0843,metric=max|proba diff| (no coef table)
+softmax,none,ccd,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,ccd,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,ccd,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,cmaes,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,cmaes,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,cmaes,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,shade,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,shade,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,shade,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,nes,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,nes,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,nes,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,ga,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,ga,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,ga,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,irls,5,A,AGREE,1.294e-08,3.588e-08,l/n/K-1,0.0021,metric=max|proba diff| (no coef table)
+softmax,ridge,irls,5,B,AGREE,3.828e-08,1.009e-06,l/n/K-1,0.0038,metric=max|proba diff| (no coef table)
+softmax,ridge,irls,5,C,AGREE,3.057e-07,-6.010e-06,l/n/K-1,0.0044,metric=max|proba diff| (no coef table)
+softmax,ridge,lbfgs,5,A,AGREE,9.908e-09,-1.320e-07,l/n/K-1,0.0045,metric=max|proba diff| (no coef table)
+softmax,ridge,lbfgs,5,B,AGREE,4.036e-08,8.896e-07,l/n/K-1,0.0086,metric=max|proba diff| (no coef table)
+softmax,ridge,lbfgs,5,C,AGREE,3.057e-07,-6.010e-06,l/n/K-1,0.1409,metric=max|proba diff| (no coef table)
+softmax,ridge,ccd,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,ccd,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,ccd,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,cmaes,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,cmaes,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,cmaes,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,shade,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,shade,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,shade,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,nes,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,nes,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,nes,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,ga,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,ga,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,ga,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,irls,5,A,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,lasso,irls,5,B,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,lasso,irls,5,C,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,lasso,lbfgs,5,A,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,lasso,lbfgs,5,B,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,lasso,lbfgs,5,C,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,lasso,ccd,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,ccd,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,ccd,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,cmaes,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,cmaes,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,cmaes,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,shade,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,shade,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,shade,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,nes,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,nes,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,nes,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,ga,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,ga,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,ga,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,irls,5,A,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,elastic_net,irls,5,B,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,elastic_net,irls,5,C,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,elastic_net,lbfgs,5,A,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,elastic_net,lbfgs,5,B,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,elastic_net,lbfgs,5,C,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,elastic_net,ccd,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,ccd,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,ccd,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,cmaes,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,cmaes,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,cmaes,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,shade,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,shade,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,shade,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,nes,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,nes,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,nes,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,ga,5,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,ga,5,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,ga,5,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,group,irls,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,irls,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,irls,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,lbfgs,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,lbfgs,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,lbfgs,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,ccd,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,ccd,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,ccd,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,cmaes,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,cmaes,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,cmaes,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,shade,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,shade,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,shade,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,nes,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,nes,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,nes,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,ga,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,ga,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,ga,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,none,irls,30,A,AGREE,1.057e-12,-5.684e-14,mnlogit,0.0131,metric=max|proba diff| (no coef table)
+softmax,none,irls,30,B,AGREE,1.057e-12,5.684e-14,mnlogit,0.0171,metric=max|proba diff| (no coef table)
+softmax,none,irls,30,C,AGREE,1.887e-15,1.137e-13,mnlogit,0.0185,metric=max|proba diff| (no coef table)
+softmax,none,lbfgs,30,A,AGREE,1.057e-12,-5.684e-14,mnlogit,0.0419,metric=max|proba diff| (no coef table)
+softmax,none,lbfgs,30,B,AGREE,1.057e-12,5.684e-14,mnlogit,0.0384,metric=max|proba diff| (no coef table)
+softmax,none,lbfgs,30,C,AGREE,1.887e-15,1.137e-13,mnlogit,0.1872,metric=max|proba diff| (no coef table)
+softmax,none,ccd,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,ccd,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,ccd,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,cmaes,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,cmaes,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,cmaes,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,shade,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,shade,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,shade,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,nes,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,nes,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,nes,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,ga,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,ga,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,none,ga,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,irls,30,A,AGREE,6.422e-09,-1.228e-07,l/n/K-1,0.0107,metric=max|proba diff| (no coef table)
+softmax,ridge,irls,30,B,AGREE,2.617e-07,7.102e-06,l/n/K-1,0.0186,metric=max|proba diff| (no coef table)
+softmax,ridge,irls,30,C,CLOSE,1.689e-06,2.181e-05,l/n/K-1,0.0260,metric=max|proba diff| (no coef table)
+softmax,ridge,lbfgs,30,A,AGREE,9.055e-09,3.783e-09,l/n/K-1,0.0106,metric=max|proba diff| (no coef table)
+softmax,ridge,lbfgs,30,B,AGREE,2.540e-07,7.228e-06,l/n/K-1,0.0178,metric=max|proba diff| (no coef table)
+softmax,ridge,lbfgs,30,C,CLOSE,1.689e-06,2.181e-05,l/n/K-1,0.1982,metric=max|proba diff| (no coef table)
+softmax,ridge,ccd,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,ccd,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,ccd,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,cmaes,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,cmaes,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,cmaes,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,shade,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,shade,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,shade,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,nes,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,nes,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,nes,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,ga,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,ga,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,ridge,ga,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,irls,30,A,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,lasso,irls,30,B,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,lasso,irls,30,C,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,lasso,lbfgs,30,A,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,lasso,lbfgs,30,B,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,lasso,lbfgs,30,C,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,lasso,ccd,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,ccd,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,ccd,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,cmaes,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,cmaes,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,cmaes,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,shade,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,shade,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,shade,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,nes,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,nes,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,nes,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,ga,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,ga,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,lasso,ga,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,irls,30,A,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,elastic_net,irls,30,B,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,elastic_net,irls,30,C,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,elastic_net,lbfgs,30,A,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,elastic_net,lbfgs,30,B,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,elastic_net,lbfgs,30,C,RAISES,,,,,ValueError: softmax multinomial linear leaves do not support L1 penalties; use l1=0 with l2 >= 0
+softmax,elastic_net,ccd,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,ccd,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,ccd,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,cmaes,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,cmaes,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,cmaes,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,shade,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,shade,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,shade,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,nes,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,nes,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,nes,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,ga,30,A,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,ga,30,B,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,elastic_net,ga,30,C,RAISES,,,,,"ValueError: softmax multinomial linear leaves require solver=""irls"" or solver=""lbfgs"""
+softmax,group,irls,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,irls,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,irls,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,lbfgs,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,lbfgs,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,lbfgs,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,ccd,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,ccd,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,ccd,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,cmaes,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,cmaes,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,cmaes,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,shade,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,shade,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,shade,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,nes,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,nes,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,nes,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,ga,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,ga,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+softmax,group,ga,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+probit,none,irls,5,A,AGREE,5.261e-09,0.000e+00,,0.0025,
+probit,none,irls,5,B,AGREE,3.105e-09,0.000e+00,,0.0025,
+probit,none,irls,5,C,AGREE,3.105e-09,0.000e+00,,0.0030,
+probit,none,lbfgs,5,A,CLOSE,4.075e-06,2.064e-12,,0.0033,
+probit,none,lbfgs,5,B,CLOSE,4.205e-06,2.064e-12,,0.0026,
+probit,none,lbfgs,5,C,CLOSE,4.739e-05,5.001e-10,,0.0117,
+probit,none,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,none,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,none,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,none,cmaes,5,A,AGREE,5.261e-09,0.000e+00,,0.0434,
+probit,none,cmaes,5,B,AGREE,3.105e-09,0.000e+00,,0.0510,
+probit,none,cmaes,5,C,AGREE,3.105e-09,0.000e+00,,0.0496,
+probit,none,shade,5,A,AGREE,5.261e-09,0.000e+00,,0.1169,
+probit,none,shade,5,B,AGREE,3.105e-09,0.000e+00,,0.1381,
+probit,none,shade,5,C,AGREE,3.105e-09,0.000e+00,,0.1194,
+probit,none,nes,5,A,AGREE,5.261e-09,0.000e+00,,0.0453,
+probit,none,nes,5,B,AGREE,3.105e-09,0.000e+00,,0.0496,
+probit,none,nes,5,C,AGREE,3.105e-09,0.000e+00,,0.0471,
+probit,none,ga,5,A,AGREE,4.173e-09,1.110e-16,,0.1715,
+probit,none,ga,5,B,AGREE,2.445e-09,0.000e+00,,0.2087,
+probit,none,ga,5,C,AGREE,3.105e-09,0.000e+00,,0.1822,
+probit,ridge,irls,5,A,AGREE,8.164e-09,0.000e+00,l/n,0.0027,ref=own
+probit,ridge,irls,5,B,AGREE,7.466e-09,-1.110e-16,l/n|sd,0.0020,ref=own
+probit,ridge,irls,5,C,AGREE,2.566e-09,1.110e-16,l/n,0.0018,ref=own
+probit,ridge,lbfgs,5,A,AGREE,9.665e-07,8.915e-14,l/n,0.0021,ref=own
+probit,ridge,lbfgs,5,B,AGREE,1.970e-07,8.904e-14,l/n|sd,0.0028,ref=own
+probit,ridge,lbfgs,5,C,CLOSE,1.155e-04,8.461e-10,l/n,0.0116,ref=own
+probit,ridge,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,ridge,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,ridge,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,ridge,cmaes,5,A,AGREE,8.164e-09,0.000e+00,l/n,0.0437,ref=own
+probit,ridge,cmaes,5,B,AGREE,7.466e-09,-1.110e-16,l/n|sd,0.0475,ref=own
+probit,ridge,cmaes,5,C,AGREE,2.566e-09,1.110e-16,l/n,0.0479,ref=own
+probit,ridge,shade,5,A,AGREE,8.164e-09,0.000e+00,l/n,0.1151,ref=own
+probit,ridge,shade,5,B,AGREE,7.466e-09,-1.110e-16,l/n|sd,0.1378,ref=own
+probit,ridge,shade,5,C,AGREE,2.566e-09,1.110e-16,l/n,0.1240,ref=own
+probit,ridge,nes,5,A,AGREE,8.164e-09,0.000e+00,l/n,0.0421,ref=own
+probit,ridge,nes,5,B,AGREE,7.466e-09,-1.110e-16,l/n|sd,0.0510,ref=own
+probit,ridge,nes,5,C,AGREE,2.566e-09,1.110e-16,l/n,0.0461,ref=own
+probit,ridge,ga,5,A,AGREE,2.032e-08,0.000e+00,l/n,0.1741,ref=own
+probit,ridge,ga,5,B,AGREE,7.229e-09,0.000e+00,l/n|sd,0.2139,ref=own
+probit,ridge,ga,5,C,AGREE,1.513e-09,1.110e-16,l/n,0.1846,ref=own
+probit,lasso,irls,5,A,AGREE,4.114e-08,1.110e-16,l/n,0.0015,ref=own
+probit,lasso,irls,5,B,AGREE,1.420e-08,3.331e-16,l/n|sd,0.0020,ref=own
+probit,lasso,irls,5,C,AGREE,5.565e-09,0.000e+00,l/n,0.0024,ref=own
+probit,lasso,lbfgs,5,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+probit,lasso,lbfgs,5,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+probit,lasso,lbfgs,5,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+probit,lasso,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,lasso,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,lasso,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,lasso,cmaes,5,A,AGREE,4.114e-08,1.110e-16,l/n,0.0492,ref=own
+probit,lasso,cmaes,5,B,AGREE,1.420e-08,3.331e-16,l/n|sd,0.0543,ref=own
+probit,lasso,cmaes,5,C,AGREE,5.565e-09,0.000e+00,l/n,0.0549,ref=own
+probit,lasso,shade,5,A,AGREE,4.114e-08,1.110e-16,l/n,0.1235,ref=own
+probit,lasso,shade,5,B,AGREE,1.420e-08,3.331e-16,l/n|sd,0.1462,ref=own
+probit,lasso,shade,5,C,AGREE,5.565e-09,0.000e+00,l/n,0.1208,ref=own
+probit,lasso,nes,5,A,AGREE,4.114e-08,1.110e-16,l/n,0.0423,ref=own
+probit,lasso,nes,5,B,AGREE,1.420e-08,3.331e-16,l/n|sd,0.0539,ref=own
+probit,lasso,nes,5,C,AGREE,5.565e-09,0.000e+00,l/n,0.0510,ref=own
+probit,lasso,ga,5,A,AGREE,4.178e-08,2.220e-16,l/n,0.1766,ref=own
+probit,lasso,ga,5,B,AGREE,1.748e-08,3.331e-16,l/n|sd,0.2125,ref=own
+probit,lasso,ga,5,C,AGREE,5.565e-09,1.110e-16,l/n,0.1825,ref=own
+probit,elastic_net,irls,5,A,AGREE,4.984e-08,3.331e-16,l/n,0.0016,
+probit,elastic_net,irls,5,B,AGREE,1.730e-08,3.331e-16,l/n|sd,0.0018,
+probit,elastic_net,irls,5,C,AGREE,1.230e-08,0.000e+00,l/n,0.0018,ref=own
+probit,elastic_net,lbfgs,5,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+probit,elastic_net,lbfgs,5,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+probit,elastic_net,lbfgs,5,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+probit,elastic_net,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,elastic_net,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,elastic_net,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,elastic_net,cmaes,5,A,AGREE,4.984e-08,3.331e-16,l/n,0.0439,
+probit,elastic_net,cmaes,5,B,AGREE,1.730e-08,3.331e-16,l/n|sd,0.0495,
+probit,elastic_net,cmaes,5,C,AGREE,1.230e-08,0.000e+00,l/n,0.0467,ref=own
+probit,elastic_net,shade,5,A,AGREE,4.984e-08,3.331e-16,l/n,0.1233,
+probit,elastic_net,shade,5,B,AGREE,1.730e-08,3.331e-16,l/n|sd,0.1468,
+probit,elastic_net,shade,5,C,AGREE,1.230e-08,0.000e+00,l/n,0.1206,ref=own
+probit,elastic_net,nes,5,A,AGREE,4.984e-08,3.331e-16,l/n,0.0446,
+probit,elastic_net,nes,5,B,AGREE,1.730e-08,3.331e-16,l/n|sd,0.0520,
+probit,elastic_net,nes,5,C,AGREE,1.230e-08,0.000e+00,l/n,0.0448,ref=own
+probit,elastic_net,ga,5,A,AGREE,5.033e-08,3.331e-16,l/n,0.1802,
+probit,elastic_net,ga,5,B,AGREE,2.424e-08,3.331e-16,l/n|sd,0.2107,
+probit,elastic_net,ga,5,C,AGREE,6.792e-08,6.661e-16,l/n,0.1990,ref=own
+probit,group,irls,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,irls,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,irls,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,lbfgs,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,lbfgs,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,lbfgs,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,group,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,group,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,group,cmaes,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,cmaes,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,cmaes,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,shade,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,shade,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,shade,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,nes,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,nes,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,nes,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,ga,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,ga,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,ga,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,none,irls,30,A,AGREE,3.436e-08,1.055e-15,,0.0076,
+probit,none,irls,30,B,AGREE,1.198e-07,1.110e-15,,0.0117,
+probit,none,irls,30,C,AGREE,1.198e-07,1.055e-15,,0.0102,
+probit,none,lbfgs,30,A,CLOSE,5.059e-06,1.600e-11,,0.0084,
+probit,none,lbfgs,30,B,CLOSE,3.313e-06,1.600e-11,,0.0085,
+probit,none,lbfgs,30,C,AGREE,1.198e-07,1.055e-15,,0.0858,
+probit,none,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,none,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,none,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,none,cmaes,30,A,AGREE,3.436e-08,1.055e-15,,0.1549,
+probit,none,cmaes,30,B,AGREE,1.198e-07,1.110e-15,,0.1859,
+probit,none,cmaes,30,C,AGREE,1.198e-07,1.055e-15,,0.1587,
+probit,none,shade,30,A,AGREE,3.436e-08,1.055e-15,,0.2612,
+probit,none,shade,30,B,AGREE,1.198e-07,1.110e-15,,0.2891,
+probit,none,shade,30,C,AGREE,1.198e-07,1.055e-15,,0.2540,
+probit,none,nes,30,A,AGREE,3.436e-08,1.055e-15,,0.1403,
+probit,none,nes,30,B,AGREE,1.198e-07,1.110e-15,,0.1681,
+probit,none,nes,30,C,AGREE,1.198e-07,1.055e-15,,0.1452,
+probit,none,ga,30,A,AGREE,3.436e-08,1.110e-15,,0.3827,
+probit,none,ga,30,B,AGREE,9.452e-08,1.055e-15,,0.4835,
+probit,none,ga,30,C,AGREE,1.198e-07,1.055e-15,,0.3832,
+probit,ridge,irls,30,A,AGREE,1.813e-07,1.510e-14,l/n,0.0053,ref=own
+probit,ridge,irls,30,B,AGREE,3.879e-07,1.504e-14,l/n|sd,0.0058,ref=own
+probit,ridge,irls,30,C,AGREE,5.375e-07,2.010e-14,l/n,0.0061,ref=own
+probit,ridge,lbfgs,30,A,CLOSE,3.049e-06,6.645e-12,l/n,0.0056,ref=own
+probit,ridge,lbfgs,30,B,CLOSE,1.659e-05,6.645e-12,l/n|sd,0.0061,ref=own
+probit,ridge,lbfgs,30,C,AGREE,5.375e-07,2.010e-14,l/n,0.0793,ref=own
+probit,ridge,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,ridge,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,ridge,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,ridge,cmaes,30,A,AGREE,1.813e-07,1.510e-14,l/n,0.1477,ref=own
+probit,ridge,cmaes,30,B,AGREE,3.879e-07,1.504e-14,l/n|sd,0.1820,ref=own
+probit,ridge,cmaes,30,C,AGREE,5.375e-07,2.010e-14,l/n,0.1512,ref=own
+probit,ridge,shade,30,A,AGREE,1.813e-07,1.510e-14,l/n,0.2479,ref=own
+probit,ridge,shade,30,B,AGREE,3.879e-07,1.504e-14,l/n|sd,0.2963,ref=own
+probit,ridge,shade,30,C,AGREE,5.375e-07,2.010e-14,l/n,0.2608,ref=own
+probit,ridge,nes,30,A,AGREE,1.813e-07,1.510e-14,l/n,0.1518,ref=own
+probit,ridge,nes,30,B,AGREE,3.879e-07,1.504e-14,l/n|sd,0.1775,ref=own
+probit,ridge,nes,30,C,AGREE,5.375e-07,2.010e-14,l/n,0.1498,ref=own
+probit,ridge,ga,30,A,AGREE,1.813e-07,1.299e-14,l/n,0.4054,ref=own
+probit,ridge,ga,30,B,AGREE,3.240e-07,1.305e-14,l/n|sd,0.4736,ref=own
+probit,ridge,ga,30,C,AGREE,5.316e-07,1.948e-14,l/n,0.4024,ref=own
+probit,lasso,irls,30,A,AGREE,2.049e-07,8.438e-15,l/n,0.0058,
+probit,lasso,irls,30,B,AGREE,1.024e-07,8.549e-15,l/n|sd,0.0059,ref=own
+probit,lasso,irls,30,C,AGREE,5.625e-07,2.270e-14,l/n,0.0124,ref=own
+probit,lasso,lbfgs,30,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+probit,lasso,lbfgs,30,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+probit,lasso,lbfgs,30,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+probit,lasso,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,lasso,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,lasso,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,lasso,cmaes,30,A,AGREE,2.049e-07,8.438e-15,l/n,0.1473,
+probit,lasso,cmaes,30,B,AGREE,1.024e-07,8.549e-15,l/n|sd,0.1824,ref=own
+probit,lasso,cmaes,30,C,AGREE,5.625e-07,2.270e-14,l/n,0.1592,ref=own
+probit,lasso,shade,30,A,AGREE,2.049e-07,8.438e-15,l/n,0.2621,
+probit,lasso,shade,30,B,AGREE,1.024e-07,8.549e-15,l/n|sd,0.3143,ref=own
+probit,lasso,shade,30,C,AGREE,5.625e-07,2.270e-14,l/n,0.2713,ref=own
+probit,lasso,nes,30,A,AGREE,2.049e-07,8.438e-15,l/n,0.1450,
+probit,lasso,nes,30,B,AGREE,1.024e-07,8.549e-15,l/n|sd,0.1706,ref=own
+probit,lasso,nes,30,C,AGREE,5.625e-07,2.270e-14,l/n,0.1543,ref=own
+probit,lasso,ga,30,A,AGREE,2.049e-07,8.327e-15,l/n,0.4221,
+probit,lasso,ga,30,B,AGREE,1.024e-07,8.327e-15,l/n|sd,0.4973,ref=own
+probit,lasso,ga,30,C,AGREE,5.354e-07,2.159e-14,l/n,0.4322,ref=own
+probit,elastic_net,irls,30,A,AGREE,1.273e-07,2.554e-15,l/n,0.0060,
+probit,elastic_net,irls,30,B,AGREE,6.273e-08,2.442e-15,l/n|sd,0.0057,ref=own
+probit,elastic_net,irls,30,C,AGREE,2.561e-07,6.994e-15,l/n,0.0111,ref=own
+probit,elastic_net,lbfgs,30,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+probit,elastic_net,lbfgs,30,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+probit,elastic_net,lbfgs,30,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+probit,elastic_net,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,elastic_net,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,elastic_net,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,elastic_net,cmaes,30,A,AGREE,1.273e-07,2.554e-15,l/n,0.1588,
+probit,elastic_net,cmaes,30,B,AGREE,6.273e-08,2.442e-15,l/n|sd,0.1896,ref=own
+probit,elastic_net,cmaes,30,C,AGREE,2.561e-07,6.994e-15,l/n,0.1667,ref=own
+probit,elastic_net,shade,30,A,AGREE,1.273e-07,2.554e-15,l/n,0.2526,
+probit,elastic_net,shade,30,B,AGREE,6.273e-08,2.442e-15,l/n|sd,0.2915,ref=own
+probit,elastic_net,shade,30,C,AGREE,2.561e-07,6.994e-15,l/n,0.2731,ref=own
+probit,elastic_net,nes,30,A,AGREE,1.273e-07,2.554e-15,l/n,0.1451,
+probit,elastic_net,nes,30,B,AGREE,6.273e-08,2.442e-15,l/n|sd,0.1758,ref=own
+probit,elastic_net,nes,30,C,AGREE,2.561e-07,6.994e-15,l/n,0.1565,ref=own
+probit,elastic_net,ga,30,A,AGREE,9.923e-08,1.887e-15,l/n,0.4040,
+probit,elastic_net,ga,30,B,AGREE,6.273e-08,2.554e-15,l/n|sd,0.4766,ref=own
+probit,elastic_net,ga,30,C,AGREE,2.561e-07,7.105e-15,l/n,0.4247,ref=own
+probit,group,irls,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,irls,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,irls,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,lbfgs,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,lbfgs,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,lbfgs,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,group,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,group,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Probit response family
+probit,group,cmaes,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,cmaes,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,cmaes,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,shade,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,shade,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,shade,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,nes,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,nes,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,nes,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,ga,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,ga,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+probit,group,ga,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,none,irls,5,A,AGREE,9.954e-08,1.232e-14,,0.0018,
+gamma,none,irls,5,B,AGREE,2.099e-07,1.232e-14,,0.0021,
+gamma,none,irls,5,C,AGREE,2.099e-07,1.232e-14,,0.0017,
+gamma,none,lbfgs,5,A,AGREE,4.602e-07,2.415e-13,,0.0019,
+gamma,none,lbfgs,5,B,AGREE,2.241e-07,2.415e-13,,0.0019,
+gamma,none,lbfgs,5,C,CLOSE,2.011e-05,1.166e-09,,0.0068,
+gamma,none,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,none,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,none,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,none,cmaes,5,A,AGREE,9.954e-08,1.232e-14,,0.0272,
+gamma,none,cmaes,5,B,AGREE,2.099e-07,1.232e-14,,0.0322,
+gamma,none,cmaes,5,C,AGREE,2.099e-07,1.232e-14,,0.0284,
+gamma,none,shade,5,A,AGREE,9.954e-08,1.232e-14,,0.0810,
+gamma,none,shade,5,B,AGREE,2.099e-07,1.232e-14,,0.0960,
+gamma,none,shade,5,C,AGREE,2.099e-07,1.232e-14,,0.0809,
+gamma,none,nes,5,A,AGREE,9.954e-08,1.232e-14,,0.0341,
+gamma,none,nes,5,B,AGREE,2.099e-07,1.232e-14,,0.0327,
+gamma,none,nes,5,C,AGREE,2.099e-07,1.232e-14,,0.0268,
+gamma,none,ga,5,A,AGREE,1.013e-07,6.495e-15,,0.1228,
+gamma,none,ga,5,B,AGREE,2.277e-08,4.996e-16,,0.1543,
+gamma,none,ga,5,C,AGREE,2.097e-07,1.038e-14,,0.1208,
+gamma,ridge,irls,5,A,AGREE,1.273e-07,2.170e-14,l/n,0.0015,ref=own
+gamma,ridge,irls,5,B,AGREE,2.792e-07,2.170e-14,l/n|sd,0.0014,ref=own
+gamma,ridge,irls,5,C,AGREE,1.456e-07,2.437e-14,l/n,0.0013,ref=own
+gamma,ridge,lbfgs,5,A,CLOSE,2.055e-06,7.177e-12,l/n,0.0015,ref=own
+gamma,ridge,lbfgs,5,B,CLOSE,6.282e-06,7.177e-12,l/n|sd,0.0021,ref=own
+gamma,ridge,lbfgs,5,C,CLOSE,8.427e-05,1.058e-09,l/n,0.0058,ref=own
+gamma,ridge,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,ridge,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,ridge,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,ridge,cmaes,5,A,AGREE,1.273e-07,2.170e-14,l/n,0.0292,ref=own
+gamma,ridge,cmaes,5,B,AGREE,2.792e-07,2.170e-14,l/n|sd,0.0359,ref=own
+gamma,ridge,cmaes,5,C,AGREE,1.456e-07,2.437e-14,l/n,0.0310,ref=own
+gamma,ridge,shade,5,A,AGREE,1.273e-07,2.170e-14,l/n,0.0731,ref=own
+gamma,ridge,shade,5,B,AGREE,2.792e-07,2.170e-14,l/n|sd,0.0957,ref=own
+gamma,ridge,shade,5,C,AGREE,1.456e-07,2.437e-14,l/n,0.0757,ref=own
+gamma,ridge,nes,5,A,AGREE,1.273e-07,2.170e-14,l/n,0.0268,ref=own
+gamma,ridge,nes,5,B,AGREE,2.792e-07,2.170e-14,l/n|sd,0.0351,ref=own
+gamma,ridge,nes,5,C,AGREE,1.456e-07,2.437e-14,l/n,0.0280,ref=own
+gamma,ridge,ga,5,A,AGREE,1.468e-07,1.737e-14,l/n,0.1306,ref=own
+gamma,ridge,ga,5,B,AGREE,1.499e-07,1.360e-14,l/n|sd,0.1474,ref=own
+gamma,ridge,ga,5,C,AGREE,1.491e-07,1.465e-14,l/n,0.1265,ref=own
+gamma,lasso,irls,5,A,AGREE,5.769e-08,4.108e-15,l/n,0.0013,
+gamma,lasso,irls,5,B,AGREE,1.185e-07,4.108e-15,l/n|sd,0.0017,
+gamma,lasso,irls,5,C,AGREE,9.290e-08,1.188e-14,l/n,0.0016,ref=own
+gamma,lasso,lbfgs,5,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gamma,lasso,lbfgs,5,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gamma,lasso,lbfgs,5,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gamma,lasso,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,lasso,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,lasso,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,lasso,cmaes,5,A,AGREE,5.769e-08,4.108e-15,l/n,0.0304,
+gamma,lasso,cmaes,5,B,AGREE,1.185e-07,4.108e-15,l/n|sd,0.0355,
+gamma,lasso,cmaes,5,C,AGREE,9.290e-08,1.188e-14,l/n,0.0265,ref=own
+gamma,lasso,shade,5,A,AGREE,5.769e-08,4.108e-15,l/n,0.0740,
+gamma,lasso,shade,5,B,AGREE,1.185e-07,4.108e-15,l/n|sd,0.0993,
+gamma,lasso,shade,5,C,AGREE,9.290e-08,1.188e-14,l/n,0.0834,ref=own
+gamma,lasso,nes,5,A,AGREE,5.769e-08,4.108e-15,l/n,0.0290,
+gamma,lasso,nes,5,B,AGREE,1.185e-07,4.108e-15,l/n|sd,0.0367,
+gamma,lasso,nes,5,C,AGREE,9.290e-08,1.188e-14,l/n,0.0278,ref=own
+gamma,lasso,ga,5,A,AGREE,5.769e-08,3.109e-15,l/n,0.1226,
+gamma,lasso,ga,5,B,AGREE,6.516e-08,3.109e-15,l/n|sd,0.1503,
+gamma,lasso,ga,5,C,AGREE,9.290e-08,7.938e-15,l/n,0.1235,ref=own
+gamma,elastic_net,irls,5,A,AGREE,6.411e-08,5.052e-15,l/n,0.0021,
+gamma,elastic_net,irls,5,B,AGREE,1.179e-07,4.996e-15,l/n|sd,0.0014,
+gamma,elastic_net,irls,5,C,AGREE,6.809e-08,1.665e-14,l/n,0.0014,
+gamma,elastic_net,lbfgs,5,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gamma,elastic_net,lbfgs,5,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gamma,elastic_net,lbfgs,5,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gamma,elastic_net,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,elastic_net,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,elastic_net,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,elastic_net,cmaes,5,A,AGREE,6.411e-08,5.052e-15,l/n,0.0285,
+gamma,elastic_net,cmaes,5,B,AGREE,1.179e-07,4.996e-15,l/n|sd,0.0378,
+gamma,elastic_net,cmaes,5,C,AGREE,6.809e-08,1.665e-14,l/n,0.0281,
+gamma,elastic_net,shade,5,A,AGREE,6.411e-08,5.052e-15,l/n,0.0850,
+gamma,elastic_net,shade,5,B,AGREE,1.179e-07,4.996e-15,l/n|sd,0.1005,
+gamma,elastic_net,shade,5,C,AGREE,6.809e-08,1.665e-14,l/n,0.0757,
+gamma,elastic_net,nes,5,A,AGREE,6.411e-08,5.052e-15,l/n,0.0302,
+gamma,elastic_net,nes,5,B,AGREE,1.179e-07,4.996e-15,l/n|sd,0.0365,
+gamma,elastic_net,nes,5,C,AGREE,6.809e-08,1.665e-14,l/n,0.0287,
+gamma,elastic_net,ga,5,A,AGREE,6.409e-08,4.718e-15,l/n,0.1196,
+gamma,elastic_net,ga,5,B,AGREE,1.223e-07,4.663e-15,l/n|sd,0.1566,
+gamma,elastic_net,ga,5,C,AGREE,6.809e-08,1.416e-14,l/n,0.1259,
+gamma,group,irls,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,irls,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,irls,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,lbfgs,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,lbfgs,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,lbfgs,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,group,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,group,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,group,cmaes,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,cmaes,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,cmaes,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,shade,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,shade,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,shade,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,nes,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,nes,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,nes,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,ga,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,ga,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,ga,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,none,irls,30,A,AGREE,1.238e-07,8.415e-14,,0.0091,
+gamma,none,irls,30,B,AGREE,1.383e-07,8.421e-14,,0.0160,
+gamma,none,irls,30,C,AGREE,1.383e-07,8.421e-14,,0.0099,
+gamma,none,lbfgs,30,A,CLOSE,1.526e-06,5.477e-12,,0.0047,
+gamma,none,lbfgs,30,B,CLOSE,1.204e-06,5.477e-12,,0.0065,
+gamma,none,lbfgs,30,C,AGREE,1.383e-07,8.421e-14,,0.0689,
+gamma,none,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,none,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,none,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,none,cmaes,30,A,AGREE,1.238e-07,8.415e-14,,0.1126,
+gamma,none,cmaes,30,B,AGREE,1.383e-07,8.421e-14,,0.1392,
+gamma,none,cmaes,30,C,AGREE,1.383e-07,8.421e-14,,0.1103,
+gamma,none,shade,30,A,AGREE,1.238e-07,8.415e-14,,0.1868,
+gamma,none,shade,30,B,AGREE,1.383e-07,8.421e-14,,0.2377,
+gamma,none,shade,30,C,AGREE,1.383e-07,8.421e-14,,0.1819,
+gamma,none,nes,30,A,AGREE,1.238e-07,8.415e-14,,0.1022,
+gamma,none,nes,30,B,AGREE,1.383e-07,8.421e-14,,0.1349,
+gamma,none,nes,30,C,AGREE,1.383e-07,8.421e-14,,0.1086,
+gamma,none,ga,30,A,AGREE,1.238e-07,6.645e-14,,0.3020,
+gamma,none,ga,30,B,AGREE,6.026e-08,6.650e-14,,0.3712,
+gamma,none,ga,30,C,AGREE,1.387e-07,6.245e-14,,0.3026,
+gamma,ridge,irls,30,A,AGREE,1.960e-07,2.273e-13,l/n,0.0133,ref=own
+gamma,ridge,irls,30,B,AGREE,2.142e-07,2.274e-13,l/n|sd,0.0102,ref=own
+gamma,ridge,irls,30,C,AGREE,1.834e-07,2.149e-13,l/n,0.0084,ref=own
+gamma,ridge,lbfgs,30,A,AGREE,6.818e-07,1.436e-12,l/n,0.0047,ref=own
+gamma,ridge,lbfgs,30,B,AGREE,3.427e-07,1.436e-12,l/n|sd,0.0069,ref=own
+gamma,ridge,lbfgs,30,C,AGREE,1.834e-07,2.149e-13,l/n,0.0579,ref=own
+gamma,ridge,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,ridge,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,ridge,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,ridge,cmaes,30,A,AGREE,1.960e-07,2.273e-13,l/n,0.1001,ref=own
+gamma,ridge,cmaes,30,B,AGREE,2.142e-07,2.274e-13,l/n|sd,0.1269,ref=own
+gamma,ridge,cmaes,30,C,AGREE,1.834e-07,2.149e-13,l/n,0.1070,ref=own
+gamma,ridge,shade,30,A,AGREE,1.960e-07,2.273e-13,l/n,0.1941,ref=own
+gamma,ridge,shade,30,B,AGREE,2.142e-07,2.274e-13,l/n|sd,0.2268,ref=own
+gamma,ridge,shade,30,C,AGREE,1.834e-07,2.149e-13,l/n,0.1728,ref=own
+gamma,ridge,nes,30,A,AGREE,1.960e-07,2.273e-13,l/n,0.1058,ref=own
+gamma,ridge,nes,30,B,AGREE,2.142e-07,2.274e-13,l/n|sd,0.1281,ref=own
+gamma,ridge,nes,30,C,AGREE,1.834e-07,2.149e-13,l/n,0.0970,ref=own
+gamma,ridge,ga,30,A,AGREE,1.906e-07,1.616e-13,l/n,0.2694,ref=own
+gamma,ridge,ga,30,B,AGREE,6.045e-07,1.617e-13,l/n|sd,0.3672,ref=own
+gamma,ridge,ga,30,C,AGREE,1.867e-07,1.976e-13,l/n,0.2897,ref=own
+gamma,lasso,irls,30,A,AGREE,1.132e-07,1.349e-14,l/n,0.0059,ref=own
+gamma,lasso,irls,30,B,AGREE,5.906e-08,1.349e-14,l/n|sd,0.0056,ref=own
+gamma,lasso,irls,30,C,AGREE,6.321e-07,8.865e-14,l/n,0.0125,ref=own
+gamma,lasso,lbfgs,30,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gamma,lasso,lbfgs,30,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gamma,lasso,lbfgs,30,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gamma,lasso,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,lasso,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,lasso,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,lasso,cmaes,30,A,AGREE,1.132e-07,1.349e-14,l/n,0.1033,ref=own
+gamma,lasso,cmaes,30,B,AGREE,5.906e-08,1.349e-14,l/n|sd,0.1258,ref=own
+gamma,lasso,cmaes,30,C,AGREE,6.321e-07,8.865e-14,l/n,0.1084,ref=own
+gamma,lasso,shade,30,A,AGREE,1.132e-07,1.349e-14,l/n,0.1714,ref=own
+gamma,lasso,shade,30,B,AGREE,5.906e-08,1.349e-14,l/n|sd,0.2531,ref=own
+gamma,lasso,shade,30,C,AGREE,6.321e-07,8.865e-14,l/n,0.1857,ref=own
+gamma,lasso,nes,30,A,AGREE,1.132e-07,1.349e-14,l/n,0.1015,ref=own
+gamma,lasso,nes,30,B,AGREE,5.906e-08,1.349e-14,l/n|sd,0.1375,ref=own
+gamma,lasso,nes,30,C,AGREE,6.321e-07,8.865e-14,l/n,0.1027,ref=own
+gamma,lasso,ga,30,A,AGREE,1.114e-07,1.160e-14,l/n,0.2745,ref=own
+gamma,lasso,ga,30,B,AGREE,5.906e-08,1.332e-14,l/n|sd,0.3723,ref=own
+gamma,lasso,ga,30,C,AGREE,6.321e-07,7.416e-14,l/n,0.2739,ref=own
+gamma,elastic_net,irls,30,A,AGREE,9.739e-08,1.160e-14,l/n,0.0053,
+gamma,elastic_net,irls,30,B,AGREE,5.222e-08,1.155e-14,l/n|sd,0.0061,ref=own
+gamma,elastic_net,irls,30,C,AGREE,2.568e-07,4.341e-14,l/n,0.0116,ref=own
+gamma,elastic_net,lbfgs,30,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gamma,elastic_net,lbfgs,30,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gamma,elastic_net,lbfgs,30,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+gamma,elastic_net,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,elastic_net,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,elastic_net,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,elastic_net,cmaes,30,A,AGREE,9.739e-08,1.160e-14,l/n,0.1058,
+gamma,elastic_net,cmaes,30,B,AGREE,5.222e-08,1.155e-14,l/n|sd,0.1374,ref=own
+gamma,elastic_net,cmaes,30,C,AGREE,2.568e-07,4.341e-14,l/n,0.1125,ref=own
+gamma,elastic_net,shade,30,A,AGREE,9.739e-08,1.160e-14,l/n,0.1843,
+gamma,elastic_net,shade,30,B,AGREE,5.222e-08,1.155e-14,l/n|sd,0.2332,ref=own
+gamma,elastic_net,shade,30,C,AGREE,2.568e-07,4.341e-14,l/n,0.1818,ref=own
+gamma,elastic_net,nes,30,A,AGREE,9.739e-08,1.160e-14,l/n,0.0989,
+gamma,elastic_net,nes,30,B,AGREE,5.222e-08,1.155e-14,l/n|sd,0.1295,ref=own
+gamma,elastic_net,nes,30,C,AGREE,2.568e-07,4.341e-14,l/n,0.1094,ref=own
+gamma,elastic_net,ga,30,A,AGREE,9.739e-08,1.071e-14,l/n,0.2761,
+gamma,elastic_net,ga,30,B,AGREE,5.222e-08,1.066e-14,l/n|sd,0.3535,ref=own
+gamma,elastic_net,ga,30,C,AGREE,2.568e-07,3.975e-14,l/n,0.2855,ref=own
+gamma,group,irls,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,irls,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,irls,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,lbfgs,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,lbfgs,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,lbfgs,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,group,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,group,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Gamma response family
+gamma,group,cmaes,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,cmaes,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,cmaes,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,shade,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,shade,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,shade,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,nes,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,nes,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,nes,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,ga,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,ga,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+gamma,group,ga,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,none,irls,5,A,AGREE,7.302e-08,3.886e-15,,0.0032,
+tweedie,none,irls,5,B,AGREE,7.759e-08,3.886e-15,,0.0023,
+tweedie,none,irls,5,C,AGREE,7.759e-08,3.886e-15,,0.0022,
+tweedie,none,lbfgs,5,A,CLOSE,1.417e-06,1.515e-12,,0.0036,
+tweedie,none,lbfgs,5,B,CLOSE,1.179e-06,1.515e-12,,0.0030,
+tweedie,none,lbfgs,5,C,CLOSE,3.143e-05,3.426e-09,,0.0185,
+tweedie,none,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,none,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,none,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,none,cmaes,5,A,AGREE,7.302e-08,3.886e-15,,0.0602,
+tweedie,none,cmaes,5,B,AGREE,7.759e-08,3.886e-15,,0.0621,
+tweedie,none,cmaes,5,C,AGREE,7.759e-08,3.886e-15,,0.0581,
+tweedie,none,shade,5,A,AGREE,7.302e-08,3.886e-15,,0.1697,
+tweedie,none,shade,5,B,AGREE,7.759e-08,3.886e-15,,0.1782,
+tweedie,none,shade,5,C,AGREE,7.759e-08,3.886e-15,,0.1717,
+tweedie,none,nes,5,A,AGREE,7.302e-08,3.886e-15,,0.0616,
+tweedie,none,nes,5,B,AGREE,7.759e-08,3.886e-15,,0.0653,
+tweedie,none,nes,5,C,AGREE,7.759e-08,3.886e-15,,0.0631,
+tweedie,none,ga,5,A,AGREE,7.302e-08,3.664e-15,,0.2622,
+tweedie,none,ga,5,B,AGREE,8.722e-08,3.664e-15,,0.2877,
+tweedie,none,ga,5,C,AGREE,7.759e-08,2.887e-15,,0.2683,
+tweedie,ridge,irls,5,A,AGREE,7.765e-08,4.552e-15,l/n,0.0021,ref=own
+tweedie,ridge,irls,5,B,AGREE,7.808e-08,4.441e-15,l/n|sd,0.0020,ref=own
+tweedie,ridge,irls,5,C,AGREE,8.196e-08,4.441e-15,l/n,0.0019,ref=own
+tweedie,ridge,lbfgs,5,A,CLOSE,1.157e-06,1.270e-12,l/n,0.0026,ref=own
+tweedie,ridge,lbfgs,5,B,CLOSE,1.060e-06,1.270e-12,l/n|sd,0.0037,ref=own
+tweedie,ridge,lbfgs,5,C,CLOSE,1.263e-04,1.016e-08,l/n,0.0184,ref=own
+tweedie,ridge,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,ridge,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,ridge,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,ridge,cmaes,5,A,AGREE,7.765e-08,4.552e-15,l/n,0.0728,ref=own
+tweedie,ridge,cmaes,5,B,AGREE,7.808e-08,4.441e-15,l/n|sd,0.0751,ref=own
+tweedie,ridge,cmaes,5,C,AGREE,8.196e-08,4.441e-15,l/n,0.0683,ref=own
+tweedie,ridge,shade,5,A,AGREE,7.765e-08,4.552e-15,l/n,0.1858,ref=own
+tweedie,ridge,shade,5,B,AGREE,7.808e-08,4.441e-15,l/n|sd,0.1945,ref=own
+tweedie,ridge,shade,5,C,AGREE,8.196e-08,4.441e-15,l/n,0.1739,ref=own
+tweedie,ridge,nes,5,A,AGREE,7.765e-08,4.552e-15,l/n,0.0629,ref=own
+tweedie,ridge,nes,5,B,AGREE,7.808e-08,4.441e-15,l/n|sd,0.0677,ref=own
+tweedie,ridge,nes,5,C,AGREE,8.196e-08,4.441e-15,l/n,0.0645,ref=own
+tweedie,ridge,ga,5,A,AGREE,7.765e-08,4.552e-15,l/n,0.2754,ref=own
+tweedie,ridge,ga,5,B,AGREE,7.716e-08,4.441e-15,l/n|sd,0.3073,ref=own
+tweedie,ridge,ga,5,C,AGREE,7.949e-08,3.220e-15,l/n,0.2825,ref=own
+tweedie,lasso,irls,5,A,AGREE,1.142e-07,8.771e-15,l/n,0.0020,
+tweedie,lasso,irls,5,B,AGREE,1.128e-07,8.882e-15,l/n|sd,0.0017,
+tweedie,lasso,irls,5,C,AGREE,1.856e-07,9.215e-15,l/n,0.0031,ref=own
+tweedie,lasso,lbfgs,5,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+tweedie,lasso,lbfgs,5,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+tweedie,lasso,lbfgs,5,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+tweedie,lasso,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,lasso,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,lasso,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,lasso,cmaes,5,A,AGREE,1.142e-07,8.771e-15,l/n,0.0727,
+tweedie,lasso,cmaes,5,B,AGREE,1.128e-07,8.882e-15,l/n|sd,0.0740,
+tweedie,lasso,cmaes,5,C,AGREE,1.856e-07,9.215e-15,l/n,0.0811,ref=own
+tweedie,lasso,shade,5,A,AGREE,1.142e-07,8.771e-15,l/n,0.2409,
+tweedie,lasso,shade,5,B,AGREE,1.128e-07,8.882e-15,l/n|sd,0.3095,
+tweedie,lasso,shade,5,C,AGREE,1.856e-07,9.215e-15,l/n,0.2349,ref=own
+tweedie,lasso,nes,5,A,AGREE,1.142e-07,8.771e-15,l/n,0.0740,
+tweedie,lasso,nes,5,B,AGREE,1.128e-07,8.882e-15,l/n|sd,0.0949,
+tweedie,lasso,nes,5,C,AGREE,1.856e-07,9.215e-15,l/n,0.0886,ref=own
+tweedie,lasso,ga,5,A,AGREE,1.141e-07,8.105e-15,l/n,0.3914,
+tweedie,lasso,ga,5,B,AGREE,1.005e-07,8.216e-15,l/n|sd,0.4164,
+tweedie,lasso,ga,5,C,AGREE,1.856e-07,9.104e-15,l/n,0.4421,ref=own
+tweedie,elastic_net,irls,5,A,AGREE,1.228e-07,1.088e-14,l/n,0.0026,
+tweedie,elastic_net,irls,5,B,AGREE,1.172e-07,1.099e-14,l/n|sd,0.0021,ref=own
+tweedie,elastic_net,irls,5,C,AGREE,1.640e-07,9.437e-15,l/n,0.0017,ref=own
+tweedie,elastic_net,lbfgs,5,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+tweedie,elastic_net,lbfgs,5,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+tweedie,elastic_net,lbfgs,5,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+tweedie,elastic_net,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,elastic_net,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,elastic_net,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,elastic_net,cmaes,5,A,AGREE,1.228e-07,1.088e-14,l/n,0.0524,
+tweedie,elastic_net,cmaes,5,B,AGREE,1.172e-07,1.099e-14,l/n|sd,0.0580,ref=own
+tweedie,elastic_net,cmaes,5,C,AGREE,1.640e-07,9.437e-15,l/n,0.0526,ref=own
+tweedie,elastic_net,shade,5,A,AGREE,1.228e-07,1.088e-14,l/n,0.1465,
+tweedie,elastic_net,shade,5,B,AGREE,1.172e-07,1.099e-14,l/n|sd,0.1592,ref=own
+tweedie,elastic_net,shade,5,C,AGREE,1.640e-07,9.437e-15,l/n,0.1407,ref=own
+tweedie,elastic_net,nes,5,A,AGREE,1.228e-07,1.088e-14,l/n,0.0513,
+tweedie,elastic_net,nes,5,B,AGREE,1.172e-07,1.099e-14,l/n|sd,0.0556,ref=own
+tweedie,elastic_net,nes,5,C,AGREE,1.640e-07,9.437e-15,l/n,0.0506,ref=own
+tweedie,elastic_net,ga,5,A,AGREE,7.542e-08,4.774e-15,l/n,0.2207,
+tweedie,elastic_net,ga,5,B,AGREE,9.109e-08,3.664e-15,l/n|sd,0.2426,ref=own
+tweedie,elastic_net,ga,5,C,AGREE,1.666e-07,5.995e-15,l/n,0.2195,ref=own
+tweedie,group,irls,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,irls,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,irls,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,lbfgs,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,lbfgs,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,lbfgs,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,ccd,5,A,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,group,ccd,5,B,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,group,ccd,5,C,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,group,cmaes,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,cmaes,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,cmaes,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,shade,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,shade,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,shade,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,nes,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,nes,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,nes,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,ga,5,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,ga,5,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,ga,5,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,none,irls,30,A,AGREE,8.936e-08,1.421e-14,,0.0057,
+tweedie,none,irls,30,B,AGREE,9.061e-08,1.410e-14,,0.0066,
+tweedie,none,irls,30,C,AGREE,9.061e-08,1.410e-14,,0.0057,
+tweedie,none,lbfgs,30,A,CLOSE,1.287e-06,1.409e-12,,0.0052,
+tweedie,none,lbfgs,30,B,AGREE,9.468e-07,1.410e-12,,0.0061,
+tweedie,none,lbfgs,30,C,AGREE,9.061e-08,1.410e-14,,0.0730,
+tweedie,none,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,none,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,none,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,none,cmaes,30,A,AGREE,8.936e-08,1.421e-14,,0.1418,
+tweedie,none,cmaes,30,B,AGREE,9.061e-08,1.410e-14,,0.1545,
+tweedie,none,cmaes,30,C,AGREE,9.061e-08,1.410e-14,,0.1303,
+tweedie,none,shade,30,A,AGREE,8.936e-08,1.421e-14,,0.2199,
+tweedie,none,shade,30,B,AGREE,9.061e-08,1.410e-14,,0.2692,
+tweedie,none,shade,30,C,AGREE,9.061e-08,1.410e-14,,0.2275,
+tweedie,none,nes,30,A,AGREE,8.936e-08,1.421e-14,,0.1317,
+tweedie,none,nes,30,B,AGREE,9.061e-08,1.410e-14,,0.1535,
+tweedie,none,nes,30,C,AGREE,9.061e-08,1.410e-14,,0.1420,
+tweedie,none,ga,30,A,AGREE,8.899e-08,1.155e-14,,0.3494,
+tweedie,none,ga,30,B,AGREE,3.708e-08,1.299e-14,,0.4267,
+tweedie,none,ga,30,C,AGREE,9.061e-08,1.410e-14,,0.3763,
+tweedie,ridge,irls,30,A,AGREE,6.930e-08,9.548e-15,l/n,0.0048,ref=own
+tweedie,ridge,irls,30,B,AGREE,9.042e-08,9.437e-15,l/n|sd,0.0059,ref=own
+tweedie,ridge,irls,30,C,AGREE,7.916e-08,9.881e-15,l/n,0.0054,ref=own
+tweedie,ridge,lbfgs,30,A,CLOSE,2.531e-06,7.838e-12,l/n,0.0051,ref=own
+tweedie,ridge,lbfgs,30,B,CLOSE,2.317e-06,7.838e-12,l/n|sd,0.0071,ref=own
+tweedie,ridge,lbfgs,30,C,AGREE,7.916e-08,9.881e-15,l/n,0.0799,ref=own
+tweedie,ridge,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,ridge,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,ridge,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,ridge,cmaes,30,A,AGREE,6.930e-08,9.548e-15,l/n,0.1381,ref=own
+tweedie,ridge,cmaes,30,B,AGREE,9.042e-08,9.437e-15,l/n|sd,0.1640,ref=own
+tweedie,ridge,cmaes,30,C,AGREE,7.916e-08,9.881e-15,l/n,0.1478,ref=own
+tweedie,ridge,shade,30,A,AGREE,6.930e-08,9.548e-15,l/n,0.2363,ref=own
+tweedie,ridge,shade,30,B,AGREE,9.042e-08,9.437e-15,l/n|sd,0.2803,ref=own
+tweedie,ridge,shade,30,C,AGREE,7.916e-08,9.881e-15,l/n,0.2427,ref=own
+tweedie,ridge,nes,30,A,AGREE,6.930e-08,9.548e-15,l/n,0.1322,ref=own
+tweedie,ridge,nes,30,B,AGREE,9.042e-08,9.437e-15,l/n|sd,0.1575,ref=own
+tweedie,ridge,nes,30,C,AGREE,7.916e-08,9.881e-15,l/n,0.1370,ref=own
+tweedie,ridge,ga,30,A,AGREE,6.904e-08,8.660e-15,l/n,0.3679,ref=own
+tweedie,ridge,ga,30,B,AGREE,9.054e-08,8.549e-15,l/n|sd,0.4316,ref=own
+tweedie,ridge,ga,30,C,AGREE,7.916e-08,9.104e-15,l/n,0.3684,ref=own
+tweedie,lasso,irls,30,A,AGREE,2.580e-07,9.104e-14,l/n,0.0046,ref=own
+tweedie,lasso,irls,30,B,AGREE,1.081e-07,9.093e-14,l/n|sd,0.0049,ref=own
+tweedie,lasso,irls,30,C,AGREE,2.873e-08,2.776e-15,l/n,0.0106,ref=own
+tweedie,lasso,lbfgs,30,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+tweedie,lasso,lbfgs,30,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+tweedie,lasso,lbfgs,30,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+tweedie,lasso,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,lasso,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,lasso,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,lasso,cmaes,30,A,AGREE,2.580e-07,9.104e-14,l/n,0.1314,ref=own
+tweedie,lasso,cmaes,30,B,AGREE,1.081e-07,9.093e-14,l/n|sd,0.1518,ref=own
+tweedie,lasso,cmaes,30,C,AGREE,2.873e-08,2.776e-15,l/n,0.1410,ref=own
+tweedie,lasso,shade,30,A,AGREE,2.580e-07,9.104e-14,l/n,0.2349,ref=own
+tweedie,lasso,shade,30,B,AGREE,1.081e-07,9.093e-14,l/n|sd,0.2713,ref=own
+tweedie,lasso,shade,30,C,AGREE,2.873e-08,2.776e-15,l/n,0.2311,ref=own
+tweedie,lasso,nes,30,A,AGREE,2.580e-07,9.104e-14,l/n,0.1298,ref=own
+tweedie,lasso,nes,30,B,AGREE,1.081e-07,9.093e-14,l/n|sd,0.1489,ref=own
+tweedie,lasso,nes,30,C,AGREE,2.873e-08,2.776e-15,l/n,0.1369,ref=own
+tweedie,lasso,ga,30,A,AGREE,2.580e-07,8.349e-14,l/n,0.3567,ref=own
+tweedie,lasso,ga,30,B,AGREE,1.081e-07,8.937e-14,l/n|sd,0.4341,ref=own
+tweedie,lasso,ga,30,C,AGREE,2.873e-08,2.665e-15,l/n,0.3645,ref=own
+tweedie,elastic_net,irls,30,A,AGREE,2.315e-07,7.760e-14,l/n,0.0046,ref=own
+tweedie,elastic_net,irls,30,B,AGREE,9.901e-08,7.760e-14,l/n|sd,0.0046,ref=own
+tweedie,elastic_net,irls,30,C,AGREE,1.814e-07,1.037e-13,l/n,0.0092,ref=own
+tweedie,elastic_net,lbfgs,30,A,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+tweedie,elastic_net,lbfgs,30,B,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+tweedie,elastic_net,lbfgs,30,C,RAISES,,,,,ValueError: solver Lbfgs does not support L1 penalties
+tweedie,elastic_net,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,elastic_net,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,elastic_net,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,elastic_net,cmaes,30,A,AGREE,2.315e-07,7.760e-14,l/n,0.1365,ref=own
+tweedie,elastic_net,cmaes,30,B,AGREE,9.901e-08,7.760e-14,l/n|sd,0.1592,ref=own
+tweedie,elastic_net,cmaes,30,C,AGREE,1.814e-07,1.037e-13,l/n,0.1597,ref=own
+tweedie,elastic_net,shade,30,A,AGREE,2.315e-07,7.760e-14,l/n,0.2490,ref=own
+tweedie,elastic_net,shade,30,B,AGREE,9.901e-08,7.760e-14,l/n|sd,0.2872,ref=own
+tweedie,elastic_net,shade,30,C,AGREE,1.814e-07,1.037e-13,l/n,0.2375,ref=own
+tweedie,elastic_net,nes,30,A,AGREE,2.315e-07,7.760e-14,l/n,0.1313,ref=own
+tweedie,elastic_net,nes,30,B,AGREE,9.901e-08,7.760e-14,l/n|sd,0.1469,ref=own
+tweedie,elastic_net,nes,30,C,AGREE,1.814e-07,1.037e-13,l/n,0.1301,ref=own
+tweedie,elastic_net,ga,30,A,AGREE,1.866e-07,6.350e-14,l/n,0.3561,ref=own
+tweedie,elastic_net,ga,30,B,AGREE,1.168e-07,6.717e-14,l/n|sd,0.4635,ref=own
+tweedie,elastic_net,ga,30,C,AGREE,1.814e-07,9.748e-14,l/n,0.3693,ref=own
+tweedie,group,irls,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,irls,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,irls,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,lbfgs,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,lbfgs,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,lbfgs,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,ccd,30,A,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,group,ccd,30,B,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,group,ccd,30,C,RAISES,,,,,ValueError: solver Ccd does not support the Tweedie response family
+tweedie,group,cmaes,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,cmaes,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,cmaes,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,shade,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,shade,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,shade,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,nes,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,nes,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,nes,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,ga,30,A,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,ga,30,B,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+tweedie,group,ga,30,C,RAISES,,,,,"ValueError: groups and group_l2 require solver=""ccd"""
+negative_binomial,none,irls,5,A,AGREE,3.517e-08,6.661e-16,,0.0028,
+negative_binomial,none,irls,5,B,AGREE,2.623e-08,6.661e-16,,0.0020,
+negative_binomial,none,irls,5,C,AGREE,2.623e-08,6.661e-16,,0.0020,
+negative_binomial,none,lbfgs,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,lbfgs,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,lbfgs,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,ccd,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,ccd,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,ccd,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,cmaes,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,cmaes,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,cmaes,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,shade,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,shade,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,shade,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,nes,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,nes,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,nes,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,ga,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,ga,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,ga,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,irls,5,A,AGREE,3.215e-08,6.661e-16,l/n,0.0022,ref=own
+negative_binomial,ridge,irls,5,B,AGREE,2.418e-08,7.772e-16,l/n|sd,0.0019,ref=own
+negative_binomial,ridge,irls,5,C,AGREE,2.806e-08,7.772e-16,l/n,0.0016,ref=own
+negative_binomial,ridge,lbfgs,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,lbfgs,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,lbfgs,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,ccd,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,ccd,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,ccd,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,cmaes,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,cmaes,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,cmaes,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,shade,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,shade,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,shade,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,nes,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,nes,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,nes,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,ga,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,ga,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,ga,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,irls,5,A,AGREE,3.378e-08,5.551e-16,l/n,0.0015,
+negative_binomial,lasso,irls,5,B,AGREE,2.340e-08,5.551e-16,l/n|sd,0.0016,ref=own
+negative_binomial,lasso,irls,5,C,AGREE,9.757e-09,1.110e-16,l/n,0.0018,ref=own
+negative_binomial,lasso,lbfgs,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,lbfgs,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,lbfgs,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,ccd,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,ccd,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,ccd,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,cmaes,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,cmaes,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,cmaes,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,shade,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,shade,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,shade,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,nes,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,nes,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,nes,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,ga,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,ga,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,ga,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,irls,5,A,AGREE,3.397e-08,5.551e-16,l/n,0.0015,
+negative_binomial,elastic_net,irls,5,B,AGREE,2.052e-08,4.441e-16,l/n|sd,0.0014,ref=own
+negative_binomial,elastic_net,irls,5,C,AGREE,1.007e-08,2.220e-16,l/n,0.0019,ref=own
+negative_binomial,elastic_net,lbfgs,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,lbfgs,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,lbfgs,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,ccd,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,ccd,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,ccd,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,cmaes,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,cmaes,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,cmaes,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,shade,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,shade,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,shade,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,nes,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,nes,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,nes,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,ga,5,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,ga,5,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,ga,5,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,group,irls,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,irls,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,irls,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,lbfgs,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,lbfgs,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,lbfgs,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,ccd,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,ccd,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,ccd,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,cmaes,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,cmaes,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,cmaes,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,shade,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,shade,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,shade,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,nes,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,nes,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,nes,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,ga,5,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,ga,5,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,ga,5,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,none,irls,30,A,AGREE,3.753e-08,2.442e-15,,0.0066,
+negative_binomial,none,irls,30,B,AGREE,4.276e-08,2.554e-15,,0.0069,
+negative_binomial,none,irls,30,C,AGREE,4.276e-08,2.554e-15,,0.0064,
+negative_binomial,none,lbfgs,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,lbfgs,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,lbfgs,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,ccd,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,ccd,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,ccd,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,cmaes,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,cmaes,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,cmaes,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,shade,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,shade,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,shade,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,nes,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,nes,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,nes,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,ga,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,ga,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,none,ga,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,irls,30,A,AGREE,2.755e-08,1.776e-15,l/n,0.0056,ref=own
+negative_binomial,ridge,irls,30,B,AGREE,5.204e-08,1.776e-15,l/n|sd,0.0059,ref=own
+negative_binomial,ridge,irls,30,C,AGREE,6.241e-08,2.442e-15,l/n,0.0054,ref=own
+negative_binomial,ridge,lbfgs,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,lbfgs,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,lbfgs,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,ccd,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,ccd,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,ccd,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,cmaes,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,cmaes,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,cmaes,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,shade,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,shade,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,shade,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,nes,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,nes,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,nes,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,ga,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,ga,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,ridge,ga,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,irls,30,A,AGREE,2.711e-08,1.443e-15,l/n,0.0049,ref=own
+negative_binomial,lasso,irls,30,B,AGREE,3.123e-08,1.443e-15,l/n|sd,0.0056,ref=own
+negative_binomial,lasso,irls,30,C,AGREE,1.014e-07,5.551e-16,l/n,0.0126,ref=own
+negative_binomial,lasso,lbfgs,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,lbfgs,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,lbfgs,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,ccd,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,ccd,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,ccd,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,cmaes,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,cmaes,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,cmaes,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,shade,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,shade,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,shade,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,nes,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,nes,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,nes,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,ga,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,ga,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,lasso,ga,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,irls,30,A,AGREE,2.395e-08,1.221e-15,l/n,0.0067,
+negative_binomial,elastic_net,irls,30,B,AGREE,2.293e-08,1.110e-15,l/n|sd,0.0060,ref=own
+negative_binomial,elastic_net,irls,30,C,AGREE,7.646e-08,4.441e-16,l/n,0.0132,ref=own
+negative_binomial,elastic_net,lbfgs,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,lbfgs,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,lbfgs,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,ccd,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,ccd,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,ccd,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,cmaes,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,cmaes,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,cmaes,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,shade,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,shade,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,shade,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,nes,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,nes,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,nes,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,ga,30,A,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,ga,30,B,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,elastic_net,ga,30,C,RAISES,,,,,"ValueError: negative binomial coefficient and shape fitting require solver=""irls"" (including L1 and elastic net)"
+negative_binomial,group,irls,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,irls,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,irls,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,lbfgs,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,lbfgs,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,lbfgs,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,ccd,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,ccd,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,ccd,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,cmaes,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,cmaes,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,cmaes,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,shade,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,shade,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,shade,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,nes,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,nes,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,nes,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,ga,30,A,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,ga,30,B,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
+negative_binomial,group,ga,30,C,RAISES,,,,,"ValueError: group penalties require the gaussian family with solver=""ccd"""
