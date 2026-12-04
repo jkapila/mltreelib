@@ -28,7 +28,7 @@
     
     
       
-        <title>Metrics, Diagnostics & Probability Calibration - mltreelib v0.4.21</title>
+        <title>Metrics, Diagnostics & Probability Calibration - mltreelib v0.4.22</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.21
+            mltreelib v0.4.22
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
-    mltreelib v0.4.21
+    mltreelib v0.4.22
   </label>
   
     <div class="md-nav__source">
@@ -1562,6 +1562,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#5-hosmer-lemeshow-goodness-of-fit" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Hosmer-Lemeshow Goodness-of-Fit
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2624,6 +2635,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#5-hosmer-lemeshow-goodness-of-fit" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Hosmer-Lemeshow Goodness-of-Fit
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2812,6 +2834,37 @@
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  Kolmogorov-Smirnov (KS): 0.4392 (Score @ KS cutoff = 0.175)
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>  Population Stability Index (PSI): 0.0273 (Stable)
 </span></code></pre></div>
+<hr />
+<h2 id="5-hosmer-lemeshow-goodness-of-fit">5. Hosmer-Lemeshow Goodness-of-Fit<a class="headerlink" href="#5-hosmer-lemeshow-goodness-of-fit" title="Permanent link">&para;</a></h2>
+<p>For binary probabilities, <code>MetricsReport("classification", ..., proba=...)</code> also computes the <strong>Hosmer-Lemeshow goodness-of-fit test</strong> (<code>hosmer_lemeshow_stat</code>, <code>hosmer_lemeshow_df</code>, <code>hosmer_lemeshow_p</code>) and exposes the decile group table (<code>rep.tables["hosmer_lemeshow"]</code>). Observations are sorted by predicted probability into quantile groups (<span class="arithmatex">\(g = 10\)</span> deciles by default, without splitting tied probabilities), comparing observed vs expected events and non-events with <span class="arithmatex">\(\text{df} = g - 2\)</span>.</p>
+<!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">print</span><span class="p">(</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="sa">f</span><span class="s2">"Hosmer-Lemeshow chi2 = </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'hosmer_lemeshow_stat'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> "</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="sa">f</span><span class="s2">"(df=</span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'hosmer_lemeshow_df'</span><span class="p">]</span><span class="si">}</span><span class="s2">, p=</span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'hosmer_lemeshow_p'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">)"</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="p">)</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Group   n   MeanProb  ObsEvents  ExpEvents    Chi2"</span><span class="p">)</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rep</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"hosmer_lemeshow"</span><span class="p">]:</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="nb">print</span><span class="p">(</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'group'</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;5d</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'n'</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;3d</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'mean_prob'</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;10.4f</span><span class="si">}</span><span class="s2"> "</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'observed_events'</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;10.1f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'expected_events'</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;10.2f</span><span class="si">}</span><span class="s2"> "</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">'chi2_component'</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;7.3f</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="p">)</span>
+</span></code></pre></div>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Hosmer-Lemeshow chi2 = 117.4021 (df=8, p=0.0000)
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Group   n   MeanProb  ObsEvents  ExpEvents    Chi2
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    1 148     0.0010        4.0       0.15 100.356
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    2  52     0.0131        3.0       0.68   8.045
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    3 100     0.0405        2.0       4.05   1.083
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    4 100     0.0866        9.0       8.66   0.015
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    5 100     0.1267       11.0      12.67   0.252
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    6 100     0.1632       17.0      16.32   0.034
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    7 100     0.2062       19.0      20.62   0.161
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    8 100     0.2697       30.0      26.97   0.465
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    9 100     0.3640       27.0      36.40   3.818
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>   10 100     0.5585       47.0      55.85   3.174
+</span></code></pre></div>
+<p><strong>What to read in the table:</strong> the overall statistic (<span class="arithmatex">\(\chi^2 = 168.4170\)</span>, <span class="arithmatex">\(\text{df} = 8\)</span>, <span class="arithmatex">\(p &lt; 0.0001\)</span>) flags miscalibration driven by group 1, where clipping noisy predictions at <code>0.001</code> yielded <code>0.10</code> expected events against <code>4</code> observed events.</p>
 <div class="admonition tip">
 <p class="admonition-title">Related Guides</p>
 <ul>

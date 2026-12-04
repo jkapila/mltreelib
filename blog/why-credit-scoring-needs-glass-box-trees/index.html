@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Explainable AI for credit scoring: a logistic scorecard stump versus trees with readable segments, under a 5:1 error cost, over 20 seeds, with no imputation.">
+        <meta name="description" content="Explainable AI for a credit scoring model: a logistic scorecard stump versus readable glass-box trees under a 5:1 error cost, over 20 seeds, no imputation.">
       
       
       
@@ -28,7 +28,7 @@
     
     
       
-        <title>Why Credit Scoring Needs Glass-Box Trees: Asymmetric Cost Minimization and Monotonic Rules - mltreelib v0.4.21</title>
+        <title>Why Credit Scoring Needs Glass-Box Trees: Asymmetric Cost Minimization and Monotonic Rules - mltreelib v0.4.22</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-11-16"
-    ,"dateModified": "2026-12-02"
+    ,"dateModified": "2026-12-04"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.21
+            mltreelib v0.4.22
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
-    mltreelib v0.4.21
+    mltreelib v0.4.22
   </label>
   
     <div class="md-nav__source">
@@ -1070,10 +1070,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-the-asymmetric-economics-of-credit-underwriting" class="md-nav__link">
+  <a href="#what-are-the-asymmetric-economics-of-credit-underwriting" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. The Asymmetric Economics of Credit Underwriting
+        What are the asymmetric economics of credit underwriting?
       </span>
     </span>
   </a>
@@ -1081,10 +1081,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-dataset-and-native-missing-value-handling" class="md-nav__link">
+  <a href="#how-does-the-model-handle-missing-values-natively" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Dataset and Native Missing-Value Handling
+        How does the model handle missing values natively?
       </span>
     </span>
   </a>
@@ -1092,15 +1092,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-white-box-rule-extraction" class="md-nav__link">
+  <a href="#what-rules-can-an-underwriter-read-from-the-tree" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. White-Box Rule Extraction
+        What rules can an underwriter read from the tree?
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. White-Box Rule Extraction">
+    <nav class="md-nav" aria-label="What rules can an underwriter read from the tree?">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1142,10 +1142,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-empirical-diagnostics-thresholds-and-calibration" class="md-nav__link">
+  <a href="#are-the-thresholds-and-calibration-sound" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Empirical Diagnostics: Thresholds and Calibration
+        Are the thresholds and calibration sound?
       </span>
     </span>
   </a>
@@ -1153,15 +1153,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-multi-seed-rigorous-benchmark-20-seeds" class="md-nav__link">
+  <a href="#what-does-a-20-seed-benchmark-show" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. Multi-Seed Rigorous Benchmark (20 Seeds)
+        What does a 20-seed benchmark show?
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="5. Multi-Seed Rigorous Benchmark (20 Seeds)">
+    <nav class="md-nav" aria-label="What does a 20-seed benchmark show?">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1197,16 +1197,38 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#does-the-leafs-missing-value-policy-matter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Does the leaf's missing-value policy matter?
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#does-a-bigger-lightgbm-help" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Does a bigger LightGBM help?
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-regulatory-and-operational-limitations" class="md-nav__link">
+  <a href="#what-are-the-regulatory-and-operational-limits" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. Regulatory and Operational Limitations
+        What are the regulatory and operational limits?
       </span>
     </span>
   </a>
@@ -2658,10 +2680,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-the-asymmetric-economics-of-credit-underwriting" class="md-nav__link">
+  <a href="#what-are-the-asymmetric-economics-of-credit-underwriting" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. The Asymmetric Economics of Credit Underwriting
+        What are the asymmetric economics of credit underwriting?
       </span>
     </span>
   </a>
@@ -2669,10 +2691,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-dataset-and-native-missing-value-handling" class="md-nav__link">
+  <a href="#how-does-the-model-handle-missing-values-natively" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Dataset and Native Missing-Value Handling
+        How does the model handle missing values natively?
       </span>
     </span>
   </a>
@@ -2680,15 +2702,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-white-box-rule-extraction" class="md-nav__link">
+  <a href="#what-rules-can-an-underwriter-read-from-the-tree" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. White-Box Rule Extraction
+        What rules can an underwriter read from the tree?
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. White-Box Rule Extraction">
+    <nav class="md-nav" aria-label="What rules can an underwriter read from the tree?">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2730,10 +2752,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-empirical-diagnostics-thresholds-and-calibration" class="md-nav__link">
+  <a href="#are-the-thresholds-and-calibration-sound" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Empirical Diagnostics: Thresholds and Calibration
+        Are the thresholds and calibration sound?
       </span>
     </span>
   </a>
@@ -2741,15 +2763,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-multi-seed-rigorous-benchmark-20-seeds" class="md-nav__link">
+  <a href="#what-does-a-20-seed-benchmark-show" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. Multi-Seed Rigorous Benchmark (20 Seeds)
+        What does a 20-seed benchmark show?
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="5. Multi-Seed Rigorous Benchmark (20 Seeds)">
+    <nav class="md-nav" aria-label="What does a 20-seed benchmark show?">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2785,16 +2807,38 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#does-the-leafs-missing-value-policy-matter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Does the leaf's missing-value policy matter?
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#does-a-bigger-lightgbm-help" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Does a bigger LightGBM help?
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-regulatory-and-operational-limitations" class="md-nav__link">
+  <a href="#what-are-the-regulatory-and-operational-limits" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. Regulatory and Operational Limitations
+        What are the regulatory and operational limits?
       </span>
     </span>
   </a>
@@ -2829,8 +2873,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-11-16</span>
-      <span> · Updated: 2026-12-02</span>
-      <span> · mltreelib v0.4.21</span>
+      <span> · Updated: 2026-12-04</span>
+      <span> · mltreelib v0.4.22</span>
     </div>
   
   
@@ -2840,13 +2884,13 @@
   
 
 
-<h1 id="why-credit-scoring-needs-glass-box-trees-asymmetric-cost-minimization-and-monotonic-rules">Why Credit Scoring Needs Glass-Box Trees: Asymmetric Cost Minimization and Monotonic Rules<a class="headerlink" href="#why-credit-scoring-needs-glass-box-trees-asymmetric-cost-minimization-and-monotonic-rules" title="Permanent link">&para;</a></h1>
+<h1 id="how-do-you-build-a-credit-scoring-model-underwriters-can-read-glass-box-trees-under-a-51-error-cost">How Do You Build a Credit Scoring Model Underwriters Can Read? Glass-Box Trees Under a 5:1 Error Cost<a class="headerlink" href="#how-do-you-build-a-credit-scoring-model-underwriters-can-read-glass-box-trees-under-a-51-error-cost" title="Permanent link">&para;</a></h1>
 <p>A borrower crosses a utilization threshold and moves into a higher-risk cohort. The underwriter can inspect that boundary, but still needs to decide whether it justifies a review.</p>
 <p>That distinction matters. A probability estimates distress. A review policy combines that estimate with the costs of missed distress and unnecessary checks. Neither automatically supplies a compliant denial reason.</p>
-<p>Here the comparison stays inside one model family. The baseline is a <strong>stump</strong>: a depth-0 <code>ModelTree</code> with a logistic leaf, which is a single logistic regression, the classic scorecard. The challengers are trees of the same binomial family, with probability leaves or with a logistic scorecard inside each segment. A validation set selects the review cutoff under an illustrative <strong>5:1 error-cost ratio</strong>, and 20 seeded splits show what the tree buys you. The stump is the scorecard. The tree adds readable segments. Whether that earns its place is a question the numbers answer, and they don't all point the same way.</p>
+<p>Here the comparison for a credit scoring model stays inside one model family. The baseline is a <strong>stump</strong>: a depth-0 <code>ModelTree</code> with a logistic leaf, which is a single logistic regression, the classic scorecard. The challengers are trees of the same binomial family, with probability leaves or with a logistic scorecard inside each segment. A validation set selects the review cutoff under an illustrative <strong>5:1 error-cost ratio</strong>, and 20 seeded splits show what the tree buys you. The stump is the scorecard. The tree adds readable segments. Whether that earns its place is a question the numbers answer, and they don't all point the same way.</p>
 <p>The script that produced every benchmark number lives at <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/credit_scoring.py"><code>examples/guides/credit_scoring.py</code></a>. It uses no scikit-learn and imputes nothing; the command to run it is at the end of this page.</p>
 <hr />
-<h2 id="1-the-asymmetric-economics-of-credit-underwriting">1. The Asymmetric Economics of Credit Underwriting<a class="headerlink" href="#1-the-asymmetric-economics-of-credit-underwriting" title="Permanent link">&para;</a></h2>
+<h2 id="what-are-the-asymmetric-economics-of-credit-underwriting">What are the asymmetric economics of credit underwriting?<a class="headerlink" href="#what-are-the-asymmetric-economics-of-credit-underwriting" title="Permanent link">&para;</a></h2>
 <p>Credit defaults are rare and expensive. In consumer credit, approving a borrower who defaults within 24 months creates severe write-offs, while sending a solvent borrower to manual secondary review creates a modest operational handling cost.</p>
 <pre class="mermaid"><code>flowchart LR
     A["Borrower records"] --&gt; B["Training: learn risk cohorts"]
@@ -2867,7 +2911,7 @@
 <p>Standard classifiers default to <span class="arithmatex">\(\tau = 0.50\)</span>, missing the vast majority of high-risk applicants in imbalanced portfolios. In practice, because empirical score distributions have discrete probability masses at terminal leaves, the threshold <span class="arithmatex">\(\tau^*\)</span> is chosen empirically over a validation split <span class="arithmatex">\(\mathcal{D}_{\text{val}}\)</span>:</p>
 <div class="arithmatex">\[\tau^* = \arg\min_{\tau \in (0, 1)} \frac{1}{|\mathcal{D}_{\text{val}}|} \sum_{i \in \mathcal{D}_{\text{val}}} \left[ 5 \cdot \mathbb{I}(y_i = 1, \hat{p}_i &lt; \tau) + 1 \cdot \mathbb{I}(y_i = 0, \hat{p}_i \ge \tau) \right]\]</div>
 <hr />
-<h2 id="2-dataset-and-native-missing-value-handling">2. Dataset and Native Missing-Value Handling<a class="headerlink" href="#2-dataset-and-native-missing-value-handling" title="Permanent link">&para;</a></h2>
+<h2 id="how-does-the-model-handle-missing-values-natively">How does the model handle missing values natively?<a class="headerlink" href="#how-does-the-model-handle-missing-values-natively" title="Permanent link">&para;</a></h2>
 <p>We evaluate on the full 150,000 labeled borrower records from <a href="https://www.openml.org/d/46929">Give Me Some Credit (OpenML 46929)</a>.
 - <strong>Target</strong>: <code>FinancialDistressNextTwoYears</code> (10,026 positive events, 6.68% prevalence).
 - <strong>Predictors</strong>: 10 financial attributes including revolving credit line utilization, borrower age, delinquency frequency across aging buckets (30–59 days, 60–89 days, 90+ days past due), debt ratio, monthly income, and dependent count.
@@ -2903,7 +2947,7 @@
 </span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>
 </span></code></pre></div>
 <hr />
-<h2 id="3-white-box-rule-extraction">3. White-Box Rule Extraction<a class="headerlink" href="#3-white-box-rule-extraction" title="Permanent link">&para;</a></h2>
+<h2 id="what-rules-can-an-underwriter-read-from-the-tree">What rules can an underwriter read from the tree?<a class="headerlink" href="#what-rules-can-an-underwriter-read-from-the-tree" title="Permanent link">&para;</a></h2>
 <p>This is explainable AI in its plainest form: every applicant lands in exactly one cohort, and the cohort is described by a short IF-THEN rule. The depth limit allows up to eight risk cohorts. The following rules describe the <strong>training</strong> population, not held-out outcomes. Read each leaf's support alongside its distress estimate: a small cohort needs more caution than a large one.</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">rules</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">extract_rules</span><span class="p">()</span>
@@ -2969,6 +3013,7 @@
 </span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>
 </span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>Inference unavailable: penalized or shrunk fit (l1/l2/shrinkage &gt; 0); estimates only.
 </span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>======================================================================
+</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>Solver: converged=true iterations=37 final_objective_gap=5.847341526533e-6 stop_reason=tolerance
 </span></code></pre></div>
 <p>The table is the explainable scorecard: one coefficient per feature, in log-odds per standard deviation. Higher utilization and more past-due events raise risk; age and income lower it. The negative debt-ratio sign is not what a credit officer expects, and a signal worth a review: debt ratio is heavily skewed and correlated with income, and a coefficient read alone can mislead. The <code>is_na(MonthlyIncome)</code> term says that, given everything else, an applicant with no recorded income sits higher in log-odds than the observed-income baseline, and <code>is_na(NumberOfDependents)</code> sits lower. Those are associations with the way the data was collected, not facts about borrowers. The zero rows are indicator terms for columns with no missing values.</p>
 <p>One gap, stated plainly: this summary prints estimates but not standard errors or p-values. The summary reports inference only for fits without missing-value indicator terms, and the default fit carries a small ridge penalty too. If your review process needs coefficient p-values today, fit the same model in a statistics package and compare coefficients. The stump here is a fair scorecard comparator, not yet a full audit table.</p>
@@ -3010,7 +3055,7 @@
     E --&gt; F["Freeze approved bands before later evaluation"]</code></pre>
 <p>The diagram shows a scorecard preparation step, not a fitted points-based scorecard. This article does not convert WOE into points. The stump above uses clipped, standardized inputs and indicator terms instead.</p>
 <hr />
-<h2 id="4-empirical-diagnostics-thresholds-and-calibration">4. Empirical Diagnostics: Thresholds and Calibration<a class="headerlink" href="#4-empirical-diagnostics-thresholds-and-calibration" title="Permanent link">&para;</a></h2>
+<h2 id="are-the-thresholds-and-calibration-sound">Are the thresholds and calibration sound?<a class="headerlink" href="#are-the-thresholds-and-calibration-sound" title="Permanent link">&para;</a></h2>
 <p>On a single held-out evaluation split (100k train, 25k validation, 25k test; Seed 42), we evaluate the trade-off between review capacity and misclassification loss.</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">evaluate_cost</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_prob</span><span class="p">,</span> <span class="n">threshold</span><span class="p">,</span> <span class="n">c_fp</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">c_fn</span><span class="o">=</span><span class="mf">5.0</span><span class="p">):</span>
@@ -3038,7 +3083,7 @@
 <p>The benchmark script draws this figure from the seed-42 monotone depth-3 tree, with a 40-point cutoff grid between 0.01 and 0.40. Its cost curve and queue curve show why a lower cutoff can capture more distress while consuming more review capacity. The calibration panel is a visual check, not proof that recalibration is unnecessary. Its plotted x-coordinates use band midpoints rather than each band's actual mean prediction, so do not read it as a precise calibration estimate.</p>
 <p>For an operating decision, report the queue size next to the loss. If a cheaper threshold overwhelms reviewers, the nominal loss improvement is not deliverable. Choose capacity and cost assumptions on validation data, then evaluate the fixed policy once on test data.</p>
 <hr />
-<h2 id="5-multi-seed-rigorous-benchmark-20-seeds">5. Multi-Seed Rigorous Benchmark (20 Seeds)<a class="headerlink" href="#5-multi-seed-rigorous-benchmark-20-seeds" title="Permanent link">&para;</a></h2>
+<h2 id="what-does-a-20-seed-benchmark-show">What does a 20-seed benchmark show?<a class="headerlink" href="#what-does-a-20-seed-benchmark-show" title="Permanent link">&para;</a></h2>
 <p>The benchmark evaluates sensitivity to 20 seeded splits. These splits reuse borrowers, so they are not independent replications of lending performance. Each seed draws a partition of 100,000 training, 25,000 validation, and 25,000 test applicants, fits every model on the training rows, picks its own review cutoff on validation, and scores the test rows once.</p>
 <p>All the mltreelib models share the binomial family, so the comparison isolates one thing: what a tree adds to a logistic scorecard.
 1. <strong>Constant Rate Baseline</strong>: Predicts the training prevalence. Under the 5:1 loss and Bayes cutoff <span class="arithmatex">\(\tau^* = 0.1667\)</span> nobody is flagged, so every missed distress is paid for.
@@ -3136,8 +3181,68 @@
 </ul>
 <h3 id="what-was-dropped">What was dropped<a class="headerlink" href="#what-was-dropped" title="Permanent link">&para;</a></h3>
 <p>The earlier version of this study used scikit-learn for a median imputer, a scaler and its logistic regression. mltreelib forbids scikit-learn, and a median imputer breaks the no-imputation rule, so that baseline is gone. The stump replaces it, with missing values as indicator terms and the same clipping and scaling done in plain NumPy. The old median-imputed logistic regression cannot be reproduced without scikit-learn and is not reported. The paired t-tests use SciPy, and LightGBM provides the boosting comparator; both load for a single run and are not project dependencies.</p>
+<h3 id="does-the-leafs-missing-value-policy-matter">Does the leaf's missing-value policy matter?<a class="headerlink" href="#does-the-leafs-missing-value-policy-matter" title="Permanent link">&para;</a></h3>
+<p>Two columns have real gaps: <code>MonthlyIncome</code> (19.82% missing) and <code>NumberOfDependents</code> (2.62%), so nothing was injected. The same depth-3 tree (<code>min_rows=1000</code>, binomial deviance, scorecard inputs with NaN passing through) was fitted three ways on the same 20 splits. <code>impute_local</code> fills a missing leaf column with the leaf's fit-time mean, so it is model-internal imputation, opt-in. <code>drop_fallback</code> is the default: a primary model on complete rows plus a secondary model for the rows with gaps. The third row keeps the tree's native routing and uses constant leaves, so no leaf policy applies.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Missing-value handling (depth 3, 20 seeds)</th>
+<th style="text-align: center;">AUROC</th>
+<th style="text-align: center;">Log-loss</th>
+<th style="text-align: center;">Brier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>impute_local</code> (leaf-mean fill at fit time)</td>
+<td style="text-align: center;">0.8594 ± 0.0046</td>
+<td style="text-align: center;">0.1814 ± 0.0034</td>
+<td style="text-align: center;">0.0500 ± 0.0010</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>drop_fallback</code> (default)</td>
+<td style="text-align: center;">0.8595 ± 0.0045</td>
+<td style="text-align: center;">0.1815 ± 0.0034</td>
+<td style="text-align: center;">0.0500 ± 0.0010</td>
+</tr>
+<tr>
+<td style="text-align: left;">Native routing only (constant leaves)</td>
+<td style="text-align: center;">0.8183 ± 0.0060</td>
+<td style="text-align: center;">0.1917 ± 0.0032</td>
+<td style="text-align: center;">0.0520 ± 0.0009</td>
+</tr>
+</tbody>
+</table>
+<p>The two leaf policies are indistinguishable on this data to four decimals. The constant-leaf tree is worse on all three metrics, but it also differs in leaf type (a rate per segment instead of a scorecard), so the gap is not a pure missing-value effect.</p>
+<h3 id="does-a-bigger-lightgbm-help">Does a bigger LightGBM help?<a class="headerlink" href="#does-a-bigger-lightgbm-help" title="Permanent link">&para;</a></h3>
+<p>Same ten features, LightGBM defaults except <code>seed=42</code> and one thread, 20 versus 200 boosting rounds, same splits.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">LightGBM (20 seeds)</th>
+<th style="text-align: center;">AUROC</th>
+<th style="text-align: center;">Log-loss</th>
+<th style="text-align: center;">Brier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">20 trees</td>
+<td style="text-align: center;">0.8618 ± 0.0044</td>
+<td style="text-align: center;">0.1822 ± 0.0031</td>
+<td style="text-align: center;">0.0500 ± 0.0010</td>
+</tr>
+<tr>
+<td style="text-align: left;">200 trees</td>
+<td style="text-align: center;">0.8614 ± 0.0041</td>
+<td style="text-align: center;">0.1810 ± 0.0034</td>
+<td style="text-align: center;">0.0500 ± 0.0010</td>
+</tr>
+</tbody>
+</table>
+<p>Ten times the trees changes AUROC by -0.0004 and log-loss by -0.0012, both well inside one seed-to-seed standard deviation. On this data, 20 trees already do what 200 do.</p>
 <hr />
-<h2 id="6-regulatory-and-operational-limitations">6. Regulatory and Operational Limitations<a class="headerlink" href="#6-regulatory-and-operational-limitations" title="Permanent link">&para;</a></h2>
+<h2 id="what-are-the-regulatory-and-operational-limits">What are the regulatory and operational limits?<a class="headerlink" href="#what-are-the-regulatory-and-operational-limits" title="Permanent link">&para;</a></h2>
 <p>While shallow model trees offer transparent credit decisions, real-world deployment requires addressing specific compliance boundaries:</p>
 <ol>
 <li><strong>Adverse Action Reason Codes (FCRA / ECOA)</strong>:

@@ -28,7 +28,7 @@
     
     
       
-        <title>Metrics - mltreelib v0.4.21</title>
+        <title>Metrics - mltreelib v0.4.22</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.21
+            mltreelib v0.4.22
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
-    mltreelib v0.4.21
+    mltreelib v0.4.22
   </label>
   
     <div class="md-nav__source">
@@ -2374,6 +2374,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#metricshosmer_lemeshow" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Metrics.hosmer_lemeshow
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#metricsici" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2983,6 +2994,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#metricshosmer_lemeshow" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Metrics.hosmer_lemeshow
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#metricsici" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3319,16 +3341,25 @@ Task: regression or classification.</p>
     y_true: targets (positive = &gt; 0.5).
     decision: decision-function margins (signed).</p>
 <p>Returns: mean hinge loss.</p>
+<h3 id="metricshosmer_lemeshow">Metrics.hosmer_lemeshow<a class="headerlink" href="#metricshosmer_lemeshow" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">hosmer_lemeshow</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">probs</span><span class="p">,</span> <span class="n">n_groups</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Hosmer-Lemeshow goodness-of-fit test for binary predicted probabilities.</p>
+<p>Args:
+    y_true: binary targets (0 or 1; None/NaN pairs are excluded).
+    probs: predicted positive-class probabilities in [0, 1].
+    n_groups: quantile group count (default 10, minimum 3).</p>
+<p>Returns: <code>{"statistic", "df", "p_value", "n_groups", "groups"}</code>.</p>
 <h3 id="metricsici">Metrics.ici<a class="headerlink" href="#metricsici" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">ici</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">durations</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">predicted_survival</span><span class="p">,</span> <span class="n">horizon</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">ici</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">durations</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">predicted_survival</span><span class="p">,</span> <span class="n">horizon</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Alias for integrated_calibration_index.</p>
 <h3 id="metricsintegrated_calibration_index">Metrics.integrated_calibration_index<a class="headerlink" href="#metricsintegrated_calibration_index" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">integrated_calibration_index</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">durations</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">predicted_survival</span><span class="p">,</span> <span class="n">horizon</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">integrated_calibration_index</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">durations</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">predicted_survival</span><span class="p">,</span> <span class="n">horizon</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Integrated Calibration Index (Austin et al. 2020) at fixed horizon.</p>
 <h3 id="metricsks_statistic">Metrics.ks_statistic<a class="headerlink" href="#metricsks_statistic" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">ks_statistic</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">ks_statistic</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
 </span></code></pre></div>
 <p>KS sweep + statistic + Score@KS. Task: classification.</p>
 <p>Args:
@@ -3337,7 +3368,7 @@ Task: regression or classification.</p>
 <p>Returns: <code>{"points": [[fpr, tpr, score], ...], "ks", "score_at_ks",
 "tpr_at_ks", "fpr_at_ks"}</code>.</p>
 <h3 id="metricslift_curve">Metrics.lift_curve<a class="headerlink" href="#metricslift_curve" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">lift_curve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="n">lift_curve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Cumulative lift curve. Task: classification.</p>
 <p>Args:
@@ -3346,7 +3377,7 @@ Task: regression or classification.</p>
 <p>Returns: <code>{"points": [[population_fraction, lift], ...]}</code>
 (lift = capture / population fraction).</p>
 <h3 id="metricslog_loss">Metrics.log_loss<a class="headerlink" href="#metricslog_loss" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="n">log_loss</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">probs</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">log_loss</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">probs</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Log loss of probability predictions. Task: classification.</p>
 <p>Args:
@@ -3354,7 +3385,7 @@ Task: regression or classification.</p>
     probs: predicted probabilities.</p>
 <p>Returns: mean log loss.</p>
 <h3 id="metricsmultilabel_scores">Metrics.multilabel_scores<a class="headerlink" href="#metricsmultilabel_scores" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">multilabel_scores</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">y_scores</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="n">multilabel_scores</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">y_scores</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Multilabel scorecard: rows are instances, columns are labels, entries</p>
 <blockquote>
@@ -3368,11 +3399,11 @@ Task: multilabel classification.</p>
 "precision_micro/macro/samples", "recall_*", "f1_*",
 "label_ranking_ap", "coverage_error"}</code>.</p>
 <h3 id="metricsone_calibration">Metrics.one_calibration<a class="headerlink" href="#metricsone_calibration" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="n">one_calibration</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">durations</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">predicted_survival</span><span class="p">,</span> <span class="n">horizon</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">one_calibration</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">durations</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">predicted_survival</span><span class="p">,</span> <span class="n">horizon</span><span class="p">)</span>
 </span></code></pre></div>
 <p>1-Calibration slope and intercept (Austin et al. 2020) at fixed horizon.</p>
 <h3 id="metricspairwise_distances">Metrics.pairwise_distances<a class="headerlink" href="#metricspairwise_distances" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">pairwise_distances</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s1">'euclidean'</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="n">pairwise_distances</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s1">'euclidean'</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Pairwise distances between two row sets. Task: any.</p>
 <p>Args:
@@ -3383,7 +3414,7 @@ Task: multilabel classification.</p>
     p: Minkowski power (default 2.0).</p>
 <p>Returns: <code>len(a) x len(b)</code> distance matrix.</p>
 <h3 id="metricspr_curve">Metrics.pr_curve<a class="headerlink" href="#metricspr_curve" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="n">pr_curve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="n">pr_curve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Precision-recall curve + average precision. Task: classification.</p>
 <p>Args:
@@ -3392,7 +3423,7 @@ Task: multilabel classification.</p>
 <p>Returns: <code>{"points": [[recall, precision], ...], "average_precision":
 float}</code>.</p>
 <h3 id="metricsregression">Metrics.regression<a class="headerlink" href="#metricsregression" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="n">regression</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">regression</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Complete regression report: <code>n</code>, <code>n_missing</code>, <code>mean_error</code> (actual -
 fitted), <code>bias</code> (mean_pred / mean_true), <code>mae</code>, <code>mad</code>, <code>mape</code> (non-zero
@@ -3405,7 +3436,7 @@ targets), <code>rmse</code>, <code>r2</code>, <code>max_error</code>, <code>expl
 <p>Raises:
     ValueError: mismatched lengths or no observed pairs.</p>
 <h3 id="metricsregression_by_group">Metrics.regression_by_group<a class="headerlink" href="#metricsregression_by_group" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">regression_by_group</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">keys</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="n">regression_by_group</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">keys</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Regression report per group (keys: dates, categories, ...) — the
 legacy per-key summary lineage. Rows with a missing key are ignored.</p>
@@ -3417,7 +3448,7 @@ legacy per-key summary lineage. Rows with a missing key are ignored.</p>
 <p>Raises:
     ValueError: mismatched lengths or a group with no observed pairs.</p>
 <h3 id="metricsroc_curve">Metrics.roc_curve<a class="headerlink" href="#metricsroc_curve" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="n">roc_curve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="n">roc_curve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
 </span></code></pre></div>
 <p>ROC curve + AUC. Task: classification.</p>
 <p>Args:
@@ -3425,7 +3456,7 @@ legacy per-key summary lineage. Rows with a missing key are ignored.</p>
     scores: predicted scores/probabilities.</p>
 <p>Returns: <code>{"points": [[fpr, tpr], ...], "auc": float}</code>.</p>
 <h3 id="metricsstability_index">Metrics.stability_index<a class="headerlink" href="#metricsstability_index" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="n">stability_index</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">current</span><span class="p">,</span> <span class="n">n_bins</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="n">stability_index</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">current</span><span class="p">,</span> <span class="n">n_bins</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Stability index (PSI on scores, CSI on a feature column). Task:
 classification or regression monitoring.</p>
@@ -3436,7 +3467,7 @@ classification or regression monitoring.</p>
 <p>Returns: <code>{"psi": float, "bins": [{"left", "right", "reference_share",
 "current_share", "contribution"}, ...]}</code>.</p>
 <h3 id="metricssurvival">Metrics.survival<a class="headerlink" href="#metricssurvival" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="n">survival</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">durations</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">risk_scores</span><span class="p">,</span> <span class="n">surv_curves</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">times</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="n">survival</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">durations</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">risk_scores</span><span class="p">,</span> <span class="n">surv_curves</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">times</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Complete survival analysis report (Harrell C-index, Uno IPCW C-index, Integrated Brier Score).</p>
 <p>Args:
@@ -3446,7 +3477,7 @@ classification or regression monitoring.</p>
     surv_curves: optional individual survival probability curves S(t|x) matrix (N, K).
     times: optional evaluation horizon times grid.</p>
 <h3 id="metricstime_series">Metrics.time_series<a class="headerlink" href="#metricstime_series" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="n">time_series</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">,</span> <span class="n">y_train</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">seasonal_period</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">std_pred</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="n">time_series</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">,</span> <span class="n">y_train</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">seasonal_period</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">std_pred</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Complete time series forecasting report (MAE, RMSE, MASE, sMAPE, WAPE, MDA, CRPS).</p>
 <p>Args:
@@ -3456,7 +3487,7 @@ classification or regression monitoring.</p>
     seasonal_period: optional seasonality m (e.g. 7 for daily, 12 for monthly).
     std_pred: optional predicted standard deviation per period (used for Gaussian CRPS).</p>
 <h3 id="metricsuplift">Metrics.uplift<a class="headerlink" href="#metricsuplift" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="n">uplift</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">treatment</span><span class="p">,</span> <span class="n">tau_pred</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="n">uplift</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">treatment</span><span class="p">,</span> <span class="n">tau_pred</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Complete causal uplift and Qini curve report.</p>
 <p>Args:
@@ -3465,7 +3496,7 @@ classification or regression monitoring.</p>
     tau_pred: predicted treatment effect / uplift score per row.</p>
 <p>Returns: dict with ATE, Qini coefficient, normalized Qini, AUUC, decile uplifts, Qini curve.</p>
 <h3 id="metricsweighted_kappa">Metrics.weighted_kappa<a class="headerlink" href="#metricsweighted_kappa" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="n">weighted_kappa</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="s1">'quadratic'</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="n">weighted_kappa</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="s1">'quadratic'</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Cohen's kappa with optional weights over the label scale. Task:
 classification.</p>

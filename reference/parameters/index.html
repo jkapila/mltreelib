@@ -28,7 +28,7 @@
     
     
       
-        <title>Parameters Catalog - mltreelib v0.4.21</title>
+        <title>Parameters Catalog - mltreelib v0.4.22</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.21
+            mltreelib v0.4.22
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
-    mltreelib v0.4.21
+    mltreelib v0.4.22
   </label>
   
     <div class="md-nav__source">
@@ -3183,9 +3183,9 @@
 <tr>
 <td style="text-align: left;"><strong><code>leaf_solver</code></strong></td>
 <td style="text-align: left;"><code>str</code></td>
-<td style="text-align: left;"><code>"irls"</code></td>
-<td style="text-align: left;"><code>"irls"</code>, <code>"lbfgs"</code>, <code>"ccd"</code>, <code>"cmaes"</code>, <code>"shade"</code>, <code>"nes"</code>, <code>"ga"</code></td>
-<td style="text-align: left;">Local optimization solver for leaf regression models: Iteratively Reweighted Least Squares / exact normal Cholesky (<code>"irls"</code>), Quasi-Newton L-BFGS with Armijo line search (<code>"lbfgs"</code>), Cyclic Coordinate Descent with active set (<code>"ccd"</code>), or SOTA continuous evolutionary algorithms: Covariance Matrix Adaptation Evolution Strategy (<code>"cmaes"</code>), Success-History Adaptive Differential Evolution (<code>"shade"</code>), Separable Natural Evolution Strategies (<code>"nes"</code>), or Real-Coded Genetic Algorithm with SBX crossover (<code>"ga"</code>).</td>
+<td style="text-align: left;"><code>"auto"</code></td>
+<td style="text-align: left;"><code>"auto"</code>, <code>"irls"</code>, <code>"lbfgs"</code>, <code>"ccd"</code>, <code>"cmaes"</code>, <code>"shade"</code>, <code>"nes"</code>, <code>"ga"</code></td>
+<td style="text-align: left;">Local optimization solver for leaf regression models. The default <code>"auto"</code> uses IRLS, L-BFGS for supported smooth fits with at least 20 predictors and 200 rows, and CCD for Gaussian group penalties. Explicit choices: Iteratively Reweighted Least Squares / exact normal Cholesky (<code>"irls"</code>), Quasi-Newton L-BFGS with Armijo line search (<code>"lbfgs"</code>), Cyclic Coordinate Descent with active set (<code>"ccd"</code>), or SOTA continuous evolutionary algorithms: Covariance Matrix Adaptation Evolution Strategy (<code>"cmaes"</code>), Success-History Adaptive Differential Evolution (<code>"shade"</code>), Separable Natural Evolution Strategies (<code>"nes"</code>), or Real-Coded Genetic Algorithm with SBX crossover (<code>"ga"</code>).</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>leaf_cols</code></strong></td>

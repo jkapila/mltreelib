@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A chronological UCI Online Retail case study connecting sales forecasts, asymmetric inventory costs, and shared purchasing limits, with explicit assumptions and measured policy tradeoffs.">
+        <meta name="description" content="Safety stock calculation from sales forecasts: a UCI Online Retail replay of asymmetric stock costs and shared purchasing limits, with explicit assumptions.">
       
       
       
@@ -28,7 +28,7 @@
     
     
       
-        <title>Inventory Replenishment with Model Trees: A Real-Sales Replay Under Shared Constraints - mltreelib v0.4.21</title>
+        <title>Inventory Replenishment with Model Trees: A Real-Sales Replay Under Shared Constraints - mltreelib v0.4.22</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-11-29"
-    ,"dateModified": "2026-11-29"
+    ,"dateModified": "2026-12-03"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.21
+            mltreelib v0.4.22
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
-    mltreelib v0.4.21
+    mltreelib v0.4.22
   </label>
   
     <div class="md-nav__source">
@@ -989,10 +989,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-start-with-the-ordering-decision" class="md-nav__link">
+  <a href="#what-ordering-decision-are-we-making" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Start with the ordering decision
+        What ordering decision are we making?
       </span>
     </span>
   </a>
@@ -1000,10 +1000,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-what-is-real-and-what-is-assumed" class="md-nav__link">
+  <a href="#what-is-real-and-what-is-assumed" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. What is real, and what is assumed?
+        What is real, and what is assumed?
       </span>
     </span>
   </a>
@@ -1011,10 +1011,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-keep-the-chronology-intact" class="md-nav__link">
+  <a href="#how-do-you-keep-the-chronology-intact" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Keep the chronology intact
+        How do you keep the chronology intact?
       </span>
     </span>
   </a>
@@ -1022,10 +1022,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-from-a-forecast-to-a-critical-fractile" class="md-nav__link">
+  <a href="#how-does-a-forecast-become-a-safety-stock-quantity" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. From a forecast to a critical fractile
+        How does a forecast become a safety stock quantity?
       </span>
     </span>
   </a>
@@ -1033,10 +1033,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-what-shared-limits-change" class="md-nav__link">
+  <a href="#what-do-shared-limits-change" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. What shared limits change
+        What do shared limits change?
       </span>
     </span>
   </a>
@@ -1044,10 +1044,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-measured-results-on-the-real-sales-replay" class="md-nav__link">
+  <a href="#what-did-the-real-sales-replay-measure" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. Measured results on the real-sales replay
+        What did the real-sales replay measure?
       </span>
     </span>
   </a>
@@ -1055,10 +1055,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-what-a-buying-team-can-use-from-this-exercise" class="md-nav__link">
+  <a href="#what-can-a-buying-team-use-from-this-exercise" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        7. What a buying team can use from this exercise
+        What can a buying team use from this exercise?
       </span>
     </span>
   </a>
@@ -2591,10 +2591,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-start-with-the-ordering-decision" class="md-nav__link">
+  <a href="#what-ordering-decision-are-we-making" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Start with the ordering decision
+        What ordering decision are we making?
       </span>
     </span>
   </a>
@@ -2602,10 +2602,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-what-is-real-and-what-is-assumed" class="md-nav__link">
+  <a href="#what-is-real-and-what-is-assumed" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. What is real, and what is assumed?
+        What is real, and what is assumed?
       </span>
     </span>
   </a>
@@ -2613,10 +2613,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-keep-the-chronology-intact" class="md-nav__link">
+  <a href="#how-do-you-keep-the-chronology-intact" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Keep the chronology intact
+        How do you keep the chronology intact?
       </span>
     </span>
   </a>
@@ -2624,10 +2624,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-from-a-forecast-to-a-critical-fractile" class="md-nav__link">
+  <a href="#how-does-a-forecast-become-a-safety-stock-quantity" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. From a forecast to a critical fractile
+        How does a forecast become a safety stock quantity?
       </span>
     </span>
   </a>
@@ -2635,10 +2635,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-what-shared-limits-change" class="md-nav__link">
+  <a href="#what-do-shared-limits-change" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. What shared limits change
+        What do shared limits change?
       </span>
     </span>
   </a>
@@ -2646,10 +2646,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-measured-results-on-the-real-sales-replay" class="md-nav__link">
+  <a href="#what-did-the-real-sales-replay-measure" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. Measured results on the real-sales replay
+        What did the real-sales replay measure?
       </span>
     </span>
   </a>
@@ -2657,10 +2657,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-what-a-buying-team-can-use-from-this-exercise" class="md-nav__link">
+  <a href="#what-can-a-buying-team-use-from-this-exercise" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        7. What a buying team can use from this exercise
+        What can a buying team use from this exercise?
       </span>
     </span>
   </a>
@@ -2695,8 +2695,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-11-29</span>
-      <span> · Updated: 2026-11-29</span>
-      <span> · mltreelib v0.4.21</span>
+      <span> · Updated: 2026-12-03</span>
+      <span> · mltreelib v0.4.22</span>
     </div>
   
   
@@ -2706,11 +2706,11 @@
   
 
 
-<h1 id="inventory-replenishment-with-model-trees-a-real-sales-replay-under-shared-constraints">Inventory Replenishment with Model Trees: A Real-Sales Replay Under Shared Constraints<a class="headerlink" href="#inventory-replenishment-with-model-trees-a-real-sales-replay-under-shared-constraints" title="Permanent link">&para;</a></h1>
+<h1 id="how-do-you-calculate-safety-stock-when-orders-share-budget-and-space-limits-a-real-sales-replay">How Do You Calculate Safety Stock When Orders Share Budget and Space Limits? A Real-Sales Replay<a class="headerlink" href="#how-do-you-calculate-safety-stock-when-orders-share-budget-and-space-limits-a-real-sales-replay" title="Permanent link">&para;</a></h1>
 <p>A buyer cannot place an order for “a lower forecast error.” They need quantities for particular products, within the purchasing budget and the space available that day. A forecast helps, but the ordering decision also depends on what shortages and surplus stock cost.</p>
-<p><strong>This case study replays three ordering rules against real UCI Online Retail sales.</strong> The sales and selling prices are observed. Procurement costs, space weights, and budgets are explicit assumptions. We measure how the rules behave under those assumptions, without claiming an inventory policy was deployed or that recorded sales reveal all customer demand.</p>
+<p><strong>This safety stock calculation case study replays three ordering rules against real UCI Online Retail sales.</strong> The cost-based quantity above the forecast plays the role of safety stock; reorder points and lead times are out of scope. The sales and selling prices are observed. Procurement costs, space weights, and budgets are explicit assumptions. We measure how the rules behave under those assumptions, without claiming an inventory policy was deployed or that recorded sales reveal all customer demand.</p>
 <p>The distinction matters. A method can reduce an assumed shortage penalty while barely changing the fraction of units served. Which outcome does your buying team actually need?</p>
-<h2 id="1-start-with-the-ordering-decision">1. Start with the ordering decision<a class="headerlink" href="#1-start-with-the-ordering-decision" title="Permanent link">&para;</a></h2>
+<h2 id="what-ordering-decision-are-we-making">What ordering decision are we making?<a class="headerlink" href="#what-ordering-decision-are-we-making" title="Permanent link">&para;</a></h2>
 <p>Suppose several products compete for one daily purchasing allowance. Ordering every product's mean forecast can use the entire allowance before the buyer accounts for uncertainty. Ordering a high quantile for every product can exceed it even faster.</p>
 <p>The problem has two layers. First, estimate a distribution of future sales for each product. Second, choose a joint allocation that reflects the economic assumptions and the shared limits. The model remains the same when the decision rule changes, which helps separate forecasting from allocation.</p>
 <pre class="mermaid"><code>flowchart LR
@@ -2727,7 +2727,7 @@
     I --&gt; J["Penalty, service, resource use"]</code></pre>
 <p><em>Read the diagram from left to right.</em> Every policy receives forecasts from the same fitted trees and faces the same resource limits. Differences in the replay therefore come from the ordering rule, rather than a different prediction model. This diagram describes the experiment, not a production inventory system.</p>
 <p>A useful operational comparison must show what each rule sacrifices. Here we report shortage-plus-overage penalty, unit fill, selling-price-weighted fill, and peak use of both resources. A single cost number cannot describe all four.</p>
-<h2 id="2-what-is-real-and-what-is-assumed">2. What is real, and what is assumed?<a class="headerlink" href="#2-what-is-real-and-what-is-assumed" title="Permanent link">&para;</a></h2>
+<h2 id="what-is-real-and-what-is-assumed">What is real, and what is assumed?<a class="headerlink" href="#what-is-real-and-what-is-assumed" title="Permanent link">&para;</a></h2>
 <p><a href="https://archive.ics.uci.edu/dataset/352/online+retail">UCI Online Retail</a>, donated by Daqing Chen, contains invoice transactions for a UK-based non-store retailer. It is available under CC BY 4.0. The source includes cancellations and customers from several countries, and many customers are wholesalers.</p>
 <p>This example uses positive-quantity, positive-price UK merchandise lines. Cancellation invoices and non-merchandise stock codes are excluded explicitly. Those choices define a <strong>recorded positive-sales</strong> target. They do not reconstruct demand lost to stockouts, net returns, or the company's actual procurement history.</p>
 <table>
@@ -2783,7 +2783,7 @@
 </table>
 <p>An absent product-day invoice group becomes zero recorded positive sales. That is an aggregation convention, not evidence that latent demand was zero. Sundays, stockouts, unavailable products, and lack of customer interest can all produce the same observed zero.</p>
 <p>The costs are deliberately simple enough to inspect. A team with an actual procurement ledger must replace them with its own accounting and operational definitions before interpreting the policy economically.</p>
-<h2 id="3-keep-the-chronology-intact">3. Keep the chronology intact<a class="headerlink" href="#3-keep-the-chronology-intact" title="Permanent link">&para;</a></h2>
+<h2 id="how-do-you-keep-the-chronology-intact">How do you keep the chronology intact?<a class="headerlink" href="#how-do-you-keep-the-chronology-intact" title="Permanent link">&para;</a></h2>
 <p>The replay chooses 12 products from the training period, fits their trees, then evaluates the following 28 complete calendar days. It excludes the source's final partial day. No product selection, price estimate, model fitting, or cap calculation uses those held-out dates.</p>
 <pre class="mermaid"><code>flowchart LR
     A["2010-12-01 to 2011-11-10&lt;br/&gt;Training window"] --&gt; B["Freeze 12 SKUs, median prices,&lt;br/&gt;model parameters and caps"]
@@ -2793,7 +2793,7 @@
 <p><em>The freeze point is the important boundary.</em> A SKU that becomes popular during the evaluation period cannot enter the portfolio retroactively. The evaluation also contains seasonal change near the end of the year. Chronological separation checks performance under that change; it does not guarantee robustness to every future season.</p>
 <p>Each SKU receives a shallow ModelTree with mean leaves, max_depth=3, min_rows=20, prune="none", and seed 42. Its inputs are day of week, month, and day of month: calendar information available before ordering. The example does not use future sales or invented promotion indicators.</p>
 <p>These are modest models. They do not know stock availability, supplier delays, promotions, or order-book demand. That restriction makes the decision mechanics easy to follow, while limiting the forecast quality a buying team can expect.</p>
-<h2 id="4-from-a-forecast-to-a-critical-fractile">4. From a forecast to a critical fractile<a class="headerlink" href="#4-from-a-forecast-to-a-critical-fractile" title="Permanent link">&para;</a></h2>
+<h2 id="how-does-a-forecast-become-a-safety-stock-quantity">How does a forecast become a safety stock quantity?<a class="headerlink" href="#how-does-a-forecast-become-a-safety-stock-quantity" title="Permanent link">&para;</a></h2>
 <p>For product <span class="arithmatex">\(k\)</span>, let <span class="arithmatex">\(Y_k\)</span> denote the next period's recorded-sales target, and let <span class="arithmatex">\(q_k\)</span> be the proposed quantity. Let <span class="arithmatex">\(s_k\)</span> be the shortage penalty and <span class="arithmatex">\(h_k\)</span> the overage penalty. The single-period loss is</p>
 <div class="arithmatex">\[
 C_k(q_k,Y_k)=h_k(q_k-Y_k)_+ + s_k(Y_k-q_k)_+,
@@ -2807,7 +2807,7 @@ C_k(q_k,Y_k)=h_k(q_k-Y_k)_+ + s_k(Y_k-q_k)_+,
 <p>The tree's quantile(x, tau) method provides an empirical training-leaf quantile. It is useful for this decision exercise, but a 5–95% leaf range is not a calibrated guarantee about future coverage. The held-out series can move outside its historical leaf distribution.</p>
 <p><img alt="Held-out recorded sales, mean forecasts, and training-leaf quantiles for four products" src="../../assets/replenishment_prediction_intervals.svg" /></p>
 <p><em>The dark line shows recorded sales, the dashed line shows the mean forecast, and the band shows historical leaf quantiles.</em> Large spikes expose what calendar-only trees miss. A wide band signals variation in training observations; it does not identify a stockout probability or establish the correct order quantity by itself.</p>
-<h2 id="5-what-shared-limits-change">5. What shared limits change<a class="headerlink" href="#5-what-shared-limits-change" title="Permanent link">&para;</a></h2>
+<h2 id="what-do-shared-limits-change">What do shared limits change?<a class="headerlink" href="#what-do-shared-limits-change" title="Permanent link">&para;</a></h2>
 <p>Let <span class="arithmatex">\(v_k\)</span> be a product's assumed space weight and <span class="arithmatex">\(c_k\)</span> its assumed procurement cost. The daily allocation must satisfy</p>
 <div class="arithmatex">\[
 \sum_k v_kq_k\le V_{\max},\qquad
@@ -2827,7 +2827,7 @@ F_k(q_k)=\frac{s_k-\lambda v_k-\mu c_k}{s_k+h_k}.
 <p>The implementation searches the two prices with bounded coordinate bisection. Empirical quantiles are approximate and can jump. <strong>The routine therefore checks both caps and scales any remaining violation away. It does not certify a global optimum.</strong> Continuous orders also ignore case packs, minimum orders, and integer quantities.</p>
 <p><img alt="Average proposed quantities by training-selected product and policy" src="../../assets/replenishment_allocation_shift.svg" /></p>
 <p><em>Each group is one SKU, and each bar is its mean proposed daily allocation.</em> This picture explains the mechanism behind the aggregate results. Selective allocation changes which products receive the allowance. It does not create extra warehouse space or purchasing capital.</p>
-<h2 id="6-measured-results-on-the-real-sales-replay">6. Measured results on the real-sales replay<a class="headerlink" href="#6-measured-results-on-the-real-sales-replay" title="Permanent link">&para;</a></h2>
+<h2 id="what-did-the-real-sales-replay-measure">What did the real-sales replay measure?<a class="headerlink" href="#what-did-the-real-sales-replay-measure" title="Permanent link">&para;</a></h2>
 <p>The following block is generated by the script's --update-docs option. The same command regenerates all three charts on this page.</p>
 <!-- replenishment-results:start -->
 <p>Training: <strong>345 days</strong>, ending <strong>2011-11-10</strong>. Evaluation: <strong>28 days</strong>, <strong>2011-11-11</strong> to <strong>2011-12-08</strong>, with <strong>37,472 recorded units</strong>.</p>
@@ -2877,7 +2877,7 @@ F_k(q_k)=\frac{s_k-\lambda v_k-\mu c_k}{s_k+h_k}.
 <p><em>Read the panels together.</em> The dual proposal has the lowest assumed penalty in this replay and serves a larger share of price-weighted sales. Unit fill remains close to the mean policy. Improving one objective does not imply a broad service improvement.</p>
 <p>The large remaining shortfall deserves attention. This portfolio is selected for high historical volume, the resource caps are restrictive, and calendar-only predictions miss bursts of wholesale ordering. A buyer must diagnose that shortfall before interpreting a relative improvement as an adequate service level.</p>
 <p>“Price-weighted fill” uses training median prices as fixed weights. It is not realized revenue, contribution margin, or customer lifetime value. Similarly, the penalty column evaluates the stated loss function. It is not money saved in an intervention at the retailer.</p>
-<h2 id="7-what-a-buying-team-can-use-from-this-exercise">7. What a buying team can use from this exercise<a class="headerlink" href="#7-what-a-buying-team-can-use-from-this-exercise" title="Permanent link">&para;</a></h2>
+<h2 id="what-can-a-buying-team-use-from-this-exercise">What can a buying team use from this exercise?<a class="headerlink" href="#what-can-a-buying-team-use-from-this-exercise" title="Permanent link">&para;</a></h2>
 <p>The transferable idea is to keep three objects separate: the forecast distribution, the economic assumptions, and the allocation rule. Updating a shortage penalty need not change the forecasting model. Updating a purchasing cap need not redefine the outcome.</p>
 <p>For an operational trial, retain the proposal before the day starts, record any manual override and its reason, and compare outcomes after sales and stock-availability data arrive. A retrospective replay alone cannot establish whether an intervention improves the business.</p>
 <p>Supplier lead times, inventory carried between days, backorders, substitutions, and lost sales are absent here. Each evaluation day resets as an independent single-period exercise. The model does not track stock positions or claim to solve a multi-period replenishment system.</p>

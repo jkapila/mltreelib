@@ -28,7 +28,7 @@
     
     
       
-        <title>Rule-set models - mltreelib v0.4.21</title>
+        <title>Rule-set models - mltreelib v0.4.22</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.21
+            mltreelib v0.4.22
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
-    mltreelib v0.4.21
+    mltreelib v0.4.22
   </label>
   
     <div class="md-nav__source">
@@ -2195,7 +2195,18 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Parameters">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Notes
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Notes">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2258,6 +2269,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         RuleModel.predict
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rulemodelrule_metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        RuleModel.rule_metrics
       </span>
     </span>
   </a>
@@ -2368,6 +2390,17 @@
   
     <nav class="md-nav" aria-label="RuleSet">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rulesetmetrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        RuleSet.metrics
+      </span>
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#rulesetpredict" class="md-nav__link">
@@ -2743,7 +2776,18 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Parameters">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Notes
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Notes">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2806,6 +2850,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         RuleModel.predict
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rulemodelrule_metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        RuleModel.rule_metrics
       </span>
     </span>
   </a>
@@ -2918,6 +2973,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#rulesetmetrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        RuleSet.metrics
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rulesetpredict" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2971,14 +3037,15 @@
 
 <p>Quinlan C4.5 / C5.0 rule extraction, condition interval simplification, and pessimistic error rate pruning.</p>
 <h2 id="rulemodel">RuleModel<a class="headerlink" href="#rulemodel" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">RuleModel</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">'c50'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_depth</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">6</span><span class="p">,</span> <span class="n">min_rows</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span> <span class="n">prune</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">cf</span><span class="p">:</span> <span class="s1">'float'</span> <span class="o">=</span> <span class="mf">0.25</span><span class="p">,</span> <span class="n">simplify</span><span class="p">:</span> <span class="s1">'str | None'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">RuleModel</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">'c50'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_depth</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">6</span><span class="p">,</span> <span class="n">min_rows</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span> <span class="n">prune</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">cf</span><span class="p">:</span> <span class="s1">'float'</span> <span class="o">=</span> <span class="mf">0.25</span><span class="p">,</span> <span class="n">simplify</span><span class="p">:</span> <span class="s1">'str | None'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="s1">'str'</span> <span class="o">=</span> <span class="s1">'auto'</span><span class="p">,</span> <span class="n">min_bucket</span><span class="p">:</span> <span class="s1">'int'</span> <span class="o">=</span> <span class="mi">6</span><span class="p">,</span> <span class="n">categorical</span><span class="p">:</span> <span class="s1">'Sequence[int | str] | None'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span>
 </span></code></pre></div>
 <p>Unified Rule-Set Extraction and Pruning Model.</p>
 <p>Extracts, simplifies, and prunes transparent modular IF-THEN rules from decision trees
 using Quinlan's pessimistic error bound.</p>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
 <p>kind : str, default="c50"
-    Rule mining family: <code>"c50"</code>, <code>"c45"</code>, or <code>"tree"</code>.
+    Rule mining family: <code>"c50"</code>, <code>"c45"</code>, or <code>"tree"</code> (rules from a tree), or
+    the baselines <code>"zeror"</code> (majority class or mean, one rule) and <code>"oner"</code>.
 max_depth : int, default=6
     Maximum tree depth for the underlying decision tree.
 min_rows : int, default=20
@@ -2989,13 +3056,25 @@ simplify : {"none", "pessimistic"}, optional
     Overrides <code>prune</code>: <code>"none"</code> keeps one rule per leaf (rules reproduce the
     tree's predictions); <code>"pessimistic"</code> drops preconditions.
 cf : float, default=0.25
-    Quinlan's confidence factor CF for pessimistic pruning (default 0.25).</p>
+    Quinlan's confidence factor CF for pessimistic pruning (default 0.25).
+task : {"auto", "classification", "regression"}, default="auto"
+    Used by <code>"zeror"</code> and <code>"oner"</code>. <code>"auto"</code> means classification when every
+    target is an integer and there are at most 10 distinct values, else regression.
+min_bucket : int, default=6
+    <code>"oner"</code>: minimum count of the majority class in a numeric bucket (Holte's 6).
+    Regression buckets hold at least <code>max(min_bucket, n // 10)</code> rows (an extension).
+categorical : list of int or str, optional
+    <code>"oner"</code>: columns (index or name) treated by value, one rule per value.</p>
+<h2 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">&para;</a></h2>
+<p><code>"oner"</code> picks the single feature with the best training accuracy (regression:
+lowest squared error); ties go to the first feature. Missing values form their own
+bucket and are never imputed. <code>"zeror"</code> and <code>"oner"</code> cannot be saved yet.</p>
 <h3 id="rulemodelconfig">RuleModel.config<a class="headerlink" href="#rulemodelconfig" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">config</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'dict[str, Any]'</span>
 </span></code></pre></div>
 <p>Return effective configuration dictionary.</p>
 <h3 id="rulemodelfit">RuleModel.fit<a class="headerlink" href="#rulemodelfit" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="s1">'Sequence[Sequence[Any]] | _CoreModelTree'</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="s1">'Sequence[float] | None'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'RuleModel'</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="s1">'Sequence[Sequence[Any]] | _CoreModelTree'</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="s1">'Sequence[float] | None'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">col_names</span><span class="p">:</span> <span class="s1">'Sequence[str] | None'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'RuleModel'</span>
 </span></code></pre></div>
 <p>Fit rule set on training data (X, y) or extract rules from an existing tree.</p>
 <h3 id="rulemodelfrom_bytes">RuleModel.from_bytes<a class="headerlink" href="#rulemodelfrom_bytes" title="Permanent link">&para;</a></h3>
@@ -3012,45 +3091,58 @@ cf : float, default=0.25
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">predict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="s1">'Sequence[Sequence[Any]]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'list[float]'</span>
 </span></code></pre></div>
 <p>Predict target using the extracted rule set.</p>
+<h3 id="rulemodelrule_metrics">RuleModel.rule_metrics<a class="headerlink" href="#rulemodelrule_metrics" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">rule_metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="s1">'Sequence[float]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'dict[str, Any]'</span>
+</span></code></pre></div>
+<p>Coverage, precision, rule length and the ZeroR floor of the rules on <code>(x, y)</code>.</p>
+<p>Precision is the hit rate of a rule's prediction on the rows it covers
+(regression: their mean outcome). <code>floor</code> is the default prediction
+scored the same way. Pass held-out data to score out of sample.</p>
 <h3 id="rulemodelsave">RuleModel.save<a class="headerlink" href="#rulemodelsave" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="s1">'str | Path'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="s1">'str | Path'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span>
 </span></code></pre></div>
 <h3 id="rulemodelto_bytes">RuleModel.to_bytes<a class="headerlink" href="#rulemodelto_bytes" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">to_bytes</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">to_bytes</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'bytes'</span>
 </span></code></pre></div>
 <h3 id="rulemodelto_json">RuleModel.to_json<a class="headerlink" href="#rulemodelto_json" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">to_json</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'str'</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">to_json</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'str'</span>
 </span></code></pre></div>
 <p>Return fitted model snapshot as JSON string.</p>
 <h3 id="rulemodeldefault_confidence_">RuleModel.default_confidence_<a class="headerlink" href="#rulemodeldefault_confidence_" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nd">@default_confidence_</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nd">@default_confidence_</span>
 </span></code></pre></div>
 <p>Share of training rows in the default class; <code>None</code> for regression or without data.</p>
 <h3 id="rulemodeldefault_prediction_">RuleModel.default_prediction_<a class="headerlink" href="#rulemodeldefault_prediction_" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nd">@default_prediction_</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nd">@default_prediction_</span>
 </span></code></pre></div>
 <p>Fallback prediction when no rule fires.</p>
 <h3 id="rulemodelreport">RuleModel.report<a class="headerlink" href="#rulemodelreport" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nd">@report</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nd">@report</span>
 </span></code></pre></div>
 <p>Return the structured ModelReport.</p>
 <h3 id="rulemodelrules_">RuleModel.rules_<a class="headerlink" href="#rulemodelrules_" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nd">@rules_</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nd">@rules_</span>
 </span></code></pre></div>
 <p>Extracted IF-THEN rules.</p>
 <h2 id="ruleresult">RuleResult<a class="headerlink" href="#ruleresult" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">RuleResult</span><span class="p">(</span><span class="n">rules</span><span class="p">:</span> <span class="s1">'list[str]'</span><span class="p">,</span> <span class="n">predictions</span><span class="p">:</span> <span class="s1">'list[float]'</span><span class="p">,</span> <span class="n">default_prediction</span><span class="p">:</span> <span class="s1">'float'</span><span class="p">,</span> <span class="n">default_confidence</span><span class="p">:</span> <span class="s1">'float | None'</span><span class="p">,</span> <span class="n">report</span><span class="p">:</span> <span class="s1">'ModelReport'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">RuleResult</span><span class="p">(</span><span class="n">rules</span><span class="p">:</span> <span class="s1">'list[str]'</span><span class="p">,</span> <span class="n">predictions</span><span class="p">:</span> <span class="s1">'list[float]'</span><span class="p">,</span> <span class="n">default_prediction</span><span class="p">:</span> <span class="s1">'float'</span><span class="p">,</span> <span class="n">default_confidence</span><span class="p">:</span> <span class="s1">'float | None'</span><span class="p">,</span> <span class="n">report</span><span class="p">:</span> <span class="s1">'ModelReport'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
 <p>Fitted rule-set inference outputs.</p>
 <h2 id="ruleset">RuleSet<a class="headerlink" href="#ruleset" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">RuleSet</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">RuleSet</span><span class="p">()</span>
 </span></code></pre></div>
 <p>An ordered set of IF-THEN rules with fallback default prediction.</p>
+<h3 id="rulesetmetrics">RuleSet.metrics<a class="headerlink" href="#rulesetmetrics" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="n">metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">task</span><span class="o">=</span><span class="s1">'class'</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Coverage, precision (mean outcome for regression), rule length and the
+ZeroR floor on <code>(x, y)</code>. <code>task</code> is "regression", "binary" (probability
+rules, 0.5 cut) or "class" (label rules).</p>
 <h3 id="rulesetpredict">RuleSet.predict<a class="headerlink" href="#rulesetpredict" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">predict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">predict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="rule">Rule<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">Rule</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">Rule</span><span class="p">()</span>
 </span></code></pre></div>
 <p>An individual IF-THEN rule extracted from a ModelTree.</p>
 

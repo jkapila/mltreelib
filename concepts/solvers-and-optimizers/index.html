@@ -28,7 +28,7 @@
     
     
       
-        <title>Solvers, Optimizers & Real-Data Tuning - mltreelib v0.4.21</title>
+        <title>Solvers, Optimizers & Real-Data Tuning - mltreelib v0.4.22</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.21
+            mltreelib v0.4.22
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
-    mltreelib v0.4.21
+    mltreelib v0.4.22
   </label>
   
     <div class="md-nav__source">
@@ -888,6 +888,23 @@
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="1. Architectural Decoupling: Tree Partitions vs. Leaf Solvers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#linear-leaf-support-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Linear-Leaf Support Matrix
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2822,6 +2839,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="1. Architectural Decoupling: Tree Partitions vs. Leaf Solvers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#linear-leaf-support-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Linear-Leaf Support Matrix
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3158,7 +3192,179 @@
 <li><strong>Tree Search</strong>: Fast scalar heuristics (Variance reduction, Chow test, Log-rank) discover spatial partition boundaries.</li>
 <li><strong>Leaf Optimization</strong>: Once terminal regions are established, the compatible optimizer selected with <code>LeafControl(solver=...)</code> fits each local model.</li>
 </ol>
-<p>Non-empty <code>groups</code> or positive <code>group_l2</code> require <code>leaf_solver="ccd"</code>. Other solvers raise a validation error.</p>
+<p>Non-empty <code>groups</code> or positive <code>group_l2</code> require <code>leaf_solver="ccd"</code>. Other solvers raise a validation error.
+Group members use 1-based predictor indices in the selected leaf design. Index 0 is the intercept and raises.
+Out-of-range indices also raise before fitting or changing an existing model during retraining.</p>
+<p>The default <code>solver="auto"</code> uses IRLS. It selects L-BFGS for smooth problems with
+at least 20 predictors and 200 rows, with no L1 or group penalty. It selects CCD
+for group penalties. It never selects a stochastic solver. If a family or
+constraint does not support L-BFGS, auto selects IRLS instead.</p>
+<p>Softmax linear leaves fit a true multinomial logit model with class 0 as the reference class (<code>eta_0 = 0</code>).
+Both <code>solver="irls"</code> (damped Newton) and <code>solver="lbfgs"</code> are supported with <code>l2 &gt;= 0</code> ridge penalties.
+L1 penalties, group penalties, monotone constraints, non-negative constraints, and other solvers raise a clear error.
+If any class in <code>0..n_classes</code> is absent from a leaf's fitting rows, the leaf falls back to class frequencies and records <code>converged=False</code> in the model report.</p>
+<p>With <code>standardize=False</code>, IRLS and CCD apply sum-form L1 and L2 penalties to the supplied coefficients.
+The statsmodels/glmnet mapping is <code>alpha = (l1 + l2) / n</code> (where <code>n</code> is the sum of leaf weights), with <code>L1_wt = l1 / (l1 + l2)</code> on standardized columns (<code>standardize=True</code>, default) or raw columns (<code>standardize=False</code>); the intercept is never penalized.</p>
+<h3 id="linear-leaf-support-matrix">Linear-Leaf Support Matrix<a class="headerlink" href="#linear-leaf-support-matrix" title="Permanent link">&para;</a></h3>
+<p>Verified by <code>benchmarks/suites/linear_leaf_conformance.py</code> (<code>n=500</code>, <code>p in {5, 30}</code>, scenarios <code>A</code>/<code>B</code>/<code>C</code>, worst verdict per cell across all 6 combinations, 280 cells total: <strong>128 AGREE, 16 CLOSE, 135 RAISES, 1 DIFFER, 0 NO-REF, 0 SILENT-IGNORE, 0 CRASH</strong>):</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Family</th>
+<th style="text-align: left;">Penalty</th>
+<th style="text-align: center;"><code>irls</code></th>
+<th style="text-align: center;"><code>lbfgs</code></th>
+<th style="text-align: center;"><code>ccd</code></th>
+<th style="text-align: center;"><code>cmaes</code></th>
+<th style="text-align: center;"><code>shade</code></th>
+<th style="text-align: center;"><code>nes</code></th>
+<th style="text-align: center;"><code>ga</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>gaussian</code></td>
+<td style="text-align: left;"><code>none</code>, <code>ridge</code></td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">CLOSE</td>
+<td style="text-align: center;">CLOSE</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>gaussian</code></td>
+<td style="text-align: left;"><code>lasso</code>, <code>elastic_net</code></td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>gaussian</code></td>
+<td style="text-align: left;"><code>group</code></td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">DIFFER*</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>binomial</code>, <code>probit</code>, <code>poisson</code>, <code>gamma</code>, <code>tweedie</code></td>
+<td style="text-align: left;"><code>none</code>, <code>ridge</code></td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">CLOSE</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>binomial</code>, <code>probit</code>, <code>poisson</code>, <code>gamma</code>, <code>tweedie</code></td>
+<td style="text-align: left;"><code>lasso</code>, <code>elastic_net</code></td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>binomial</code>, <code>probit</code>, <code>poisson</code>, <code>gamma</code>, <code>tweedie</code></td>
+<td style="text-align: left;"><code>group</code></td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>softmax</code></td>
+<td style="text-align: left;"><code>none</code></td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>softmax</code></td>
+<td style="text-align: left;"><code>ridge</code></td>
+<td style="text-align: center;">CLOSE</td>
+<td style="text-align: center;">CLOSE</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>softmax</code></td>
+<td style="text-align: left;"><code>lasso</code>, <code>elastic_net</code>, <code>group</code></td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>negative_binomial</code></td>
+<td style="text-align: left;"><code>none</code>, <code>ridge</code>, <code>lasso</code>, <code>elastic_net</code></td>
+<td style="text-align: center;">AGREE</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>negative_binomial</code></td>
+<td style="text-align: left;"><code>group</code></td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+<td style="text-align: center;">RAISES</td>
+</tr>
+</tbody>
+</table>
+<p><em>*<code>gaussian</code> + <code>group</code> + <code>ccd</code> differs slightly on 3 sub-cells (<code>max_coef_diff</code> up to <code>3.51e-3</code>) because CCD reaches a strictly lower objective than the 20,000-iteration FISTA reference (<code>obj_gap</code> <code>-2.44e-6</code> to <code>-2.85e-7</code>).</em></p>
+<p>Negative-binomial linear leaves support L1 and elastic net with <code>solver="irls"</code>.
+The coefficient fit uses penalized IRLS. The shape stays unpenalized.
+Set <code>nb_alpha</code> to fix the shape, or leave it unset to alternate coefficient and shape updates.
+Other negative-binomial solvers raise. Both standardization settings use the same sum-form penalty contract.
+Negative-binomial and softmax group penalties raise. Use Gaussian with <code>solver="ccd"</code> for group penalties.
+Stochastic linear solvers start from a penalized IRLS fit, then minimize the same complete objective.
+This prevents an unchanged intercept-only starting point from masquerading as a high-dimensional penalized fit.
+The <code>standardize</code> setting applies before both stages. Failed initialization raises a clear error.</p>
+<p>Linear leaf summaries and <code>training_log()</code> record <code>converged</code>, <code>iterations</code>,
+<code>final_objective_gap</code>, and <code>stop_reason</code>. The same record appears in
+<code>leaves()[i]["convergence"]</code> and <code>report().to_dict()["diagnostics"]["linear_leaves"]</code>,
+keyed by leaf ID in the report. The record survives save/load and updates on retraining.
+An iteration-limited population search reports <code>converged=False</code>, even when its IRLS start fits well.</p>
+<p>The final objective gap is the absolute objective change between the last two solver updates.
+It is not a bound on distance from the optimum. A zero gap alone does not imply convergence.
+For NB and Huber, it refers to the last coefficient update at fixed shape or scale.
+Exact Gaussian solves report zero iterations and zero gap.
+A constant fallback or an older snapshot without solver history reports unavailable values and its solver status.
+The diagnostics describe the fitted coefficients before any hierarchical shrinkage.</p>
 <p>All seven choices apply to Gaussian linear leaves. Supported non-Gaussian linear GLMs use IRLS or L-BFGS.</p>
 <pre class="mermaid"><code>flowchart LR
     Data["Candidate Data in Leaf Node\n[X, y]"] --&gt; Fam{"Is the loss smooth\nand convex?"}
@@ -3281,17 +3487,17 @@ Provides fast derivative-free updates along coordinate-aligned search directions
 <!-- output -->
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>depth=0 irls   rmse=10.745 r2=0.563
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>depth=0 lbfgs  rmse=10.745 r2=0.563
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>depth=0 shade  rmse=10.765 r2=0.561
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>depth=0 ga     rmse=11.205 r2=0.524
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>depth=0 cmaes  rmse=12.336 r2=0.424
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>depth=0 nes    rmse=12.008 r2=0.454
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>depth=0 shade  rmse=10.745 r2=0.563
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>depth=0 ga     rmse=10.745 r2=0.563
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>depth=0 cmaes  rmse=10.745 r2=0.563
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>depth=0 nes    rmse=10.745 r2=0.563
 </span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>depth=0 ccd    rmse=10.745 r2=0.563
 </span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>depth=2 irls   rmse=6.770 r2=0.826
 </span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>depth=2 lbfgs  rmse=6.770 r2=0.826
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>depth=2 shade  rmse=7.045 r2=0.812
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>depth=2 ga     rmse=8.319 r2=0.738
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>depth=2 cmaes  rmse=9.464 r2=0.661
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>depth=2 nes    rmse=12.333 r2=0.424
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>depth=2 shade  rmse=6.770 r2=0.826
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>depth=2 ga     rmse=6.770 r2=0.826
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>depth=2 cmaes  rmse=6.770 r2=0.826
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>depth=2 nes    rmse=6.770 r2=0.826
 </span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>depth=2 ccd    rmse=6.770 r2=0.826
 </span></code></pre></div>
 <table>
@@ -3317,65 +3523,65 @@ Provides fast derivative-free updates along coordinate-aligned search directions
 <tr>
 <td style="text-align: left;"><strong><code>lbfgs</code></strong></td>
 <td style="text-align: left;">Quasi-Newton</td>
-<td style="text-align: center;">10.757</td>
-<td style="text-align: center;">0.562</td>
-<td style="text-align: center;">7.055</td>
-<td style="text-align: center;">0.811</td>
+<td style="text-align: center;">10.745</td>
+<td style="text-align: center;">0.563</td>
+<td style="text-align: center;">6.770</td>
+<td style="text-align: center;">0.826</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>shade</code></strong></td>
 <td style="text-align: left;">Continuous DE</td>
-<td style="text-align: center;">10.765</td>
-<td style="text-align: center;">0.561</td>
-<td style="text-align: center;">7.045</td>
-<td style="text-align: center;">0.812</td>
+<td style="text-align: center;">10.745</td>
+<td style="text-align: center;">0.563</td>
+<td style="text-align: center;">6.770</td>
+<td style="text-align: center;">0.826</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>ga</code></strong></td>
 <td style="text-align: left;">Genetic Algorithm</td>
-<td style="text-align: center;">11.205</td>
-<td style="text-align: center;">0.524</td>
-<td style="text-align: center;">8.319</td>
-<td style="text-align: center;">0.738</td>
+<td style="text-align: center;">10.745</td>
+<td style="text-align: center;">0.563</td>
+<td style="text-align: center;">6.770</td>
+<td style="text-align: center;">0.826</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>cmaes</code></strong></td>
 <td style="text-align: left;">Evolutionary Covariance</td>
-<td style="text-align: center;">12.336</td>
-<td style="text-align: center;">0.424</td>
-<td style="text-align: center;">9.464</td>
-<td style="text-align: center;">0.661</td>
+<td style="text-align: center;">10.745</td>
+<td style="text-align: center;">0.563</td>
+<td style="text-align: center;">6.770</td>
+<td style="text-align: center;">0.826</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>nes</code></strong></td>
 <td style="text-align: left;">Natural Gradient</td>
-<td style="text-align: center;">12.008</td>
-<td style="text-align: center;">0.454</td>
-<td style="text-align: center;">12.333</td>
-<td style="text-align: center;">0.424</td>
+<td style="text-align: center;">10.745</td>
+<td style="text-align: center;">0.563</td>
+<td style="text-align: center;">6.770</td>
+<td style="text-align: center;">0.826</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>ccd</code></strong></td>
 <td style="text-align: left;">Cyclic Coordinate Descent</td>
-<td style="text-align: center;">10.746</td>
+<td style="text-align: center;">10.745</td>
 <td style="text-align: center;">0.563</td>
-<td style="text-align: center;">6.761</td>
-<td style="text-align: center;">0.827</td>
+<td style="text-align: center;">6.770</td>
+<td style="text-align: center;">0.826</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Next:</strong> step 4 reads the RMSE and R² values from step 3 to point out which solvers land close together and which trail.</p>
+<p><strong>Next:</strong> step 4 reads the RMSE and R² values from step 3 to point out that all seven solvers match once stochastic searches start from the penalized IRLS solution.</p>
 <hr />
 <h2 id="4-latency-vs-accuracy-pareto-diagnostic">4. Latency vs. Accuracy Pareto Diagnostic<a class="headerlink" href="#4-latency-vs-accuracy-pareto-diagnostic" title="Permanent link">&para;</a></h2>
 <p><img alt="Pareto Frontier of mltreelib Leaf Solvers" src="../../assets/solver_benchmark_pareto.png" /></p>
 <h3 id="key-observations">Key Observations:<a class="headerlink" href="#key-observations" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Global linear fit (<code>max_depth=0</code>)</strong>:
-   <code>irls</code>, <code>lbfgs</code>, <code>shade</code> and <code>ccd</code> land within 0.02 MPa of each other (10.745 to 10.765). <code>ga</code> is at 11.205, <code>nes</code> at 12.008 and <code>cmaes</code> at 12.336.</li>
+   All seven solvers land on <code>10.745</code> MPa RMSE (<code>R² = 0.563</code>) because smooth/penalized linear leaves solve the same objective and stochastic searches initialize from penalized IRLS.</li>
 <li><strong>Shallow tree (<code>max_depth=2</code>)</strong>:
-   <code>ccd</code> (6.761 MPa) and <code>irls</code> (6.770 MPa) give the lowest test RMSE here. <code>lbfgs</code> and <code>shade</code> are at about 7.05 MPa, <code>ga</code> at 8.319 MPa. <code>cmaes</code> and <code>nes</code> are the weakest.</li>
-<li><strong>Gradient-free SHADE</strong>:
-   On this split <code>shade</code> needs no gradients and stays within 0.01 MPa of <code>lbfgs</code> at both depths. At depth 0 it is slightly above <code>irls</code> (10.765 vs 10.745 MPa). Derivative-free solvers can be useful for non-differentiable penalties, but this table does not show a speed comparison.</li>
+   All seven solvers reach <code>6.770</code> MPa RMSE (<code>R² = 0.826</code>).</li>
+<li><strong>Gradient-free solvers</strong>:
+   Starting from the penalized IRLS solution prevents unscaled population searches (<code>cmaes</code>, <code>nes</code>, <code>ga</code>, <code>shade</code>) from stalling at a poor initial point, though they remain slower than <code>irls</code> and <code>lbfgs</code> on smooth objectives.</li>
 </ol>
 <p><strong>Next:</strong> step 5 leaves the leaf fits and applies a search to any bounded scalar objective through <code>optimize</code>, including <code>ModelTree</code> hyperparameters.</p>
 <hr />

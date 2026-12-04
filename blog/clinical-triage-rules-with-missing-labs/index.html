@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A real-data readmission case study on 71,518 Diabetes130US encounters: training-only imputation comparison, missingness profiles, readable rules, and limits before clinical use.">
+        <meta name="description" content="Clinical decision support with missing lab values: a readmission tree on 71,518 Diabetes130US encounters, imputation compared, readable rules and limits.">
       
       
       
@@ -28,7 +28,7 @@
     
     
       
-        <title>Clinical Triage with Missing Lab Values: What a Readmission Tree Can Actually Tell You - mltreelib v0.4.21</title>
+        <title>Clinical Triage with Missing Lab Values: What a Readmission Tree Can Actually Tell You - mltreelib v0.4.22</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-11-28"
-    ,"dateModified": "2026-11-29"
+    ,"dateModified": "2026-12-03"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.21
+            mltreelib v0.4.22
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
-    mltreelib v0.4.21
+    mltreelib v0.4.22
   </label>
   
     <div class="md-nav__source">
@@ -1151,10 +1151,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-start-with-the-decision-and-its-timing" class="md-nav__link">
+  <a href="#what-decision-does-the-readmission-score-support-and-when" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Start with the decision and its timing
+        What decision does the readmission score support, and when?
       </span>
     </span>
   </a>
@@ -1162,10 +1162,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-inspect-the-missingness-you-really-have" class="md-nav__link">
+  <a href="#how-much-lab-data-is-actually-missing" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Inspect the missingness you really have
+        How much lab data is actually missing?
       </span>
     </span>
   </a>
@@ -1173,10 +1173,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-build-a-fair-comparison-before-fitting-either-tree" class="md-nav__link">
+  <a href="#how-do-you-compare-native-routing-and-imputation-fairly" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Build a fair comparison before fitting either tree
+        How do you compare native routing and imputation fairly?
       </span>
     </span>
   </a>
@@ -1184,10 +1184,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-fit-the-native-model-through-dataset" class="md-nav__link">
+  <a href="#how-do-you-fit-the-native-routing-tree" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Fit the native model through Dataset
+        How do you fit the native-routing tree?
       </span>
     </span>
   </a>
@@ -1195,10 +1195,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-similar-discrimination-different-preprocessing-obligations" class="md-nav__link">
+  <a href="#does-native-routing-discriminate-better-than-imputation" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. Similar discrimination, different preprocessing obligations
+        Does native routing discriminate better than imputation?
       </span>
     </span>
   </a>
@@ -1206,10 +1206,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-from-a-risk-score-to-a-review-decision" class="md-nav__link">
+  <a href="#how-does-a-risk-score-become-a-review-decision" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. From a risk score to a review decision
+        How does a risk score become a review decision?
       </span>
     </span>
   </a>
@@ -1217,10 +1217,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#limits-before-clinical-use" class="md-nav__link">
+  <a href="#what-are-the-limits-before-clinical-use" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Limits before clinical use
+        What are the limits before clinical use?
       </span>
     </span>
   </a>
@@ -2580,10 +2580,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-start-with-the-decision-and-its-timing" class="md-nav__link">
+  <a href="#what-decision-does-the-readmission-score-support-and-when" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Start with the decision and its timing
+        What decision does the readmission score support, and when?
       </span>
     </span>
   </a>
@@ -2591,10 +2591,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-inspect-the-missingness-you-really-have" class="md-nav__link">
+  <a href="#how-much-lab-data-is-actually-missing" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Inspect the missingness you really have
+        How much lab data is actually missing?
       </span>
     </span>
   </a>
@@ -2602,10 +2602,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-build-a-fair-comparison-before-fitting-either-tree" class="md-nav__link">
+  <a href="#how-do-you-compare-native-routing-and-imputation-fairly" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Build a fair comparison before fitting either tree
+        How do you compare native routing and imputation fairly?
       </span>
     </span>
   </a>
@@ -2613,10 +2613,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-fit-the-native-model-through-dataset" class="md-nav__link">
+  <a href="#how-do-you-fit-the-native-routing-tree" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Fit the native model through Dataset
+        How do you fit the native-routing tree?
       </span>
     </span>
   </a>
@@ -2624,10 +2624,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-similar-discrimination-different-preprocessing-obligations" class="md-nav__link">
+  <a href="#does-native-routing-discriminate-better-than-imputation" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. Similar discrimination, different preprocessing obligations
+        Does native routing discriminate better than imputation?
       </span>
     </span>
   </a>
@@ -2635,10 +2635,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-from-a-risk-score-to-a-review-decision" class="md-nav__link">
+  <a href="#how-does-a-risk-score-become-a-review-decision" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. From a risk score to a review decision
+        How does a risk score become a review decision?
       </span>
     </span>
   </a>
@@ -2646,10 +2646,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#limits-before-clinical-use" class="md-nav__link">
+  <a href="#what-are-the-limits-before-clinical-use" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Limits before clinical use
+        What are the limits before clinical use?
       </span>
     </span>
   </a>
@@ -2673,8 +2673,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-11-28</span>
-      <span> · Updated: 2026-11-29</span>
-      <span> · mltreelib v0.4.21</span>
+      <span> · Updated: 2026-12-03</span>
+      <span> · mltreelib v0.4.22</span>
     </div>
   
   
@@ -2684,14 +2684,14 @@
   
 
 
-<h1 id="clinical-triage-with-missing-lab-values-what-a-readmission-tree-can-actually-tell-you">Clinical Triage with Missing Lab Values: What a Readmission Tree Can Actually Tell You<a class="headerlink" href="#clinical-triage-with-missing-lab-values-what-a-readmission-tree-can-actually-tell-you" title="Permanent link">&para;</a></h1>
+<h1 id="can-clinical-decision-support-work-with-missing-lab-values-a-readmission-tree-case-study">Can Clinical Decision Support Work With Missing Lab Values? A Readmission Tree Case Study<a class="headerlink" href="#can-clinical-decision-support-work-with-missing-lab-values-a-readmission-tree-case-study" title="Permanent link">&para;</a></h1>
 <p>Weight is missing in 68,665 of the 71,518 hospital encounters in this benchmark. A pipeline that requires a recorded weight cannot score most of the cohort. Filling the field makes the matrix complete, but it does not make the weight observed.</p>
-<p>That is the practical question here: can a small decision tree produce a usable readmission score while keeping missing values visible? On this split, native routing and an explicit median/mode baseline produce similar discrimination. The useful result is simpler preprocessing, not a demonstrated clinical accuracy advantage.</p>
+<p>That is the practical question for clinical decision support here: can a small, interpretable decision tree produce a usable readmission score while keeping missing values visible? On this split, native routing and an explicit median/mode baseline produce similar discrimination. The useful result is simpler preprocessing, not a demonstrated clinical accuracy advantage.</p>
 <div class="admonition warning">
 <p class="admonition-title">Clinical scope</p>
 <p>This is a retrospective software and modeling example. It is <strong>not clinically validated</strong> and does not establish a safe triage policy, medical diagnosis, or patient-care recommendation.</p>
 </div>
-<h2 id="1-start-with-the-decision-and-its-timing">1. Start with the decision and its timing<a class="headerlink" href="#1-start-with-the-decision-and-its-timing" title="Permanent link">&para;</a></h2>
+<h2 id="what-decision-does-the-readmission-score-support-and-when">What decision does the readmission score support, and when?<a class="headerlink" href="#what-decision-does-the-readmission-score-support-and-when" title="Permanent link">&para;</a></h2>
 <p>Imagine a discharge team that can offer a limited number of follow-up reviews. A readmission score could help prioritize those reviews, provided the features exist when the decision is made and the intervention actually helps. Those are two separate requirements.</p>
 <p>This dataset concerns readmission after an inpatient encounter. The <a href="https://archive.ics.uci.edu/dataset/296/diabetes-130-us-hospitals-for-years-1999-2008">original UCI source</a> describes encounters from 130 US hospitals during 1999–2008 and an early-readmission outcome within 30 days of discharge. We use the processed <a href="https://www.openml.org/d/46922">OpenML benchmark, dataset 46922</a>, rather than claiming to reproduce the entire original cohort.</p>
 <p>The distinction matters. A field such as <code>time_in_hospital</code> describes an encounter that already happened. It can be relevant to a discharge-time illustration. It cannot simply become an admission-time predictor. Likewise, treatment counts and discharge disposition need an explicit availability check before anyone proposes earlier triage.</p>
@@ -2704,7 +2704,7 @@
     E -. "Never a training feature" .-&gt; C</code></pre>
 <p>This timeline is conceptual. The benchmark does not supply the timestamped feature history needed to audit every field's availability. An honest model demonstration can explain that boundary without pretending it solved it.</p>
 <p><strong>Next:</strong> inspect what is actually recorded before choosing how to handle absent values.</p>
-<h2 id="2-inspect-the-missingness-you-really-have">2. Inspect the missingness you really have<a class="headerlink" href="#2-inspect-the-missingness-you-really-have" title="Permanent link">&para;</a></h2>
+<h2 id="how-much-lab-data-is-actually-missing">How much lab data is actually missing?<a class="headerlink" href="#how-much-lab-data-is-actually-missing" title="Permanent link">&para;</a></h2>
 <p>The benchmark contains <strong>71,518 rows</strong>, <strong>47 predictors</strong>, and <strong>137,663 missing cells</strong>. Its binary target is <code>EarlyReadmission</code>: <strong>6,293 positive encounters</strong>, or <strong>8.80%</strong> of the cohort. A row represents an encounter, not a prospectively enrolled patient in a new clinical trial.</p>
 <p>The largest missing fields are administrative and clinical:</p>
 <table>
@@ -2753,7 +2753,7 @@
 <p>A missing value can reflect a test not ordered, a measurement not captured, a coding decision, or an extraction problem. The table alone does not identify which mechanism applies. Missingness can carry predictive information without proving a clinical explanation for it. It can also encode hospital workflow or access differences that fail to transfer elsewhere.</p>
 <p>Native routing preserves that absence at the model boundary. It does not recover the unmeasured value, establish that the missingness is harmless, or exempt the system from subgroup checks.</p>
 <p><strong>Next:</strong> compare handling strategies on the same rows, with every learned preprocessing value confined to training data.</p>
-<h2 id="3-build-a-fair-comparison-before-fitting-either-tree">3. Build a fair comparison before fitting either tree<a class="headerlink" href="#3-build-a-fair-comparison-before-fitting-either-tree" title="Permanent link">&para;</a></h2>
+<h2 id="how-do-you-compare-native-routing-and-imputation-fairly">How do you compare native routing and imputation fairly?<a class="headerlink" href="#how-do-you-compare-native-routing-and-imputation-fairly" title="Permanent link">&para;</a></h2>
 <p>We use a stratified <strong>75%/25%</strong> split with seed 42: <strong>53,638 training encounters</strong> and <strong>17,880 test encounters</strong>. The test set contains <strong>1,573 early readmissions</strong>. Both pipelines use the same partitions and the same tree settings.</p>
 <p>The native pipeline passes the original missing cells to the model. The baseline deliberately fills numeric fields with training medians and categorical fields with training modes. This is an explicit experimental baseline, not a change to <code>Dataset</code>: data helpers still preserve missing values.</p>
 <pre class="mermaid"><code>flowchart TD
@@ -2774,7 +2774,7 @@
 <p>The arrow from training statistics to test transformation is the important one. Computing a median from the full dataset before splitting lets test information influence preprocessing. The corrected script learns fill values after splitting. Its regression test checks that an extreme test value cannot change the training median.</p>
 <p>Both models use <code>gain="deviance"</code>, <code>leaf="mean"</code>, <code>family="binomial"</code>, <code>max_depth=4</code>, <code>min_rows=200</code>, and <code>prune="none"</code>. These settings provide small cohorts with empirical risk estimates. They are a fixed illustration, not a tuned best-performing clinical model.</p>
 <p><strong>Next:</strong> run the native path and read its metrics before interpreting the comparison.</p>
-<h2 id="4-fit-the-native-model-through-dataset">4. Fit the native model through Dataset<a class="headerlink" href="#4-fit-the-native-model-through-dataset" title="Permanent link">&para;</a></h2>
+<h2 id="how-do-you-fit-the-native-routing-tree">How do you fit the native-routing tree?<a class="headerlink" href="#how-do-you-fit-the-native-routing-tree" title="Permanent link">&para;</a></h2>
 <p>The code below loads the registered dataset, records the target role, splits once, and fits only training encounters. <code>kind="proba"</code> returns risk scores rather than thresholded class decisions. No imputation step changes the feature values.</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">MetricsReport</span><span class="p">,</span> <span class="n">ModelTree</span><span class="p">,</span> <span class="n">load_dataset</span>
@@ -2807,7 +2807,7 @@
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/guides/clinical_triage_missing_labs.py
 </span></code></pre></div>
 <p><strong>Next:</strong> decide what the measured differences support, rather than treating any decimal advantage as a win.</p>
-<h2 id="5-similar-discrimination-different-preprocessing-obligations">5. Similar discrimination, different preprocessing obligations<a class="headerlink" href="#5-similar-discrimination-different-preprocessing-obligations" title="Permanent link">&para;</a></h2>
+<h2 id="does-native-routing-discriminate-better-than-imputation">Does native routing discriminate better than imputation?<a class="headerlink" href="#does-native-routing-discriminate-better-than-imputation" title="Permanent link">&para;</a></h2>
 <p>The corrected training-only baseline produces these held-out results:</p>
 <table>
 <thead>
@@ -2841,7 +2841,7 @@
 <p>Native routing removes the need to learn and serve this baseline's separate fill-value state. It still needs a consistent schema, categorical handling, model versioning, and monitoring. An absent field and an entirely absent column are different input problems. Eliminating an imputer does not eliminate training-serving risk.</p>
 <p>The modest discrimination is also a useful finding. This shallow model leaves substantial uncertainty. Operational simplicity is a reason to investigate it further, not a reason to describe the score as ready for clinical triage.</p>
 <p><strong>Next:</strong> inspect the learned route and ask what evidence a real review team needs.</p>
-<h2 id="6-from-a-risk-score-to-a-review-decision">6. From a risk score to a review decision<a class="headerlink" href="#6-from-a-risk-score-to-a-review-decision" title="Permanent link">&para;</a></h2>
+<h2 id="how-does-a-risk-score-become-a-review-decision">How does a risk score become a review decision?<a class="headerlink" href="#how-does-a-risk-score-become-a-review-decision" title="Permanent link">&para;</a></h2>
 <p>A tree path identifies the conditions used by this model. It does not identify why a patient will return, nor which action will prevent a return. The <a href="../../guides/classification/">classification guide</a> explains the distinction between probabilities and operating thresholds; the <a href="../../concepts/missing-data-routing/">missing-data routing guide</a> explains how absent values traverse a split.</p>
 <p>A useful review handoff includes the source encounter identifier, score, path, leaf support, scoring timestamp, and the fields absent at that timestamp. Any proposed “reason” should distinguish a model condition from a clinical interpretation. A small cohort with a high observed event rate also needs uncertainty and a support check before it becomes a rule people act on.</p>
 <table>
@@ -2876,7 +2876,7 @@
 </tbody>
 </table>
 <p>The next experiment is therefore specific. Define discharge-time eligibility and a realistic review capacity. Freeze the fields available at discharge. Evaluate a locked policy on later encounters, including subgroup performance and missed readmissions. If patient identifiers are available, split by patient so repeated encounters do not cross the evaluation boundary.</p>
-<h2 id="limits-before-clinical-use">Limits before clinical use<a class="headerlink" href="#limits-before-clinical-use" title="Permanent link">&para;</a></h2>
+<h2 id="what-are-the-limits-before-clinical-use">What are the limits before clinical use?<a class="headerlink" href="#what-are-the-limits-before-clinical-use" title="Permanent link">&para;</a></h2>
 <p>The row-level random split cannot establish performance on another hospital or a later period. The processed benchmark does not provide a sufficient patient/time history for us to claim that those boundaries are checked. Administrative coding changes, repeated encounters, and changing care pathways can all alter the meaning of a learned route.</p>
 <p>Nor does readable software establish fairness. Missing payer information and specialty codes can reflect operational patterns that differ across groups. Review those mechanisms with domain experts rather than treating an inspectable path as an ethical clearance.</p>
 <p>Use this article to check a modeling workflow: preserve absence, split before learning preprocessing, inspect support, and connect metrics to an action. Before a hospital uses the score, what decision time, intervention, and independent evaluation will make that action defensible?</p>

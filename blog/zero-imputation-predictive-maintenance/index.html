@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Read a Scania APS maintenance study through error costs, workshop capacity and missing telemetry. Native routing removes median tables, with a measured but uncertain advantage over imputation.">
+        <meta name="description" content="Predictive maintenance machine learning without imputation: native missing-value decision trees on 76,000 Scania trucks, error costs and workshop capacity.">
       
       
       
@@ -28,7 +28,7 @@
     
     
       
-        <title>Zero-Imputation Predictive Maintenance: Native Missing-Value Decision Trees on 76,000 Scania Trucks - mltreelib v0.4.21</title>
+        <title>Zero-Imputation Predictive Maintenance: Native Missing-Value Decision Trees on 76,000 Scania Trucks - mltreelib v0.4.22</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-11-16"
-    ,"dateModified": "2026-12-02"
+    ,"dateModified": "2026-12-03"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.21
+            mltreelib v0.4.22
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
-    mltreelib v0.4.21
+    mltreelib v0.4.22
   </label>
   
     <div class="md-nav__source">
@@ -1124,10 +1124,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-the-asymmetric-economics-of-heavy-vehicle-breakdowns" class="md-nav__link">
+  <a href="#what-are-the-asymmetric-economics-of-heavy-vehicle-breakdowns" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. The Asymmetric Economics of Heavy Vehicle Breakdowns
+        What are the asymmetric economics of heavy vehicle breakdowns?
       </span>
     </span>
   </a>
@@ -1135,10 +1135,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-telemetry-missingness-noise-vs-diagnostic-signal" class="md-nav__link">
+  <a href="#is-telemetry-missingness-noise-or-diagnostic-signal" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Telemetry Missingness: Noise vs Diagnostic Signal
+        Is telemetry missingness noise or diagnostic signal?
       </span>
     </span>
   </a>
@@ -1146,10 +1146,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-discovered-native-split-routes" class="md-nav__link">
+  <a href="#which-native-split-routes-did-the-tree-discover" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Discovered Native Split Routes
+        Which native split routes did the tree discover?
       </span>
     </span>
   </a>
@@ -1157,10 +1157,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-single-seed-inspection-diagnostics-seed-42" class="md-nav__link">
+  <a href="#what-do-single-seed-diagnostics-seed-42-show" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Single-Seed Inspection Diagnostics (Seed 42)
+        What do single-seed diagnostics (seed 42) show?
       </span>
     </span>
   </a>
@@ -1168,15 +1168,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-multi-seed-rigorous-benchmark-20-seeds" class="md-nav__link">
+  <a href="#what-does-a-20-seed-benchmark-show" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. Multi-Seed Rigorous Benchmark (20 Seeds)
+        What does a 20-seed benchmark show?
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="5. Multi-Seed Rigorous Benchmark (20 Seeds)">
+    <nav class="md-nav" aria-label="What does a 20-seed benchmark show?">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1218,10 +1218,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-operational-and-fleet-telemetry-limitations" class="md-nav__link">
+  <a href="#what-are-the-operational-and-telemetry-limits" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. Operational and Fleet Telemetry Limitations
+        What are the operational and telemetry limits?
       </span>
     </span>
   </a>
@@ -2619,10 +2619,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-the-asymmetric-economics-of-heavy-vehicle-breakdowns" class="md-nav__link">
+  <a href="#what-are-the-asymmetric-economics-of-heavy-vehicle-breakdowns" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. The Asymmetric Economics of Heavy Vehicle Breakdowns
+        What are the asymmetric economics of heavy vehicle breakdowns?
       </span>
     </span>
   </a>
@@ -2630,10 +2630,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-telemetry-missingness-noise-vs-diagnostic-signal" class="md-nav__link">
+  <a href="#is-telemetry-missingness-noise-or-diagnostic-signal" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Telemetry Missingness: Noise vs Diagnostic Signal
+        Is telemetry missingness noise or diagnostic signal?
       </span>
     </span>
   </a>
@@ -2641,10 +2641,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-discovered-native-split-routes" class="md-nav__link">
+  <a href="#which-native-split-routes-did-the-tree-discover" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Discovered Native Split Routes
+        Which native split routes did the tree discover?
       </span>
     </span>
   </a>
@@ -2652,10 +2652,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-single-seed-inspection-diagnostics-seed-42" class="md-nav__link">
+  <a href="#what-do-single-seed-diagnostics-seed-42-show" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Single-Seed Inspection Diagnostics (Seed 42)
+        What do single-seed diagnostics (seed 42) show?
       </span>
     </span>
   </a>
@@ -2663,15 +2663,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-multi-seed-rigorous-benchmark-20-seeds" class="md-nav__link">
+  <a href="#what-does-a-20-seed-benchmark-show" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. Multi-Seed Rigorous Benchmark (20 Seeds)
+        What does a 20-seed benchmark show?
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="5. Multi-Seed Rigorous Benchmark (20 Seeds)">
+    <nav class="md-nav" aria-label="What does a 20-seed benchmark show?">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2713,10 +2713,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-operational-and-fleet-telemetry-limitations" class="md-nav__link">
+  <a href="#what-are-the-operational-and-telemetry-limits" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. Operational and Fleet Telemetry Limitations
+        What are the operational and telemetry limits?
       </span>
     </span>
   </a>
@@ -2751,8 +2751,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-11-16</span>
-      <span> · Updated: 2026-12-02</span>
-      <span> · mltreelib v0.4.21</span>
+      <span> · Updated: 2026-12-03</span>
+      <span> · mltreelib v0.4.22</span>
     </div>
   
   
@@ -2762,15 +2762,15 @@
   
 
 
-<h1 id="zero-imputation-predictive-maintenance-native-missing-value-decision-trees-on-76000-scania-trucks">Zero-Imputation Predictive Maintenance: Native Missing-Value Decision Trees on 76,000 Scania Trucks<a class="headerlink" href="#zero-imputation-predictive-maintenance-native-missing-value-decision-trees-on-76000-scania-trucks" title="Permanent link">&para;</a></h1>
+<h1 id="how-do-you-run-predictive-maintenance-without-imputing-missing-telemetry-76000-scania-trucks">How Do You Run Predictive Maintenance Without Imputing Missing Telemetry? 76,000 Scania Trucks<a class="headerlink" href="#how-do-you-run-predictive-maintenance-without-imputing-missing-telemetry-76000-scania-trucks" title="Permanent link">&para;</a></h1>
 <p>A truck arrives with an incomplete sensor record. The dispatcher still needs an answer: send it for inspection, or keep it on the road?</p>
 <p>Dropping incomplete records can leave an unrepresentative fleet. Median imputation keeps the records but adds fitted values that must travel with the model. Imputation fitted only on training data is not itself leakage; using validation or test values to fit it is.</p>
-<p><code>mltreelib.ModelTree</code> offers another route: learn which branch a missing sensor value follows. The recorded Scania study reports a large improvement over a constant-risk baseline under the <strong>50:1 challenge error-cost ratio</strong>. Its advantage over a median-imputed tree is much smaller and uncertain. The useful engineering result is that missing values can reach the model without a separate table of feature medians.</p>
+<p>For predictive maintenance machine learning, <code>mltreelib.ModelTree</code> offers another route, an interpretable decision tree that can learn which branch a missing sensor value follows. The recorded Scania study reports a large improvement over a constant-risk baseline under the <strong>50:1 challenge error-cost ratio</strong>. Its advantage over a median-imputed tree is much smaller and uncertain. The useful engineering result is that missing values can reach the model without a separate table of feature medians.</p>
 <p>The source script for the recorded benchmark lives at <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/predictive_maintenance.py"><code>examples/guides/predictive_maintenance.py</code></a>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/guides/predictive_maintenance.py
 </span></code></pre></div>
 <hr />
-<h2 id="1-the-asymmetric-economics-of-heavy-vehicle-breakdowns">1. The Asymmetric Economics of Heavy Vehicle Breakdowns<a class="headerlink" href="#1-the-asymmetric-economics-of-heavy-vehicle-breakdowns" title="Permanent link">&para;</a></h2>
+<h2 id="what-are-the-asymmetric-economics-of-heavy-vehicle-breakdowns">What are the asymmetric economics of heavy vehicle breakdowns?<a class="headerlink" href="#what-are-the-asymmetric-economics-of-heavy-vehicle-breakdowns" title="Permanent link">&para;</a></h2>
 <p>A missed air pressure system failure can interrupt a route and require roadside work. An unnecessary depot visit consumes inspection capacity. The challenge expresses that imbalance as error costs; a fleet operator must supply local costs before using it as an operating policy.</p>
 <pre class="mermaid"><code>flowchart LR
     A["Score truck telemetry"] --&gt; B{"Send for inspection?"}
@@ -2791,7 +2791,7 @@
 <div class="arithmatex">\[\tau^* = \frac{C_{\text{FP}}}{C_{\text{FN}} + C_{\text{FP}}} = \frac{10}{500 + 10} = \frac{10}{510} \approx 0.0196\]</div>
 <p>This cutoff assumes calibrated probabilities and the stated error costs. A default 0.50 cutoff answers a different question. Validation can select a practical cutoff, but it cannot create workshop capacity or prove a reduction in real breakdowns.</p>
 <hr />
-<h2 id="2-telemetry-missingness-noise-vs-diagnostic-signal">2. Telemetry Missingness: Noise vs Diagnostic Signal<a class="headerlink" href="#2-telemetry-missingness-noise-vs-diagnostic-signal" title="Permanent link">&para;</a></h2>
+<h2 id="is-telemetry-missingness-noise-or-diagnostic-signal">Is telemetry missingness noise or diagnostic signal?<a class="headerlink" href="#is-telemetry-missingness-noise-or-diagnostic-signal" title="Permanent link">&para;</a></h2>
 <p>We evaluate on the full 76,000 heavy Scania truck records from <a href="https://www.openml.org/d/46908">APSFailure (OpenML 46908)</a>:
 - <strong>Fleet Size</strong>: 76,000 trucks (1,375 confirmed APS failures, 1.81% fleet prevalence).
 - <strong>Sensor Dimension</strong>: 170 anonymized operational sensor attributes (<code>aa_000</code> to <code>ee_009</code>).
@@ -2829,7 +2829,7 @@
 2. Non-missing samples split by threshold <span class="arithmatex">\(x_{ij} \le \theta\)</span>, with all missing records routed to the right branch (<code>missing_left = false</code>).</p>
 <p>The core selects the partition that maximizes binomial deviance reduction. Missing values flow automatically without any imputation pre-processing.</p>
 <hr />
-<h2 id="3-discovered-native-split-routes">3. Discovered Native Split Routes<a class="headerlink" href="#3-discovered-native-split-routes" title="Permanent link">&para;</a></h2>
+<h2 id="which-native-split-routes-did-the-tree-discover">Which native split routes did the tree discover?<a class="headerlink" href="#which-native-split-routes-did-the-tree-discover" title="Permanent link">&para;</a></h2>
 <p>Fitting <code>ModelTree</code> with <code>max_depth=4</code> on 50,000 training trucks uncovers clear split conditions and learned missing-value routes:</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">tree</span><span class="o">.</span><span class="n">splits</span><span class="p">():</span>
@@ -2854,7 +2854,7 @@
 <p>This tree figure comes from the earlier standalone study. Read the runnable split table above for the current fit; its exact thresholds need not match the archived diagram.</p>
 <p>Notice that the learned missing direction differs between splits. On <code>cn_002</code>, <code>bh_000</code> and <code>aq_000</code>, missing telemetry is routed to the <strong>right branch</strong>. On <code>ag_002</code> it is routed left. The direction is learned from the training trucks, not set by hand.</p>
 <hr />
-<h2 id="4-single-seed-inspection-diagnostics-seed-42">4. Single-Seed Inspection Diagnostics (Seed 42)<a class="headerlink" href="#4-single-seed-inspection-diagnostics-seed-42" title="Permanent link">&para;</a></h2>
+<h2 id="what-do-single-seed-diagnostics-seed-42-show">What do single-seed diagnostics (seed 42) show?<a class="headerlink" href="#what-do-single-seed-diagnostics-seed-42-show" title="Permanent link">&para;</a></h2>
 <p>The following recorded diagnostics use the standalone script's held-out partition (50,000 train, 13,000 validation, 13,000 test records; seed 42). The snippet above uses a different split implementation and does not reproduce these numbers.</p>
 <p>The validation optimizer chooses <strong><span class="arithmatex">\(\tau^* = 0.024\)</span></strong> (slightly above the theoretical cutoff <span class="arithmatex">\(\tau^* \approx 0.0196\)</span>):
 - <strong>Total Fleet Cost</strong>: <strong>$12,330</strong> on 13,000 test trucks.
@@ -2866,7 +2866,7 @@
 <p>Panel A plots challenge cost and inspection volume across the recorded validation thresholds. Read the curves together: a low error cost can still produce an unmanageable queue. The figure's threshold grid does not reach 0.50, so it does not support a numeric comparison with that cutoff.</p>
 <p>Panel B compares complete and incomplete telemetry groups in the recorded test set. Complete records show 16.31% observed failure against 12.02% predicted risk, with only 141 trucks. Records with missing readings show 1.67% against 1.60%, with 12,859 trucks. Those group averages expose different populations; they do not establish calibration within either group. The smaller complete-record group especially needs uncertainty and repeated checks.</p>
 <hr />
-<h2 id="5-multi-seed-rigorous-benchmark-20-seeds">5. Multi-Seed Rigorous Benchmark (20 Seeds)<a class="headerlink" href="#5-multi-seed-rigorous-benchmark-20-seeds" title="Permanent link">&para;</a></h2>
+<h2 id="what-does-a-20-seed-benchmark-show">What does a 20-seed benchmark show?<a class="headerlink" href="#what-does-a-20-seed-benchmark-show" title="Permanent link">&para;</a></h2>
 <p>The recorded study compares 20 seeded partitions of 50,000 training, 13,000 validation, and 13,000 test records. Because these partitions reuse trucks, they measure sensitivity to splitting, not 20 independent fleet deployments.</p>
 <p>We benchmark three architectures:
 1. <strong>Blind Inspection Baseline (Constant Prior)</strong>: Predicts fleet prevalence rate without sensor inputs. Incurs unmitigated highway breakdowns or inspects the entire fleet blindly.
@@ -2932,7 +2932,7 @@
 <p>A German fleet operator and a UAE fleet operator can use the same evaluation design without sharing the same cutoff. Workshop access, vehicle mix, ambient conditions, labor costs and downtime exposure can differ. Those are inputs to a local study, not reasons to transfer the Scania loss weights unchanged.</p>
 <p>Start with each operator's maintenance history and inspection capacity. Keep the sensor schema and units stable, use later service periods for evaluation, and compare failure capture at the queue size the depot can handle. This case study provides neither country-specific performance nor current market-size evidence.</p>
 <hr />
-<h2 id="6-operational-and-fleet-telemetry-limitations">6. Operational and Fleet Telemetry Limitations<a class="headerlink" href="#6-operational-and-fleet-telemetry-limitations" title="Permanent link">&para;</a></h2>
+<h2 id="what-are-the-operational-and-telemetry-limits">What are the operational and telemetry limits?<a class="headerlink" href="#what-are-the-operational-and-telemetry-limits" title="Permanent link">&para;</a></h2>
 <p>Deploying automated predictive maintenance systems in live fleet operations requires accounting for several production boundaries:</p>
 <ol>
 <li><strong>Sensor Calibration Drift Across Vehicle Series</strong>:

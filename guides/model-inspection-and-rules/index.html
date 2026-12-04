@@ -28,7 +28,7 @@
     
     
       
-        <title>Model Inspection, Path Rules & Explainable Stumps - mltreelib v0.4.21</title>
+        <title>Model Inspection, Path Rules & Explainable Stumps - mltreelib v0.4.22</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.21
+            mltreelib v0.4.22
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
-    mltreelib v0.4.21
+    mltreelib v0.4.22
   </label>
   
     <div class="md-nav__source">
@@ -1578,6 +1578,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#4-rule-baselines-surrogate-rules-and-the-rule-ladder" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Rule Baselines, Surrogate Rules and the Rule Ladder
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2602,6 +2613,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#4-rule-baselines-surrogate-rules-and-the-rule-ladder" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Rule Baselines, Surrogate Rules and the Rule Ladder
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2790,6 +2812,73 @@ These labels do not change <code>ruleset.predict()</code> or <code>r.prediction<
 <!-- output -->
 <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Smoothed k-NN Neighbor Adjusted Predictions: [19.74, 3.83, 10.12, 6.66, 0.11]
 </span></code></pre></div>
+<h2 id="4-rule-baselines-surrogate-rules-and-the-rule-ladder">4. Rule Baselines, Surrogate Rules and the Rule Ladder<a class="headerlink" href="#4-rule-baselines-surrogate-rules-and-the-rule-ladder" title="Permanent link">&para;</a></h2>
+<p>Three tools answer "how many rules does this problem need, and can I trust them?".</p>
+<ul>
+<li><code>RuleModel(kind="zeror")</code> predicts the majority class (or the mean) with one rule. It is the floor every rule report is compared with.</li>
+<li><code>RuleModel(kind="oner")</code> (Holte 1993) keeps the single best feature. Numeric values are cut into buckets whose majority class has at least <code>min_bucket=6</code> rows, adjacent buckets with the same class merge, and <strong>missing values form their own bucket</strong> (never imputed). The regression variant (mean per bucket, buckets of at least <code>max(min_bucket, n // 10)</code> rows) is an extension, not part of Holte's method. <code>"zeror"</code> and <code>"oner"</code> cannot be saved yet.</li>
+<li><code>explain_rules(model, X)</code> grows a tree on any fitted model's own predictions and reports <strong>fidelity</strong>: the share of rows where the rules agree with the model (classification), or the R-squared of the rules against the model's predictions (regression). It needs only <code>model.predict</code>, so it also works for non-tree models such as <code>AnomalyModel</code>.</li>
+<li><code>rule_ladder(X, y)</code> fits ZeroR, OneR, trees of depth 1 to 3 and the C5.0-style pessimistic rules on one seeded, stratified split. Scores are on the held-out rows. <code>fidelity</code> compares the rules with the tree they came from.</li>
+</ul>
+<p>Data is synthetic: a known two-feature signal, 10 percent missing values in <code>x1</code>, and label noise.</p>
+<!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnomalyModel</span><span class="p">,</span> <span class="n">ModelTree</span><span class="p">,</span> <span class="n">RuleModel</span><span class="p">,</span> <span class="n">explain_rules</span><span class="p">,</span> <span class="n">rule_ladder</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">n</span> <span class="o">=</span> <span class="mi">600</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">X</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">signal</span> <span class="o">=</span> <span class="p">(</span><span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">6</span><span class="p">)</span> <span class="o">|</span> <span class="p">((</span><span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">7</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">X</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">))</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.1</span><span class="p">,</span> <span class="o">~</span><span class="n">signal</span><span class="p">,</span> <span class="n">signal</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="n">X</span><span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>  <span class="c1"># missing values stay missing</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">]</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="n">one</span> <span class="o">=</span> <span class="n">RuleModel</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"oner"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="n">names</span><span class="p">)</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"OneR chose"</span><span class="p">,</span> <span class="n">names</span><span class="p">[</span><span class="n">one</span><span class="o">.</span><span class="n">chosen_feature_</span><span class="p">])</span>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="k">for</span> <span class="n">rule</span> <span class="ow">in</span> <span class="n">one</span><span class="o">.</span><span class="n">rules_</span><span class="p">:</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">rule</span><span class="o">.</span><span class="n">split</span><span class="p">()))</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="n">m</span> <span class="o">=</span> <span class="n">one</span><span class="o">.</span><span class="n">rule_metrics</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"OneR accuracy </span><span class="si">{</span><span class="n">m</span><span class="p">[</span><span class="s1">'accuracy'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> vs ZeroR floor </span><span class="si">{</span><span class="n">m</span><span class="p">[</span><span class="s1">'floor'</span><span class="p">][</span><span class="s1">'accuracy'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">task</span><span class="o">=</span><span class="s2">"classification"</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">col_names</span><span class="o">=</span><span class="n">names</span><span class="p">)</span>
+</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a><span class="n">ex</span> <span class="o">=</span> <span class="n">explain_rules</span><span class="p">(</span><span class="n">tree</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Surrogate of a depth-4 tree: </span><span class="si">{</span><span class="n">ex</span><span class="o">.</span><span class="n">n_rules</span><span class="si">}</span><span class="s2"> rules, fidelity </span><span class="si">{</span><span class="n">ex</span><span class="o">.</span><span class="n">fidelity</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> (ZeroR floor </span><span class="si">{</span><span class="n">ex</span><span class="o">.</span><span class="n">floor_fidelity</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>
+</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a><span class="n">iso</span> <span class="o">=</span> <span class="n">AnomalyModel</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a><span class="n">iso</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a><span class="n">ex2</span> <span class="o">=</span> <span class="n">explain_rules</span><span class="p">(</span><span class="n">iso</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+</span><span id="__span-6-27"><a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Surrogate of AnomalyModel: </span><span class="si">{</span><span class="n">ex2</span><span class="o">.</span><span class="n">n_rules</span><span class="si">}</span><span class="s2"> rules, fidelity </span><span class="si">{</span><span class="n">ex2</span><span class="o">.</span><span class="n">fidelity</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> (ZeroR floor </span><span class="si">{</span><span class="n">ex2</span><span class="o">.</span><span class="n">floor_fidelity</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</span><span id="__span-6-28"><a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a>
+</span><span id="__span-6-29"><a id="__codelineno-6-29" name="__codelineno-6-29" href="#__codelineno-6-29"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">step    rules  length  test accuracy  fidelity"</span><span class="p">)</span>
+</span><span id="__span-6-30"><a id="__codelineno-6-30" name="__codelineno-6-30" href="#__codelineno-6-30"></a><span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rule_ladder</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+</span><span id="__span-6-31"><a id="__codelineno-6-31" name="__codelineno-6-31" href="#__codelineno-6-31"></a>    <span class="n">fid</span> <span class="o">=</span> <span class="s2">"-"</span> <span class="k">if</span> <span class="n">r</span><span class="p">[</span><span class="s2">"fidelity"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'fidelity'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-6-32"><a id="__codelineno-6-32" name="__codelineno-6-32" href="#__codelineno-6-32"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'step'</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;7</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'n_rules'</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;5</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'mean_length'</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;6.2f</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">r</span><span class="p">[</span><span class="s1">'test'</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;13.3f</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">fid</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span></code></pre></div>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>OneR chose a
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>  Rule 1 (cover: 35, errors: 3, confidence: 91.4%, mae: n/a, rmse: n/a): IF a &lt;= 0.7326 THEN prediction = 0.0000
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>  Rule 2 (cover: 11, errors: 4, confidence: 63.6%, mae: n/a, rmse: n/a): IF a &gt; 0.7326 AND a &lt;= 0.9286 THEN prediction = 1.0000
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>  Rule 3 (cover: 121, errors: 17, confidence: 86.0%, mae: n/a, rmse: n/a): IF a &gt; 0.9286 AND a &lt;= 2.8369 THEN prediction = 0.0000
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>  Rule 4 (cover: 11, errors: 5, confidence: 54.5%, mae: n/a, rmse: n/a): IF a &gt; 2.8369 AND a &lt;= 2.9519 THEN prediction = 1.0000
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>  Rule 5 (cover: 156, errors: 29, confidence: 81.4%, mae: n/a, rmse: n/a): IF a &gt; 2.9519 AND a &lt;= 5.4696 THEN prediction = 0.0000
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>  Rule 6 (cover: 10, errors: 4, confidence: 60.0%, mae: n/a, rmse: n/a): IF a &gt; 5.4696 AND a &lt;= 5.5414 THEN prediction = 1.0000
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>  Rule 7 (cover: 18, errors: 0, confidence: 100.0%, mae: n/a, rmse: n/a): IF a &gt; 5.5414 AND a &lt;= 5.8536 THEN prediction = 0.0000
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>  Rule 8 (cover: 238, errors: 31, confidence: 87.0%, mae: n/a, rmse: n/a): IF a &gt; 5.8536 THEN prediction = 1.0000
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>OneR accuracy 0.845 vs ZeroR floor 0.542
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>Surrogate of a depth-4 tree: 3 rules, fidelity 0.928 (ZeroR floor 0.542)
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>Surrogate of AnomalyModel: 6 rules, fidelity 0.962 (ZeroR floor 0.962)
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>step    rules  length  test accuracy  fidelity
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>zeror       1    0.00          0.539         -
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>oner        2    1.00          0.850         -
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>depth1      2    1.00          0.900     1.000
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>depth2      4    2.00          0.878     1.000
+</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>depth3      8    2.88          0.861     0.983
+</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>c50        10    2.60          0.883     0.950
+</span></code></pre></div>
+<p>Read the ladder from the top: each extra rule is worth keeping only while the held-out score still improves. Here a single split (<code>depth1</code>) scores best on held-out rows; deeper trees and <code>c50</code> add rules without improving it. OneR keeps tiny buckets (rules 2, 4 and 6 cover about 10 rows each) because Holte's <code>min_bucket=6</code> is a small default; raise it for fewer, steadier rules. The <code>AnomalyModel</code> surrogate only matches its ZeroR floor: almost every row is normal, so the 0.992 mostly reflects the majority class, not the rules. Depth steps keep one rule per leaf, so fidelity is near 1 but can fall slightly below it when a leaf's prediction is a probability cut at 0.5. Fidelity is measured on the rows the surrogate was grown on; <code>ex.fidelity_on(other_rows)</code> gives an out-of-sample figure.</p>
 <div class="admonition tip">
 <p class="admonition-title">Related Reference Guides</p>
 <ul>

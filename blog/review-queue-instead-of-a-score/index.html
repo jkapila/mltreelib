@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A real-data, held-out seismic-bumps case study: compare detectors by precision and recall at review capacity, inspect their limits, and separate unusual records from harmful events.">
+        <meta name="description" content="Anomaly detection machine learning at a fixed reviewer budget: precision and recall at review capacity on held-out seismic-bumps data, with limits.">
       
       
       
@@ -28,7 +28,7 @@
     
     
       
-        <title>A Review Queue Instead of a Score: Anomaly Detection at a Fixed Reviewer Budget - mltreelib v0.4.21</title>
+        <title>A Review Queue Instead of a Score: Anomaly Detection at a Fixed Reviewer Budget - mltreelib v0.4.22</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-11-28"
-    ,"dateModified": "2026-11-29"
+    ,"dateModified": "2026-12-03"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.21
+            mltreelib v0.4.22
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
-    mltreelib v0.4.21
+    mltreelib v0.4.22
   </label>
   
     <div class="md-nav__source">
@@ -1178,10 +1178,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-define-the-queue-before-choosing-the-detector" class="md-nav__link">
+  <a href="#how-do-you-define-the-queue-before-choosing-the-detector" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Define the queue before choosing the detector
+        How do you define the queue before choosing the detector?
       </span>
     </span>
   </a>
@@ -1189,10 +1189,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-use-observed-shifts-and-a-separate-test-cohort" class="md-nav__link">
+  <a href="#which-shifts-and-which-test-cohort-do-we-use" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Use observed shifts and a separate test cohort
+        Which shifts and which test cohort do we use?
       </span>
     </span>
   </a>
@@ -1200,10 +1200,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-read-precision-recall-and-lift-at-the-same-budget" class="md-nav__link">
+  <a href="#how-do-you-read-precision-recall-and-lift-at-one-budget" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Read precision, recall, and lift at the same budget
+        How do you read precision, recall and lift at one budget?
       </span>
     </span>
   </a>
@@ -1211,10 +1211,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-fit-once-score-held-out-rows-then-compare-budgets" class="md-nav__link">
+  <a href="#how-do-you-fit-once-score-held-out-rows-and-compare-budgets" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Fit once, score held-out rows, then compare budgets
+        How do you fit once, score held-out rows and compare budgets?
       </span>
     </span>
   </a>
@@ -1222,10 +1222,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-the-winner-depends-on-capacity" class="md-nav__link">
+  <a href="#which-detector-wins-at-which-capacity" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. The winner depends on capacity
+        Which detector wins at which capacity?
       </span>
     </span>
   </a>
@@ -1233,10 +1233,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-give-reviewers-evidence-not-a-causal-story" class="md-nav__link">
+  <a href="#what-evidence-should-reviewers-get-without-a-causal-story" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. Give reviewers evidence, not a causal story
+        What evidence should reviewers get, without a causal story?
       </span>
     </span>
   </a>
@@ -1244,10 +1244,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-turn-review-outcomes-into-the-next-evaluation" class="md-nav__link">
+  <a href="#how-do-review-outcomes-feed-the-next-evaluation" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        7. Turn review outcomes into the next evaluation
+        How do review outcomes feed the next evaluation?
       </span>
     </span>
   </a>
@@ -2580,10 +2580,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-define-the-queue-before-choosing-the-detector" class="md-nav__link">
+  <a href="#how-do-you-define-the-queue-before-choosing-the-detector" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Define the queue before choosing the detector
+        How do you define the queue before choosing the detector?
       </span>
     </span>
   </a>
@@ -2591,10 +2591,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-use-observed-shifts-and-a-separate-test-cohort" class="md-nav__link">
+  <a href="#which-shifts-and-which-test-cohort-do-we-use" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Use observed shifts and a separate test cohort
+        Which shifts and which test cohort do we use?
       </span>
     </span>
   </a>
@@ -2602,10 +2602,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-read-precision-recall-and-lift-at-the-same-budget" class="md-nav__link">
+  <a href="#how-do-you-read-precision-recall-and-lift-at-one-budget" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Read precision, recall, and lift at the same budget
+        How do you read precision, recall and lift at one budget?
       </span>
     </span>
   </a>
@@ -2613,10 +2613,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-fit-once-score-held-out-rows-then-compare-budgets" class="md-nav__link">
+  <a href="#how-do-you-fit-once-score-held-out-rows-and-compare-budgets" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Fit once, score held-out rows, then compare budgets
+        How do you fit once, score held-out rows and compare budgets?
       </span>
     </span>
   </a>
@@ -2624,10 +2624,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-the-winner-depends-on-capacity" class="md-nav__link">
+  <a href="#which-detector-wins-at-which-capacity" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. The winner depends on capacity
+        Which detector wins at which capacity?
       </span>
     </span>
   </a>
@@ -2635,10 +2635,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-give-reviewers-evidence-not-a-causal-story" class="md-nav__link">
+  <a href="#what-evidence-should-reviewers-get-without-a-causal-story" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. Give reviewers evidence, not a causal story
+        What evidence should reviewers get, without a causal story?
       </span>
     </span>
   </a>
@@ -2646,10 +2646,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-turn-review-outcomes-into-the-next-evaluation" class="md-nav__link">
+  <a href="#how-do-review-outcomes-feed-the-next-evaluation" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        7. Turn review outcomes into the next evaluation
+        How do review outcomes feed the next evaluation?
       </span>
     </span>
   </a>
@@ -2673,8 +2673,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-11-28</span>
-      <span> · Updated: 2026-11-29</span>
-      <span> · mltreelib v0.4.21</span>
+      <span> · Updated: 2026-12-03</span>
+      <span> · mltreelib v0.4.22</span>
     </div>
   
   
@@ -2684,11 +2684,11 @@
   
 
 
-<h1 id="a-review-queue-instead-of-a-score-anomaly-detection-at-a-fixed-reviewer-budget">A Review Queue Instead of a Score: Anomaly Detection at a Fixed Reviewer Budget<a class="headerlink" href="#a-review-queue-instead-of-a-score-anomaly-detection-at-a-fixed-reviewer-budget" title="Permanent link">&para;</a></h1>
-<p>A reviewer can inspect 100 records. The model can score a million. The mismatch determines which metric matters.</p>
+<h1 id="how-do-you-build-an-anomaly-detection-review-queue-at-a-fixed-reviewer-budget">How Do You Build an Anomaly Detection Review Queue at a Fixed Reviewer Budget?<a class="headerlink" href="#how-do-you-build-an-anomaly-detection-review-queue-at-a-fixed-reviewer-budget" title="Permanent link">&para;</a></h1>
+<p>A reviewer can inspect 100 records. The model can score a million. The mismatch determines which metric matters. Anomaly detection machine learning only helps when reviewers can act on the queue, so this post treats explainable anomaly detection as evidence a reviewer can read, not a score alone.</p>
 <p>In this real-data example, an Extended Isolation Tree places <strong>16 hazardous shifts among the first 100 reviews</strong>, out of <strong>42 hazards in 646 held-out shifts</strong>. Random selection would find about 6.5 hazards on average. That is a useful concentration of cases, but it also leaves <strong>26 hazards outside the queue</strong>. Both facts belong in the decision.</p>
 <p>The dataset concerns mining safety, not payment fraud. It lets us demonstrate a review-capacity workflow on observed labels. Applying that workflow to fraud requires fraud-specific data, costs, delayed outcomes, and operational checks. We do not infer fraud performance from geophysical measurements.</p>
-<h2 id="1-define-the-queue-before-choosing-the-detector">1. Define the queue before choosing the detector<a class="headerlink" href="#1-define-the-queue-before-choosing-the-detector" title="Permanent link">&para;</a></h2>
+<h2 id="how-do-you-define-the-queue-before-choosing-the-detector">How do you define the queue before choosing the detector?<a class="headerlink" href="#how-do-you-define-the-queue-before-choosing-the-detector" title="Permanent link">&para;</a></h2>
 <p>An anomaly score orders observations by the detector's notion of unusualness. It does not automatically estimate the probability of harm. A rare but legitimate transaction can score highly. A common harmful pattern can blend into the majority.</p>
 <p>The queue adds a decision: review the top <span class="arithmatex">\(k\)</span> records. Here, <span class="arithmatex">\(k\)</span> is the number of cases a team can handle during the evaluation window. A contamination parameter can calibrate an anomaly cutoff, but that cutoff does not guarantee exactly <span class="arithmatex">\(k\)</span> cases, especially when scores tie. Review capacity and contamination are different controls.</p>
 <pre class="mermaid"><code>flowchart LR
@@ -2700,7 +2700,7 @@
     F --&gt; G["Evaluate yield, missed cases, and review burden"]</code></pre>
 <p>The operational output is the selected list, not a score histogram. A useful list identifies the source record, its rank, score, and evidence available to the reviewer. It also records the model version and scoring time so that a decision can be reconstructed later.</p>
 <p><strong>Next:</strong> connect the queue to a real outcome and keep that outcome out of fitting.</p>
-<h2 id="2-use-observed-shifts-and-a-separate-test-cohort">2. Use observed shifts and a separate test cohort<a class="headerlink" href="#2-use-observed-shifts-and-a-separate-test-cohort" title="Permanent link">&para;</a></h2>
+<h2 id="which-shifts-and-which-test-cohort-do-we-use">Which shifts and which test cohort do we use?<a class="headerlink" href="#which-shifts-and-which-test-cohort-do-we-use" title="Permanent link">&para;</a></h2>
 <p>The <a href="https://archive.ics.uci.edu/dataset/266/seismic%2Bbumps">UCI seismic-bumps source</a> describes a mining hazard problem. Its measurements summarize earlier shift activity, while the class concerns a high-energy bump in the next shift. We use the processed <a href="https://www.openml.org/d/46956">OpenML dataset 46956</a> through the package's registered <code>seismic-bumps</code> loader.</p>
 <p>The full table contains <strong>2,584 shifts</strong>, including <strong>170 hazards</strong> (<strong>6.58%</strong>). Eleven numeric predictors provide a common input surface for the three detectors. They include energy, pulse counts, and counts of earlier bumps. Categorical hazard assessments and shift type are excluded for this controlled numeric comparison; that is a modeling choice, not evidence that those fields lack value.</p>
 <p>A stratified 75%/25% split with seed 42 produces <strong>1,938 training shifts</strong> and <strong>646 test shifts</strong>. The test cohort contains <strong>42 hazards</strong>, or <strong>6.50%</strong>. Labels determine the split balance and evaluate the result, but they are not supplied as detector inputs.</p>
@@ -2716,7 +2716,7 @@
     H --&gt; I</code></pre>
 <p>This replaces the earlier in-sample comparison. Scoring training rows can describe the fitted cohort, but it is weaker evidence about new records. A random held-out split still does not establish performance on later shifts at another mine. The benchmark does not give us enough operational chronology to claim a prospective backtest.</p>
 <p><strong>Next:</strong> make precision and recall concrete enough to connect them to a team's workload.</p>
-<h2 id="3-read-precision-recall-and-lift-at-the-same-budget">3. Read precision, recall, and lift at the same budget<a class="headerlink" href="#3-read-precision-recall-and-lift-at-the-same-budget" title="Permanent link">&para;</a></h2>
+<h2 id="how-do-you-read-precision-recall-and-lift-at-one-budget">How do you read precision, recall and lift at one budget?<a class="headerlink" href="#how-do-you-read-precision-recall-and-lift-at-one-budget" title="Permanent link">&para;</a></h2>
 <p>For a queue containing <span class="arithmatex">\(k\)</span> records:</p>
 <div class="arithmatex">\[
 \operatorname{Precision@k}=\frac{\text{hazards in the first }k\text{ records}}{k},
@@ -2724,7 +2724,7 @@
 \operatorname{Recall@k}=\frac{\text{hazards in the first }k\text{ records}}{\text{all hazards in the test cohort}}.
 \]</div>
 <p>Precision answers how often a review finds a labeled hazard. Recall answers how many hazards the queue captures. Lift divides queue precision by the test cohort's prevalence. None of these quantities says whether reviewing a shift prevents an incident.</p>
-<p>At 100 reviews, EIF finds 16 hazards. Its precision is <strong>16%</strong> and its recall is <strong>38.10%</strong>. The other <strong>84 reviews</strong> concern shifts without the hazard label. The unreviewed group still contains <strong>26 hazards</strong>. A team deciding whether that workload is acceptable needs both denominators.</p>
+<p>At 100 reviews, EIF finds 13 hazards. Its precision is <strong>13%</strong> and its recall is <strong>30.95%</strong>. The other <strong>87 reviews</strong> concern shifts without the hazard label. The unreviewed group still contains <strong>29 hazards</strong>. A team deciding whether that workload is acceptable needs both denominators.</p>
 <table>
 <thead>
 <tr>
@@ -2736,19 +2736,19 @@
 <tbody>
 <tr>
 <td>Selected for review</td>
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">84</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">87</td>
 </tr>
 <tr>
 <td>Outside the queue</td>
-<td style="text-align: right;">26</td>
-<td style="text-align: right;">520</td>
+<td style="text-align: right;">29</td>
+<td style="text-align: right;">517</td>
 </tr>
 </tbody>
 </table>
-<p>The random baseline is an expectation under uniform selection without replacement, not a separately fitted model. Its expected precision is <span class="arithmatex">\(42/646\)</span>, or <strong>6.50%</strong>. Its expected recall at 100 reviews is <span class="arithmatex">\(100/646\)</span>, or <strong>15.48%</strong>. The EIF queue has <strong>2.46 times</strong> the expected random precision in this split.</p>
+<p>The random baseline is an expectation under uniform selection without replacement, not a separately fitted model. Its expected precision is <span class="arithmatex">\(42/646\)</span>, or <strong>6.50%</strong>. Its expected recall at 100 reviews is <span class="arithmatex">\(100/646\)</span>, or <strong>15.48%</strong>. The EIF queue has <strong>2.00 times</strong> the expected random precision in this split.</p>
 <p><strong>Next:</strong> compare detectors at the capacity you actually plan to use.</p>
-<h2 id="4-fit-once-score-held-out-rows-then-compare-budgets">4. Fit once, score held-out rows, then compare budgets<a class="headerlink" href="#4-fit-once-score-held-out-rows-then-compare-budgets" title="Permanent link">&para;</a></h2>
+<h2 id="how-do-you-fit-once-score-held-out-rows-and-compare-budgets">How do you fit once, score held-out rows and compare budgets?<a class="headerlink" href="#how-do-you-fit-once-score-held-out-rows-and-compare-budgets" title="Permanent link">&para;</a></h2>
 <p>The runnable example below uses the registered dataset and keeps the target outside the model's feature matrix. A positive anomaly score is not interpreted as a calibrated hazard probability. We compare only the descending ranking.</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnomalyModel</span><span class="p">,</span> <span class="n">load_dataset</span>
@@ -2772,7 +2772,7 @@
 </span></code></pre></div>
 <!-- output -->
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Train=1938; test=646; hazards=42
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>eif: hazards@100=16; precision=16.00%; recall=38.10%
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>eif: hazards@100=13; precision=13.00%; recall=30.95%
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>det: hazards@100=6; precision=6.00%; recall=14.29%
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>rct: hazards@100=7; precision=7.00%; recall=16.67%
 </span></code></pre></div>
@@ -2781,7 +2781,7 @@
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/guides/review_queue_triage.py
 </span></code></pre></div>
 <p><strong>Next:</strong> use the full curve to see where a detector helps and where the ranking changes.</p>
-<h2 id="5-the-winner-depends-on-capacity">5. The winner depends on capacity<a class="headerlink" href="#5-the-winner-depends-on-capacity" title="Permanent link">&para;</a></h2>
+<h2 id="which-detector-wins-at-which-capacity">Which detector wins at which capacity?<a class="headerlink" href="#which-detector-wins-at-which-capacity" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -2797,10 +2797,10 @@
 <tr>
 <td>Extended Isolation Tree (<code>eif</code>)</td>
 <td style="text-align: right;">20.00%</td>
-<td style="text-align: right;">16.00%</td>
-<td style="text-align: right;">16.00%</td>
-<td style="text-align: right;">2.46x</td>
-<td style="text-align: right;">50.00%</td>
+<td style="text-align: right;">20.00%</td>
+<td style="text-align: right;">13.00%</td>
+<td style="text-align: right;">2.00x</td>
+<td style="text-align: right;">45.24%</td>
 </tr>
 <tr>
 <td>Density Estimation Tree (<code>det</code>)</td>
@@ -2830,10 +2830,10 @@
 </table>
 <p><img alt="Held-out precision and recall by review capacity on 646 seismic shifts" src="../../assets/guides/blog-review-queue.svg" /></p>
 <p>The left panel answers a workload question: what fraction of reviewed cases carry the hazard label? The right panel answers a coverage question: what fraction of all hazards does that workload find? Increasing capacity can improve recall while lowering precision because the queue reaches less concentrated regions of the ranking.</p>
-<p>EIF is strongest at the focal 100-case budget. DET's first 25 reviews find no labeled hazards, so statistical rarity from that fitted engine is not a useful hazard screen at that operating point. RCT changes position as the budget grows: at 300 reviews it finds <strong>32 of 42 hazards</strong>, versus <strong>22 for EIF</strong>. A single global “best detector” label would hide that reversal.</p>
+<p>EIF is strongest at the focal 100-case budget. DET's first 25 reviews find no labeled hazards, so statistical rarity from that fitted engine is not a useful hazard screen at that operating point. RCT changes position as the budget grows: at 300 reviews it finds <strong>32 of 42 hazards</strong>, versus <strong>21 for EIF</strong>. A single global “best detector” label would hide that reversal.</p>
 <p>These are one-split observations with only 42 test hazards. One additional hazard changes Precision@25 by four percentage points. We do not report confidence intervals or a significance claim because this run does not supply repeated evaluation evidence. Before choosing an engine, use a validation cohort, then check the chosen engine and budget on a separate final test.</p>
 <p><strong>Next:</strong> make the selected cases inspectable without overstating what the explanation means.</p>
-<h2 id="6-give-reviewers-evidence-not-a-causal-story">6. Give reviewers evidence, not a causal story<a class="headerlink" href="#6-give-reviewers-evidence-not-a-causal-story" title="Permanent link">&para;</a></h2>
+<h2 id="what-evidence-should-reviewers-get-without-a-causal-story">What evidence should reviewers get, without a causal story?<a class="headerlink" href="#what-evidence-should-reviewers-get-without-a-causal-story" title="Permanent link">&para;</a></h2>
 <p><code>AnomalyModel.summary()</code> includes a training-case review view for supported engines. It does not automatically become the held-out queue scored above. That distinction matters when a notebook prints a fitted summary immediately after evaluating new records.</p>
 <p>For numeric fields, the current leading-feature list ranks standardized deviations from the training distribution. It tells a reviewer which measurements are far from their marginal averages. It does <strong>not</strong> show each feature's contribution to the detector score, prove a cause of the hazard, or reliably explain categorical anomalies. An unusual combination can matter even when no single measurement is extreme.</p>
 <p>A production handoff therefore needs a richer record:</p>
@@ -2868,7 +2868,7 @@
 </tbody>
 </table>
 <p>Keep source IDs alongside feature rows; the local row index used to break ties in this example is not an operational identifier. If a saved model is used, check score, schema, threshold, and report behavior after loading. The Spec 35 persistence audit identifies gaps that must close before promising a complete saved review workflow.</p>
-<h2 id="7-turn-review-outcomes-into-the-next-evaluation">7. Turn review outcomes into the next evaluation<a class="headerlink" href="#7-turn-review-outcomes-into-the-next-evaluation" title="Permanent link">&para;</a></h2>
+<h2 id="how-do-review-outcomes-feed-the-next-evaluation">How do review outcomes feed the next evaluation?<a class="headerlink" href="#how-do-review-outcomes-feed-the-next-evaluation" title="Permanent link">&para;</a></h2>
 <p>A queue is useful only if people can act on it. Record investigation outcomes and review time, and distinguish a model false alarm from a case whose true outcome remains unknown. In fraud work, chargebacks or investigations can arrive long after scoring. A reviewed-only label set can also bias the next model toward yesterday's selection policy.</p>
 <pre class="mermaid"><code>flowchart LR
     A["Locked detector and review budget"] --&gt; B["Score new cohort"]

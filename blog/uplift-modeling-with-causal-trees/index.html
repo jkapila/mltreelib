@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A Hillstrom randomized email case study: honest causal trees, held-out ranking, budget-specific targeting, and the limits of a twenty-split comparison.">
+        <meta name="description" content="Uplift modeling on the Hillstrom randomized email trial: honest causal trees, held-out Qini ranking, budget-specific targeting and the limits of twenty splits.">
       
       
       
@@ -28,7 +28,7 @@
     
     
       
-        <title>Uplift Modeling: Which Customers Does the Email Actually Help? - mltreelib v0.4.21</title>
+        <title>Uplift Modeling: Which Customers Does the Email Actually Help? - mltreelib v0.4.22</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-11-16"
-    ,"dateModified": "2026-11-29"
+    ,"dateModified": "2026-12-03"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.21" class="md-header__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.21
+            mltreelib v0.4.22
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.21" class="md-nav__button md-logo" aria-label="mltreelib v0.4.21" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.21">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
 
     </a>
-    mltreelib v0.4.21
+    mltreelib v0.4.22
   </label>
   
     <div class="md-nav__source">
@@ -1097,10 +1097,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-the-quantity-a-campaign-needs" class="md-nav__link">
+  <a href="#what-quantity-does-a-campaign-need" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. The quantity a campaign needs
+        What quantity does a campaign need?
       </span>
     </span>
   </a>
@@ -1108,10 +1108,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-why-split-selection-and-effect-estimation-need-separation" class="md-nav__link">
+  <a href="#why-separate-split-selection-from-effect-estimation" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Why split selection and effect estimation need separation
+        Why separate split selection from effect estimation?
       </span>
     </span>
   </a>
@@ -1119,10 +1119,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-what-the-hillstrom-experiment-actually-measures" class="md-nav__link">
+  <a href="#what-does-the-hillstrom-experiment-measure" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. What the Hillstrom experiment actually measures
+        What does the Hillstrom experiment measure?
       </span>
     </span>
   </a>
@@ -1130,10 +1130,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-inspect-the-segments-before-deciding-whom-to-contact" class="md-nav__link">
+  <a href="#which-segments-should-you-inspect-before-contacting-anyone" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Inspect the segments before deciding whom to contact
+        Which segments should you inspect before contacting anyone?
       </span>
     </span>
   </a>
@@ -1141,10 +1141,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-twenty-splits-reveal-a-budget-dependent-result" class="md-nav__link">
+  <a href="#does-the-result-depend-on-the-contact-budget" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. Twenty splits reveal a budget-dependent result
+        Does the result depend on the contact budget?
       </span>
     </span>
   </a>
@@ -1152,10 +1152,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-turn-a-ranking-into-a-policy-then-test-that-policy" class="md-nav__link">
+  <a href="#how-do-you-turn-a-ranking-into-a-tested-policy" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. Turn a ranking into a policy, then test that policy
+        How do you turn a ranking into a tested policy?
       </span>
     </span>
   </a>
@@ -1163,10 +1163,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#assumptions-that-the-tree-cannot-repair" class="md-nav__link">
+  <a href="#what-assumptions-can-the-tree-not-repair" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Assumptions that the tree cannot repair
+        What assumptions can the tree not repair?
       </span>
     </span>
   </a>
@@ -2580,10 +2580,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-the-quantity-a-campaign-needs" class="md-nav__link">
+  <a href="#what-quantity-does-a-campaign-need" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. The quantity a campaign needs
+        What quantity does a campaign need?
       </span>
     </span>
   </a>
@@ -2591,10 +2591,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-why-split-selection-and-effect-estimation-need-separation" class="md-nav__link">
+  <a href="#why-separate-split-selection-from-effect-estimation" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Why split selection and effect estimation need separation
+        Why separate split selection from effect estimation?
       </span>
     </span>
   </a>
@@ -2602,10 +2602,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-what-the-hillstrom-experiment-actually-measures" class="md-nav__link">
+  <a href="#what-does-the-hillstrom-experiment-measure" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. What the Hillstrom experiment actually measures
+        What does the Hillstrom experiment measure?
       </span>
     </span>
   </a>
@@ -2613,10 +2613,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-inspect-the-segments-before-deciding-whom-to-contact" class="md-nav__link">
+  <a href="#which-segments-should-you-inspect-before-contacting-anyone" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        4. Inspect the segments before deciding whom to contact
+        Which segments should you inspect before contacting anyone?
       </span>
     </span>
   </a>
@@ -2624,10 +2624,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-twenty-splits-reveal-a-budget-dependent-result" class="md-nav__link">
+  <a href="#does-the-result-depend-on-the-contact-budget" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. Twenty splits reveal a budget-dependent result
+        Does the result depend on the contact budget?
       </span>
     </span>
   </a>
@@ -2635,10 +2635,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-turn-a-ranking-into-a-policy-then-test-that-policy" class="md-nav__link">
+  <a href="#how-do-you-turn-a-ranking-into-a-tested-policy" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        6. Turn a ranking into a policy, then test that policy
+        How do you turn a ranking into a tested policy?
       </span>
     </span>
   </a>
@@ -2646,10 +2646,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#assumptions-that-the-tree-cannot-repair" class="md-nav__link">
+  <a href="#what-assumptions-can-the-tree-not-repair" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Assumptions that the tree cannot repair
+        What assumptions can the tree not repair?
       </span>
     </span>
   </a>
@@ -2673,8 +2673,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-11-16</span>
-      <span> · Updated: 2026-11-29</span>
-      <span> · mltreelib v0.4.21</span>
+      <span> · Updated: 2026-12-03</span>
+      <span> · mltreelib v0.4.22</span>
     </div>
   
   
@@ -2687,8 +2687,8 @@
 <h1 id="uplift-modeling-which-customers-does-the-email-actually-help">Uplift Modeling: Which Customers Does the Email Actually Help?<a class="headerlink" href="#uplift-modeling-which-customers-does-the-email-actually-help" title="Permanent link">&para;</a></h1>
 <p>An email recipient visits the store. Marketing records a response. The awkward question is whether the customer would have visited without the message.</p>
 <p>That difference matters even when sending email is cheap. Attention, discounts, unsubscribe risk, and the team's capacity all have a cost. A response model can rank enthusiastic customers beautifully while telling us little about the value of contacting them.</p>
-<p>This case study compares causal trees and a two-model baseline on the Hillstrom randomized email trial. The honest tree ranks well in the recorded twenty-split comparison, but the business conclusion depends on the budget. Its average Qini score exceeds the alternatives, while the two-model baseline records higher uplift in the top fifth. Honesty does not deliver a clear win over the adaptive tree. Those limits are the useful part of the result.</p>
-<h2 id="1-the-quantity-a-campaign-needs">1. The quantity a campaign needs<a class="headerlink" href="#1-the-quantity-a-campaign-needs" title="Permanent link">&para;</a></h2>
+<p>This uplift modeling case study compares causal trees (interpretable machine learning for heterogeneous treatment effects) and a two-model baseline on the Hillstrom randomized email trial. The honest tree ranks well in the recorded twenty-split comparison, but the business conclusion depends on the budget. Its average Qini score exceeds the alternatives, while the two-model baseline records higher uplift in the top fifth. Honesty does not deliver a clear win over the adaptive tree. Those limits are the useful part of the result.</p>
+<h2 id="what-quantity-does-a-campaign-need">What quantity does a campaign need?<a class="headerlink" href="#what-quantity-does-a-campaign-need" title="Permanent link">&para;</a></h2>
 <p>For customer features <span class="arithmatex">\(x\)</span>, the conditional average treatment effect is</p>
 <div class="arithmatex">\[
 \tau(x)=\mathbb E[Y(1)-Y(0)\mid X=x].
@@ -2740,7 +2740,7 @@
     E --&gt; F["Estimate average incremental response by segment"]
     F --&gt; G["Choose a contact rule using value and cost"]</code></pre>
 <p>If each incremental outcome is worth <span class="arithmatex">\(v\)</span> and contact costs <span class="arithmatex">\(c\)</span>, a simple expected-value rule contacts customers when <span class="arithmatex">\(v\widehat\tau(x)&gt;c\)</span>. That expression is an assumption about economics, not a result of the benchmark. Visits are not necessarily purchases, and purchases are not necessarily margin.</p>
-<h2 id="2-why-split-selection-and-effect-estimation-need-separation">2. Why split selection and effect estimation need separation<a class="headerlink" href="#2-why-split-selection-and-effect-estimation-need-separation" title="Permanent link">&para;</a></h2>
+<h2 id="why-separate-split-selection-from-effect-estimation">Why separate split selection from effect estimation?<a class="headerlink" href="#why-separate-split-selection-from-effect-estimation" title="Permanent link">&para;</a></h2>
 <p>A causal tree searches for boundaries where treated and control outcomes differ. Using the same observations to search many boundaries and estimate the winning leaf effects can exaggerate those effects. The algorithm selected boundaries partly because their sampled differences looked large.</p>
 <p>Honest estimation separates those jobs. One training subset selects the tree structure. A disjoint estimation subset supplies the terminal-leaf treatment and control averages. The leaf estimate for a mean causal leaf is</p>
 <div class="arithmatex">\[
@@ -2763,7 +2763,7 @@
     I --&gt; C
     C --&gt; D</code></pre>
 <p>Honesty is not a general certificate of unbiased inference. Adequate leaf support, treatment overlap, identification assumptions, and the conditions behind an interval still matter. Repeatedly inspecting test results and changing the model also leaks information, even if each fitted tree uses an honest internal split.</p>
-<h2 id="3-what-the-hillstrom-experiment-actually-measures">3. What the Hillstrom experiment actually measures<a class="headerlink" href="#3-what-the-hillstrom-experiment-actually-measures" title="Permanent link">&para;</a></h2>
+<h2 id="what-does-the-hillstrom-experiment-measure">What does the Hillstrom experiment measure?<a class="headerlink" href="#what-does-the-hillstrom-experiment-measure" title="Permanent link">&para;</a></h2>
 <p>The analysis keeps the Women's E-Mail and No E-Mail arms of the original 64,000-customer Hillstrom trial. That leaves 42,693 records: 21,387 treated customers and 21,306 controls. The outcome is a site visit within two weeks. The overall recorded visit-rate difference is +4.52 percentage points, approximately 15.1% versus 10.6%.</p>
 <p>Seven predictors describe customer history: recency, historical spend, prior mens and womens purchases, newcomer status, zip-code category, and shopping channel. These variables precede the campaign. The comparison excludes the Men's E-Mail arm, so its conclusions concern this specific message versus no message.</p>
 <p>The following block loads the trial, defines the treatment and outcome roles, and fits a depth-two honest tree. <code>min_rows=250</code> limits small leaves, while <code>prune="none"</code> keeps the requested tree structure available for inspection. These fixed choices illustrate a small segmentation, not a claim of optimal tuning.</p>
@@ -2802,7 +2802,7 @@
 </span></code></pre></div>
 <p>The validation partition is deliberately unused in this fitting block. It becomes useful when choosing a targeting threshold or budget. Selecting that rule on test outcomes would make the later evaluation optimistic.</p>
 <p>The supporting <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/causal_uplift.py">causal uplift script</a> supplies the existing figures and repeated-split table. Its explicit integer split sizes differ slightly from this page's fraction-based split. The page's displayed single-seed output uses 8,539 test customers; the benchmark script allocates 8,540. Do not join their rows as though they were one identical run.</p>
-<h2 id="4-inspect-the-segments-before-deciding-whom-to-contact">4. Inspect the segments before deciding whom to contact<a class="headerlink" href="#4-inspect-the-segments-before-deciding-whom-to-contact" title="Permanent link">&para;</a></h2>
+<h2 id="which-segments-should-you-inspect-before-contacting-anyone">Which segments should you inspect before contacting anyone?<a class="headerlink" href="#which-segments-should-you-inspect-before-contacting-anyone" title="Permanent link">&para;</a></h2>
 <p>Print the root split to see which baseline feature separates the fitted effect groups:</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Root split: </span><span class="si">{</span><span class="n">tree</span><span class="o">.</span><span class="n">root_split</span><span class="p">()[</span><span class="s1">'col'</span><span class="p">]</span><span class="si">}</span><span class="s2"> &lt;= </span><span class="si">{</span><span class="n">tree</span><span class="o">.</span><span class="n">root_split</span><span class="p">()[</span><span class="s1">'threshold'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">; leaves: </span><span class="si">{</span><span class="n">tree</span><span class="o">.</span><span class="n">n_leaves</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -2834,7 +2834,7 @@
 <p>Ties also matter. A four-leaf tree can assign the same score to more customers than the contact budget permits. The order within that group contains no additional learned ranking information. A production policy needs a reproducible tie rule, and evaluation needs to disclose its effect on the selected customers.</p>
 <p><img alt="Existing Qini curve and empirical decile uplift figure" src="../../assets/causal_uplift_qini_curve.png" /></p>
 <p>The left panel shows cumulative incremental visit gains as more customers enter the ranked list. The right panel shows empirical treated-minus-control visit rates by ranked decile; it is not a graph of predicted effects. The figure comes from the separate script, not this page's runnable blocks, so its exact values need not equal the block output.</p>
-<h2 id="5-twenty-splits-reveal-a-budget-dependent-result">5. Twenty splits reveal a budget-dependent result<a class="headerlink" href="#5-twenty-splits-reveal-a-budget-dependent-result" title="Permanent link">&para;</a></h2>
+<h2 id="does-the-result-depend-on-the-contact-budget">Does the result depend on the contact budget?<a class="headerlink" href="#does-the-result-depend-on-the-contact-budget" title="Permanent link">&para;</a></h2>
 <p>The supporting script compares an honest tree, an adaptive tree, and a T-learner. The T-learner fits separate outcome models in treated and control records and subtracts their predictions. That simple approach can spend model capacity on baseline response patterns, but it remains a useful competitor.</p>
 <p>The table retains the recorded results. Each ± reports the standard deviation across twenty shuffled partitions of the same experiment. These are not confidence intervals or twenty new randomized trials.</p>
 <table>
@@ -2882,7 +2882,7 @@
 <p>The constant-score row deserves a qualification. The script explicitly inserts zero for its Qini score. It obtains its other metrics from equal predicted scores, whose tie order supplies an arbitrary ranking. That is a reference for no learned targeting, not a separately tested treat-all profit policy.</p>
 <p>The honest tree exceeds the T-learner on Qini in 15 of twenty splits. Yet the T-learner has higher mean top-fifth and top-tenth uplift. A team able to contact only one fifth of customers cannot choose the honest tree solely because its whole-curve ranking score is larger. The operational cut matters.</p>
 <p>Against the adaptive tree, the honest tree's mean Qini advantage is only 0.91, with wins in 12 of twenty splits. The supplied script does not calculate a paired significance test, and reused customers make split-level comparisons dependent. These results support no strong claim that honesty improves finite-sample ranking here. Its methodological purpose and its empirical ranking performance are separate questions.</p>
-<h2 id="6-turn-a-ranking-into-a-policy-then-test-that-policy">6. Turn a ranking into a policy, then test that policy<a class="headerlink" href="#6-turn-a-ranking-into-a-policy-then-test-that-policy" title="Permanent link">&para;</a></h2>
+<h2 id="how-do-you-turn-a-ranking-into-a-tested-policy">How do you turn a ranking into a tested policy?<a class="headerlink" href="#how-do-you-turn-a-ranking-into-a-tested-policy" title="Permanent link">&para;</a></h2>
 <p>A ranking says who enters a queue first. A policy states who receives treatment. Moving between them requires a budget or value threshold, a tie rule, and an outcome worth buying.</p>
 <pre class="mermaid"><code>flowchart LR
     A["Fit uplift model on training data"] --&gt; B["Rank validation customers"]
@@ -2893,7 +2893,7 @@
     F --&gt; G["Pilot with a continuing randomized holdout"]</code></pre>
 <p>For an email campaign, compare the selected policy with contacting everyone and contacting nobody under the same economic assumptions. Report the selected share, incremental outcome estimate, uncertainty, and costs. <code>MetricsReport("uplift", ...)</code> supports a policy table, but the table still needs defensible value inputs and evaluation data.</p>
 <p>Do not translate the reported visit uplift directly into revenue. The experiment measures a short observation window and one response event. Purchase margin, discount use, future visits, unsubscribe behavior, and contact fatigue can change the best decision. If those outcomes matter, measure them in the pilot rather than inventing a multiplier.</p>
-<h2 id="assumptions-that-the-tree-cannot-repair">Assumptions that the tree cannot repair<a class="headerlink" href="#assumptions-that-the-tree-cannot-repair" title="Permanent link">&para;</a></h2>
+<h2 id="what-assumptions-can-the-tree-not-repair">What assumptions can the tree not repair?<a class="headerlink" href="#what-assumptions-can-the-tree-not-repair" title="Permanent link">&para;</a></h2>
 <p>Randomization supports treatment comparisons in this trial, subject to its execution and outcome recording. In observational campaign logs, contacted customers often differ systematically from controls. Treatment weighting or adjustment requires overlap and a defensible no-unmeasured-confounding assumption; adding weights alone does not establish causality.</p>
 <p>The stable unit treatment value assumption also matters. One customer's email can affect a household member, a referral recipient, or inventory available to controls. Such interference changes what a treatment contrast means. Different versions of an offer can create the same problem if they share one treatment flag.</p>
 <p>An honest tree remains a useful candidate here: readable segments, explicit effect estimates, and competitive recorded ranking. The next campaign decision is narrower. Choose the contact budget on validation data, measure the frozen policy against randomized alternatives, and keep enough untreated customers to learn whether the email still helps.</p>
