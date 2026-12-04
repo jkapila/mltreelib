@@ -2734,16 +2734,7 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
     };
     let mut gram = Gram::new(dim);
     let mut row = vec![0.0; dim];
-    let mut scales = vec![1.0; dim];
-    if l1 > 0.0 {
-        gram = design.compute_gram(None);
-        for j in 1..dim {
-            let variance = gram.xtx[j * dim + j] - gram.xtx[j] * gram.xtx[j] / gram.ws;
-            if variance > 1e-12 {
-                scales[j] = variance.sqrt();
-            }
-        }
-    }
+    let scales = vec![1.0; dim];
     let penalty = |model: &LinearModel| -> f64 {
         model
             .coef

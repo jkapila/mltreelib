@@ -1059,26 +1059,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         }
         apply_feature_means(model, problem.impute_means);
     };
-    let ws: f64 = problem
-        .rows
-        .iter()
-        .map(|&r| problem.w[r])
-        .filter(|w| *w > 0.0)
-        .sum();
-    // Penalties act on unit-variance columns of the solvers' sum-form objective
-    // (loss + l1*|b| + l2/2*b^2). glmnet's per-observation form would multiply both
-    // penalties by sum(w) here (`PENALTY_PER_OBSERVATION`); that also changes the meaning of
-    // the default l2 = 0.5, so it is a maintainer decision (see the #59 report).
-    // Solvers that rescale to unit norm internally (elastic net) get l1/sqrt(sum(w)) and l2/sum(w).
-    const PENALTY_PER_OBSERVATION: bool = false;
-    let scaled = std.is_some() && ws > 0.0;
-    let k = if scaled && PENALTY_PER_OBSERVATION { ws } else { 1.0 };
-    let (l1_sum, l2_sum) = (problem.l1 * k, problem.l2 * k);
-    let (l1_irls, l2_irls) = if scaled && problem.l1 > 0.0 {
-        (l1_sum / ws.sqrt(), l2_sum / ws)
-    } else {
-        (l1_sum, l2_sum)
-    };
+    let (l1_sum, l2_sum) = (problem.l1, problem.l2);
+    let k = 1.0;
     let constrained = problem
         .chosen
         .iter()
@@ -1089,7 +1071,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         && !constrained
         && !problem.with_indicators;
     match problem.solver {
-        LeafSolver::Irls if problem.family == LeafFamily::Gaussian => {
+        LeafSolver::Irls if problem.family == LeafFamily::Gaussian && problem.l1 == 0.0 => {
             let mut gram = crate::node_stats::Gram::new(view.n_features());
             let mut row = vec![0.0; view.n_features()];
             for i in 0..view.n_rows() {
@@ -1101,8 +1083,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 problem.chosen,
                 problem.with_indicators,
                 problem.monotone,
-                l1_irls,
-                l2_irls,
+                l1_sum,
+                l2_sum,
             );
             let mut sol = vec![model.intercept];
             sol.extend_from_slice(&model.coef);
@@ -1142,8 +1124,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         }
         LeafSolver::Irls => {
             let options = SolverOptions {
-                l1: l1_irls,
-                l2: l2_irls,
+                l1: l1_sum,
+                l2: l2_sum,
                 max_iter: 100,
                 tol: 1e-11,
                 verbose: problem.verbose,
