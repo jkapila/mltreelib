@@ -556,6 +556,7 @@ pub(crate) fn solve_iterative<D: DesignMatrix>(
                 group_l2: options.group_l2,
             },
             warm_start,
+            false, // The leaf caller already applies its requested standardization.
         ),
         LeafSolver::Lbfgs => lbfgs::solve_lbfgs_report(
             design,

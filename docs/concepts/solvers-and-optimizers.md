@@ -40,7 +40,7 @@ Softmax linear leaves currently fit one-vs-rest binomials, then normalize their 
 Only the default `solver="irls"` is accepted. Other explicit solvers raise instead of being ignored.
 These leaves are not multinomial logit fits.
 
-With `standardize=False`, IRLS applies sum-form L1 and L2 penalties to the supplied coefficients.
+With `standardize=False`, IRLS and CCD apply sum-form L1 and L2 penalties to the supplied coefficients.
 The statsmodels mapping is `alpha = (l1 + l2) / n`, with `L1_wt = l1 / (l1 + l2)`.
 
 Negative-binomial L1 and elastic net raise until the penalized coefficient solver is available.

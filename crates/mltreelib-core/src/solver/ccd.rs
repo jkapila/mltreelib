@@ -45,13 +45,14 @@ pub fn solve_ccd<D: DesignMatrix>(
     options: &CcdOptions,
     warm_start: Option<&[f64]>,
 ) -> Result<Vec<f64>, String> {
-    solve_ccd_report(design, options, warm_start).map(|(beta, _)| beta)
+    solve_ccd_report(design, options, warm_start, true).map(|(beta, _)| beta)
 }
 
 pub(super) fn solve_ccd_report<D: DesignMatrix>(
     design: &D,
     options: &CcdOptions,
     warm_start: Option<&[f64]>,
+    standardize: bool,
 ) -> Result<(Vec<f64>, super::Convergence), String> {
     let n = design.n_rows();
     let p = design.n_features();
@@ -67,7 +68,7 @@ pub(super) fn solve_ccd_report<D: DesignMatrix>(
         || options.group_l2 > 0.0;
 
     if has_groups {
-        return solve_ccd_grouped_report(design, options, warm_start);
+        return solve_ccd_grouped_report(design, options, warm_start, standardize);
     }
 
     // Scalar Coordinate Descent Path
@@ -77,7 +78,7 @@ pub(super) fn solve_ccd_report<D: DesignMatrix>(
     for j in 0..p {
         let norm_sq = design.col_norm_sq(j, None);
         col_norms[j] = norm_sq;
-        if j > 0 && options.l1 > 0.0 {
+        if standardize && j > 0 && options.l1 > 0.0 {
             let scale = (norm_sq / (n as f64).max(1.0)).sqrt();
             if scale > 1e-12 {
                 col_scales[j] = scale;
@@ -223,6 +224,7 @@ fn solve_ccd_grouped_report<D: DesignMatrix>(
     design: &D,
     options: &CcdOptions,
     warm_start: Option<&[f64]>,
+    standardize: bool,
 ) -> Result<(Vec<f64>, super::Convergence), String> {
     let n = design.n_rows();
     let p = design.n_features();
@@ -247,7 +249,7 @@ fn solve_ccd_grouped_report<D: DesignMatrix>(
     for j in 0..p {
         let norm_sq = design.col_norm_sq(j, None);
         col_norms[j] = norm_sq;
-        if j > 0 && (options.l1 > 0.0 || options.group_l2 > 0.0) {
+        if standardize && j > 0 && (options.l1 > 0.0 || options.group_l2 > 0.0) {
             let scale = (norm_sq / (n as f64).max(1.0)).sqrt();
             if scale > 1e-12 {
                 col_scales[j] = scale;
