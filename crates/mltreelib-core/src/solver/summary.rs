@@ -60,7 +60,7 @@ impl GlmSummary {
 
     /// Two-sided t p-value with real-valued degrees of freedom (ridge effective df).
     pub fn p_value_t_f(t: f64, df: f64) -> f64 {
-        if !t.is_finite() || !(df > 0.0) {
+        if !t.is_finite() || df.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
             return 1.0;
         }
         let t_dist = match StudentsT::new(0.0, 1.0, df) {

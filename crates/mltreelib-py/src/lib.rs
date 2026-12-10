@@ -4189,7 +4189,7 @@ fn encode_class_target(
             continue;
         }
         let value = class_value_from_py(item)?;
-        if !labels.iter().any(|known| *known == value) {
+        if !labels.contains(&value) {
             labels.push(value);
         }
     }
@@ -5653,11 +5653,10 @@ impl PyModelTree {
         if let Some(values) = tree.class_values.as_ref() {
             return Ok(Some(class_values_to_py(py, values, 0..values.len())?));
         }
-        Ok(tree
-            .class_labels
+        tree.class_labels
             .as_ref()
             .map(|labels| labels.clone().into_py_any(py))
-            .transpose()?)
+            .transpose()
     }
 
     /// Serialize the fitted model as versioned JSON.
@@ -6210,7 +6209,7 @@ impl PyModelTree {
         if let Some(q_table) = query {
             let row = self.coerce_single_query_row(q_table)?;
             let t = self.tree()?;
-            let routed = t.apply(&[row.clone()]).into_iter().next().unwrap_or(usize::MAX);
+            let routed = t.apply(std::slice::from_ref(&row)).into_iter().next().unwrap_or(usize::MAX);
             if routed != leaf_id {
                 return Err(PyValueError::new_err(format!(
                     "query row routes to leaf {}, not requested leaf {}",

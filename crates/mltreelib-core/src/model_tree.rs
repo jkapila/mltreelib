@@ -2587,7 +2587,7 @@ impl ModelTree {
 
         let default_confidence = match (target, y) {
             (RuleTarget::Regression, _) | (_, None) => None,
-            (_, Some(yd)) if yd.is_empty() => None,
+            (_, Some([])) => None,
             (RuleTarget::Binary, Some(yd)) => {
                 let d = default_prediction >= 0.5;
                 Some(yd.iter().filter(|&&v| (v >= 0.5) == d).count() as f64 / yd.len() as f64)
