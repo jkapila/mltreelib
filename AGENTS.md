@@ -243,11 +243,6 @@ structure follow the rules above regardless.
 
 Claude Code only: the skill and its log live under `$HOME/.claude`. Claude Code follows it from [CLAUDE.md](CLAUDE.md). Other agents (Codex, Antigravity, pi) skip it and do not look for `$HOME/.claude`.
 
-## MCP Tools: code-review-graph
-
-- Use `code-review-graph` MCP tools (`detect_changes_tool`, `get_impact_radius_tool`, `query_graph_tool`) to narrow scope before scanning files.
-- Always verify exact source code and behavior tests before making non-trivial changes; source code wins over graph output.
-
 ## Definition of done
 
 A change is done only when code, tests, and the existing docs and examples that show it agree with real output. Update existing pages instead of adding parallel ones. See [contributing/definition-of-done.md](contributing/definition-of-done.md).
