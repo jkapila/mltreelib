@@ -2551,12 +2551,21 @@ fn parse_group_specs(
     if let Ok(dict) = groups_obj.cast::<pyo3::types::PyDict>() {
         for (k, v) in dict.iter() {
             let name = k.extract::<String>()?;
-            let members = v.extract::<Vec<usize>>()?;
-            specs.push(mltreelib_core::solver::groups::GroupSpec::new(
+            let mut spec = mltreelib_core::solver::groups::GroupSpec::new(
                 mltreelib_core::solver::groups::GroupKind::CoefficientGroup,
                 name,
-                members,
-            ));
+                Vec::new(),
+            );
+            if let Ok(members) = v.extract::<Vec<usize>>() {
+                spec.members = members;
+            } else if let Ok(names) = v.extract::<Vec<String>>() {
+                spec = spec.with_member_names(names);
+            } else {
+                return Err(PyValueError::new_err(
+                    "group members must be column indices or names",
+                ));
+            }
+            specs.push(spec);
         }
     } else if let Ok(list) = groups_obj.cast::<pyo3::types::PyList>() {
         for item in list.iter() {
@@ -2565,10 +2574,9 @@ fn parse_group_specs(
                     .get_item("name")?
                     .ok_or_else(|| PyValueError::new_err("group dict must contain 'name'"))?
                     .extract::<String>()?;
-                let members = d
+                let members_obj = d
                     .get_item("members")?
-                    .ok_or_else(|| PyValueError::new_err("group dict must contain 'members'"))?
-                    .extract::<Vec<usize>>()?;
+                    .ok_or_else(|| PyValueError::new_err("group dict must contain 'members'"))?;
                 let weight = if let Some(w) = d.get_item("weight")? {
                     Some(w.extract::<f64>()?)
                 } else {
@@ -2577,8 +2585,17 @@ fn parse_group_specs(
                 let mut spec = mltreelib_core::solver::groups::GroupSpec::new(
                     mltreelib_core::solver::groups::GroupKind::CoefficientGroup,
                     name,
-                    members,
+                    Vec::new(),
                 );
+                if let Ok(members) = members_obj.extract::<Vec<usize>>() {
+                    spec.members = members;
+                } else if let Ok(names) = members_obj.extract::<Vec<String>>() {
+                    spec = spec.with_member_names(names);
+                } else {
+                    return Err(PyValueError::new_err(
+                        "group members must be column indices or names",
+                    ));
+                }
                 if let Some(w) = weight {
                     spec = spec.with_weight(w);
                 }
@@ -2587,7 +2604,7 @@ fn parse_group_specs(
         }
     } else {
         return Err(PyValueError::new_err(
-            "groups must be a dict {name: [col_indices]} or a list of dicts [{'name': ..., 'members': ...}]",
+            "groups must be a dict {name: [column_indices_or_names]} or a list of dicts [{'name': ..., 'members': ...}]",
         ));
     }
     Ok(specs)
@@ -6920,7 +6937,15 @@ impl PyModelTree {
     /// Return all hyperparameter values as a dict.
     fn config(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
         let params = self.inner.as_ref().map(|t| &t.params).unwrap_or(&self.params);
-        params_dict(py, params)
+        let out = params_dict(py, params)?;
+        if let Some(tree) = &self.inner {
+            out.bind(py)
+                .set_item("retained_split_paths", tree.retained_split_paths())?;
+            out.bind(py).set_item("scan_paths", tree.scan_paths())?;
+            out.bind(py)
+                .set_item("realized_bin_counts", tree.realized_bin_counts())?;
+        }
+        Ok(out)
     }
 
     /// Defaults of the Rust core parameter struct (for parity checks with the constructor).

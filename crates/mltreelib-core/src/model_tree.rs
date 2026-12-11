@@ -555,6 +555,12 @@ pub struct NodeProfile {
     pub rows: usize,
     pub cols: usize,
     pub candidates: usize,
+    /// Scan paths executed for candidate columns at this node.
+    #[serde(default)]
+    pub scan_paths: Vec<String>,
+    /// Realized non-empty histogram bins by column for this node.
+    #[serde(default)]
+    pub realized_bins: Vec<(usize, usize)>,
     // Wall-clock timings are diagnostics only: kept in memory, never written
     // to a saved model, so serialised trees are byte-identical across runs.
     #[serde(skip_serializing, default)]
@@ -690,6 +696,11 @@ impl ModelTree {
         w: &[f64],
         params: ModelTreeParams,
     ) -> Result<Self, String> {
+        let mut params = params;
+        if let Some(groups) = params.groups.as_mut() {
+            crate::solver::groups::resolve_group_names(groups, &col_names)
+                .map_err(|error| error.to_string())?;
+        }
         crate::solver::check_group_solver(
             params.leaf_solver,
             params.groups.as_deref(),
@@ -716,7 +727,6 @@ impl ModelTree {
         if params.min_rows == 0 {
             return Err("min_rows must be >= 1".to_string());
         }
-        let mut params = params;
         if let GainFn::FairConstrained { ref base_gain, lambda, protected_col } = params.gain {
             params.fairness_penalty = lambda;
             params.protected_col = Some(protected_col);
@@ -735,10 +745,11 @@ impl ModelTree {
         {
             return Err("prune=\"mdl\" supports classification targets only; use prune=\"bic\", \"cp\", or \"none\" for regression".into());
         }
-        if params.split_eval == SplitEval::Histogram
-            && (!crate::split::uses_histogram_split(&params.gain) || params.extratrees)
-        {
-            return Err("histogram split evaluation requires a supported classification or regression gain without extratrees".into());
+        // Histogram mode is an optimization request. Unsupported criteria
+        // use the exact raw scan, while ExtraTrees keeps its own random-cut
+        // semantics and remains incompatible with histogram cuts.
+        if params.split_eval == SplitEval::Histogram && params.extratrees {
+            return Err("histogram split evaluation is incompatible with extratrees".into());
         }
         if params.tree_monotone.is_empty() && !params.monotone.is_empty() {
             params.tree_monotone = params.monotone.clone();
@@ -2015,6 +2026,56 @@ impl ModelTree {
             .filter(|&i| seen[i])
             .filter_map(|i| self.nodes[i].split)
             .collect()
+    }
+
+    /// Evaluation paths represented by retained splits.
+    ///
+    /// This is intentionally narrower than a scan execution trace. A tree
+    /// can evaluate candidates without retaining a split, so this diagnostic
+    /// never claims that an unselected path ran.
+    pub fn retained_split_paths(&self) -> Vec<String> {
+        let mut paths = std::collections::BTreeSet::new();
+        for split in self.splits() {
+            let path = if split.oblique.is_some() {
+                "oblique"
+            } else if self.params.dtypes.get(split.col) == Some(&crate::split::ColType::Categorical) {
+                "categorical_partition"
+            } else if self.params.split_eval == SplitEval::Histogram
+                && crate::split::uses_histogram_split(&self.params.gain)
+            {
+                "histogram"
+            } else if self.params.split_eval == SplitEval::Exhaustive {
+                "exhaustive"
+            } else {
+                "raw"
+            };
+            paths.insert(path.to_string());
+        }
+        paths.into_iter().collect()
+    }
+
+    /// Evaluation paths executed by candidate scans, including rejected scans.
+    pub fn scan_paths(&self) -> Vec<String> {
+        let mut paths = std::collections::BTreeSet::new();
+        for profile in &self.profiles {
+            paths.extend(profile.scan_paths.iter().cloned());
+        }
+        paths.into_iter().collect()
+    }
+
+    /// Maximum realized non-empty histogram-bin count observed per feature.
+    /// The vector aligns with the fitted feature columns. Zero means that no
+    /// histogram scan ran for that feature.
+    pub fn realized_bin_counts(&self) -> Vec<usize> {
+        let mut counts = vec![0usize; self.col_names.len()];
+        for profile in &self.profiles {
+            for &(col, bins) in &profile.realized_bins {
+                if let Some(out) = counts.get_mut(col) {
+                    *out = (*out).max(bins);
+                }
+            }
+        }
+        counts
     }
 
     /// Root node split (first decision boundary), if the tree split.
@@ -3571,6 +3632,19 @@ impl ModelTree {
             cfg.insert("honesty_fraction".to_string(), format!("{}", self.params.honesty_fraction));
         }
         cfg.insert("split_eval".to_string(), format!("{:?}", self.params.split_eval));
+        let split_eval_eligible = match self.params.split_eval {
+            SplitEval::Histogram if crate::split::uses_histogram_split(&self.params.gain) => "histogram",
+            SplitEval::Histogram => "raw",
+            SplitEval::Fast => "raw",
+            SplitEval::Exhaustive => "exhaustive",
+        };
+        cfg.insert("split_eval_eligible".to_string(), split_eval_eligible.to_string());
+        cfg.insert(
+            "retained_split_paths".to_string(),
+            self.retained_split_paths().join(","),
+        );
+        cfg.insert("max_bins".to_string(), self.params.max_bins.to_string());
+        cfg.insert("min_bin_rows".to_string(), self.params.min_bin_rows.to_string());
         cfg.insert("split_test".to_string(), format!("{:?}", self.params.split_test));
         cfg.insert("split_alpha".to_string(), format!("{}", self.params.split_alpha));
         cfg.insert("bonferroni".to_string(), format!("{}", self.params.bonferroni));

@@ -1,6 +1,34 @@
 # Spec 27: Regression Model Expansion, Group Behavior, Panel Foundation, and Binned Split Evaluation
 
-Status: proposed. Spec 36 owns the next-delivery coverage audit and selected reliability gates; this specification remains the authoritative contract for all regression phases.
+Status: Phase 0–1 foundation delivered; later phases remain pending.
+Later phase status follows the implementation ledger. Spec 36 owns the
+next-delivery coverage audit and selected reliability gates; this specification
+remains the authoritative contract for all regression phases.
+
+Phase 0 provides validated coefficient-group metadata on the Rust design
+views. The `ModelTree` constructor accepts coefficient-group members as column
+indices or names. `ModelTree.fit(..., col_names=...)` resolves names. Phase 1 provides cardinality-adaptive
+numeric histogram cuts through the public `max_bins` control (default 256),
+with `min_bin_rows` for high-cardinality features. `ModelTree.config()` reports
+`retained_split_paths`, `max_bins`, and `min_bin_rows`. Unsupported criteria
+keep the raw scan fallback. The remaining regression families and panel work
+stay in their later phases below.
+
+`ModelTree.split_diagnostics()` remains the statistical split-test report.
+`retained_split_paths` remains the retained-tree view. The executed scan-path
+diagnostic belongs to `ModelTree.config()` under `scan_paths`.
+
+`retained_split_paths` lists paths represented by retained splits only. It can
+contain `raw`, `histogram`, `categorical_partition`, `exhaustive`, or `oblique`.
+It is not a full evaluation trace and does not report rejected candidates.
+
+The `ModelTree.config()` diagnostics now record executed scan paths and
+per-feature realized `K_j` in
+`scan_paths` and `realized_bin_counts`. These diagnostics include rejected
+candidate scans. A zero count means raw or categorical scanning. Missing values
+remain separate in split accumulation and routing, and count as one additional
+diagnostic bin when present. Therefore `realized_bin_counts` includes that
+missing-value bin in the realized `K_j` for a numeric histogram scan.
 
 ## Problem Statement
 
@@ -459,7 +487,10 @@ The binned split-evaluation path becomes the home of every regression criterion,
    - **High cardinality continuous ($|unique| > \text{max\_bins}$)**: Continuous features partition into quantiles up to `max_bins` (default 256, configurable).
    - **Per-feature allocation**: Histogram accumulation allocates only $\sum_j K_j$ across active candidate features, minimizing memory bandwidth and maximizing L1/L2 cache locality.
 
-6. **Make the bin count configurable.** The default maximum is 256 bins. The report records the actual bin count $K_j$ used per feature, so that resolution is transparent and reproducible.
+6. **Make the bin count configurable.** The default maximum is 256 bins. The
+   current configuration diagnostics record `max_bins`, `min_bin_rows`,
+   `retained_split_paths`, `scan_paths`, and per-feature realized
+   `realized_bin_counts` ($K_j$).
 
 7. **Keep the raw scan as a fallback.** A criterion without a binned form still works, on the raw path, with the fit-time cost that implies. The report states which path a fit used.
 
@@ -477,7 +508,9 @@ Each phase lands as its own commit with focused tests. A phase does not start be
 2. Add the group declaration to `ColumnSliceView` and `DenseView` in `solver/design.rs`, keeping existing constructors working.
 3. Make missing-indicator columns inherit their source feature group.
 4. Add `solver/problems/mod.rs` with the problem registry and the shared group-aware penalty helpers.
-5. Add group name resolution from column names and indices.
+5. Add group name resolution from column names and indices. The `ModelTree`
+   constructor accepts either form in `groups`; `fit(..., col_names=...)`
+   resolves named members.
 6. Add Rust tests at `crates/mltreelib-core/tests/regression.rs` for validation, indicator inheritance, serialization, and empty-declaration equivalence.
 
 Gate: `cargo test` passes. Existing fits produce identical results with an empty declaration.
@@ -487,10 +520,11 @@ Gate: `cargo test` passes. Existing fits produce identical results with an empty
 1. Lift the `uses_class_histogram` gate in `crates/mltreelib-core/src/split.rs` to admit `Sse`, `FriedmanMse`, `Sdr`, `AbsoluteError`, `Huber`, and `Deviance`.
 2. Add the missing-value bin, accumulated separately from the numeric bins, so per-node missing routing is preserved on the binned path.
 3. Keep categorical columns on the existing partition search rather than forcing them onto a numeric scan.
-4. Add a `bin_count` control, defaulting to the library's existing 256, and record it in the fit's diagnostics.
-5. Keep the raw scan as the fallback for any criterion without a binned form, and record which path each fit used.
-6. Add Rust tests asserting that the binned and raw paths select the same split on data falling on bin boundaries, that missing routing is unchanged, that categorical columns still use the partition search, and that the fit reports its bin count and scan path.
-7. Add Python tests for the `bin_count` control and the reported scan path.
+4. Use the public `max_bins` control, defaulting to 256, and record the
+   requested limit, retained paths, executed scan paths, and realized counts.
+5. Keep the raw scan as the fallback for any criterion without a binned form, and record which path each candidate scan used.
+6. Add Rust tests asserting boundary equivalence, missing routing, categorical partition search, rejected scans, and realized bin counts.
+7. Add Python tests for the `max_bins` control and the retained and executed scan paths.
 
 Gate: `cargo test` and Python tests pass. The binned and raw paths agree on boundary-aligned data.
 

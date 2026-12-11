@@ -21,6 +21,7 @@ def test_flat_kwargs_accept_max_bins_and_min_bin_rows():
     assert tree.params["max_bins"] == 128
     assert tree.params["min_bin_rows"] == 5
     assert tree.params["split_eval"] == "histogram"
+    assert tree.params["max_bins"] == 128
 
 
 def test_binned_histogram_fits_regression_gains():
@@ -77,3 +78,70 @@ def test_binned_and_fast_equivalence_on_discrete_data():
     assert splits_fast[0]["col"] == splits_hist[0]["col"]
     assert splits_fast[0]["threshold"] == splits_hist[0]["threshold"]
     assert abs(splits_fast[0]["gain"] - splits_hist[0]["gain"]) < 1e-6
+
+
+def test_binned_and_fast_preserve_missing_routing():
+    X = [[0.0], [0.0], [1.0], [1.0], [None], [None]]
+    y = [0.0, 0.0, 10.0, 10.0, 10.0, 10.0]
+    common = dict(gain="sse", leaf="mean", max_depth=1, min_rows=2, split_precision=None)
+    fast = ModelTree(split_eval="fast", **common)
+    fast.fit(X, y)
+    hist = ModelTree(split_eval="histogram", **common)
+    hist.fit(X, y)
+    assert fast.splits() == hist.splits()
+    assert fast.predict(X) == pytest.approx(hist.predict(X))
+
+
+def test_histogram_keeps_categorical_partition_search():
+    X = [["a"], ["a"], ["b"], ["b"], ["c"], ["c"], [None]]
+    y = [0.0, 0.0, 10.0, 10.0, 20.0, 20.0, 10.0]
+    common = dict(
+        gain="sse",
+        leaf="mean",
+        max_depth=1,
+        min_rows=1,
+    )
+    fast = ModelTree(split_eval="fast", **common)
+    fast.fit(X, y, dtypes=["categorical"])
+    hist = ModelTree(split_eval="histogram", **common)
+    hist.fit(X, y, dtypes=["categorical"])
+    assert fast.splits() == hist.splits()
+    assert fast.predict(X) == pytest.approx(hist.predict(X))
+    assert hist.params["retained_split_paths"] == ["categorical_partition"]
+
+
+def test_scan_diagnostics_report_rejected_histogram_candidates_and_realized_bins():
+    X = [[float(i)] for i in range(40)]
+    y = [float(i % 2) for i in range(40)]
+    tree = ModelTree(
+        split_eval="histogram",
+        max_bins=8,
+        min_bin_rows=5,
+        min_gain=1e12,
+        max_depth=1,
+        min_rows=4,
+        leaf="mean",
+    )
+    tree.fit(X, y)
+    assert tree.splits() == []
+    assert tree.params["retained_split_paths"] == []
+    assert tree.params["scan_paths"] == ["histogram"]
+    assert tree.params["realized_bin_counts"] == [8]
+
+
+def test_scan_diagnostics_report_categorical_and_raw_fallbacks():
+    X = [["a"], ["b"], ["c"], ["a"], ["b"], ["c"]]
+    y = [0.0, 1.0, 0.0, 1.0, 0.0, 1.0]
+    categorical = ModelTree(
+        split_eval="histogram", min_gain=1e12, max_depth=1, min_rows=1, leaf="mean"
+    )
+    categorical.fit(X, y, dtypes=["categorical"])
+    assert categorical.params["scan_paths"] == ["categorical_partition"]
+    assert categorical.params["realized_bin_counts"] == [0]
+
+    raw = ModelTree(
+        split_eval="histogram", gain="energy_distance", min_gain=1e12, max_depth=1, min_rows=1
+    )
+    raw.fit([[float(i)] for i in range(6)], y)
+    assert raw.params["scan_paths"] == ["raw"]
+    assert raw.params["realized_bin_counts"] == [0]

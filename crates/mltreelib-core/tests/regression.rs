@@ -2,8 +2,8 @@
 
 use mltreelib_core::solver::{
     canonicalize_groups, expand_missing_indicators, group_l2_norm, group_lasso_penalty,
-    group_soft_threshold, sparse_group_lasso_penalty, validate_groups, ColumnSliceView, DenseView,
-    DesignMatrix, GroupKind, GroupSpec, GroupValidationError,
+    group_soft_threshold, resolve_group_names, sparse_group_lasso_penalty, validate_groups,
+    ColumnSliceView, DenseView, DesignMatrix, GroupKind, GroupSpec, GroupValidationError,
 };
 
 #[test]
@@ -14,6 +14,47 @@ fn test_group_spec_validation_success() {
     ];
     // Design with intercept (col 0) + 5 features => n_features = 6
     assert!(validate_groups(&groups, 6, true, Some(100)).is_ok());
+}
+
+#[test]
+fn test_named_group_members_resolve_to_design_columns() {
+    let mut groups = vec![GroupSpec::new(
+        GroupKind::CoefficientGroup,
+        "demographics",
+        vec![],
+    )
+    .with_member_names(vec!["age".to_string(), "income".to_string()])];
+    resolve_group_names(
+        &mut groups,
+        &["age".to_string(), "income".to_string(), "score".to_string()],
+    )
+    .expect("all named members exist");
+    assert_eq!(groups[0].members, vec![1, 2]);
+    assert_eq!(groups[0].member_names, None);
+}
+
+#[test]
+fn test_named_group_members_serialize_before_resolution() {
+    let group = GroupSpec::new(GroupKind::CoefficientGroup, "demographics", vec![])
+        .with_member_names(vec!["age".to_string()]);
+    let restored: GroupSpec = serde_json::from_str(
+        &serde_json::to_string(&group).expect("named group serialization should work"),
+    )
+    .expect("named group deserialization should work");
+    assert_eq!(restored, group);
+}
+
+#[test]
+fn test_design_view_rejects_unresolved_named_members() {
+    let x = vec![vec![1.0], vec![2.0]];
+    let y = vec![1.0, 2.0];
+    let group = GroupSpec::new(GroupKind::CoefficientGroup, "named", vec![])
+        .with_member_names(vec!["x".to_string()]);
+    let err = match DenseView::new(&x, &y, None, true).with_groups(vec![group]) {
+        Ok(_) => panic!("a design view without names must not ignore named members"),
+        Err(err) => err,
+    };
+    assert_eq!(err, GroupValidationError::EmptyGroup { group: "named".to_string() });
 }
 
 #[test]
@@ -329,6 +370,89 @@ fn test_binned_histogram_supports_regression_gains() {
         assert!(tree.is_ok(), "Fit failed for regression gain in histogram mode");
         assert!(tree.unwrap().n_leaves() >= 2);
     }
+}
+
+#[test]
+fn histogram_mode_falls_back_to_exact_scan_for_unsupported_gain() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+
+    let x: Vec<Vec<Option<f64>>> = (0..40)
+        .map(|i| vec![Some((i % 8) as f64)])
+        .collect();
+    let y: Vec<Option<f64>> = x
+        .iter()
+        .map(|row| Some(if row[0].unwrap() < 4.0 { 0.0 } else { 1.0 }))
+        .collect();
+    let base = ModelTreeParams {
+        max_depth: 1,
+        min_rows: 4,
+        leaf: LeafKind::Mean,
+        gain: GainFn::Cv,
+        split_precision: None,
+        ..Default::default()
+    };
+    let fast = ModelTree::fit(&x, &y, base.clone()).expect("raw scan succeeds");
+    let histogram = ModelTree::fit(
+        &x,
+        &y,
+        ModelTreeParams {
+            split_eval: SplitEval::Histogram,
+            ..base
+        },
+    )
+    .expect("unsupported histogram criterion uses the raw fallback");
+    let fast_split = fast.splits().pop().expect("raw scan retained a split");
+    let histogram_split = histogram
+        .splits()
+        .pop()
+        .expect("fallback scan retained a split");
+    assert_eq!(fast_split.col, histogram_split.col);
+    assert_eq!(fast_split.threshold, histogram_split.threshold);
+    assert_eq!(fast_split.missing_left, histogram_split.missing_left);
+    assert!((fast_split.gain - histogram_split.gain).abs() < 1e-12);
+}
+
+#[test]
+fn histogram_regression_preserves_missing_routing() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+
+    let x = vec![
+        vec![Some(0.0)],
+        vec![Some(0.0)],
+        vec![Some(1.0)],
+        vec![Some(1.0)],
+        vec![None],
+        vec![None],
+    ];
+    let y = vec![Some(0.0), Some(0.0), Some(10.0), Some(10.0), Some(10.0), Some(10.0)];
+    let base = ModelTreeParams {
+        max_depth: 1,
+        min_rows: 2,
+        leaf: LeafKind::Mean,
+        gain: GainFn::Sse,
+        split_precision: None,
+        ..Default::default()
+    };
+    let fast = ModelTree::fit(&x, &y, base.clone()).expect("raw fit succeeds");
+    let histogram = ModelTree::fit(
+        &x,
+        &y,
+        ModelTreeParams {
+            split_eval: SplitEval::Histogram,
+            ..base
+        },
+    )
+    .expect("histogram fit succeeds");
+    let fast_split = fast.root_split().expect("raw fit split");
+    let histogram_split = histogram.root_split().expect("histogram fit split");
+    assert_eq!(fast_split.col, histogram_split.col);
+    assert_eq!(fast_split.threshold, histogram_split.threshold);
+    assert_eq!(fast_split.missing_left, histogram_split.missing_left);
+    assert!((fast_split.gain - histogram_split.gain).abs() < 1e-12);
 }
 
 // ---------------------------------------------------------------------------
@@ -1378,5 +1502,56 @@ fn test_mars_quantile_knots_placement() {
     assert_eq!(preds.len(), n);
     let last_err = (preds[n - 1] - y[n - 1]).abs();
     assert!(last_err < 1.0, "MARS should fit hinge pattern accurately");
+}
+
+#[test]
+fn histogram_scan_diagnostics_include_rejected_candidates_and_realized_bins() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+
+    let x: Vec<Vec<Option<f64>>> = (0..40).map(|i| vec![Some(i as f64)]).collect();
+    let y: Vec<Option<f64>> = (0..40).map(|i| Some((i % 2) as f64)).collect();
+    let params = ModelTreeParams {
+        max_depth: 1,
+        min_rows: 4,
+        min_gain: 1.0e12,
+        leaf: LeafKind::Mean,
+        gain: GainFn::Sse,
+        split_eval: SplitEval::Histogram,
+        max_bins: 8,
+        min_bin_rows: 5,
+        split_precision: None,
+        ..Default::default()
+    };
+    let tree = ModelTree::fit(&x, &y, params).expect("fit succeeds without retaining a split");
+    assert!(tree.splits().is_empty());
+    assert_eq!(tree.scan_paths(), vec!["histogram"]);
+    assert_eq!(tree.realized_bin_counts(), vec![8]);
+    assert_eq!(tree.profiles()[0].scan_paths, vec!["histogram"]);
+}
+
+#[test]
+fn histogram_scan_diagnostics_keep_raw_and_categorical_fallbacks() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+    use mltreelib_core::split::ColType;
+
+    let x: Vec<Vec<Option<f64>>> = (0..20).map(|i| vec![Some((i % 3) as f64)]).collect();
+    let y: Vec<Option<f64>> = (0..20).map(|i| Some((i % 2) as f64)).collect();
+    let params = ModelTreeParams {
+        max_depth: 1,
+        min_rows: 2,
+        min_gain: 1.0e12,
+        leaf: LeafKind::Mean,
+        gain: GainFn::AbsoluteError,
+        split_eval: SplitEval::Histogram,
+        dtypes: vec![ColType::Categorical],
+        ..Default::default()
+    };
+    let tree = ModelTree::fit(&x, &y, params).expect("fallback fit succeeds");
+    assert_eq!(tree.scan_paths(), vec!["categorical_partition"]);
+    assert_eq!(tree.realized_bin_counts(), vec![0]);
 }
 

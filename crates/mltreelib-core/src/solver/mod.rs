@@ -38,8 +38,8 @@ pub use generic::{
     OptimizationResult, OptimizerKind, SmoothObjective, SolveStatus,
 };
 pub use groups::{
-    canonicalize_groups, expand_missing_indicators, validate_groups, GroupKind, GroupSpec,
-    GroupValidationError,
+    canonicalize_groups, expand_missing_indicators, resolve_group_names, validate_groups,
+    GroupKind, GroupNameResolutionError, GroupSpec, GroupValidationError,
 };
 pub use lbfgs::{solve_lbfgs, LbfgsOptions};
 pub use normal::solve_normal;

@@ -84,7 +84,7 @@ pub(crate) fn uses_class_histogram(gain: &GainFn) -> bool {
     matches!(gain, GainFn::Gini | GainFn::Entropy | GainFn::GainRatio | GainFn::Twoing)
 }
 
-pub(crate) fn uses_histogram_split(gain: &GainFn) -> bool {
+pub fn uses_histogram_split(gain: &GainFn) -> bool {
     uses_class_histogram(gain)
         || matches!(
             gain,
@@ -261,6 +261,7 @@ struct ScanStats {
     group_ns: u64,
     scan_ns: u64,
     candidates: usize,
+    realized_bins: usize,
 }
 
 /// Reusable per-thread scratch buffers to eliminate heap allocation during column scans.
@@ -269,6 +270,7 @@ pub(crate) struct SplitScratch {
     pub pairs: Vec<(f64, f64, f64, f64)>,
     binned_pairs: Vec<(f64, f64, f64, f64)>,
     pub bin_offsets: Vec<usize>,
+    pub occupied_bins: usize,
     pub pairs_yw: Vec<(f64, f64)>,
     pub missing_yws: Vec<(f64, f64)>,
     pub level_moments: Vec<(f64, usize, f64, f64, f64, f64, f64, f64, f64, f64)>, // (level, n, sw, swy, swy2, sw_prot, s1_y1, s0_y1, s1_y0, s0_y0)
@@ -297,6 +299,7 @@ impl SplitScratch {
                 self.bin_offsets[b] += 1;
             }
         }
+        self.occupied_bins = self.bin_offsets.iter().filter(|&&n| n > 0).count();
         let mut next = 0;
         for offset in &mut self.bin_offsets {
             next += std::mem::replace(offset, next);
@@ -550,6 +553,10 @@ impl<'a> Grower<'a> {
             prof.group_ns += st.group_ns;
             prof.scan_ns += st.scan_ns;
             prof.candidates += st.candidates;
+            prof.scan_paths.push(self.scan_path(j).to_string());
+            if st.realized_bins > 0 {
+                prof.realized_bins.push((j, st.realized_bins));
+            }
             if let Some((mut gain, sp, part)) = found {
                 if let Some(cw) = &self.params.col_weights {
                     if let Some(&w) = cw.get(j) {
@@ -577,6 +584,24 @@ impl<'a> Grower<'a> {
             let (lv, rv) = self.partition_rows(rows, &s);
             (s, lv, rv)
         })
+    }
+
+    /// Return the path that actually evaluates a candidate column.
+    ///
+    /// This is deliberately based on the dispatched scan, not on the split
+    /// that survives tree growth. A rejected candidate still contributes.
+    fn scan_path(&self, j: usize) -> &'static str {
+        if self.col_type(j) == ColType::Categorical {
+            "categorical_partition"
+        } else if self.params.split_eval == SplitEval::Exhaustive {
+            "exhaustive"
+        } else if self.params.split_eval == SplitEval::Histogram
+            && uses_histogram_split(&self.params.gain)
+        {
+            "histogram"
+        } else {
+            "raw"
+        }
     }
 
     /// SPORF: Sparse Projection Oblique Randomer Forest split search (Tomita et al. 2020).
@@ -764,6 +789,25 @@ impl<'a> Grower<'a> {
     /// The hit carries an optional categorical partition (registered by
     /// `best_split` into `cat_parts`).
     fn scan_column(
+        &self,
+        rows: &[usize],
+        j: usize,
+        path: &[usize],
+        pre: Option<&ParentPre>,
+        scratch: &mut SplitScratch,
+        node_moments: (f64, f64, f64),
+    ) -> (Option<(f64, Split, Option<Vec<f64>>)>, ScanStats) {
+        scratch.occupied_bins = 0;
+        let (hit, mut stats) = self.scan_column_impl(rows, j, path, pre, scratch, node_moments);
+        stats.realized_bins = if self.scan_path(j) == "histogram" {
+            scratch.occupied_bins
+        } else {
+            0
+        };
+        (hit, stats)
+    }
+
+    fn scan_column_impl(
         &self,
         rows: &[usize],
         j: usize,
@@ -1539,7 +1583,14 @@ impl<'a> Grower<'a> {
         scratch.pairs.clear();
         let grid = self.grid_for(j);
         let q = grid.filter(|&p| p > 0.0).map(|p| 1.0 / p);
-        let cuts = self.histogram_cuts.as_ref().map(|cols| &cols[j]);
+        // A histogram request is an optimization, not a license to change
+        // unsupported criteria into approximate scans. Keep the exact raw
+        // candidate scan for criteria without a binned implementation.
+        let cuts = self
+            .histogram_cuts
+            .as_ref()
+            .filter(|_| uses_histogram_split(&self.params.gain))
+            .map(|cols| &cols[j]);
         let prot_col_opt = self.params.protected_col;
 
         let mut tn = 0usize;
@@ -1591,6 +1642,10 @@ impl<'a> Grower<'a> {
 
         let (node_sw, node_swy, node_swy2) = node_moments;
         let mn = rows.len().saturating_sub(tn);
+        if cuts.is_some() && mn > 0 {
+            // Missing values use a distinct diagnostic bin.
+            scratch.occupied_bins += 1;
+        }
         let (msw, mswy, mswy2) = if mn == 0 {
             (0.0, 0.0, 0.0)
         } else {
