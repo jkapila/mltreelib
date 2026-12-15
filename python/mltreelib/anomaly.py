@@ -80,6 +80,9 @@ class AnomalyModel(_UnsupervisedSnapshot):
         Context tree alphabet size.
     smoothing_discount : float, default=0.5
         Context tree discount for smoothing symbol probabilities.
+    solver : str or None, default=None
+        NMF solver: ``"hals"``, ``"als"``, or ``"mu"``.
+        None uses ComponentModel's default. Other anomaly kinds reject a non-None solver.
     """
 
     _snapshot_format = "mltreelib.anomaly_tree"
@@ -106,8 +109,11 @@ class AnomalyModel(_UnsupervisedSnapshot):
         alphabet_size: int = 256,
         smoothing_discount: float = 0.5,
         n_components: int | None = None,
+        solver: str | None = None,
     ):
         self.kind = kind.lower().strip()
+        if solver is not None and self.kind != "nmf":
+            raise ValueError("solver is only supported for kind='nmf'")
         self.max_depth = max_depth
         self.min_rows = min_rows
         self.contamination = contamination
@@ -179,7 +185,10 @@ class AnomalyModel(_UnsupervisedSnapshot):
                 smoothing_discount=smoothing_discount,
             )
         elif k in ("pca", "nmf"):
-            self._component_model = ComponentModel(kind=k, n_components=n_components, seed=self.seed)
+            options = {"solver": solver} if solver is not None else {}
+            self._component_model = ComponentModel(kind=k, n_components=n_components, seed=self.seed, **options)
+            if k == "nmf":
+                self.params["solver"] = self._component_model.solver
         else:
             valid = ["eif", "det", "hst", "rct", "active", "context", "pca", "nmf"]
             raise ValueError(
@@ -483,6 +492,8 @@ class AnomalyModel(_UnsupervisedSnapshot):
                 )
                 if model._component_model.kind != kind:
                     raise ValueError(f"Invalid {cls.__name__} snapshot.")
+                if kind == "nmf":
+                    model.params["solver"] = model._component_model.solver
                 model._restore_snapshot_state(snapshot["state"])
             except (KeyError, TypeError, OverflowError, AttributeError) as error:
                 raise ValueError(f"Invalid {cls.__name__} snapshot.") from error
@@ -741,7 +752,8 @@ class AnomalyModel(_UnsupervisedSnapshot):
         return self.report.to_text(full=full)
 
     def __repr__(self) -> str:
-        return f"{type(self).__name__}(kind='{self.kind}', max_depth={self.max_depth}, min_rows={self.min_rows}, contamination={self.contamination})"
+        solver = f", solver='{self.params['solver']}'" if self.kind == "nmf" else ""
+        return f"{type(self).__name__}(kind='{self.kind}', max_depth={self.max_depth}, min_rows={self.min_rows}, contamination={self.contamination}{solver})"
 
 
 class AnomalyTree(AnomalyModel):

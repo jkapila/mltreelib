@@ -19,7 +19,7 @@ fn numeric_split_counts_a_class_observed_only_with_missing_features() {
         (SplitEval::Histogram, [0.0, 1.0, 0.0, 2.0]),
     ] {
         let params = ModelTreeParams {
-            max_depth: 1,
+            max_depth: Some(1),
             min_rows: 1,
             min_gain: 0.0,
             split_precision: None,
@@ -42,7 +42,7 @@ fn histogram_mode_limits_candidates_and_preserves_aligned_class_boundary() {
     let x: Vec<_> = (0..1024).map(|i| vec![Some(i as f64)]).collect();
     let y: Vec<_> = (0..1024).map(|i| Some((i / 256) as f64)).collect();
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 1,
         split_precision: None,
         leaf: LeafKind::Mean,

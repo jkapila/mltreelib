@@ -7,7 +7,7 @@ Unified anomaly detection: AnomalyModel (tree-based and PCA/NMF reconstruction e
 ## AnomalyModel
 
 ```python
-class AnomalyModel(kind: 'str' = 'eif', max_depth: 'int | None' = 10, min_rows: 'int' = 20, contamination: 'float' = 0.05, seed: 'int' = 42, *, extension_level: 'int | None' = None, subsample_size: 'int | None' = None, min_samples_split: 'int | None' = None, alpha: 'float' = 0.0, min_density_gain: 'float' = 0.0, window_size: 'int' = 250, initial_mass: 'float' = 0.0, sample_size: 'int' = 256, eta: 'float' = 0.1, prior_weight: 'float' = 1.0, alphabet_size: 'int' = 256, smoothing_discount: 'float' = 0.5, n_components: 'int | None' = None)
+class AnomalyModel(kind: 'str' = 'eif', max_depth: 'int | None' = 10, min_rows: 'int' = 20, contamination: 'float' = 0.05, seed: 'int' = 42, *, extension_level: 'int | None' = None, subsample_size: 'int | None' = None, min_samples_split: 'int | None' = None, alpha: 'float' = 0.0, min_density_gain: 'float' = 0.0, window_size: 'int' = 250, initial_mass: 'float' = 0.0, sample_size: 'int' = 256, eta: 'float' = 0.1, prior_weight: 'float' = 1.0, alphabet_size: 'int' = 256, smoothing_discount: 'float' = 0.5, n_components: 'int | None' = None, solver: 'str | None' = None)
 ```
 
 Unified Tree and Component-Based Anomaly Detector.
@@ -55,6 +55,9 @@ alphabet_size : int, default=256
     Context tree alphabet size.
 smoothing_discount : float, default=0.5
     Context tree discount for smoothing symbol probabilities.
+solver : str or None, default=None
+    NMF solver: ``"hals"``, ``"als"``, or ``"mu"``.
+    None uses ComponentModel's default. Other anomaly kinds reject a non-None solver.
 
 ### AnomalyModel.conditional_prob
 

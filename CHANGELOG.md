@@ -4,6 +4,15 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- **Breaking:** Group controls with `solver="auto"` or `"ccd"` and any non-Gaussian linear leaf now raise an error. Previously, auto could select CCD and silently fit Gaussian loss. Explicit CCD also accepted quantile, huber, expectile, beta, survival, heteroscedastic, aft, cure and spline groups. Use a Gaussian linear leaf for groups.
+- **Rust API breaks:** `max_depth` is now `Option<usize>` and `fit_leaf_model` returns `Result`. Snapshots saved with `max_depth=None` cannot be read by v0.4.22.
+- Stabilize grouped CCD fits and report non-finite objectives as failures. Very strongly correlated groups can converge more slowly.
+- Allow `max_depth=None` to remove the tree depth limit while retaining the other stopping rules.
+- Return the model from `ModelTree.fit` for chaining.
+- Reject `group_l2 > 0` when no coefficient groups are supplied.
+- Allow NMF anomaly models to select the `hals`, `als`, or `mu` solver.
+- Remove SciPy from the credit scoring example and report paired differences with standard errors.
+- Repair the pruning example and fix slow convergence in the fixed-scale Tobit leaf solver.
 - Speed up opt-in histogram splits for SSE, deviance, Friedman MSE, and SDR with per-bin moments. Python whole-fit medians for list-of-lists input, 50,000 or 200,000 rows, 20 Gaussian features, depth 6 or 10, mean leaves, and SSE gain show histogram speedups of about 3.5x–4x on 1 thread, 2.1x–2.9x on 4, and 1.6x–1.9x on 16; histogram fits were slower on 16 threads than on 4 in these runs. The default remains `"fast"`.
 - Allow ExtraTrees with `split_eval="histogram"` through the grouped-value scan; v0.4.22 raised an error.
 
@@ -27,7 +36,7 @@ A linear-leaf solver release. Every linear leaf family now minimises one penaliz
 - **Default `solver` / `leaf_solver` is `"auto"`.** Old: Rust `LeafControl::default()` used `irls` (`crates/mltreelib-core/src/leaf.rs:569` at v0.4.21); Python `leaf_solver=None` used IRLS for Gaussian, quantile, Huber, expectile, negative binomial and beta, and L-BFGS for every other family (`crates/mltreelib-py/src/lib.rs` near line 4557 at v0.4.21). New: IRLS, except L-BFGS when `p >= 20` and `n >= 200` with no L1 or group term, and coordinate descent for group penalties. To keep the old fit, pass `solver="irls"` for Gaussian-type families or `solver="lbfgs"` for the others.
 - **Softmax linear leaves fit a true multinomial logit.** `leaf_family="softmax"` with `leaf="linear"` used to fit K one-vs-rest binomial models and ignore `solver` (B-44). Now class 0 is the reference and the solver is used. No switch restores the one-vs-rest fit; pin v0.4.21 to keep those numbers.
 - **Unsupported solver and penalty pairs raise `ValueError`.** Old: these were accepted and the penalty was dropped, or the fit returned an all-zero, NaN-intercept model (B-36).
-  - `groups` or `group_l2 > 0` with any solver other than `solver="ccd"` (#60), or with a family other than Gaussian (`negative_binomial`, `softmax`, and the other GLM families). Pass `solver="ccd"` with a Gaussian family.
+  - `groups` or `group_l2 > 0` with an explicit solver other than `"ccd"` (#60). Explicit `"ccd"` rejects binomial, probit, poisson, gamma, tweedie and tobit. Negative binomial and softmax reject group penalties. Explicit CCD accepted groups with quantile, huber, expectile, beta, survival, heteroscedastic, aft, cure and spline and fitted those families. In v0.4.22, `"auto"` can select CCD for other non-Gaussian families and fit Gaussian loss instead of the requested family.
   - Group member indices that are 0-based or out of range.
   - `leaf_family="negative_binomial"` with a solver other than `"irls"`, including L1 or elastic net. Old: under IRLS the L1 and elastic-net terms were not applied (the v0.4.21 branch passed only `l2`). Now they are applied; to keep the old fit, set `l1=0`.
   - `leaf_family="softmax"` with `leaf="linear"` and a solver other than `"irls"` or `"lbfgs"`, with `l1 > 0`, or with monotone or non-negative constraints. Old: accepted, and the solver was ignored.
@@ -70,7 +79,7 @@ A correctness release. It fixes places where v0.4.20 returned a silently wrong a
 | Linear leaves `standardize` default | raw columns | `True`; coefficients back-transformed to original units | Penalized fits give different numbers. Pass `standardize=False` for the old fit |
 | `leaf_na_policy` default | Rust default `indicator`, Python `drop_fallback` | `drop_fallback` on every surface | Pass `leaf_na_policy="indicator"` for indicator terms |
 | Integer targets with few distinct values | silently regression | still regression, with a warning | Pass `task="classification"` for class labels or `leaf_family="poisson"` for counts |
-| `groups` / `group_l2` with a solver other than CCD | silently ignored | `ValueError` | Pass `solver="ccd"` |
+| `groups` / `group_l2` with an explicit solver other than CCD | silently ignored | `ValueError` | Pass `solver="ccd"` with Gaussian leaves. The v0.4.22 `auto` exception is described above. |
 | `prune="mdl"` on numeric targets | no-op | `ValueError` | Use `prune="bic"` or `"cp"` |
 | `MetricsReport("competing_risks", ...)` without `risk_scores` | C-index 0.5 | `ValueError` | Pass `risk_scores={cause: scores}` for every cause |
 | `n_clusters` with a cluster kind that does not use it | ignored | warning | Remove the argument |

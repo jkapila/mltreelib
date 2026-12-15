@@ -859,6 +859,14 @@ pub struct LeafModel {
 
 impl LeafModel {
     pub fn linear_convergence(&self) -> Option<LinearFitDiagnostics> {
+        if let crate::leaf::LeafSolverDiagnostic::Failed { reason, .. } = &self.solver_used {
+            return Some(LinearFitDiagnostics {
+                converged: false,
+                iterations: 0,
+                final_objective_gap: None,
+                stop_reason: reason.clone(),
+            });
+        }
         if let Some(model) = &self.linear {
             return model.convergence.clone();
         }
@@ -2731,6 +2739,24 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
     extra: Option<&std::collections::HashMap<String, f64>>,
     options: &crate::solver::SolverOptions,
 ) -> Result<(LinearModel, crate::solver::Convergence), String> {
+    let result = fit_glm_design_attempt(design, chosen, mono, family, mean, extra, options, false)?;
+    if family == LeafFamily::Tobit && result.1.reason == crate::solver::StopReason::IterationLimit {
+        return fit_glm_design_attempt(design, chosen, mono, family, mean, extra, options, true);
+    }
+    Ok(result)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn fit_glm_design_attempt<D: crate::solver::DesignMatrix>(
+    design: &D,
+    chosen: &[usize],
+    mono: &[i8],
+    family: LeafFamily,
+    mean: f64,
+    extra: Option<&std::collections::HashMap<String, f64>>,
+    options: &crate::solver::SolverOptions,
+    newton: bool,
+) -> Result<(LinearModel, crate::solver::Convergence), String> {
     crate::solver::check_group_solver(
         crate::leaf::LeafSolver::Irls,
         options.groups.as_deref(),
@@ -2886,6 +2912,13 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
                     gram.add_row(&row, working, weight.max(1e-12));
                 }
                 LeafFamily::Tobit => {
+                    if newton && y <= tobit_threshold {
+                        let delta = tobit_threshold - eta;
+                        let lambda = std_norm_pdf(delta) / std_norm_cdf(delta).max(1e-12);
+                        let curvature = (lambda * (lambda + delta)).max(1e-12);
+                        gram.add_row(&row, eta - lambda / curvature, w * curvature);
+                        continue;
+                    }
                     let y_latent = if y <= tobit_threshold {
                         let delta = tobit_threshold - eta;
                         let cdf = std_norm_cdf(delta).max(1e-12);

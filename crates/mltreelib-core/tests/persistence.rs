@@ -26,7 +26,7 @@ fn restores_categorical_splits_digests_and_neighbor_adjustments() {
         &x,
         &y,
         ModelTreeParams {
-            max_depth: 2,
+            max_depth: Some(2),
             min_rows: 5,
             leaf: LeafKind::Mean,
             dtypes: vec![ColType::Categorical, ColType::Float],
@@ -69,7 +69,7 @@ fn restores_survival_incidence_and_honest_uplift() {
         &x,
         &time,
         ModelTreeParams {
-            max_depth: 0,
+            max_depth: Some(0),
             leaf_family: LeafFamily::Survival,
             events: Some((0..60).map(|i| (i % 3) as f64).collect()),
             gain: GainFn::LogRank,
@@ -93,7 +93,7 @@ fn restores_survival_incidence_and_honest_uplift() {
         &x,
         &time,
         ModelTreeParams {
-            max_depth: 0,
+            max_depth: Some(0),
             leaf: LeafKind::Mean,
             treatments: Some((0..60).map(|i| (i % 2) as f64).collect()),
             gain: GainFn::Causal,

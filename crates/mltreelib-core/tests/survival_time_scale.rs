@@ -27,7 +27,7 @@ fn scale_data(scale: f64) -> (Xs, Vec<Option<f64>>, Vec<f64>) {
 fn fit_scaled_family(family: LeafFamily, scale: f64) -> (ModelTree, Xs, Vec<Vec<f64>>) {
     let (x, d, e) = scale_data(scale);
     let mut p = ModelTreeParams::default();
-    p.max_depth = 3;
+    p.max_depth = Some(3);
     p.leaf_family = family;
     p.events = Some(e);
     p.seed = 1;

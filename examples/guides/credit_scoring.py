@@ -15,8 +15,8 @@ Everything runs over a 20-seed benchmark. scikit-learn is not used anywhere. The
 logistic leaf needs conditioned inputs, so the scorecard inputs are clipped at the
 training 1st/99th percentiles and standardized; missing values pass through untouched.
 
-Usage (scipy and lightgbm are ephemeral, nothing is added to the project):
-    uv run --with scipy --with lightgbm python examples/guides/credit_scoring.py
+Usage (lightgbm is ephemeral, nothing is added to the project):
+    uv run --with lightgbm python examples/guides/credit_scoring.py
 """
 
 import os
@@ -29,12 +29,11 @@ os.environ["MPLCONFIGDIR"] = "/tmp/matplotlib"
 
 import lightgbm as lgb
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.stats import ttest_rel
-
 from mltreelib import MetricsReport, ModelTree
 from mltreelib.data import Dataset, missing_profile, train_val_test_split
 
@@ -252,9 +251,9 @@ def run_credit_study(n_seeds: int = 20, output_dir: str = "docs/assets"):
     # 2. Multi-Seed Rigorous Benchmark
     print(f"\n--- Running {n_seeds}-Seed Rigorous Benchmark ---")
     cutoff_candidates = [0.02, 0.05, 0.08, 0.10, 0.12, 0.15, 0.167, 0.20, 0.25, 0.30, 0.40]
-    tree_kw = dict(leaf_family="binomial", gain="deviance", min_rows=100, prune="none")
-    lin_kw = dict(leaf="linear", leaf_family="binomial", gain="deviance", min_rows=1000, prune="none",
-                  leaf_na_policy="indicator")
+    tree_kw = {"leaf_family": "binomial", "gain": "deviance", "min_rows": 100, "prune": "none"}
+    lin_kw = {"leaf": "linear", "leaf_family": "binomial", "gain": "deviance", "min_rows": 1000, "prune": "none",
+                  "leaf_na_policy": "indicator"}
     # name -> (kind, builder); "raw" fits on the raw table (NaN routed natively), "z" on scorecard inputs
     specs = {
         "Constant Rate Baseline": None,
@@ -322,17 +321,19 @@ def run_credit_study(n_seeds: int = 20, output_dir: str = "docs/assets"):
         print(f"\nPaired comparison, {label} ({n_seeds} seeds, difference = first minus second):")
         for k, unit in (("cost", "$"), ("auc", "")):
             d = np.array(results[a][k]) - np.array(results[b][k])
-            t, p = ttest_rel(results[a][k], results[b][k])
-            print(f"  - {k}: {unit}{np.mean(d):+.6f} ± {unit}{np.std(d):.6f} (t={t:.2f}, p={p:.4f}); "
+            standard_error = np.std(d, ddof=1) / np.sqrt(len(d))
+            per_seed = ", ".join(f"{value:+.6f}" for value in d)
+            print(f"  - {k}: {unit}{np.mean(d):+.6f} ± {unit}{np.std(d):.6f} SD; "
+                  f"SE={unit}{standard_error:.6f}; differences=[{per_seed}]; "
                   f"first lower on {int(np.sum(d < 0))}, tied on {int(np.sum(d == 0))}, higher on {int(np.sum(d > 0))}")
 
     # 3. Missing-value handling and LightGBM size, same seeds and splits as the benchmark.
     # The data already has missing values (MonthlyIncome, NumberOfDependents), so none are injected.
     # Same depth-3 tree, same scorecard inputs (NaN passes through); only the leaf differs.
     na_variants = {
-        "impute_local (fit-time leaf-mean fill)": dict(leaf="linear", leaf_na_policy="impute_local"),
-        "drop_fallback (default)": dict(leaf="linear", leaf_na_policy="drop_fallback"),
-        "Native routing only (constant leaf)": dict(leaf="mean"),
+        "impute_local (fit-time leaf-mean fill)": {"leaf": "linear", "leaf_na_policy": "impute_local"},
+        "drop_fallback (default)": {"leaf": "linear", "leaf_na_policy": "drop_fallback"},
+        "Native routing only (constant leaf)": {"leaf": "mean"},
     }
     lgb_variants = {"LightGBM, 20 trees": 20, "LightGBM, 200 trees": 200}
     mkeys = ("auc", "logloss", "brier")

@@ -313,7 +313,7 @@ fn test_binned_and_fast_split_equivalence_on_discrete_data() {
     }
 
     let p_fast = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         leaf: LeafKind::Mean,
         gain: GainFn::Sse,
@@ -324,7 +324,7 @@ fn test_binned_and_fast_split_equivalence_on_discrete_data() {
     let tree_fast = ModelTree::fit(&x, &y, p_fast).expect("fast fit succeeded");
 
     let p_hist = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         leaf: LeafKind::Mean,
         gain: GainFn::Sse,
@@ -374,7 +374,7 @@ fn test_binned_histogram_matches_raw_regression_gains() {
                 .map(|i| Some(2.0 + if i % 5 >= 2 { 10.0 } else { 0.0 } + (i % 3) as f64 * 0.1))
                 .collect();
             let p = ModelTreeParams {
-                max_depth: 2,
+                max_depth: Some(2),
                 min_rows: 5,
                 leaf: LeafKind::Mean,
                 gain: gain.clone(),
@@ -426,7 +426,7 @@ fn histogram_weighted_multifeature_deep_tree_matches_raw() {
         .collect();
     let w: Vec<_> = (0..512).map(|i| 1.0 + (i % 7) as f64 * 0.125).collect();
     let p = ModelTreeParams {
-        max_depth: 5,
+        max_depth: Some(5),
         min_rows: 4,
         leaf: LeafKind::Mean,
         gain: GainFn::Sse,
@@ -482,7 +482,7 @@ fn histogram_options_and_thread_counts_match() {
         .collect();
     let w: Vec<_> = (0..8000).map(|i| 1.0 + (i % 5) as f64 * 0.125).collect();
     let base = ModelTreeParams {
-        max_depth: 4,
+        max_depth: Some(4),
         min_rows: 10,
         leaf: LeafKind::Mean,
         split_precision: None,
@@ -580,7 +580,7 @@ fn histogram_more_than_256_bins_matches_raw() {
     let x: Vec<_> = (0..400).map(|i| vec![Some(i as f64)]).collect();
     let y: Vec<_> = (0..400).map(|i| Some((i / 40) as f64 * 13.0)).collect();
     let p = ModelTreeParams {
-        max_depth: 4,
+        max_depth: Some(4),
         min_rows: 5,
         leaf: LeafKind::Mean,
         gain: GainFn::Sse,
@@ -616,7 +616,7 @@ fn histogram_mode_falls_back_to_exact_scan_for_unsupported_gain() {
         .map(|row| Some(if row[0].unwrap() < 4.0 { 0.0 } else { 1.0 }))
         .collect();
     let base = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 4,
         leaf: LeafKind::Mean,
         gain: GainFn::Cv,
@@ -660,7 +660,7 @@ fn histogram_regression_preserves_missing_routing() {
     ];
     let y = vec![Some(0.0), Some(0.0), Some(10.0), Some(10.0), Some(10.0), Some(10.0)];
     let base = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 2,
         leaf: LeafKind::Mean,
         gain: GainFn::Sse,
@@ -825,7 +825,7 @@ fn test_quantile_linear_leaf_model_tree_fit_and_predict() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 20,
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Quantile,
@@ -861,7 +861,7 @@ fn test_quantile_minimum_support_fallback() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 3, // leaves can have 3 rows, but P=3 features (+1 intercept => requires 4 rows)
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Quantile,
@@ -1049,7 +1049,7 @@ fn test_huber_model_tree_leaf_and_support_rule() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Huber,
@@ -1079,7 +1079,7 @@ fn test_huber_model_tree_leaf_and_support_rule() {
         y_tiny.push(Some(i as f64));
     }
     let params_tiny = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 3, // P=3 => requires 4 rows for linear fit
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Huber,
@@ -1207,7 +1207,7 @@ fn test_expectile_model_tree_fit() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 10,
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Expectile,
@@ -1268,7 +1268,7 @@ fn test_nnls_model_tree_fit() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         leaf: mltreelib_core::leaf::LeafKind::Linear,
         non_negative: true,
@@ -1351,7 +1351,7 @@ fn test_negative_binomial_model_tree_fit() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::NegativeBinomial,
@@ -1410,7 +1410,7 @@ fn test_beta_model_tree_fit() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Beta,
@@ -1743,7 +1743,7 @@ fn histogram_scan_diagnostics_include_rejected_candidates_and_realized_bins() {
     let x: Vec<Vec<Option<f64>>> = (0..40).map(|i| vec![Some(i as f64)]).collect();
     let y: Vec<Option<f64>> = (0..40).map(|i| Some((i % 2) as f64)).collect();
     let params = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 4,
         min_gain: 1.0e12,
         leaf: LeafKind::Mean,
@@ -1771,7 +1771,7 @@ fn histogram_scan_diagnostics_keep_raw_and_categorical_fallbacks() {
     let x: Vec<Vec<Option<f64>>> = (0..20).map(|i| vec![Some((i % 3) as f64)]).collect();
     let y: Vec<Option<f64>> = (0..20).map(|i| Some((i % 2) as f64)).collect();
     let params = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 2,
         min_gain: 1.0e12,
         leaf: LeafKind::Mean,

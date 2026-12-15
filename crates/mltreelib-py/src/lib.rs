@@ -3041,7 +3041,7 @@ fn extract_leaf_control<'py>(
 /// - `tau=0.5`, `huber_delta=1.345`, `expectile_tau=0.5`: quantile level, Huber constant, expectile level.
 /// - `non_negative=False`, `non_negative_intercept=False`: constrain slopes (and intercept) to be non-negative.
 /// - `nb_alpha=None`, `beta_phi=None`: fixed negative binomial dispersion or beta precision (estimated when None).
-/// - `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups. Non-empty groups or positive group_l2 require `leaf_solver="ccd"`.
+/// - `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups. Positive group_l2 requires groups. Groups require Gaussian linear leaves and `leaf_solver="auto"` or `"ccd"`.
 /// - `leaf_features=None`, `leaf_monotone=None`, `monotone=None`: explicit leaf columns and monotone signs.
 /// - `mars_degree=1`, `mars_terms=10`, `mars_penalty=2.0`: MARS leaf interaction degree, term cap and GCV penalty.
 /// - `tweedie_p=1.5`, `tobit_threshold=0.0`: Tweedie power and Tobit censoring threshold.
@@ -4330,13 +4330,13 @@ impl PyModelTree {
     ///       classifies strings and booleans, keeps floats as regression, and
     ///       warns for small-cardinality integer targets.
     ///   GROWTH
-    ///     max_depth: maximum tree depth (0 = a single leaf).
+    ///     max_depth: maximum tree depth (default 6, 0 = a single leaf, None = unlimited).
     ///     min_rows: minimum rows per child side at a split.
     ///     minsplit: minimum node rows to attempt a split (default 2*min_rows).
     ///     minbucket: minimum rows per leaf (default min_rows).
     ///     minprob: minimum weight fraction of the node per leaf (0 = off).
     ///     max_leaf_nodes: leaf cap — stop splitting at this many leaves
-    ///        (None = unlimited, bounded by max_depth).
+    ///        (None = unlimited, bounded by max_depth when set).
     ///     min_gain: minimum improvement in the selected split criterion.
     ///     purity_gate: a node whose weighted target variation is at most this
     ///        stays a leaf (None = off).
@@ -4455,7 +4455,7 @@ impl PyModelTree {
 
     #[staticmethod]
     #[pyo3(signature = (
-        max_depth = 6, min_rows = 15, minsplit = None, minbucket = None,
+        max_depth = Some(6), min_rows = 15, minsplit = None, minbucket = None,
         minprob = 0.02, max_leaf_nodes = None, min_gain = 1e-9, purity_gate = None,
         purity_gate_metric = "sd", tail_quantile = None,
         gain = None, split_precision = Some(0.001), split_cols = None,
@@ -4491,7 +4491,7 @@ impl PyModelTree {
         family = None, solver = None
     ))]
     fn _from_flat(
-        max_depth: usize,
+        max_depth: Option<usize>,
         min_rows: usize,
         minsplit: Option<usize>,
         minbucket: Option<usize>,
@@ -4603,19 +4603,19 @@ impl PyModelTree {
         if let Some(p) = preset {
             match p.to_lowercase().as_str() {
                 "accurate" => {
-                    max_depth = 8;
+                    if max_depth.is_some() { max_depth = Some(8); }
                     min_rows = 10;
                     shrinkage = 10.0;
                     prune = "none";
                 }
                 "fast" => {
                     split_eval = "fast";
-                    max_depth = 5;
+                    if max_depth.is_some() { max_depth = Some(5); }
                     min_rows = 20;
                     shrinkage = 0.0;
                 }
                 "interpretable" => {
-                    max_depth = 3;
+                    if max_depth.is_some() { max_depth = Some(3); }
                     min_rows = 30;
                     shrinkage = 0.0;
                 }
@@ -5031,16 +5031,18 @@ impl PyModelTree {
     ///        Binomial targets are 0 or 1; Poisson targets are finite
     ///        nonnegative counts or rates (including fractional values).
     ///        Gaussian targets retain ordinary regression.
+    ///     event: optional survival event indicators.
+    ///     treatment: optional treatment indicators for causal fits.
     ///     w: optional per-row sample weights (row weightage); zero-weight
     ///        rows are ignored.
     ///     dtypes: optional per-column types — "numeric" (default) or
     ///        "categorical" (values are level codes; the split search
     ///        partitions levels, no encoding).
     ///
-    /// Returns: nothing; the fitted tree replaces the inner model.
+    /// Returns: the fitted model.
     #[pyo3(signature = (x, y = None, w = None, dtypes = None, control = None, id_col = None, group_col = None, col_names = None, event = None, treatment = None, n_classes = None, sample_weight = None, row_weights = None, col_weights = None, feature_weights = None, train_groups = None, train_ids = None, fairness_penalty = None, protected_col = None, protected_attribute = None, fairness_metric = None, sporf_d = None, sporf_projections = None, extratrees = None, ebm_fast = None, y_missing = "warn"))]
-    fn fit(
-        &mut self,
+    fn fit<'py>(
+        mut slf: PyRefMut<'py, Self>,
         x: Bound<'_, PyAny>,
         y: Option<Bound<'_, PyAny>>,
         w: Option<Vec<f64>>,
@@ -5067,7 +5069,7 @@ impl PyModelTree {
         extratrees: Option<bool>,
         ebm_fast: Option<bool>,
         y_missing: &str,
-    ) -> PyResult<()> {
+    ) -> PyResult<PyRefMut<'py, Self>> {
         if !matches!(y_missing, "warn" | "error") {
             return Err(PyValueError::new_err(format!(
                 "y_missing must be 'warn' or 'error', got {y_missing:?}"
@@ -5130,7 +5132,7 @@ impl PyModelTree {
             col_names = table_names;
         }
         let y = y.ok_or_else(|| PyValueError::new_err("fit() needs y, unless x is a Dataset that has a target"))?;
-        let mut fit_params = self.params.clone();
+        let mut fit_params = slf.params.clone();
         let mut fit_vocabs: Vec<Option<std::collections::HashMap<String, f64>>> = Vec::new();
         if let Some(fm) = fairness_metric {
             fit_params.fairness_metric = match fm.to_lowercase().as_str() {
@@ -5257,7 +5259,7 @@ impl PyModelTree {
         if let Some(cw) = col_weights.or(feature_weights) {
             fit_params.col_weights = Some(cw);
         }
-        if let (Some(names_groups), Some(cols)) = (&self.interaction_group_names, &col_names) {
+        if let (Some(names_groups), Some(cols)) = (&slf.interaction_group_names, &col_names) {
             let mut resolved = Vec::new();
             for grp in names_groups {
                 let mut idx_grp = Vec::new();
@@ -5455,11 +5457,11 @@ impl PyModelTree {
         tree.class_labels = string_class_labels;
         tree.class_values = typed_class_values;
 
-        self.dropped_indices = fit_dropped_indices;
-        self.dropped_names = fit_dropped_names;
-        self.vocabs = fit_vocabs;
-        self.inner = Some(tree);
-        Ok(())
+        slf.dropped_indices = fit_dropped_indices;
+        slf.dropped_names = fit_dropped_names;
+        slf.vocabs = fit_vocabs;
+        slf.inner = Some(tree);
+        Ok(slf)
     }
 
     /// Retrain all leaf models on new or existing data without altering tree topology or splits.

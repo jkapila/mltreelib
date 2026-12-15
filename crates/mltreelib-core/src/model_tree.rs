@@ -94,7 +94,7 @@ pub struct ModelTreeParams {
     #[serde(default)]
     pub task: ModelTask,
     /// Maximum tree depth (0 = a single leaf).
-    pub max_depth: usize,
+    pub max_depth: Option<usize>,
     /// Minimum rows per child side at a split (and per leaf).
     pub min_rows: usize,
     /// Minimum SSE reduction a split must achieve (noise floor as much as a
@@ -222,7 +222,7 @@ pub struct ModelTreeParams {
     pub cp: Option<f64>,
     /// Leaf cap (sklearn `max_leaf_nodes` / LightGBM `num_leaves`): stop
     /// splitting once this many leaves exist (depth-first budget, exact
-    /// bound). `None` = unlimited (bounded by `max_depth`).
+    /// bound). `None` = unlimited (bounded by `max_depth` when set).
     pub max_leaf_nodes: Option<usize>,
     /// ctree trio — minimum rows for a node to attempt a split
     /// (`minsplit`); `None` falls back to `min_rows`.
@@ -397,7 +397,7 @@ impl Default for ModelTreeParams {
             // Scale-aware leaves (min_rows floor + minprob share), fine
             // grid, cost-complexity pruning -- see examples/default_bake.py
             // for the evidence tables.
-            max_depth: 6,
+            max_depth: Some(6),
             min_rows: 15,
             // Noise floor as much as a tuning knob: fitted-leaf gains below
             // this are numerical, not structural.
@@ -1114,7 +1114,7 @@ impl ModelTree {
                     "[ModelTree] fit start: rows={} cols={} max_depth={} min_rows={} leaf={:?} family={:?} gain={:?}",
                     rows.len(),
                     active_cols.len(),
-                    params.max_depth,
+                    params.max_depth.map_or_else(|| "None".to_string(), |depth| depth.to_string()),
                     params.min_rows,
                     params.leaf,
                     params.leaf_family,
@@ -1559,7 +1559,7 @@ impl ModelTree {
                     path,
                     &active_cols,
                     &control,
-                );
+                )?;
                 // Validate finiteness for distributional leaf models
                 if control.family != LeafFamily::Gaussian {
                     let valid = leaf_model.center.map(|c| c.is_finite()).unwrap_or(true)
@@ -3594,14 +3594,14 @@ impl ModelTree {
         let mut structure = BTreeMap::new();
         structure.insert("n_leaves".to_string(), self.n_leaves().to_string());
         structure.insert("n_nodes".to_string(), self.nodes.len().to_string());
-        structure.insert("max_depth".to_string(), self.params.max_depth.to_string());
+        structure.insert("max_depth".to_string(), self.params.max_depth.map_or_else(|| "None".to_string(), |depth| depth.to_string()));
         structure.insert("active_features".to_string(), self.active_cols.len().to_string());
 
         let mut cfg = BTreeMap::new();
         cfg.insert("leaf".to_string(), format!("{:?}", self.params.leaf));
         cfg.insert("family".to_string(), format!("{:?}", self.params.leaf_family));
         cfg.insert("gain".to_string(), format!("{:?}", self.params.gain));
-        cfg.insert("max_depth".to_string(), self.params.max_depth.to_string());
+        cfg.insert("max_depth".to_string(), self.params.max_depth.map_or_else(|| "None".to_string(), |depth| depth.to_string()));
         cfg.insert("min_rows".to_string(), self.params.min_rows.to_string());
         cfg.insert("min_gain".to_string(), format!("{}", self.params.min_gain));
         cfg.insert("minprob".to_string(), format!("{}", self.params.minprob));
@@ -3804,7 +3804,7 @@ impl ModelTree {
         out.push_str("                        mltreelib ModelTree Summary                   \n");
         out.push_str(&format!(
             "Depth: {}, Total Nodes: {}, Active Features: {}\n",
-            self.params.max_depth,
+            self.params.max_depth.map_or_else(|| "None".to_string(), |depth| depth.to_string()),
             self.nodes.len(),
             self.active_cols.len()
         ));
@@ -3981,7 +3981,7 @@ impl<'a> Grower<'a> {
                         rows: rows.len(),
                         ..Default::default()
                     };
-                    let mut best = if depth < self.params.max_depth {
+                    let mut best = if self.params.max_depth.is_none_or(|max_depth| depth < max_depth) {
                         if self.params.split_test == SplitTest::Mob || matches!(self.params.gain, GainFn::Mob) {
                             self.mob_split(&rows, &path, &mut prof)
                         } else if self.params.split_test == SplitTest::Ctree || matches!(self.params.gain, GainFn::Ctree) {
@@ -4149,7 +4149,7 @@ impl<'a> Grower<'a> {
                             } else {
                                 self.leaf_cost(&rows, &path, stats.sse)
                             };
-                            let reason = if depth >= self.params.max_depth {
+                            let reason = if self.params.max_depth.is_some_and(|max_depth| depth >= max_depth) {
                                 "max_depth"
                             } else if rows.len() < self.params.minsplit.unwrap_or(2 * self.params.min_rows) {
                                 "min_rows"

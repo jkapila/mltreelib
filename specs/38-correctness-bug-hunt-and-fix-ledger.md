@@ -52,9 +52,9 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 | B-12 | #53 | pruning (Rust) | Classification-only MDL rejects regression targets, including explicit regression with a classification gain; BIC/CP remain supported | Fixed | ☑ | ☑ | 6979ec5 |
 | B-13 | #57 | missing values | `missing_routing` §3 claims NA-indicator coefficients, but the default `leaf_na_policy` is `DropFallback` (`na_coef=[]`, unstable missing-row predictions); needs `leaf_na_policy="indicator"` or a retitle | Fixed | ☑ | ☑ | 22a1077 |
 | B-14 | — | honesty | `leaves()['n']` appears to report structure-sample counts, not estimation counts (unconfirmed); example compares a 4-leaf tree with a 3-leaf tree | Fixed: `n` = structure rows; stats from estimation rows (Rust test model_tree.rs:1328) | ☑ | ☑ | 7e3be87, 4d7d4f1 |
-| B-15 | #57 | anomaly API | `AnomalyModel(kind="nmf", solver=...)` raises TypeError; the NMF solver cannot be set; `anomaly_comparison.py` crashes | Fixed | ☑ | ☑ | 13d8536 |
-| B-16 | #57 | examples | `credit_scoring.py` imports scipy (not a dependency); `clustering_comparison.py:399` reads wrong rule keys; CLTree region boxes fall outside the data range | Open (partial: rule keys fixed; scipy runs via `--with`; CLTree boxes unchecked) | ☐ | ☐ | a19201a |
-| B-17 | — | criteria naming | `gain="tobit"` is a hurdle criterion, not a censored likelihood; Tobit and Tweedie "exact" checks in `leaf_family` are degenerate or not exact | Open (docs fixed; degenerate Tobit/Tweedie exact checks remain) | ☐ | ☑ | ff0f8d9 |
+| B-15 | #57 | anomaly API | `AnomalyModel(kind="nmf", solver=...)` now passes the solver to the component model; the example also runs without that argument | Fixed | ☐ | ☑ | 13d8536 |
+| B-16 | #57 | examples | Credit scoring no longer imports scipy; clustering rule keys are fixed; CLTree region boxes remain unchecked | Open (partial: CLTree boxes unchecked) | ☐ | ☐ | a19201a |
+| B-17 | — | criteria naming | `gain="tobit"` is a hurdle criterion, not a censored likelihood; the Tobit check uses a fixed-scale likelihood; the Tweedie "exact" check is not exact | Open (Tweedie exact check remains) | ☐ | ☑ | ff0f8d9 |
 
 **From the example-script hunt (half B, 2026-12-02):**
 
@@ -74,7 +74,7 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 | B-30 | #60 | penalties | Non-CCD group controls now error before fitting/retraining; L1 scaling unified with `standardize` across solvers in Spec 36 Part G (v0.4.22) | Fixed | ☑ | ☑ | 5cb1161, 31672c4, 2007e95 |
 | B-31 | #61 | leaf missing values | Rust default `Indicator` vs Python default `drop_fallback` (breaks the one-defaults rule); `impute_local` imputes, against the docs' promise | Fixed | ☑ | ☑ | see #61 |
 | B-32 | — | rules (survival) | Rule text reports the stored KM median or not reached, with an honest weighted default label; numeric predictions remain unchanged | Fixed | ☑ | ☑ | 4aad5e9 |
-| B-33 | — | API consistency | `ModelTree.fit` returns None while `ClusterModel.fit` returns self (Spec 36 Part E2 consistency) | Open | ☐ | ☐ | |
+| B-33 | — | API consistency | `ModelTree.fit` returns the fitted model, consistent with other models (Spec 36 Part E2 consistency) | Fixed | ☑ | ☑ | |
 | B-34 | — | anomaly (Rust) | Default full-extension EIF ranks poorly on unscaled sparse count columns (APSFailure 6 cols: ROC-AUC 0.56 vs 0.82 at `extension_level=1`); likely oblique normals dominated by the largest-scale column. Investigate standardising before cuts | Fixed | ☑ | ☑ | f372bc0 |
 | B-35 | — | cluster (Python) | Loading a saved cluster model created with an unused `n_clusters` (kinds other than `urf`) warns again on load: `python/mltreelib/_unsupervised_snapshot.py:97` re-passes the configuration | Fixed | ☑ | ☑ | ecd5eff |
 | B-37 | — | clustering (Spec 22) | PCT numeric split scoring poisoned by NaN targets and missing features, all-missing leaf prototypes coerce to `0.0`, and Python `y` rejects `None`; verified PCT/CLTree/URF/HDBSCAN route or exclude missing natively without `0.0` coercion | Fixed | ☑ | ☑ | 6a4b40d |
@@ -87,6 +87,12 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 | B-42 | — | leaf diagnostics | Linear leaf convergence (`converged`, `iterations`, `final_objective_gap`, `stop_reason`) missing from summaries, reports, `leaves()`, and `training_log()` | Fixed | ☑ | ☑ | Batch 2 |
 | B-43 | — | solver default | Default leaf solver varied or used L-BFGS indiscriminately; unified `solver="auto"` across Rust, Python, and docs with timing regression check | Fixed | ☑ | ☑ | 753b8fd |
 | B-44 | — | softmax leaf | Softmax linear leaves fitted K one-vs-rest binomials and ignored solver choice; replaced with true multinomial logit (class 0 reference, Newton/IRLS and L-BFGS, ridge, absent-class fallback) | Fixed | ☑ | ☑ | Batch 3 |
+| B-45 | — | grouped CCD | Negative correlations could make the solver diverge and report convergence; non-finite fits now fall back with a reason. The maintainer files the issue | Fixed | ☑ | ☐ | |
+| B-46 | #62 | tree growth | `max_depth=None` removes the depth guard while other stopping rules remain active | Fixed | ☑ | ☑ | |
+| B-47 | — | grouped CCD | `group_l2 > 0` without coefficient groups now raises an error | Fixed | ☑ | ☑ | |
+| B-48 | — | grouped CCD | `solver="auto"` with group controls could fit Gaussian loss for a non-Gaussian linear leaf; it now raises an error | Fixed | ☐ | ☑ | |
+| B-49 | — | Tobit scale | Tobit linear leaves fix sigma at 1. Estimate sigma as a future option. | Open | ☐ | ☐ | |
+| B-50 | — | deep trees | `extract_rules` can crash near depth 1200; saving rejects depth above 512. Both also occur in v0.4.22 with large integer `max_depth`. Ordinary data reached depth 66 at most. | Open | ☐ | ☐ | |
 
 New hunt findings become rows only after a reproduction or an independent check. A hunt finding becomes a row only after a reproduction or an independent check.
 

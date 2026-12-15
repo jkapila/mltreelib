@@ -102,6 +102,8 @@ ROC-AUC            : 0.9373
 
 `kind="binary"` returns labels from the fitted threshold, and `kind="score"` returns the same scores as `score_samples()`. The extended isolation tree and its aliases also expose `kind="path_length"`.
 
+For NMF, `AnomalyModel(kind="nmf", solver="mu")` selects multiplicative updates. `None` uses ComponentModel's default, currently `"hals"`; `"als"` is also available. Other anomaly kinds reject a non-None `solver`.
+
 For PCA and NMF, roundoff-sized training residuals are treated as tied.
 The cutoff stays within observed training scores, so larger residuals remain detectable. Raw scores stay unchanged.
 

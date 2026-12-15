@@ -97,7 +97,7 @@ fn cart_params() -> ModelTreeParams {
     // rpart.control(cp = 0, minsplit = 4, minbucket = 2):
     // min_rows = 2 = minbucket; our split attempt gate is 2 * min_rows = 4.
     ModelTreeParams {
-        max_depth: 30,
+        max_depth: Some(30),
         min_rows: 2,
         min_gain: 1e-9,
         leaf: LeafKind::Mean,

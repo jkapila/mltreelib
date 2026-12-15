@@ -60,6 +60,8 @@ pub(super) fn solve_ccd_report<D: DesignMatrix>(
         return Err("Empty design matrix".to_string());
     }
 
+    super::check_group_solver(crate::leaf::LeafSolver::Ccd, options.groups.as_deref(), options.group_l2)?;
+
     // Check if group structure is specified
     let has_groups = options
         .groups
@@ -117,21 +119,24 @@ pub(super) fn solve_ccd_report<D: DesignMatrix>(
 
     // 4. Main Active-Set Coordinate Descent Loop
     let objective = |beta: &[f64]| {
-        let mut b = beta.to_vec();
-        let mut value = super::evolutionary::eval_fitness(
-            design, &super::GlmFamily::Gaussian, &mut b, 0.0, 0.0, &[],
-        );
+        let mut value = 0.0;
+        for i in 0..n {
+            let weight = design.get_weight(i);
+            if weight > 0.0 {
+                let residual = design.get_y(i) - design.eval_row(i, beta);
+                value += 0.5 * weight * residual * residual;
+            }
+        }
         for j in 1..beta.len() {
             let b = beta[j] * col_scales[j];
             value += options.l1 * b.abs() + 0.5 * options.l2 * b*b;
         }
-        if let Some(groups) = &options.groups {
-            let b: Vec<_> = beta.iter().zip(&col_scales).map(|(b,s)| b*s).collect();
-            value += super::group_lasso_penalty(&b, groups, options.group_l2);
-        }
         value
     };
     let mut previous_objective = objective(&beta);
+    if !previous_objective.is_finite() || beta.iter().any(|b| !b.is_finite()) {
+        return Err("Fit produced a non-finite objective or coefficient".to_string());
+    }
     let mut final_gap = 0.0;
     for iter in 0..options.max_iter {
         let mut max_active_delta = 0.0f64;
@@ -229,6 +234,9 @@ pub(super) fn solve_ccd_report<D: DesignMatrix>(
         }
 
         let next_objective = objective(&beta);
+        if !next_objective.is_finite() || beta.iter().any(|b| !b.is_finite()) {
+            return Err("Fit produced a non-finite objective or coefficient".to_string());
+        }
         final_gap = (previous_objective - next_objective).abs();
         previous_objective = next_objective;
         if !new_active_added && max_active_delta < options.tol {
@@ -320,38 +328,24 @@ fn solve_ccd_grouped_report<D: DesignMatrix>(
             / (p_g as f64).max(1.0);
         group_thresholds.push(options.group_l2 * w_g * avg_scale);
 
-        let ridge = options.l2 * avg_scale * avg_scale;
+        let ridge = options.l2 * g.members.iter().map(|&j| col_scales[j] * col_scales[j]).fold(0.0, f64::max);
         if p_g == 1 {
             let j = g.members[0];
             group_lipschitz.push(col_norms[j] + ridge);
         } else {
-            // Power iteration for spectral norm of X_g^T X_g
-            let mut q = vec![1.0 / (p_g as f64).sqrt(); p_g];
-            let mut l_g = 1.0;
-            for _ in 0..10 {
-                let mut v = vec![0.0; p_g];
-                for i in 0..n {
-                    design.copy_design_row(i, &mut row_buf);
-                    let mut dot = 0.0;
-                    for (idx, &m) in g.members.iter().enumerate() {
-                        dot += row_buf[m] * q[idx];
+            let mut gram = vec![vec![0.0; p_g]; p_g];
+            for i in 0..n {
+                design.copy_design_row(i, &mut row_buf);
+                let weight = design.get_weight(i);
+                for (a, &j) in g.members.iter().enumerate() {
+                    for (b, &k) in g.members.iter().enumerate() {
+                        gram[a][b] += weight * row_buf[j] * row_buf[k];
                     }
-                    let w = design.get_weight(i);
-                    for (idx, &m) in g.members.iter().enumerate() {
-                        v[idx] += w * row_buf[m] * dot;
-                    }
-                }
-                let norm = v.iter().map(|&x| x * x).sum::<f64>().sqrt();
-                if norm > 1e-12 {
-                    for idx in 0..p_g {
-                        q[idx] = v[idx] / norm;
-                    }
-                    l_g = norm;
-                } else {
-                    break;
                 }
             }
-            group_lipschitz.push(l_g.max(1e-10) + ridge);
+            let trace: f64 = (0..p_g).map(|j| gram[j][j]).sum();
+            let max_row = gram.iter().map(|row| row.iter().map(|v| v.abs()).sum::<f64>()).fold(0.0, f64::max);
+            group_lipschitz.push(trace.min(max_row).max(1e-10) + ridge);
         }
     }
 
@@ -393,21 +387,28 @@ fn solve_ccd_grouped_report<D: DesignMatrix>(
 
     // Main Coordinate Descent Loop
     let objective = |beta: &[f64]| {
-        let mut b = beta.to_vec();
-        let mut value = super::evolutionary::eval_fitness(
-            design, &super::GlmFamily::Gaussian, &mut b, 0.0, 0.0, &[],
-        );
+        let mut value = 0.0;
+        for i in 0..n {
+            let weight = design.get_weight(i);
+            if weight > 0.0 {
+                let residual = design.get_y(i) - design.eval_row(i, beta);
+                value += 0.5 * weight * residual * residual;
+            }
+        }
         for j in 1..beta.len() {
             let b = beta[j] * col_scales[j];
             value += options.l1 * b.abs() + 0.5 * options.l2 * b*b;
         }
-        if let Some(groups) = &options.groups {
-            let b: Vec<_> = beta.iter().zip(&col_scales).map(|(b,s)| b*s).collect();
-            value += super::group_lasso_penalty(&b, groups, options.group_l2);
+        for (group, threshold) in groups.iter().zip(&group_thresholds) {
+            let norm = group.members.iter().map(|&j| beta[j] * beta[j]).sum::<f64>().sqrt();
+            value += threshold * norm;
         }
         value
     };
     let mut previous_objective = objective(&beta);
+    if !previous_objective.is_finite() || beta.iter().any(|b| !b.is_finite()) {
+        return Err("Fit produced a non-finite objective or coefficient".to_string());
+    }
     let mut final_gap = 0.0;
     for iter in 0..options.max_iter {
         let mut max_active_delta = 0.0f64;
@@ -610,6 +611,9 @@ fn solve_ccd_grouped_report<D: DesignMatrix>(
         }
 
         let next_objective = objective(&beta);
+        if !next_objective.is_finite() || beta.iter().any(|b| !b.is_finite()) {
+            return Err("Fit produced a non-finite objective or coefficient".to_string());
+        }
         final_gap = (previous_objective - next_objective).abs();
         previous_objective = next_objective;
         if !new_active_added && max_active_delta < options.tol {
@@ -618,4 +622,157 @@ fn solve_ccd_grouped_report<D: DesignMatrix>(
     }
 
     Ok((beta, super::Convergence::limit(options.max_iter).with_gap(final_gap)))
+}
+
+#[cfg(test)]
+mod regression_tests {
+    use super::*;
+    use crate::solver::design::DenseView;
+
+    fn fixture(rho: f64) -> (Vec<Vec<f64>>, Vec<f64>) {
+        let mut seed = 42_u64;
+        let mut random = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            ((seed >> 11) as f64 / ((1_u64 << 53) as f64)) - 0.5
+        };
+        let mut a: Vec<_> = (0..30).map(|_| random()).collect();
+        let mut b: Vec<_> = (0..30).map(|_| random()).collect();
+        for v in [&mut a, &mut b] {
+            let mean = v.iter().sum::<f64>() / 30.0;
+            for item in v { *item -= mean; }
+        }
+        let dot: f64 = a.iter().zip(&b).map(|(x, y)| x * y).sum();
+        let norm: f64 = a.iter().map(|x| x * x).sum();
+        for i in 0..30 { b[i] -= dot / norm * a[i]; }
+        for v in [&mut a, &mut b] {
+            let norm = (v.iter().map(|x| x * x).sum::<f64>() / 30.0).sqrt();
+            for item in v { *item /= norm; }
+        }
+        let x: Vec<_> = (0..30).map(|i| vec![a[i], rho * a[i] + (1.0 - rho * rho).sqrt() * b[i]]).collect();
+        let y = x.iter().map(|r| 0.7 + 1.3 * r[0] - 0.9 * r[1]).collect();
+        (x, y)
+    }
+
+    fn options(group_l2: f64) -> CcdOptions {
+        CcdOptions {
+            groups: Some(vec![GroupSpec::new(GroupKind::CoefficientGroup, "g", vec![1, 2])]),
+            group_l2, l2: 0.5, tol: 1e-11, max_iter: 1000,
+            ..Default::default()
+        }
+    }
+
+    fn ridge(x: &[Vec<f64>], y: &[f64], weights: &[f64]) -> [f64; 3] {
+        let mut a = [[0.0; 4]; 3];
+        for i in 0..x.len() {
+            let row = [1.0, x[i][0], x[i][1]];
+            for j in 0..3 {
+                for k in 0..3 { a[j][k] += weights[i] * row[j] * row[k]; }
+                a[j][3] += weights[i] * row[j] * y[i];
+            }
+        }
+        a[1][1] += 0.5;
+        a[2][2] += 0.5;
+        for j in 0..3 {
+            let pivot = a[j][j];
+            for k in j..4 { a[j][k] /= pivot; }
+            for i in 0..3 {
+                if i != j {
+                    let factor = a[i][j];
+                    for k in j..4 { a[i][k] -= factor * a[j][k]; }
+                }
+            }
+        }
+        [a[0][3], a[1][3], a[2][3]]
+    }
+
+    #[test]
+    fn negatively_correlated_group_matches_weighted_ridge() {
+        for rho in [-0.6, -0.93] {
+            let (x, y) = fixture(rho);
+            for weighted in [false, true] {
+                let weights: Vec<_> = (0..30).map(|i| if weighted { 0.5 + (i % 7) as f64 / 7.0 } else { 1.0 }).collect();
+                let view = DenseView::new(&x, &y, Some(&weights), true);
+                let (actual, status) = solve_ccd_report(&view, &options(0.0), None, false).unwrap();
+                let expected = ridge(&x, &y, &weights);
+                let error = (0..3).map(|j| (actual[j] - expected[j]).abs()).fold(0.0, f64::max);
+                println!("ridge rho={rho} weighted={weighted} max_error={error:.3e}");
+                assert!(status.converged(), "rho={rho}, status={status:?}");
+                for j in 0..3 { assert!((actual[j] - expected[j]).abs() < 1e-8, "rho={rho}, weighted={weighted}, actual={actual:?}, expected={expected:?}"); }
+            }
+        }
+    }
+
+    #[test]
+    fn non_finite_objective_is_never_success() {
+        let (x, _) = fixture(-0.6);
+        let y: Vec<_> = (0..30).map(|i| if i % 2 == 0 { 1e200 } else { -1e200 }).collect();
+        let view = DenseView::new(&x, &y, None, true);
+        for opts in [options(0.05), CcdOptions::default()] {
+            let result = solve_ccd_report(&view, &opts, None, false);
+            assert!(result.is_err(), "non-finite objective returned {result:?}");
+        }
+    }
+    #[test]
+    fn group_penalty_matches_independent_fista() {
+        for rho in [-0.6, -0.93] {
+            let (x, y) = fixture(rho);
+            let view = DenseView::new(&x, &y, None, true);
+            let (actual, status) = solve_ccd_report(&view, &options(0.05), None, false).unwrap();
+            let mut beta = [0.0; 3];
+            let mut momentum = beta;
+            let mut t = 1.0_f64;
+            let step = 1.0 / (90.0 + 0.5);
+            for _ in 0..5000 {
+                let mut gradient = [0.0; 3];
+                for (row, target) in x.iter().zip(&y) {
+                    let residual = momentum[0] + momentum[1] * row[0] + momentum[2] * row[1] - target;
+                    for (j, value) in [1.0, row[0], row[1]].iter().enumerate() { gradient[j] += residual * value; }
+                }
+                gradient[1] += 0.5 * momentum[1];
+                gradient[2] += 0.5 * momentum[2];
+                let mut next = [0.0; 3];
+                for j in 0..3 { next[j] = momentum[j] - step * gradient[j]; }
+                let norm = next[1].hypot(next[2]);
+                let shrink = (1.0 - step * 0.05 * 2.0_f64.sqrt() / norm).max(0.0);
+                next[1] *= shrink;
+                next[2] *= shrink;
+                let next_t = (1.0 + (1.0 + 4.0 * t * t).sqrt()) / 2.0;
+                for j in 0..3 { momentum[j] = next[j] + (t - 1.0) / next_t * (next[j] - beta[j]); }
+                beta = next;
+                t = next_t;
+            }
+            assert!(status.converged());
+            let error = (0..3).map(|j| (actual[j] - beta[j]).abs()).fold(0.0, f64::max);
+            println!("fista rho={rho} max_error={error:.3e}");
+            for j in 0..3 { assert!((actual[j] - beta[j]).abs() < 1e-6, "rho={rho}, actual={actual:?}, reference={beta:?}"); }
+        }
+    }
+
+    #[test]
+    fn group_iteration_limit_is_not_convergence() {
+        let (x, y) = fixture(-0.6);
+        let view = DenseView::new(&x, &y, None, true);
+        let mut opts = options(0.05);
+        opts.max_iter = 1;
+        let (_, status) = solve_ccd_report(&view, &opts, None, false).unwrap();
+        assert!(!status.converged());
+        assert_eq!(status.reason, super::super::StopReason::IterationLimit);
+    }
+
+    #[test]
+    fn mixed_correlation_group_of_three_matches_ridge() {
+        let (mut x, _) = fixture(-0.6);
+        for (i, row) in x.iter_mut().enumerate() {
+            row.push(0.35 * row[0] + ((i * 11 % 17) as f64 - 8.0) / 5.0);
+        }
+        let y: Vec<_> = x.iter().map(|r| 0.4 + 0.8*r[0] - 1.2*r[1] + 0.3*r[2]).collect();
+        let view = DenseView::new(&x, &y, None, true);
+        let mut opts = options(0.0);
+        opts.groups = Some(vec![GroupSpec::new(GroupKind::CoefficientGroup, "g", vec![1, 2, 3])]);
+        let (actual, status) = solve_ccd_report(&view, &opts, None, false).unwrap();
+        let (expected, _) = crate::solver::solve_normal(&view, 0.5, None).unwrap();
+        assert!(status.converged());
+        for j in 0..4 { assert!((actual[j] - expected[j]).abs() < 1e-8, "actual={actual:?}, expected={expected:?}"); }
+    }
+
 }

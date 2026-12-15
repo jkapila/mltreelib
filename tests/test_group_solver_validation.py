@@ -7,7 +7,7 @@ from mltreelib import ModelTree
 @pytest.mark.parametrize("solver", ["irls", "lbfgs", "shade", "cmaes", "nes", "ga"])
 @pytest.mark.parametrize("controls", [{"groups": {"x": [0]}}, {"group_l2": 1.0}])
 def test_non_ccd_rejects_group_controls(solver, controls):
-    with pytest.raises(ValueError, match='solver="ccd"'):
+    with pytest.raises(ValueError, match='solver="ccd"' if 'groups' in controls else r'group_l2 > 0 requires groups'):
         ModelTree(leaf="linear", leaf_solver=solver, max_depth=0, **controls).fit(
             [[float(i)] for i in range(12)], [float(i) + 0.25 for i in range(12)]
         )
@@ -38,7 +38,7 @@ def test_retrain_rejects_non_ccd_groups_without_changing_model(mode, controls):
     tree = ModelTree(leaf="linear", max_depth=0, l2=0.0)
     tree.fit(x, y)
     before = tree.predict(x)
-    with pytest.raises(ValueError, match='solver="ccd"'):
+    with pytest.raises(ValueError, match='solver="ccd"' if 'groups' in controls else r'group_l2 > 0 requires groups'):
         tree.retrain(
             x,
             y,

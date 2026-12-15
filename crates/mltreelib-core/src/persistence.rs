@@ -182,7 +182,10 @@ impl ModelTree {
         let mut todo = vec![(self.root, 0usize)];
         while let Some((index, depth)) = todo.pop() {
             // Traversal is iterative here. Rule extraction and TreeSHAP recurse.
-            if depth > 512 || index >= seen.len() || std::mem::replace(&mut seen[index], true) {
+            if depth > 512 {
+                return Err(PersistenceError::Invalid("model tree exceeds maximum snapshot depth of 512"));
+            }
+            if index >= seen.len() || std::mem::replace(&mut seen[index], true) {
                 return Err(PersistenceError::Invalid("invalid model tree topology"));
             }
             let node = &self.nodes[index];

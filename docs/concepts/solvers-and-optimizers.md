@@ -32,13 +32,15 @@ In standard model trees, evaluating complex optimization problems at every candi
 1. **Tree Search**: Fast scalar heuristics (Variance reduction, Chow test, Log-rank) discover spatial partition boundaries.
 2. **Leaf Optimization**: Once terminal regions are established, the compatible optimizer selected with `LeafControl(solver=...)` fits each local model.
 
-Non-empty `groups` or positive `group_l2` require `leaf_solver="ccd"`. Other solvers raise a validation error.
+A positive `group_l2` requires coefficient `groups`. Explicit non-CCD solvers reject group controls.
 Group members use 1-based predictor indices in the selected leaf design. Index 0 is the intercept and raises.
 Out-of-range indices also raise before fitting or changing an existing model during retraining.
 
 The default `solver="auto"` uses IRLS. It selects L-BFGS for smooth problems with
 at least 20 predictors and 200 rows, with no L1 or group penalty. It selects CCD
-for group penalties. It never selects a stochastic solver. If a family or
+for group penalties on Gaussian linear leaves. Group controls with a non-Gaussian
+linear leaf raise an error with `solver="auto"` or `solver="ccd"`. Use a Gaussian
+linear leaf for groups. It never selects a stochastic solver. If a family or
 constraint does not support L-BFGS, auto selects IRLS instead.
 
 Softmax linear leaves fit a true multinomial logit model with class 0 as the reference class (`eta_0 = 0`).
@@ -73,7 +75,7 @@ Negative-binomial linear leaves support L1 and elastic net with `solver="irls"`.
 The coefficient fit uses penalized IRLS. The shape stays unpenalized.
 Set `nb_alpha` to fix the shape, or leave it unset to alternate coefficient and shape updates.
 Other negative-binomial solvers raise. Both standardization settings use the same sum-form penalty contract.
-Negative-binomial and softmax group penalties raise. Use Gaussian with `solver="ccd"` for group penalties.
+Group controls with non-Gaussian linear leaves raise. Use a Gaussian linear leaf with `solver="auto"` or `solver="ccd"` for group penalties.
 Stochastic linear solvers start from a penalized IRLS fit, then minimize the same complete objective.
 This prevents an unchanged intercept-only starting point from masquerading as a high-dimensional penalized fit.
 The `standardize` setting applies before both stages. Failed initialization raises a clear error.

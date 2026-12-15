@@ -42,7 +42,7 @@ pub unsafe extern "C" fn mltreelib_fit_native(
             .map(|&v| (!v.is_nan()).then_some(v))
             .collect::<Vec<_>>();
         let params = ModelTreeParams {
-            max_depth: depth as usize,
+            max_depth: Some(depth as usize),
             min_rows: min_rows as usize,
             ..ModelTreeParams::default()
         };

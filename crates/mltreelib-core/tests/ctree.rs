@@ -85,7 +85,7 @@ fn test_ctree_strong_signal_recovery() {
     let dtypes = vec![ColType::Float, ColType::Categorical, ColType::Float];
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         gain: GainFn::Ctree,
         split_test: SplitTest::Ctree,
         split_alpha: 0.05,
@@ -137,7 +137,7 @@ fn test_ctree_null_stopping() {
     let dtypes = vec![ColType::Categorical, ColType::Categorical, ColType::Float];
 
     let params = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         gain: GainFn::Ctree,
         split_test: SplitTest::Ctree,
         split_alpha: 0.01,
@@ -180,7 +180,7 @@ fn test_ctree_categorical_grouping_recovery() {
     let dtypes = vec![ColType::Categorical, ColType::Float];
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         gain: GainFn::Ctree,
         split_test: SplitTest::Ctree,
         split_alpha: 0.05,

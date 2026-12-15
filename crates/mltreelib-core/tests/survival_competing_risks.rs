@@ -24,7 +24,7 @@ fn test_core_survival_logrank_and_martingale_split() {
     }
 
     let mut params = ModelTreeParams::default();
-    params.max_depth = 2;
+    params.max_depth = Some(2);
     params.min_rows = 10;
     params.leaf = LeafKind::Mean;
     params.leaf_family = LeafFamily::Survival;
@@ -42,7 +42,7 @@ fn test_core_survival_logrank_and_martingale_split() {
 
     // Test Martingale split gain
     let mut params_m = ModelTreeParams::default();
-    params_m.max_depth = 2;
+    params_m.max_depth = Some(2);
     params_m.min_rows = 10;
     params_m.leaf = LeafKind::Mean;
     params_m.leaf_family = LeafFamily::Survival;
@@ -78,7 +78,7 @@ fn test_core_competing_risks_gray_test_and_simplex() {
     }
 
     let mut params = ModelTreeParams::default();
-    params.max_depth = 2;
+    params.max_depth = Some(2);
     params.min_rows = 10;
     params.leaf = LeafKind::Mean;
     params.leaf_family = LeafFamily::Survival;

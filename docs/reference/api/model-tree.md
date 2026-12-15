@@ -124,13 +124,15 @@ Args:
        Binomial targets are 0 or 1; Poisson targets are finite
        nonnegative counts or rates (including fractional values).
        Gaussian targets retain ordinary regression.
+    event: optional survival event indicators.
+    treatment: optional treatment indicators for causal fits.
     w: optional per-row sample weights (row weightage); zero-weight
        rows are ignored.
     dtypes: optional per-column types — "numeric" (default) or
        "categorical" (values are level codes; the split search
        partitions levels, no encoding).
 
-Returns: nothing; the fitted tree replaces the inner model.
+Returns: the fitted model.
 
 ### ModelTree.from_bytes
 
@@ -519,7 +521,7 @@ Defaults and meaning of every parameter:
 - `tau=0.5`, `huber_delta=1.345`, `expectile_tau=0.5`: quantile level, Huber constant, expectile level.
 - `non_negative=False`, `non_negative_intercept=False`: constrain slopes (and intercept) to be non-negative.
 - `nb_alpha=None`, `beta_phi=None`: fixed negative binomial dispersion or beta precision (estimated when None).
-- `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups. Non-empty groups or positive group_l2 require `leaf_solver="ccd"`.
+- `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups. Positive group_l2 requires groups. Groups require Gaussian linear leaves and `leaf_solver="auto"` or `"ccd"`.
 - `leaf_features=None`, `leaf_monotone=None`, `monotone=None`: explicit leaf columns and monotone signs.
 - `mars_degree=1`, `mars_terms=10`, `mars_penalty=2.0`: MARS leaf interaction degree, term cap and GCV penalty.
 - `tweedie_p=1.5`, `tobit_threshold=0.0`: Tweedie power and Tobit censoring threshold.

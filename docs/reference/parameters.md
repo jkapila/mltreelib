@@ -29,7 +29,7 @@ Set the classification class count with `GrowthControl(n_classes=...)`. Existing
 
 | Parameter | Type | Default | Valid Range | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **`max_depth`** | `int` | `5` | `[1, 64]` | Maximum tree depth from root to any leaf. Set to `1` for decision stumps; increase to `8-12` to capture deep multi-way interactions. |
+| **`max_depth`** | `int \| None` | `6` | Non-negative integer or `None` | Maximum tree depth. `0` creates a single leaf. `None` removes the depth limit. Other stopping rules still apply. |
 | **`max_leaf_nodes`** | `int \| None` | `None` | `[2, \infty)` | Maximum number of terminal leaf nodes. If set, growth follows best-first priority queue until leaf limit is reached. |
 | **`min_rows`** | `int` | `50` | `[1, \infty)` | Minimum number of samples required to form a terminal leaf (`minbucket` in R / `min_child_samples` in LightGBM). Prevents overfitting to tiny sub-populations. |
 | **`minsplit`** | `int \| None` | `None` | `[2, \infty)` | Minimum number of samples required to attempt a split. If `None`, defaults to `2 * min_rows`. |
@@ -136,11 +136,11 @@ Defines the parametric or non-parametric local model fitted within each terminal
 | **`leaf_cols`** | `str` | `"all"` | `"all"`, `"path_used"` | Feature policy for leaf linear models. `"all"` fits over all features (with L1/L2 shrinkage); `"path_used"` restricts the leaf model strictly to features split along that leaf's ancestry path (winnowing). |
 | **`l1`** | `float` | `0.0` | `[0.0, \infty)` | Lasso regularization penalty on leaf linear coefficients. Drives irrelevant leaf weights strictly to zero. |
 | **`l2`** | `float` | `0.5` | `[0.0, \infty)` | Ridge regularization penalty on leaf linear coefficients. Stabilizes collinear inversion matrices in high-dimensional leaves. |
-| **`groups`** | `dict[str, list[int \| str]] \| None` | `None` | Disjoint coefficient groups | Group declarations for CCD group penalties. Members can use design indices (including `1` for the first feature after the intercept) or feature names supplied to `fit(col_names=...)`. The intercept is excluded and overlapping groups fail before fitting. |
-| **`group_l2`** | `float` | `0.0` | `[0.0, \infty)` | Group penalty multiplier. Non-empty groups or a positive value require `leaf_solver="ccd"`. |
+| **`groups`** | `dict[str, list[int \| str]] \| None` | `None` | Disjoint coefficient groups | Group declarations for CCD group penalties. Groups require a Gaussian linear leaf with `solver="auto"` or `solver="ccd"`; non-Gaussian linear leaves raise an error. Members can use design indices (including `1` for the first feature after the intercept) or feature names supplied to `fit(col_names=...)`. The intercept is excluded and overlapping groups fail before fitting. |
+| **`group_l2`** | `float` | `0.0` | `[0.0, \infty)` | Group penalty multiplier. A positive value requires coefficient groups and a Gaussian linear leaf. Explicit non-CCD solvers reject group controls. |
 | **`tau`** | `float` | `0.5` | `(0.0, 1.0)` | Quantile level when `leaf="quantile"`. Optimizes asymmetric pinball loss for conditional quantile forecasting. |
 | **`tweedie_p`** | `float` | `1.5` | `[1.0, 2.0]` | Power parameter $p$ for Tweedie exponential dispersion modeling. Ideal for zero-inflated insurance claims ($1 < p < 2$). |
-| **`tobit_threshold`** | `float` | `0.0` | $\mathbb{R}$ | Censoring threshold $y_c$ when `leaf_family="tobit"`. Models left-censored Gaussian variables via expectation-maximization. Also the threshold used by the `gain="tobit"` split criterion, which is a hurdle criterion (see [splitting criteria](../concepts/statistical-and-metric-splitting.md#the-tobit-gain-is-a-hurdle-criterion)). |
+| **`tobit_threshold`** | `float` | `0.0` | $\mathbb{R}$ | Censoring threshold $y_c$ when `leaf_family="tobit"`. Models left-censored Gaussian variables with error standard deviation fixed at 1. Also the threshold used by the `gain="tobit"` split criterion, which is a hurdle criterion (see [splitting criteria](../concepts/statistical-and-metric-splitting.md#the-tobit-gain-is-a-hurdle-criterion)). |
 | **`leaf_digest`** | `bool` | `True` | `True`, `False` | Maintains streaming $t$-digests in leaves. Enables fast empirical prediction intervals (`predict_interval(coverage=0.9)`) without distributional assumptions. |
 | **`mars_degree`** | `int` | `1` | `[1, 3]` | Maximum interaction degree for MARS spline hinge functions within leaves. |
 | **`mars_terms`** | `int` | `10` | `[2, 50]` | Maximum number of basis terms retained in leaf spline models. |

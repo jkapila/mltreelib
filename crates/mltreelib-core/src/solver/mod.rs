@@ -592,11 +592,29 @@ pub fn leaf_solver_diagnostic(
     }
 }
 
+pub(crate) fn check_group_family(
+    family: LeafFamily,
+    groups: Option<&[GroupSpec]>,
+    group_l2: f64,
+) -> Result<(), String> {
+    if (group_l2 > 0.0 || groups.is_some_and(|groups| !groups.is_empty()))
+        && !solver_capabilities(LeafSolver::Ccd).supported_families.contains(&family)
+    {
+        return Err("group penalties require the gaussian family with solver=\"ccd\"; groups need a Gaussian linear leaf".into());
+    }
+    Ok(())
+}
+
 pub(crate) fn check_group_solver(
     solver: LeafSolver,
     groups: Option<&[GroupSpec]>,
     group_l2: f64,
 ) -> Result<(), String> {
+    if group_l2 > 0.0 && !groups.is_some_and(|groups| {
+        groups.iter().any(|group| group.kind == GroupKind::CoefficientGroup)
+    }) {
+        return Err("group_l2 > 0 requires groups".into());
+    }
     if !matches!(solver, LeafSolver::Auto | LeafSolver::Ccd)
         && (groups.is_some_and(|g| !g.is_empty()) || group_l2 > 0.0)
     {
@@ -743,6 +761,7 @@ fn stochastic_start<D: DesignMatrix>(
 }
 
 fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput, String> {
+    check_group_family(problem.family, problem.groups.as_deref(), problem.group_l2)?;
     if problem.solver != LeafSolver::Auto {
         check_group_solver(problem.solver, problem.groups.as_deref(), problem.group_l2)?;
     }
@@ -1438,7 +1457,9 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 tol: 1e-7,
                 monotone: problem.monotone.to_vec(),
                 groups: view.groups().map(|groups| groups.to_vec()),
-                group_l2: problem.group_l2 * k,
+                group_l2: if view.groups().is_some_and(|groups| {
+                    groups.iter().any(|group| group.kind == GroupKind::CoefficientGroup)
+                }) { problem.group_l2 * k } else { 0.0 },
                 ..Default::default()
             };
             let (solution, convergence) =

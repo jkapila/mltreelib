@@ -29,7 +29,7 @@ fn one_solver_fits_different_leaf_kinds_under_same_settings() {
         ..Default::default()
     };
 
-    let linear = fit_leaf_model(&cols, &y, &w, &rows, &[], &[0], &control);
+    let linear = fit_leaf_model(&cols, &y, &w, &rows, &[], &[0], &control).unwrap();
     let linear_model = linear.linear.as_ref().expect("linear model");
     assert!(linear_model.intercept.is_finite());
     assert!(linear_model.coef[0].is_finite());
@@ -43,7 +43,7 @@ fn one_solver_fits_different_leaf_kinds_under_same_settings() {
     );
 
     control.leaf = LeafKind::Huber;
-    let huber = fit_leaf_model(&cols, &y, &w, &rows, &[], &[0], &control);
+    let huber = fit_leaf_model(&cols, &y, &w, &rows, &[], &[0], &control).unwrap();
     assert!((huber.center.expect("Huber center") - 5.0).abs() < 1e-7);
     assert_eq!(
         huber.solver_used,
@@ -93,7 +93,7 @@ fn unsupported_pairing_names_missing_capability() {
         l2: 0.0,
         ..Default::default()
     };
-    let leaf = fit_leaf_model(&cols, &y, &w, &rows, &[], &[0], &control);
+    let leaf = fit_leaf_model(&cols, &y, &w, &rows, &[], &[0], &control).unwrap();
     match leaf.solver_used {
         LeafSolverDiagnostic::Rejected { reason, .. } => {
             assert!(reason.contains("does not support L1 penalties"), "{reason}");
@@ -117,7 +117,7 @@ fn closed_form_leaf_accepts_solver_and_reports_not_applicable() {
         family: LeafFamily::Gaussian,
         ..Default::default()
     };
-    let leaf = fit_leaf_model(&cols, &y, &w, &rows, &[], &[0], &control);
+    let leaf = fit_leaf_model(&cols, &y, &w, &rows, &[], &[0], &control).unwrap();
 
     assert!((leaf.center.expect("mean center") - 5.0).abs() < 1e-12);
     assert_eq!(
@@ -142,7 +142,7 @@ fn existing_linear_fit_stays_numerically_unchanged() {
         l2: 0.0,
         ..Default::default()
     };
-    let leaf = fit_leaf_model(&cols, &y, &w, &rows, &[], &[0], &control);
+    let leaf = fit_leaf_model(&cols, &y, &w, &rows, &[], &[0], &control).unwrap();
     let model = leaf.linear.as_ref().expect("linear model");
 
     // Analytic OLS oracle for y = 2x.
@@ -163,7 +163,7 @@ fn old_leaf_snapshots_load_with_safe_diagnostic_defaults() {
         family: LeafFamily::Gaussian,
         ..Default::default()
     };
-    let leaf = fit_leaf_model(&cols, &y, &w, &rows, &[], &[0], &control);
+    let leaf = fit_leaf_model(&cols, &y, &w, &rows, &[], &[0], &control).unwrap();
     let mut value = serde_json::to_value(&leaf).expect("serialize leaf");
     let object = value.as_object_mut().expect("leaf object");
     object.remove("solver_used");

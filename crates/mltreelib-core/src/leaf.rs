@@ -744,11 +744,7 @@ impl LeafControl {
     /// Check that an explicitly selected optimizer applies to this leaf.
     pub fn validate_solver(&self) -> Result<(), String> {
         if self.leaf == LeafKind::Linear {
-            if (self.group_l2 > 0.0 || self.groups.as_ref().is_some_and(|g| !g.is_empty()))
-                && matches!(self.family, LeafFamily::NegativeBinomial | LeafFamily::Softmax)
-            {
-                return Err("group penalties require the gaussian family with solver=\"ccd\"".into());
-            }
+            crate::solver::check_group_family(self.family, self.groups.as_deref(), self.group_l2)?;
             if self.family == LeafFamily::NegativeBinomial
                 && !matches!(self.solver, LeafSolver::Auto | LeafSolver::Irls)
             {
@@ -1044,6 +1040,21 @@ pub(crate) fn prepare_leaf_design(
 
 /// Fit a leaf model on the specified rows and columns using `control`.
 pub fn fit_leaf_model(
+    cols: &[Vec<Option<f64>>],
+    y: &[f64],
+    w: &[f64],
+    rows: &[usize],
+    path: &[usize],
+    active: &[usize],
+    control: &LeafControl,
+) -> Result<LeafModel, String> {
+    if control.leaf == LeafKind::Linear {
+        crate::solver::check_group_family(control.family, control.groups.as_deref(), control.group_l2)?;
+    }
+    Ok(fit_leaf_model_unchecked(cols, y, w, rows, path, active, control))
+}
+
+fn fit_leaf_model_unchecked(
     cols: &[Vec<Option<f64>>],
     y: &[f64],
     w: &[f64],
@@ -2077,30 +2088,30 @@ pub fn fit_leaf_model(
                         })
                     }
                     Err(reason) => {
-                        if !matches!(solver_used, LeafSolverDiagnostic::Rejected { .. }) {
+                        let rejected = matches!(solver_used, LeafSolverDiagnostic::Rejected { .. });
+                        if !rejected {
                             solver_used = LeafSolverDiagnostic::Failed {
                                 solver: control.solver,
-                                reason: reason.clone(),
+                                reason,
                             };
                         }
-                        if is_special_linear {
+                        let ccd = family == LeafFamily::Gaussian && (control.solver == LeafSolver::Ccd
+                            || (control.solver == LeafSolver::Auto
+                                && (control.group_l2 > 0.0 || control.groups.as_ref().is_some_and(|groups| !groups.is_empty()))));
+                        if is_special_linear || (!rejected && ccd) {
                             None
                         } else {
                             Some(LinearModel {
                                 coef: vec![0.0; chosen.len()],
-                                na_coef: if any_missing {
-                                        vec![0.0; chosen.len()]
-                                    } else {
-                                        Vec::new()
-                                    },
+                                na_coef: if any_missing { vec![0.0; chosen.len()] } else { Vec::new() },
                                 feature_means: f_means.clone(),
                                 cols: chosen.clone(),
                                 intercept: f64::NAN,
                                 summary: None,
-            quantile_info: None,
-            convergence: None,
-            huber_info: None,
-                                                })
+                                quantile_info: None,
+                                convergence: None,
+                                huber_info: None,
+                            })
                         }
                     }
                 }
@@ -2388,6 +2399,6 @@ impl<'a> Grower<'a> {
     fn fit_leaf(&self, rows: &[usize], path: &[usize], digest: bool) -> LeafModel {
         let mut ctrl = LeafControl::from(self.params);
         ctrl.leaf_digest = digest;
-        fit_leaf_model(self.cols, self.y, self.w, rows, path, self.active, &ctrl)
+        fit_leaf_model_unchecked(self.cols, self.y, self.w, rows, path, self.active, &ctrl)
     }
 }

@@ -28,7 +28,7 @@ fn grouped_missing_indicator_is_penalized_in_fit() {
         .map(|i| Some(if i % 5 == 0 { 10.0 } else { 0.0 }))
         .collect();
     let p = ModelTreeParams {
-        max_depth: 0,
+        max_depth: Some(0),
         l2: 0.0,
         leaf_solver: LeafSolver::Ccd,
         leaf_na_policy: LeafNaPolicy::Indicator,
@@ -46,7 +46,7 @@ fn grouped_missing_indicator_is_penalized_in_fit() {
     assert_eq!(m.na_coef[0], 0.0);
 
     let p = ModelTreeParams {
-        max_depth: 0,
+        max_depth: Some(0),
         ..Default::default()
     };
     let mut x_subset = x.clone();
@@ -111,7 +111,7 @@ fn stump_is_global_ols() {
         y.push(Some(2.0 + 3.0 * a - b));
     }
     let p = ModelTreeParams {
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         l1: 0.0,
         l2: 0.0,
@@ -150,7 +150,7 @@ fn recovers_planted_split_and_leaf_models() {
         y.push(Some(yv));
     }
     let p = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 20,
         l1: 0.0,
         l2: 0.0,
@@ -204,7 +204,7 @@ fn path_used_leaves_are_piecewise_linear() {
         y.push(Some(yv));
     }
     let p = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         l1: 0.0,
         l2: 0.0,
@@ -251,7 +251,7 @@ fn na_direction_is_learned_from_the_gain() {
         y.push(Some(0.0));
     }
     let p = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         ..Default::default()
     };
@@ -285,7 +285,7 @@ fn na_indicator_makes_missingness_predictive() {
     x.push(vec![None]);
     y.push(None); // missing target -> the only dropped row
     let p = ModelTreeParams {
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         l1: 0.0,
         l2: 0.0,
@@ -309,7 +309,7 @@ fn predict_missing_on_no_na_leaf_does_not_panic() {
     let x: Vec<Vec<Option<f64>>> = (0..50).map(|i| vec![Some(i as f64)]).collect();
     let y: Vec<Option<f64>> = (0..50).map(|i| Some(2.0 * i as f64)).collect();
     let p = ModelTreeParams {
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         ..Default::default()
     };
@@ -331,7 +331,7 @@ fn weights_ignore_zero_weight_rows() {
     let mut w = vec![1.0; 100];
     w.push(0.0);
     let p = ModelTreeParams {
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         l1: 0.0,
         l2: 0.0,
@@ -354,7 +354,7 @@ fn weights_shift_the_fit() {
         .map(|i| if i < 50 { 1.0 } else { 0.01 })
         .collect();
     let p = ModelTreeParams {
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         l1: 0.0,
         l2: 0.0,
@@ -379,7 +379,7 @@ fn monotone_constraint_orders_predictions() {
         y.push(Some(2.0 * x0 + jitter));
     }
     let p = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 10,
         l1: 0.0,
         l2: 0.0,
@@ -410,7 +410,7 @@ fn monotone_constraint_orders_children() {
         .map(|i| Some(2.0 * (i % 20) as f64 / 20.0))
         .collect();
     let mut p = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 5,
         l1: 0.0,
         l2: 0.0,
@@ -443,7 +443,7 @@ fn monotone_constrains_linear_leaf_coefficients() {
         .map(|i| Some(-5.0 * (i % 20) as f64 / 20.0))
         .collect();
     let mut p = ModelTreeParams {
-        max_depth: 0, // single linear leaf: the whole effect lives in coefs
+        max_depth: Some(0), // single linear leaf: the whole effect lives in coefs
         min_rows: 5,
         l1: 0.0,
         l2: 0.0,
@@ -471,7 +471,7 @@ fn printer_matches_rpart_layout() {
     let x: Vec<Vec<Option<f64>>> = (0..4).map(|i| vec![Some(i as f64)]).collect();
     let y: Vec<Option<f64>> = vec![Some(0.0), Some(0.0), Some(1.0), Some(1.0)];
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 1,
         l1: 0.0,
         l2: 0.0,
@@ -490,7 +490,7 @@ fn dot_export_names_nodes_and_edges() {
     let x: Vec<Vec<Option<f64>>> = (0..4).map(|i| vec![Some(i as f64)]).collect();
     let y: Vec<Option<f64>> = vec![Some(0.0), Some(0.0), Some(1.0), Some(1.0)];
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 1,
         l1: 0.0,
         l2: 0.0,
@@ -522,7 +522,7 @@ fn test_numeric_split_boundary_display_matches_execution() {
         y.push(Some(10.0));
     }
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         ..Default::default()
     };
@@ -555,7 +555,7 @@ fn feature_importance_ranks_the_signal_column() {
         .collect();
     let y: Vec<Option<f64>> = (0..400).map(|i| Some(7.0 * (i % 40) as f64 / 40.0)).collect();
     let p = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 10,
         l1: 0.0,
         l2: 0.0,
@@ -588,7 +588,7 @@ fn break_down_telescopes_on_mean_and_linear_leaves() {
         .collect();
     for leaf in [LeafKind::Mean, LeafKind::Linear] {
         let p = ModelTreeParams {
-            max_depth: 3,
+            max_depth: Some(3),
             min_rows: 10,
             l1: 0.0,
             l2: 0.0,
@@ -617,7 +617,7 @@ fn break_down_attributes_the_step_column() {
         .map(|i| Some(if i % 20 > 10 { 8.0 } else { 0.0 }))
         .collect();
     let p = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         l1: 0.0,
         l2: 0.0,
@@ -649,7 +649,7 @@ fn interaction_groups_respected() {
         ));
     }
     let base = ModelTreeParams {
-        max_depth: 4,
+        max_depth: Some(4),
         min_rows: 10,
         l1: 0.0,
         l2: 0.0,
@@ -700,7 +700,7 @@ fn preselect_drops_junk_columns() {
         y.push(Some(4.0 * signal));
     }
     let p = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 10,
         l1: 0.0,
         l2: 0.0,
@@ -729,7 +729,7 @@ fn parallel_scan_is_deterministic() {
         y.push(Some((((i * 13) % 23) as f64) / 23.0));
     }
     let p = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 10,
         l1: 0.0,
         l2: 0.0,
@@ -752,7 +752,7 @@ fn min_rows_blocks_tiny_leaves() {
     let x: Vec<Vec<Option<f64>>> = (0..10).map(|i| vec![Some(i as f64)]).collect();
     let y: Vec<Option<f64>> = (0..10).map(|i| Some(i as f64)).collect();
     let p = ModelTreeParams {
-        max_depth: 4,
+        max_depth: Some(4),
         min_rows: 20,
         ..Default::default()
     };
@@ -783,7 +783,7 @@ fn categorical_split_partitions_levels() {
         }
     }
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         dtypes: vec![ColType::Categorical],
         ..Default::default()
@@ -811,7 +811,7 @@ fn categorical_single_vs_rest_stops_at_first_acceptable() {
         }
     }
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 3,
         dtypes: vec![ColType::Categorical],
         cat_search: CatSearch::SingleVsRest,
@@ -851,7 +851,7 @@ fn custom_gain_matches_builtin_entropy() {
         .map(|i| Some(if i % 4 < 2 { 0.0 } else { 1.0 }))
         .collect();
     let mut p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 2,
         ..Default::default()
     };
@@ -880,7 +880,7 @@ fn split_precision_grid_rounds_thresholds() {
         .collect();
     let y: Vec<Option<f64>> = (0..40).map(|i| Some(if i < 20 { 0.0 } else { 1.0 })).collect();
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 2,
         split_precision: Some(0.1),
         ..Default::default()
@@ -900,7 +900,7 @@ fn quantile_uses_leaf_digest_and_honors_lean_leaves() {
     let x: Vec<Vec<Option<f64>>> = (0..60).map(|i| vec![Some((i / 30) as f64)]).collect();
     let y: Vec<Option<f64>> = (0..60).map(|i| Some((i % 30) as f64)).collect();
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         ..Default::default()
     };
@@ -934,7 +934,7 @@ fn gain_ratio_sdr_twoing_find_the_regime_split() {
         GainFn::Twoing,
     ] {
         let p = ModelTreeParams {
-            max_depth: 1,
+            max_depth: Some(1),
             min_rows: 5,
             gain: gain.clone(),
             ..Default::default()
@@ -955,7 +955,7 @@ fn poisson_criterion_splits_counts() {
         .collect();
     let y: Vec<Option<f64>> = (0..60).map(|i| Some(if i < 30 { 1.0 } else { 8.0 })).collect();
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         gain: GainFn::Poisson,
         ..Default::default()
@@ -979,7 +979,7 @@ fn weights_change_the_split() {
         w.push(if i >= 10 { 50.0 } else { 1.0 });
     }
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 2,
         split_precision: None,
         ..Default::default()
@@ -1003,7 +1003,7 @@ fn imbalance_penalty_blocks_lopsided_splits() {
     x.push(vec![Some(9.0)]);
     y.push(Some(5.0));
     let base = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 2,
         split_precision: None,
         ..Default::default()
@@ -1043,7 +1043,7 @@ fn col_sample_is_deterministic_per_seed() {
         .collect();
     let y: Vec<Option<f64>> = (0..120).map(|i| Some((i / 10) as f64 * 2.0)).collect();
     let mk = |seed: u64| ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 3,
         col_sample: Some(0.25),
         seed,
@@ -1074,7 +1074,7 @@ fn bic_prune_shrinks_noisy_depth() {
         .map(|i| Some(((i * 7919) % 101) as f64 / 101.0))
         .collect();
     let base = ModelTreeParams {
-        max_depth: 4,
+        max_depth: Some(4),
         min_rows: 2,
         prune: PruneCost::None,
         cp_alpha: 0.0,
@@ -1111,7 +1111,7 @@ fn median_leaf_resists_outliers() {
         y.push(Some(if i < 20 { 5.0 } else if i < 39 { 6.0 } else { 100.0 }));
     }
     let base = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         ..Default::default()
     };
@@ -1140,7 +1140,7 @@ fn quantile_leaf_honors_tau() {
             &x,
             &yv,
             ModelTreeParams {
-                max_depth: 0,
+                max_depth: Some(0),
                 min_rows: 1,
                 leaf: LeafKind::Quantile(tau),
                 ..Default::default()
@@ -1163,7 +1163,7 @@ fn huber_leaf_sits_between_mean_and_median() {
             &x,
             &y,
             ModelTreeParams {
-                max_depth: 0,
+                max_depth: Some(0),
                 min_rows: 1,
                 leaf,
                 ..Default::default()
@@ -1203,7 +1203,7 @@ fn chow_gate_stops_noise_splits() {
     let y: Vec<Option<f64>> = (0..400).map(|i| Some(noise(i))).collect();
 
     let base = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 10,
         leaf: LeafKind::Mean,
         l2: 0.0,
@@ -1257,7 +1257,7 @@ fn chow_gate_allows_clear_regime() {
         &x,
         &y,
         ModelTreeParams {
-            max_depth: 3,
+            max_depth: Some(3),
             min_rows: 10,
             leaf: LeafKind::Mean,
             l2: 0.0,
@@ -1295,7 +1295,7 @@ fn bonferroni_gates_at_least_as_much() {
             &x,
             &y,
             ModelTreeParams {
-                max_depth: 3,
+                max_depth: Some(3),
                 min_rows: 10,
                 leaf: LeafKind::Mean,
                 l2: 0.0,
@@ -1333,7 +1333,7 @@ fn split_cols_restrict_split_search_only() {
         &x,
         &y,
         ModelTreeParams {
-            max_depth: 3,
+            max_depth: Some(3),
             min_rows: 10,
             l2: 0.0,
             split_cols: Some(vec![1]),
@@ -1366,7 +1366,7 @@ fn split_cols_excludes_the_signal_column() {
         &x,
         &y,
         ModelTreeParams {
-            max_depth: 3,
+            max_depth: Some(3),
             min_rows: 10,
             l2: 0.0,
             split_cols: Some(vec![0]),
@@ -1414,7 +1414,7 @@ fn honesty_fits_leaves_on_estimation_rows() {
             &x,
             &y,
             ModelTreeParams {
-                max_depth: 2,
+                max_depth: Some(2),
                 min_rows: 5,
                 l2: 0.0,
                 honesty,
@@ -1450,7 +1450,7 @@ fn honesty_fraction_controls_the_split() {
             &x,
             &y,
             ModelTreeParams {
-                max_depth: 2,
+                max_depth: Some(2),
                 min_rows: 10,
                 l2: 0.0,
                 honesty: true,
@@ -1494,7 +1494,7 @@ fn surrogate_routes_missing_rows() {
             x,
             &y,
             ModelTreeParams {
-                max_depth: 2,
+                max_depth: Some(2),
                 min_rows: 10,
                 leaf: LeafKind::Mean,
                 l2: 0.0,
@@ -1547,7 +1547,7 @@ fn surrogate_default_off_keeps_missing_left() {
         &x,
         &y,
         ModelTreeParams {
-            max_depth: 1,
+            max_depth: Some(1),
             min_rows: 10,
             leaf: LeafKind::Mean,
             l2: 0.0,
@@ -1578,7 +1578,7 @@ fn cp_pruning_sweeps_leaf_counts() {
             &x,
             &y,
             ModelTreeParams {
-                max_depth: 4,
+                max_depth: Some(4),
                 min_rows: 10,
                 leaf: LeafKind::Mean,
                 l2: 0.0,
@@ -1629,7 +1629,7 @@ fn integer_handler_scans_exact_uniques() {
             &x,
             &y,
             ModelTreeParams {
-                max_depth: 1,
+                max_depth: Some(1),
                 min_rows: 5,
                 leaf: LeafKind::Mean,
                 l2: 0.0,
@@ -1666,7 +1666,7 @@ fn leaf_cap_bounds_leaves_exactly() {
             &x,
             &y,
             ModelTreeParams {
-                max_depth: 6,
+                max_depth: Some(6),
                 min_rows: 5,
                 leaf: LeafKind::Mean,
                 l2: 0.0,
@@ -1692,7 +1692,7 @@ fn min_trio_gates_split_eligibility() {
             &x,
             &y,
             ModelTreeParams {
-                max_depth: 3,
+                max_depth: Some(3),
                 min_rows: 5,
                 leaf: LeafKind::Mean,
                 l2: 0.0,
@@ -1734,7 +1734,7 @@ fn purity_gate_stops_noisy_pure_nodes() {
             &x,
             &y,
             ModelTreeParams {
-                max_depth: 3,
+                max_depth: Some(3),
                 min_rows: 5,
                 leaf: LeafKind::Mean,
                 l2: 0.0,
@@ -1768,7 +1768,7 @@ fn purity_gate_cv_and_tail_quantile_extrema_protection() {
         &x,
         &y,
         ModelTreeParams {
-            max_depth: 3,
+            max_depth: Some(3),
             min_rows: 5,
             leaf: LeafKind::Mean,
             purity_gate: Some(0.05),
@@ -1784,7 +1784,7 @@ fn purity_gate_cv_and_tail_quantile_extrema_protection() {
         &x,
         &y,
         ModelTreeParams {
-            max_depth: 3,
+            max_depth: Some(3),
             min_rows: 5,
             leaf: LeafKind::Mean,
             purity_gate: Some(0.05),
@@ -1801,7 +1801,7 @@ fn purity_gate_cv_and_tail_quantile_extrema_protection() {
         &x,
         &y,
         ModelTreeParams {
-            max_depth: 3,
+            max_depth: Some(3),
             min_rows: 5,
             leaf: LeafKind::Mean,
             purity_gate: Some(0.05),
@@ -1838,7 +1838,7 @@ fn preselect_family_screens_noise_columns() {
             &x,
             &y,
             ModelTreeParams {
-                max_depth: 2,
+                max_depth: Some(2),
                 min_rows: 5,
                 leaf: LeafKind::Mean,
                 l2: 0.0,
@@ -2324,7 +2324,7 @@ fn oracle_agrees_on_random_signal() {
         oracle_best_split(&x, &y, &w, &dtypes, None, 5, 0.0, 0.0, 0.0);
 
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         minprob: 0.0,
         l1: 0.0,
@@ -2376,7 +2376,7 @@ fn oracle_agrees_with_missing_weights_and_grid() {
         oracle_best_split(&x, &y, &w, &dtypes, Some(0.25), 8, 0.0, 0.0, 0.0);
 
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 8,
         minprob: 0.0,
         l1: 0.0,
@@ -2428,7 +2428,7 @@ fn oracle_agrees_on_collinear_ridge() {
         oracle_best_split(&x, &y, &w, &dtypes, None, 5, 0.02, 0.0, 0.5);
 
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         minprob: 0.02,
         l1: 0.0,
@@ -2469,7 +2469,7 @@ fn oracle_agrees_with_elastic_net() {
         oracle_best_split(&x, &y, &w, &dtypes, None, 5, 0.0, 0.3, 0.5);
 
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         minprob: 0.0,
         l1: 0.3,
@@ -2536,7 +2536,7 @@ fn oracle_agrees_on_categorical_split() {
     let oracle_gain = wyl * wyl / wl + wyr * wyr / wr - wyt * wyt / wt;
 
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         minprob: 0.0,
         l1: 0.0,
@@ -2566,7 +2566,7 @@ fn binomial_grouped_mle_recovers_log_odds_with_case_weights() {
     let tree = ModelTree::fit_weighted(
         &x, &y, &[3.0, 1.0, 1.0, 3.0],
         ModelTreeParams {
-            max_depth: 0, min_rows: 1, l1: 0.0, l2: 0.0,
+            max_depth: Some(0), min_rows: 1, l1: 0.0, l2: 0.0,
             leaf_family: LeafFamily::Binomial,
             ..Default::default()
         },
@@ -2593,7 +2593,7 @@ fn poisson_grouped_mle_recovers_log_rate_and_missing_indicator() {
     let tree = ModelTree::fit_weighted(
         &x, &y, &[1.0, 1.0, 1.0, 2.0, 1.0, 1.0],
         ModelTreeParams {
-            max_depth: 0, min_rows: 1, l1: 0.0, l2: 0.0,
+            max_depth: Some(0), min_rows: 1, l1: 0.0, l2: 0.0,
             leaf_family: LeafFamily::Poisson,
             leaf_na_policy: mltreelib_core::leaf::LeafNaPolicy::Indicator,
             ..Default::default()
@@ -2622,7 +2622,7 @@ fn family_pure_targets_and_separation_produce_finite_response_means() {
         let tree = ModelTree::fit(
             &x, &vec![Some(target); x.len()],
             ModelTreeParams {
-                max_depth: 0, min_rows: 1, l1: 0.0, l2: 0.0,
+                max_depth: Some(0), min_rows: 1, l1: 0.0, l2: 0.0,
                 leaf_family: family, ..Default::default()
             },
         ).unwrap();
@@ -2636,7 +2636,7 @@ fn family_pure_targets_and_separation_produce_finite_response_means() {
     let y: Vec<_> = (0..20).map(|i| Some((i / 10) as f64)).collect();
     let tree = ModelTree::fit(
         &x, &y, ModelTreeParams {
-            max_depth: 0, min_rows: 1, l1: 0.0, l2: 0.0,
+            max_depth: Some(0), min_rows: 1, l1: 0.0, l2: 0.0,
             leaf_family: LeafFamily::Binomial, ..Default::default()
         },
     ).unwrap();
@@ -2660,7 +2660,7 @@ fn family_constant_predictions_and_conditional_cdfs_stay_on_response_scale() {
     ] {
         let tree = ModelTree::fit(
             &x, &y, ModelTreeParams {
-                max_depth: 0, min_rows: 1, leaf: LeafKind::Mean,
+                max_depth: Some(0), min_rows: 1, leaf: LeafKind::Mean,
                 leaf_family: family, ..Default::default()
             },
         ).unwrap();
@@ -2688,7 +2688,7 @@ fn family_linear_penalties_and_monotone_constraints_are_effective() {
     ] {
         let fit = |l1, l2, mono| {
             ModelTree::fit_weighted(&x, &y, &w, ModelTreeParams {
-                max_depth: 0, min_rows: 1, l1, l2, monotone: mono,
+                max_depth: Some(0), min_rows: 1, l1, l2, monotone: mono,
                 leaf_family: family, ..Default::default()
             }).unwrap()
         };
@@ -2712,7 +2712,7 @@ fn family_leaf_column_policies_control_link_scale_design() {
     let y = vec![Some(0.0), Some(1.0), Some(0.0), Some(1.0)];
     for policy in [LeafCols::All, LeafCols::PathUsed] {
         let tree = ModelTree::fit_weighted(&x, &y, &[3.0, 1.0, 1.0, 3.0], ModelTreeParams {
-            max_depth: 0, min_rows: 1, l1: 0.0, l2: 0.0,
+            max_depth: Some(0), min_rows: 1, l1: 0.0, l2: 0.0,
             leaf_family: LeafFamily::Binomial, leaf_cols: policy,
             ..Default::default()
         }).unwrap();
@@ -2767,7 +2767,7 @@ fn family_numeric_deviance_scan_matches_weighted_brute_force_with_missing_direct
         let tree = ModelTree::fit_weighted(
             &x, &y.iter().copied().map(Some).collect::<Vec<_>>(), &w,
             ModelTreeParams {
-                max_depth: 1, min_rows: 1, minprob: 0.0, split_precision: None,
+                max_depth: Some(1), min_rows: 1, minprob: 0.0, split_precision: None,
                 leaf: LeafKind::Mean, leaf_family: family, gain: GainFn::Deviance,
                 prune: PruneCost::None, ..Default::default()
             },
@@ -2798,7 +2798,7 @@ fn family_categorical_linear_deviance_refits_link_models() {
         }
     }
     let tree = ModelTree::fit_weighted(&x, &y, &w, ModelTreeParams {
-        max_depth: 1, min_rows: 1, minprob: 0.0,
+        max_depth: Some(1), min_rows: 1, minprob: 0.0,
         l1: 0.0, l2: 0.0, split_cols: Some(vec![0]),
         dtypes: vec![ColType::Categorical, ColType::Float],
         leaf_family: LeafFamily::Binomial, gain: GainFn::Deviance,
@@ -2829,7 +2829,7 @@ fn family_cp_pruning_uses_deviance_not_squared_error() {
     // deviance reduction is 16*(ln2+.25ln.25+.75ln.75) = 2.09299...
     for (alpha, expected_leaves) in [(1.0, 2), (3.0, 1)] {
         let tree = ModelTree::fit_weighted(&x, &y, &[3.0, 1.0, 1.0, 3.0], ModelTreeParams {
-            max_depth: 1, min_rows: 1, minprob: 0.0,
+            max_depth: Some(1), min_rows: 1, minprob: 0.0,
             leaf: LeafKind::Mean, leaf_family: LeafFamily::Binomial,
             gain: GainFn::Deviance, prune: PruneCost::Cp, cp_alpha: alpha,
             split_precision: None, ..Default::default()
@@ -2847,7 +2847,7 @@ fn family_honesty_fits_estimation_distribution_and_predictions() {
             (i % 5 == 0) as u8 as f64
         } else { (i % 7) as f64 })).collect();
         let params = ModelTreeParams {
-            max_depth: 0, min_rows: 2, honesty: true, honesty_fraction: 0.25,
+            max_depth: Some(0), min_rows: 2, honesty: true, honesty_fraction: 0.25,
             leaf: LeafKind::Mean, leaf_family: family,
             ..Default::default()
         };
@@ -2871,7 +2871,7 @@ fn family_numerical_failure_is_reported_instead_of_a_successful_constant_fit() {
         (LeafFamily::Poisson, vec![Some(1.0), Some(4.0)]),
     ] {
         assert!(ModelTree::fit(&x, &y, ModelTreeParams {
-            max_depth: 0, min_rows: 1, l1: 0.0, l2: 0.0,
+            max_depth: Some(0), min_rows: 1, l1: 0.0, l2: 0.0,
             leaf_family: family, ..Default::default()
         }).is_err(), "{family:?} must report an unrepresentable fit");
     }
@@ -2890,7 +2890,7 @@ fn poisson_numeric_linear_deviance_refits_and_selects_missing_direction() {
     ];
     let y = vec![Some(1.0), Some(4.0), Some(4.0), Some(1.0), Some(1.0), Some(4.0)];
     let tree = ModelTree::fit_weighted(&x, &y, &[2.0, 2.0, 1.0, 1.0, 3.0, 3.0], ModelTreeParams {
-        max_depth: 1, min_rows: 1, minprob: 0.0,
+        max_depth: Some(1), min_rows: 1, minprob: 0.0,
         l1: 0.0, l2: 0.0, split_cols: Some(vec![0]), split_precision: None,
         leaf_family: LeafFamily::Poisson, gain: GainFn::Deviance,
         prune: PruneCost::None, split_eval: SplitEval::Exhaustive, leaf_na_policy: mltreelib_core::leaf::LeafNaPolicy::Indicator, ..Default::default()
@@ -2919,7 +2919,7 @@ fn apply_and_leaf_samples_index_every_row() {
         .map(|i| Some(if i < 10 { 0.0 } else { 10.0 }))
         .collect();
     let tree = ModelTree::fit(&x, &y, ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -2963,7 +2963,7 @@ fn predict_interval_and_label_work_as_expected() {
         .collect();
 
     let tree_bin = ModelTree::fit(&x, &y_bin, ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 10,
         leaf_family: LeafFamily::Binomial,
         prune: PruneCost::None,
@@ -2984,7 +2984,7 @@ fn predict_interval_and_label_work_as_expected() {
         .map(|i| Some((i as f64) * 2.0))
         .collect();
     let tree_reg = ModelTree::fit(&x, &y_reg, ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 10,
         leaf_digest: true,
         prune: PruneCost::None,
@@ -3011,7 +3011,7 @@ fn surrogate_search_guarded_when_no_missing_values() {
         .collect();
 
     let tree = ModelTree::fit(&x_clean, &y, ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 10,
         maxsurrogate: 2,
         ..Default::default()
@@ -3036,7 +3036,7 @@ fn retrain_refits_leaves_without_modifying_topology() {
         .collect();
 
     let mut tree = ModelTree::fit(&x, &y, ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 10,
         leaf: LeafKind::Linear,
         l2: 1e-3,
@@ -3093,7 +3093,7 @@ fn softmax_stump_predicts_probabilities_and_classes() {
         &x,
         &y,
         ModelTreeParams {
-            max_depth: 0,
+            max_depth: Some(0),
             leaf: LeafKind::Mean,
             leaf_family: LeafFamily::Softmax,
             n_classes: Some(3),
@@ -3132,7 +3132,7 @@ fn survival_stump_computes_nelson_aalen_and_kaplan_meier() {
         &x,
         &times,
         ModelTreeParams {
-            max_depth: 0,
+            max_depth: Some(0),
             leaf: LeafKind::Mean,
             leaf_family: LeafFamily::Survival,
             events: Some(events),
@@ -3178,7 +3178,7 @@ fn heteroscedastic_stump_estimates_location_and_scale() {
         &x,
         &y,
         ModelTreeParams {
-            max_depth: 0,
+            max_depth: Some(0),
             leaf: LeafKind::Mean,
             leaf_family: LeafFamily::Heteroscedastic,
             ..Default::default()
@@ -3212,7 +3212,7 @@ fn treeshap_satisfies_efficiency_and_dummy_property() {
 
     for leaf in [LeafKind::Mean, LeafKind::Linear] {
         let p = ModelTreeParams {
-            max_depth: 3,
+            max_depth: Some(3),
             min_rows: 10,
             l1: 0.0,
             l2: 0.0,
@@ -3260,7 +3260,7 @@ fn treeshap_multi_split_same_feature_satisfies_efficiency() {
         y.push(Some(if a > 0.6 { 10.0 } else if a > 0.3 { 5.0 } else if b > 0.5 { 2.0 } else { 0.0 }));
     }
     let p = ModelTreeParams {
-        max_depth: 4,
+        max_depth: Some(4),
         min_rows: 10,
         leaf: LeafKind::Mean,
         ..Default::default()
@@ -3305,7 +3305,7 @@ fn causal_tree_splits_on_treatment_heterogeneity_and_predicts_uplift() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         leaf: LeafKind::Mean,
         gain: GainFn::Causal,
@@ -3336,7 +3336,7 @@ fn test_distributional_split_criteria() {
         .map(|i| Some(if i < 30 { if i % 5 == 0 { 1.5 } else { 0.0 } } else { 12.0 + (i % 3) as f64 }))
         .collect();
     let p_tweedie = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         gain: GainFn::Tweedie { p: 1.5 },
         ..Default::default()
@@ -3352,7 +3352,7 @@ fn test_distributional_split_criteria() {
         })
         .collect();
     let p_hetero = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         gain: GainFn::Heteroscedastic,
         prune: PruneCost::None,
@@ -3366,7 +3366,7 @@ fn test_distributional_split_criteria() {
         .map(|i| Some(if i < 30 { 0.0 } else { 2.0 + (i as f64) * 0.2 }))
         .collect();
     let p_tobit = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         gain: GainFn::Tobit { threshold: 0.0 },
         prune: PruneCost::None,
@@ -3380,7 +3380,7 @@ fn test_distributional_split_criteria() {
         .map(|i| Some(if i < 30 { 10.0 + (i % 2) as f64 * 0.1 } else { 1.0 + (i % 2) as f64 * 3.0 }))
         .collect();
     let p_cv = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         gain: GainFn::Cv,
         prune: PruneCost::None,
@@ -3394,7 +3394,7 @@ fn test_distributional_split_criteria() {
         .map(|i| Some(if i < 30 { -0.8 } else { 0.8 }))
         .collect();
     let p_mart = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         gain: GainFn::Martingale,
         prune: PruneCost::None,
@@ -3417,7 +3417,7 @@ fn test_training_telemetry_verbosity_levels() {
 
     // 1. verbose = 0: retain convergence data without progress messages
     let p0 = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         verbose: 0,
         ..Default::default()
@@ -3429,7 +3429,7 @@ fn test_training_telemetry_verbosity_levels() {
 
     // 2. verbose = 1: depth progress, fit start, and fit complete
     let p1 = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         verbose: 1,
         ..Default::default()
@@ -3451,7 +3451,7 @@ fn test_training_telemetry_verbosity_levels() {
 
     // 3. verbose = 2: per-node splits, winning features, and leaf records
     let p2 = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         verbose: 2,
         ..Default::default()
@@ -3475,7 +3475,7 @@ fn test_training_telemetry_verbosity_levels() {
         .map(|i| Some(if i < 50 { 0.0 } else { 1.0 }))
         .collect();
     let p3 = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 10,
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Binomial,
@@ -3507,7 +3507,7 @@ fn test_modern_leaf_solvers_lbfgs_and_ccd() {
 
     // 1. Test LeafSolver::Lbfgs on Binomial linear leaf
     let p_lbfgs = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 20,
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Binomial,
@@ -3522,7 +3522,7 @@ fn test_modern_leaf_solvers_lbfgs_and_ccd() {
 
     // 2. Test LeafSolver::Ccd on Gaussian linear leaf with L1 penalty
     let p_ccd = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 20,
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Gaussian,
@@ -3557,7 +3557,7 @@ fn test_streaming_multiclass_histogram_optimization() {
 
     // Fit with Gini criterion and streaming multiclass histogram
     let params_gini = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 15,
         leaf: LeafKind::Mean,
         gain: GainFn::Gini,
@@ -3569,7 +3569,7 @@ fn test_streaming_multiclass_histogram_optimization() {
 
     // Fit with Entropy criterion
     let params_entropy = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 15,
         leaf: LeafKind::Mean,
         gain: GainFn::Entropy,
@@ -3608,7 +3608,7 @@ fn test_hierarchical_leaf_shrinkage() {
         &x,
         &y,
         ModelTreeParams {
-            max_depth: 1,
+            max_depth: Some(1),
             min_rows: 10,
             leaf: LeafKind::Linear,
             shrinkage: 0.0,
@@ -3622,7 +3622,7 @@ fn test_hierarchical_leaf_shrinkage() {
         &x,
         &y,
         ModelTreeParams {
-            max_depth: 1,
+            max_depth: Some(1),
             min_rows: 10,
             leaf: LeafKind::Linear,
             shrinkage: 100.0,
@@ -3670,7 +3670,7 @@ fn test_leaf_na_policy_drop_fallback() {
     }
 
     let p = ModelTreeParams {
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         l1: 0.0,
         l2: 0.0,
@@ -3719,7 +3719,7 @@ fn test_leaf_na_policy_impute_local() {
     }
 
     let p = ModelTreeParams {
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         l1: 0.0,
         l2: 0.0,
@@ -3748,7 +3748,7 @@ fn report_reflects_fitted_loss_convergence_and_controls() {
     let p = ModelTreeParams {
         leaf: LeafKind::Linear,
         l2: 0.0,
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -3771,7 +3771,7 @@ fn report_reflects_fitted_loss_convergence_and_controls() {
         leaf_family: LeafFamily::Quantile,
         tau: 0.9,
         l2: 0.0,
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -3828,7 +3828,7 @@ fn causal_linear_honors_design_controls_scale_and_honesty() {
         leaf: LeafKind::Linear,
         l2: 0.0,
         l1: 0.0,
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 4,
         prune: PruneCost::None,
         treatments: Some(tr.clone()),
@@ -3867,7 +3867,7 @@ fn causal_linear_honors_design_controls_scale_and_honesty() {
             Some(tv * (if x0 > 0.0 { 10.0 + x0 } else { -10.0 + x0 }) + 0.1 * x1)
         })
         .collect();
-    p_path.max_depth = 1;
+    p_path.max_depth = Some(1);
     let t_path_d1 = ModelTree::fit(&x2, &y2, p_path).unwrap();
     let leaf0_tau = t_path_d1.leaves()[0].0.causal.as_ref().unwrap().tau_linear.as_ref().unwrap();
     assert!(leaf0_tau.cols.iter().all(|&c| c == 0), "unused col 1 must be excluded: {:?}", leaf0_tau.cols);
@@ -3978,7 +3978,7 @@ fn inference_matches_fisher_for_unpenalized_glms_and_suppresses_penalized_singul
         leaf_family: LeafFamily::Binomial,
         l2: 0.0,
         l1: 0.0,
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -4057,7 +4057,7 @@ fn inference_matches_fisher_for_unpenalized_glms_and_suppresses_penalized_singul
             leaf_family: LeafFamily::Gaussian,
             l2: 0.0,
             l1: 0.0,
-            max_depth: 0,
+            max_depth: Some(0),
             min_rows: 5,
             prune: PruneCost::None,
             ..Default::default()
@@ -4091,7 +4091,7 @@ fn inference_matches_fisher_for_unpenalized_glms_and_suppresses_penalized_singul
         leaf_family: LeafFamily::Gaussian,
         l2: 0.0,
         l1: 0.0,
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -4117,7 +4117,7 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
         leaf_family: LeafFamily::Quantile,
         tau: 0.75,
         l2: 0.0,
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -4143,7 +4143,7 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Huber,
         l2: 0.0,
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -4167,7 +4167,7 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
     let p_mars = ModelTreeParams {
         leaf: LeafKind::Mars,
         mars_degree: 2,
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -4191,7 +4191,7 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
     let p_mars_sub = ModelTreeParams {
         leaf: LeafKind::Mars,
         leaf_cols: LeafCols::PathUsed,
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -4205,7 +4205,7 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
     let p_knn = ModelTreeParams {
         leaf: LeafKind::Knn,
         knn_k: 3,
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -4230,7 +4230,7 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
         leaf_family: LeafFamily::Softmax,
         n_classes: Some(3),
         knn_k: 3,
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -4250,7 +4250,7 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Softmax,
         n_classes: Some(3),
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -4265,7 +4265,7 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
     let p_het = ModelTreeParams {
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Heteroscedastic,
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -4285,7 +4285,7 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
         leaf_family: LeafFamily::Survival,
         gain: GainFn::LogRank,
         events: Some(ev_surv),
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -4307,7 +4307,7 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
         treatments: Some(tr_c),
         honesty: true,
         honesty_fraction: 0.5,
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         prune: PruneCost::None,
         ..Default::default()
@@ -4358,7 +4358,7 @@ fn na_leaf_data(n_missing: usize) -> (Vec<Vec<Option<f64>>>, Vec<Option<f64>>) {
 
 fn na_params(policy: mltreelib_core::leaf::LeafNaPolicy) -> ModelTreeParams {
     ModelTreeParams {
-        max_depth: 0,
+        max_depth: Some(0),
         min_rows: 5,
         l1: 0.0,
         l2: 0.0,
@@ -4395,7 +4395,7 @@ fn grouped_drop_fallback_maps_reduced_columns() {
         .map(|i| Some(2.0 * (i % 11) as f64 + 3.0 * (i % 13) as f64))
         .collect();
     let p = ModelTreeParams {
-        max_depth: 0,
+        max_depth: Some(0),
         leaf_solver: LeafSolver::Ccd,
         l2: 0.0,
         groups: Some(vec![GroupSpec::new(
@@ -4424,7 +4424,7 @@ fn grouped_path_leaves_map_surviving_columns() {
         .collect();
     let y: Vec<_> = (0..200).map(|i| Some(20.0 * (i % 2) as f64)).collect();
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 10,
         leaf_cols: LeafCols::PathUsed,
         leaf_solver: LeafSolver::Ccd,
@@ -4456,7 +4456,7 @@ fn grouped_path_leaves_skip_empty_groups() {
         .collect();
     let y: Vec<_> = (0..200).map(|i| Some(3.0 * i as f64 / 20.0)).collect();
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 10,
         leaf_cols: LeafCols::PathUsed,
         leaf_solver: LeafSolver::Ccd,
@@ -4492,7 +4492,7 @@ fn grouped_leaf_drops_a_wholly_missing_member() {
         .map(|i| Some(100.0 * (i / 200) as f64 + 2.0 * (i % 11) as f64 + 3.0 * (i % 13) as f64))
         .collect();
     let p = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 20,
         leaf_solver: LeafSolver::Ccd,
         l2: 0.0,
@@ -4601,7 +4601,7 @@ fn non_finite_targets_are_dropped_like_nan() {
         x.push(vec![Some(0.5)]);
         y.push(Some(bad));
     }
-    let p = ModelTreeParams { max_depth: 0, min_rows: 5, ..Default::default() };
+    let p = ModelTreeParams { max_depth: Some(0), min_rows: 5, ..Default::default() };
     let tree = ModelTree::fit(&x, &y, p).unwrap();
     assert_eq!(tree.leaves()[0].1, 100, "non-finite targets must be dropped");
 }
