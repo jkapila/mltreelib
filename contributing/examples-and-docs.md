@@ -71,6 +71,7 @@ uv run python scripts/docs/run_snippets.py --check
 uv run python scripts/docs/check_nav.py
 uv run python scripts/docs/check_benchmarks.py
 uv run zensical build
+uv run python scripts/docs/time_examples.py             # record timings on a quiet machine
 uv run python scripts/docs/gen_examples_gallery.py      # after adding or editing an example
 uv run python scripts/generate_sitemap_and_aeo.py       # sitemap and llms files
 ```

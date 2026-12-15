@@ -60,7 +60,7 @@ When a continuous response is censored below threshold $c$ (e.g., hours worked o
 
 $$y_i^* = \mathbf{x}_i^T \boldsymbol{\beta} + \epsilon_i, \quad \epsilon_i \sim \mathcal{N}(0, \sigma^2), \quad y_i = \max(y_i^*, c)$$
 
-Standard Ordinary Least Squares (OLS) suffers from severe downward **attenuation bias** because it treats corner zeros as uncensored linear observations. The Tobit leaf maximizes the exact censored log-likelihood:
+Standard Ordinary Least Squares (OLS) treats corner zeros as uncensored linear observations. The Tobit leaf fits the censored log-likelihood:
 
 $$\ln L = \sum_{y_i = c} \ln\left[ 1 - \Phi\left(\frac{\mathbf{x}_i^T \boldsymbol{\beta} - c}{\sigma}\right) \right] + \sum_{y_i > c} \left[ -\ln(\sigma) + \ln \phi\left(\frac{y_i - \mathbf{x}_i^T \boldsymbol{\beta}}{\sigma}\right) \right]$$
 
@@ -89,11 +89,8 @@ We evaluate all four families on canonical domain benchmarks using [`benchmarks/
 
 ### D. Tobit on Mroz Female Labor Force Participation (753 Women)
 - **Problem**: Annual hours worked (43.2% of women report 0 hours; corner solution at 0).
-- **OLS vs Tobit Attenuation Face-Off**:
-  - Standard OLS flattens regression slopes toward zero due to corner zeros.
-  - In Leaf 0 ($n=233$), OLS attenuation is 39.7% on young children (`kidslt6`), 50.7% on non-wife income (`nwifeinc`), and 92.2% on experience (`exper`).
-  - In Leaf 1 ($n=201$), OLS attenuation on experience is 60.8%.
-  - **Attenuation Correction**: The Tobit leaf fits a censored likelihood with $\sigma=1$. It does not guarantee unbiased recovery.
+- **OLS and Tobit comparison**: The reported Leaf 1 experience difference is 60.7% in the script output. This compares coefficient magnitudes across two fits; it does not measure bias. The fits can also have opposite signs: one reported experience coefficient is Tobit -35 and OLS +2.8.
+- The benchmark uses raw hours and fixes $\sigma=1$ hour. In thousands of hours, that scale is 0.001. A fit with $\sigma=1$ on thousands of hours is a different model. Neither comparison establishes unbiased recovery.
 
 | Family | Benchmark Dataset | Sample ($N$) | Response Support | Key Empirical Finding |
 | :--- | :--- | :---: | :--- | :--- |
@@ -143,7 +140,7 @@ pred_charges = gamma_tree.predict(X_test)
 
 Classical decision trees minimize squared error (SSE) under the implicit assumption of homoscedastic Gaussian noise. Real-world business outcomes routinely violate this assumption:
 - **Zero-Mass & Positive Skew**: Insurance claim amounts, operational losses, and customer lifetime spend have a point mass at zero and heavy positive tails.
-- **Censored Boundaries**: Sensor readings, wage hours, and follow-up clinical durations are truncated or floored at a boundary $c$. Standard OLS suffers severe **attenuation bias** towards zero.
+- **Censored Boundaries**: Sensor readings, wage hours, and follow-up clinical durations are truncated or floored at a boundary $c$. OLS treats the boundary values as uncensored observations.
 - **Regime Volatility Shifts**: Financial returns, algorithmic latencies, and machine vibrations exhibit shifts in variance with zero change in the conditional mean ($\Delta \mu = 0$).
 
 `mltreelib` supports generalized distributional leaves and split gains directly in Rust:
@@ -236,7 +233,7 @@ Top Tree Split: {'col': 'vehicle_age', 'threshold': 11.611, 'missing_left': True
 
 ### 2. Tobit Regression Leaves with a Fixed Error Scale
 
-When a response variable is censored at threshold $c$ (e.g. non-working hours in the Mroz labor survey where 43.2% of women report hours $= 0$), standard OLS underestimates the true latent slopes by **33% to 46%** (attenuation bias).
+When a response variable is censored at threshold $c$, OLS and Tobit fit different models. The Mroz survey includes 43.2% zero-hour observations.
 
 The Tobit model assumes a latent variable $y^* = \mathbf{x}^\top \boldsymbol{\beta} + \epsilon$ with observed outcome $y = \max(y^*, c)$. `mltreelib` fixes $\sigma=1$ and fits the censored likelihood:
 

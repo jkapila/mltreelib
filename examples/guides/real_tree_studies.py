@@ -1,4 +1,8 @@
-"""Reproduce the held-out case studies in the practical guides and blog."""
+"""Reproduce the held-out case studies in the practical guides and blog.
+
+Usage:
+    uv run python examples/guides/real_tree_studies.py wine credit aps diamonds concrete housing
+"""
 import argparse
 import shutil
 import subprocess

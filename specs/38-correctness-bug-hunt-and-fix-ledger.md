@@ -91,7 +91,7 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 | B-46 | #62 | tree growth | `max_depth=None` removes the depth guard while other stopping rules remain active | Fixed | ☑ | ☑ | |
 | B-47 | — | grouped CCD | `group_l2 > 0` without coefficient groups now raises an error | Fixed | ☑ | ☑ | |
 | B-48 | — | grouped CCD | `solver="auto"` with group controls could fit Gaussian loss for a non-Gaussian linear leaf; it now raises an error | Fixed | ☐ | ☑ | |
-| B-49 | — | Tobit scale | Tobit linear leaves fix sigma at 1. Estimate sigma as a future option. | Open | ☐ | ☐ | |
+| B-49 | — | Tobit scale | Tobit linear leaves fix sigma at 1. Estimate sigma as a future option. With target noise about 5, 15 of 298 fits reported convergence at an objective 2–14 units worse than the true maximum; 2 of 300 failed to fit. The 1e-12 CDF floor is a likely cause. v0.4.22 behaves the same. | Open | ☐ | ☐ | |
 | B-50 | — | deep trees | `extract_rules` can crash near depth 1200; saving rejects depth above 512. Both also occur in v0.4.22 with large integer `max_depth`. Ordinary data reached depth 66 at most. | Open | ☐ | ☐ | |
 
 New hunt findings become rows only after a reproduction or an independent check. A hunt finding becomes a row only after a reproduction or an independent check.

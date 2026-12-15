@@ -176,7 +176,7 @@ def generate_scikit_learn_style_gallery():
     # 6. Tobit Censored Regression
     ax6 = axes[1, 2]
     latent_y = 2.0 * eta
-    sigma_err = 2.0
+    sigma_err = 1.0
     # Expected observed value E[Y] = Phi(X*b / sigma)*X*b + sigma*phi(X*b / sigma)
     from math import exp, pi, sqrt
     def norm_pdf(z): return exp(-0.5 * z * z) / sqrt(2.0 * pi)
