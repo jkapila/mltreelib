@@ -47,7 +47,7 @@ Governs candidate generation, feature subsampling, and candidate evaluations.
 | :--- | :--- | :--- | :--- | :--- |
 | **`gain`** | `str \| None` | `None` | `"entropy"`, `"gini"`, `"variance"` | Split evaluation objective. If `None`, automatically resolves to `"entropy"` for classification and `"variance"` for regression. |
 | **`split_eval`** | `str` | `"fast"` | `"fast"`, `"histogram"`, `"exhaustive"` | Split evaluation engine. `"histogram"` uses cardinality-adaptive numeric bins. Unsupported criteria use the exact raw scan and appear as `"raw"` in `retained_split_paths`. Categorical features keep partition search. |
-| **`max_bins`** | `int` | `256` | `[2, ∞)` | Maximum numeric histogram bins per feature. This is the Phase 1 `bin_count` control. Low-cardinality features use exact unique-value boundaries. |
+| **`max_bins`** | `int` | `256` | `[2, ∞)` | Maximum numeric histogram bins per feature. Values below 2 raise an error. Low-cardinality features use exact unique-value boundaries. |
 | **`min_bin_rows`** | `int` | `1` | `[1, ∞)` | Minimum rows per high-cardinality quantile bin. |
 | **`retained_split_paths`** | `list[str]` | fitted diagnostic | `"raw"`, `"histogram"`, `"categorical_partition"`, `"oblique"`, `"exhaustive"` | Paths represented by retained splits. This does not claim that unselected candidate scans ran. The configured `split_eval` remains separate. |
 | **`scan_paths`** | `list[str]` | fitted diagnostic | `"raw"`, `"histogram"`, `"categorical_partition"`, `"exhaustive"` | Column-scan paths executed, including rejected candidates. Oblique projections are reported through `retained_split_paths` when retained. |

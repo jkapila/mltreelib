@@ -727,6 +727,9 @@ impl ModelTree {
         if params.min_rows == 0 {
             return Err("min_rows must be >= 1".to_string());
         }
+        if params.max_bins < 2 {
+            return Err("max_bins must be >= 2".to_string());
+        }
         if let GainFn::FairConstrained { ref base_gain, lambda, protected_col } = params.gain {
             params.fairness_penalty = lambda;
             params.protected_col = Some(protected_col);
@@ -1156,10 +1159,6 @@ impl ModelTree {
                 let chosen = crate::leaf::chosen_cols_policy(control.leaf_cols,
                     control.leaf_features.as_deref(), &active_cols, &path);
                 control.validate_design(chosen.len())?;
-                if let Some(groups) = &control.groups {
-                    crate::solver::groups::validate_groups(groups, chosen.len() + 1, true, None)
-                        .map_err(|error| error.to_string())?;
-                }
             }
         }
         if params.leaf_family != LeafFamily::Gaussian {
@@ -1428,6 +1427,9 @@ impl ModelTree {
                     return Err(format!("leaf_features column index {f} out of bounds for width {d}"));
                 }
             }
+            if let Some(groups) = &control.groups {
+                crate::solver::groups::validate_group_selection(groups, feats)?;
+            }
         }
 
         // 1. Filter rows and transpose to column vectors
@@ -1537,10 +1539,6 @@ impl ModelTree {
                 let chosen = crate::leaf::chosen_cols_policy(control.leaf_cols,
                     control.leaf_features.as_deref(), &active_cols, path);
                 control.validate_design(chosen.len())?;
-                if let Some(groups) = &control.groups {
-                    crate::solver::groups::validate_groups(groups, chosen.len() + 1, true, None)
-                        .map_err(|error| error.to_string())?;
-                }
             }
         }
 

@@ -131,3 +131,25 @@ def test_mars_regressor_quantile_knots():
     assert np.all(np.isfinite(y_pred))
     mse = float(np.mean((y - y_pred) ** 2))
     assert mse < 1.0
+
+
+def test_group_penalizes_missing_indicator_in_fit():
+    x = [
+        [None if i % 5 == 0 else float(i % 7), float(i % 11), float(i % 13)]
+        for i in range(300)
+    ]
+    y = [10.0 if i % 5 == 0 else 0.0 for i in range(300)]
+    tree = ModelTree(
+        leaf="linear", solver="ccd", max_depth=0, l2=0.0,
+        leaf_na_policy="indicator", groups={"g": ["a"]}, group_l2=1e6,
+    )
+    tree.fit(x, y, col_names=["a", "b", "c"])
+    leaf = tree.leaves()[0]
+    assert leaf["coef"][0] == 0.0
+    assert leaf["na_coef"][0] == 0.0
+
+
+def test_group_rejects_repeated_member():
+    tree = ModelTree(solver="ccd", groups={"g": [1, 1]}, group_l2=1.0)
+    with pytest.raises(ValueError, match="repeats member index 1"):
+        tree.fit([[float(i)] for i in range(20)], [float(i) for i in range(20)])

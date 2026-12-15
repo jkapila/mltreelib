@@ -179,17 +179,21 @@ Model Report: ModelTree Report
     - leaf_cols: All
     - leaf_na_policy: DropFallback
     - leaf_solver: Auto
+    - max_bins: 256
     - max_depth: 2
     - maxsurrogate: 0
+    - min_bin_rows: 1
     - min_gain: 0.000000001
     - min_rows: 15
     - minprob: 0.02
     - non_negative: false
     - non_negative_intercept: false
     - prune: None
+    - retained_split_paths: raw
     - shrinkage: 0
     - split_alpha: 0.05
     - split_eval: Fast
+    - split_eval_eligible: raw
     - split_precision: 0.001
     - split_test: None
 

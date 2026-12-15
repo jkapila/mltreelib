@@ -4589,6 +4589,9 @@ impl PyModelTree {
     ) -> PyResult<Self> {
         let strict_solver = solver.is_some();
         let task = parse_model_task(task)?;
+        if max_bins < 2 {
+            return Err(PyValueError::new_err("max_bins must be >= 2"));
+        }
         let leaf_solver = select_alias(solver, leaf_solver, "solver")?;
         let leaf_family = select_alias(family, leaf_family, "family")?.unwrap_or("gaussian");
         let mut max_depth = max_depth;

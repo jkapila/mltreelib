@@ -755,7 +755,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             monotone: problem.monotone.iter().any(|&sign| sign != 0),
         },
     )?;
-    let view = ColumnSliceView::new_with_imputation(
+    let mut view = ColumnSliceView::new_with_imputation(
         problem.cols,
         problem.y,
         problem.w,
@@ -765,6 +765,26 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         problem.impute_means,
     );
     let nc = problem.chosen.len();
+    if let Some(groups) = &problem.groups {
+        crate::solver::groups::validate_groups(
+            groups, problem.cols.len() + 1, true, Some(problem.y.len()),
+        ).map_err(|e| e.to_string())?;
+        let groups = groups.iter().filter_map(|group| {
+            let mut group = group.clone();
+            if group.kind == GroupKind::CoefficientGroup {
+                group.members = group.members.iter().filter_map(|member| {
+                    problem.chosen.iter()
+                        .position(|&column| column + 1 == *member)
+                        .map(|index| index + 1)
+                }).collect();
+                if group.members.is_empty() {
+                    return None;
+                }
+            }
+            Some(group)
+        }).collect();
+        view = view.with_groups(groups).map_err(|e| e.to_string())?;
+    }
     if problem.family == LeafFamily::Quantile {
         if problem.rows.len() < nc + 1 {
             return Err(format!(
@@ -1417,7 +1437,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 max_iter: 1000,
                 tol: 1e-7,
                 monotone: problem.monotone.to_vec(),
-                groups: problem.groups.clone(),
+                groups: view.groups().map(|groups| groups.to_vec()),
                 group_l2: problem.group_l2 * k,
                 ..Default::default()
             };

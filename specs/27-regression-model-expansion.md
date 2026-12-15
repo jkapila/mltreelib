@@ -1,6 +1,6 @@
 # Spec 27: Regression Model Expansion, Group Behavior, Panel Foundation, and Binned Split Evaluation
 
-Status: Phase 0–1 foundation delivered; later phases remain pending.
+Status: Phase 0–1 foundation delivered; the per-bin scan and later phases remain open.
 Later phase status follows the implementation ledger. Spec 36 owns the
 next-delivery coverage audit and selected reliability gates; this specification
 remains the authoritative contract for all regression phases.
@@ -13,6 +13,9 @@ with `min_bin_rows` for high-cardinality features. `ModelTree.config()` reports
 `retained_split_paths`, `max_bins`, and `min_bin_rows`. Unsupported criteria
 keep the raw scan fallback. The remaining regression families and panel work
 stay in their later phases below.
+
+Phase 1 produces correct splits with opt-in `split_eval="histogram"`. It shows
+no speedup because its scan still visits every row. A per-bin scan remains open work.
 
 `ModelTree.split_diagnostics()` remains the statistical split-test report.
 `retained_split_paths` remains the retained-tree view. The executed scan-path
@@ -72,15 +75,19 @@ No regression estimator routes through that seam. Every GLM fit goes through `so
 
 ### 5. The regression split gains cannot be scanned at scale
 
-Every regression family this specification adds needs a **split criterion** that a tree can evaluate, and every one of those criteria currently falls outside the library's binned scan path.
+The following describes the original gap and the remaining performance work.
 
-`crates/mltreelib-core/src/split.rs` defines `SplitEval` with three modes: `Fast` (scalar variance or deviance reduction, the default), `Histogram` (classification scan on at most 256 bins per numeric feature), and `Exhaustive` (candidate-level linear Gram regression, the historical research mode). The histogram path is gated by `uses_class_histogram`, which admits only gini, entropy, gain ratio, and twoing.
+Every regression family this specification adds needs a **split criterion** that a tree can evaluate. The new criteria remain outside the library's binned scan path.
 
-So `Sse`, `FriedmanMse`, `Sdr`, `AbsoluteError`, `Huber`, and `Deviance` all scan raw values at every node. The families this specification adds need more than that: quantile regression needs a pinball criterion, expectile regression needs an asymmetric-squared criterion, group lasso needs a group-aware criterion, and negative binomial and beta regression need their own deviance criteria. None of them can ride the binned path.
+`crates/mltreelib-core/src/split.rs` defines `SplitEval` with three modes: `Fast` (the default), `Histogram` (opt-in binned candidates), and `Exhaustive` (candidate-level linear Gram regression). The histogram path now accepts the six existing regression gains.
+
+The families this specification adds need more criteria: quantile regression needs a pinball criterion, expectile regression needs an asymmetric-squared criterion, group lasso needs a group-aware criterion, and negative binomial and beta regression need their own deviance criteria.
 
 **The cost is not marginal.** On the local 56-dataset Elo board, `LightGBM(200)` fits in 0.34 s mean fit time while `ranger` takes 17.78 s and `sklearn RF` takes 18.56 s, on comparable regression Elo of 1542.4, 1700.6, and 1686.2. Empirical scaling benchmarks on $N=100,000$ rows ($P=20$) show mltreelib's raw sort trains 50 trees in 24.2s (CART depth 6) to 48.6s (CART depth 10) sequentially (~14–27s for 200 trees across 8 CPU cores). While already fast, raw sorting still pays $O(N \log N)$ per node. 
 
-Adaptive histogram binning eliminates sorting at split time by building $O(N)$ histograms with $O(K)$ scans where $K = \min(\text{max\_bins}, |unique|)$, cutting fit times by an additional 5×–10× across deep trees and large ensembles.
+A per-bin scan could reduce split evaluation to $O(K)$ after histogram accumulation,
+where $K = \min(\text{max\_bins}, |unique|)$. The current scan still visits every
+row and shows no speedup. Implementing the per-bin scan remains open work.
 
 **This specification owns the fix**, because the criteria that need it are the regression criteria. Lifting the gate and adding the new criteria to the binned path is one piece of work. Splitting it across specifications would leave the same change made twice, or leave the regression families unusable inside a tree at scale.
 
@@ -104,7 +111,7 @@ The layer has four parts.
 
 **Panel foundation.** Entity identity and within-transformation become first-class regression inputs, so panel fixed-effects leaves can land on top of the same group substrate that group lasso uses.
 
-**Binned split evaluation for the regression criteria.** Every regression family needs a split criterion, and the binned scan path is the only one fast enough to use at scale. This part lifts the `uses_class_histogram` gate to the regression gains and adds the new criteria this specification introduces to the binned path.
+**Binned split evaluation for the regression criteria.** Every regression family needs a split criterion. Phase 1 adds the existing gains to the opt-in histogram path. A faster per-bin scan and the new criteria remain open work.
 
 Build order:
 
@@ -483,7 +490,7 @@ The binned split-evaluation path becomes the home of every regression criterion,
 4. **Keep categorical columns on the partition search.** A categorical column has no numeric bins. It keeps the existing partition search, and the binned path must not force it back onto a raw scan.
 
 5. **Cardinality-adaptive binning ($K = \min(\text{max\_bins}, |unique|)$).** Allocating 256 bins for a feature with 5 unique values is wasteful and introduces empty-bin scanning overhead.
-   - **Low cardinality ($|unique| \le \text{max\_bins}$)**: When a feature has fewer unique values than `max_bins` (e.g. counts, ordinals, or small discrete variables), the bin edges are the exact sorted unique values ($K = |unique|$). No quantile estimation is performed. The histogram buffer is sized to $K$, and split evaluation scans in $O(K)$ time (e.g. $O(5)$). Split points correspond exactly to raw candidate thresholds, ensuring mathematical equivalence with zero binning error.
+   - **Low cardinality ($|unique| \le \text{max\_bins}$)**: When a feature has fewer unique values than `max_bins` (e.g. counts, ordinals, or small discrete variables), the bin edges are the exact sorted unique values ($K = |unique|$). No quantile estimation is performed. Split points correspond exactly to raw candidate thresholds, ensuring mathematical equivalence with zero binning error. A scan in $O(K)$ time remains open work.
    - **High cardinality continuous ($|unique| > \text{max\_bins}$)**: Continuous features partition into quantiles up to `max_bins` (default 256, configurable).
    - **Per-feature allocation**: Histogram accumulation allocates only $\sum_j K_j$ across active candidate features, minimizing memory bandwidth and maximizing L1/L2 cache locality.
 
@@ -516,6 +523,9 @@ Each phase lands as its own commit with focused tests. A phase does not start be
 Gate: `cargo test` passes. Existing fits produce identical results with an empty declaration.
 
 ### Phase 1 — Binned Split Evaluation for the Regression Criteria
+
+Status: correct splits land with opt-in histogram mode. The scan still visits
+every row and shows no speedup. The per-bin scan remains open work.
 
 1. Lift the `uses_class_histogram` gate in `crates/mltreelib-core/src/split.rs` to admit `Sse`, `FriedmanMse`, `Sdr`, `AbsoluteError`, `Huber`, and `Deviance`.
 2. Add the missing-value bin, accumulated separately from the numeric bins, so per-node missing routing is preserved on the binned path.

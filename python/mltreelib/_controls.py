@@ -120,6 +120,8 @@ class GrowthControl:
 
     def __init__(self, **options):
         _check_fields(options, _GROWTH_FIELDS, "growth control")
+        if "max_bins" in options and options["max_bins"] < 2:
+            raise ValueError("max_bins must be >= 2")
         self._options = options
 
     def config(self):

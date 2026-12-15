@@ -139,6 +139,8 @@ pub enum GroupValidationError {
         group1: String,
         group2: String,
     },
+    /// A coefficient group repeats a member.
+    RepeatedMember { group: String, column: usize },
     /// A group declaration has no members.
     EmptyGroup { group: String },
     /// Non-positive or non-finite penalty weight.
@@ -168,6 +170,9 @@ impl fmt::Display for GroupValidationError {
                 f,
                 "Overlapping coefficient groups detected: column {column} belongs to both '{group1}' and '{group2}'"
             ),
+            Self::RepeatedMember { group, column } => {
+                write!(f, "Group '{group}' repeats member index {column}")
+            }
             Self::EmptyGroup { group } => {
                 write!(f, "Group '{group}' cannot have empty members")
             }
@@ -217,6 +222,7 @@ pub fn validate_groups(
 
         match group.kind {
             GroupKind::CoefficientGroup => {
+                let mut members = HashSet::new();
                 for &idx in &group.members {
                     if has_intercept && idx == 0 {
                         return Err(GroupValidationError::InterceptIncluded {
@@ -228,6 +234,12 @@ pub fn validate_groups(
                             group: group.name.clone(),
                             index: idx,
                             max_allowed: n_features.saturating_sub(1),
+                        });
+                    }
+                    if !members.insert(idx) {
+                        return Err(GroupValidationError::RepeatedMember {
+                            group: group.name.clone(),
+                            column: idx,
                         });
                     }
                     if let Some(&existing) = claimed_columns.get(&idx) {
@@ -256,6 +268,23 @@ pub fn validate_groups(
         }
     }
 
+    Ok(())
+}
+
+/// Checks that each coefficient group member is present in a selected leaf design.
+pub fn validate_group_selection(groups: &[GroupSpec], chosen: &[usize]) -> Result<(), String> {
+    for group in groups {
+        if group.kind == GroupKind::CoefficientGroup {
+            for &member in &group.members {
+                if member == 0 || !chosen.contains(&(member - 1)) {
+                    return Err(format!(
+                        "Group '{}' member index {member} out of range for selected leaf design",
+                        group.name
+                    ));
+                }
+            }
+        }
+    }
     Ok(())
 }
 

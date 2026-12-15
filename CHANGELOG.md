@@ -4,6 +4,11 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- Missing-indicator coefficients inherit their source feature's coefficient group in tree fits. Adding one indicator raises its default group weight from sqrt(k) to sqrt(k+1).
+- Coefficient groups support reduced leaf designs, including path leaves and missing-value fallback models.
+- Reject `max_bins` values below 2 instead of silently clamping them.
+- Report repeated members within a coefficient group separately from overlapping groups.
+
 ## v0.4.22
 
 ### Summary

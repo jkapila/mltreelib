@@ -8,6 +8,98 @@ use mltreelib_core::leaf::{LeafCols, LeafKind};
 use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
 
 #[test]
+fn grouped_missing_indicator_is_penalized_in_fit() {
+    use mltreelib_core::leaf::{LeafNaPolicy, LeafSolver};
+    use mltreelib_core::solver::{GroupKind, GroupSpec};
+    let x: Vec<_> = (0..300)
+        .map(|i| {
+            vec![
+                if i % 5 == 0 {
+                    None
+                } else {
+                    Some((i % 7) as f64)
+                },
+                Some((i % 11) as f64),
+                Some((i % 13) as f64),
+            ]
+        })
+        .collect();
+    let y: Vec<_> = (0..300)
+        .map(|i| Some(if i % 5 == 0 { 10.0 } else { 0.0 }))
+        .collect();
+    let p = ModelTreeParams {
+        max_depth: 0,
+        l2: 0.0,
+        leaf_solver: LeafSolver::Ccd,
+        leaf_na_policy: LeafNaPolicy::Indicator,
+        groups: Some(vec![GroupSpec::new(
+            GroupKind::CoefficientGroup,
+            "g",
+            vec![1],
+        )]),
+        group_l2: 1e6,
+        ..Default::default()
+    };
+    let tree = ModelTree::fit(&x, &y, p).unwrap();
+    let m = tree.leaves()[0].0.linear.as_ref().unwrap();
+    assert_eq!(m.coef[0], 0.0);
+    assert_eq!(m.na_coef[0], 0.0);
+
+    let p = ModelTreeParams {
+        max_depth: 0,
+        ..Default::default()
+    };
+    let mut x_subset = x.clone();
+    for (i, row) in x_subset.iter_mut().enumerate() {
+        row[2] = if i % 5 == 0 {
+            None
+        } else {
+            Some((i % 13) as f64)
+        };
+    }
+    let mut tree = ModelTree::fit(&x_subset, &y, p).unwrap();
+    let control = mltreelib_core::leaf::LeafControl {
+        leaf_features: Some(vec![1, 2]),
+        solver: LeafSolver::Ccd,
+        leaf_na_policy: LeafNaPolicy::Indicator,
+        groups: Some(vec![GroupSpec::new(
+            GroupKind::CoefficientGroup,
+            "g",
+            vec![3],
+        )]),
+        group_l2: 1e6,
+        l2: 0.0,
+        ..Default::default()
+    };
+    tree.retrain_weighted_named(
+        &["a".into(), "b".into(), "c".into()],
+        &x_subset,
+        &y,
+        &vec![1.0; 300],
+        control,
+    )
+    .unwrap();
+    let m = tree.leaves()[0].0.linear.as_ref().unwrap();
+    assert_eq!(m.cols, vec![1, 2]);
+    assert_eq!(m.coef[1], 0.0);
+    assert_eq!(m.na_coef[1], 0.0);
+}
+
+#[test]
+fn max_bins_below_two_is_rejected() {
+    for max_bins in 0..2 {
+        let p = ModelTreeParams {
+            max_bins,
+            ..Default::default()
+        };
+        let err = ModelTree::fit(&[vec![Some(1.0)]], &[Some(1.0)], p)
+            .err()
+            .unwrap();
+        assert!(err.contains("max_bins must be >= 2"), "{err}");
+    }
+}
+
+#[test]
 fn stump_is_global_ols() {
     // y = 2 + 3a - b exactly; depth 0 => one leaf recovering the coefficients.
     let mut x = Vec::new();
@@ -4280,6 +4372,153 @@ fn rust_default_leaf_na_policy_is_drop_fallback() {
     use mltreelib_core::leaf::{LeafControl, LeafNaPolicy};
     assert_eq!(LeafControl::default().leaf_na_policy, LeafNaPolicy::DropFallback);
     assert_eq!(ModelTreeParams::default().leaf_na_policy, LeafNaPolicy::DropFallback);
+}
+
+#[test]
+fn grouped_drop_fallback_maps_reduced_columns() {
+    use mltreelib_core::leaf::LeafSolver;
+    use mltreelib_core::solver::{GroupKind, GroupSpec};
+    let x: Vec<_> = (0..200)
+        .map(|i| {
+            vec![
+                if i % 3 == 0 {
+                    None
+                } else {
+                    Some((i % 7) as f64)
+                },
+                Some((i % 11) as f64),
+                Some((i % 13) as f64),
+            ]
+        })
+        .collect();
+    let y: Vec<_> = (0..200)
+        .map(|i| Some(2.0 * (i % 11) as f64 + 3.0 * (i % 13) as f64))
+        .collect();
+    let p = ModelTreeParams {
+        max_depth: 0,
+        leaf_solver: LeafSolver::Ccd,
+        l2: 0.0,
+        groups: Some(vec![GroupSpec::new(
+            GroupKind::CoefficientGroup,
+            "g",
+            vec![1, 3],
+        )]),
+        group_l2: 1e6,
+        ..Default::default()
+    };
+    let tree = ModelTree::fit(&x, &y, p).unwrap();
+    let leaf = tree.leaves()[0].0.clone();
+    let fb = &leaf.na_fallback.as_ref().expect("secondary model").model;
+    assert_eq!(fb.cols, vec![1, 2]);
+    assert!(fb.coef[0].abs() > 1.0);
+    assert_eq!(fb.coef[1], 0.0);
+    assert!(tree.predict(&x).iter().all(|p| p.is_finite()));
+}
+
+#[test]
+fn grouped_path_leaves_map_surviving_columns() {
+    use mltreelib_core::leaf::LeafSolver;
+    use mltreelib_core::solver::{GroupKind, GroupSpec};
+    let x: Vec<_> = (0..200)
+        .map(|i| vec![Some((i % 2) as f64), Some((i % 11) as f64)])
+        .collect();
+    let y: Vec<_> = (0..200).map(|i| Some(20.0 * (i % 2) as f64)).collect();
+    let p = ModelTreeParams {
+        max_depth: 1,
+        min_rows: 10,
+        leaf_cols: LeafCols::PathUsed,
+        leaf_solver: LeafSolver::Ccd,
+        l2: 0.0,
+        groups: Some(vec![GroupSpec::new(
+            GroupKind::CoefficientGroup,
+            "g",
+            vec![1, 2],
+        )]),
+        group_l2: 1e6,
+        ..Default::default()
+    };
+    let tree = ModelTree::fit(&x, &y, p).unwrap();
+    assert_eq!(tree.n_leaves(), 2);
+    for (leaf, _) in tree.leaves() {
+        let model = leaf.linear.as_ref().unwrap();
+        assert_eq!(model.cols, vec![0]);
+        assert_eq!(model.coef[0], 0.0);
+    }
+    assert!(tree.predict(&x).iter().all(|p| p.is_finite()));
+}
+
+#[test]
+fn grouped_path_leaves_skip_empty_groups() {
+    use mltreelib_core::leaf::LeafSolver;
+    use mltreelib_core::solver::{GroupKind, GroupSpec};
+    let x: Vec<_> = (0..200)
+        .map(|i| vec![Some(i as f64 / 20.0), Some((i % 7) as f64)])
+        .collect();
+    let y: Vec<_> = (0..200).map(|i| Some(3.0 * i as f64 / 20.0)).collect();
+    let p = ModelTreeParams {
+        max_depth: 1,
+        min_rows: 10,
+        leaf_cols: LeafCols::PathUsed,
+        leaf_solver: LeafSolver::Ccd,
+        l2: 0.0,
+        groups: Some(vec![GroupSpec::new(GroupKind::CoefficientGroup, "g", vec![2])]),
+        group_l2: 1e6,
+        ..Default::default()
+    };
+    let tree = ModelTree::fit(&x, &y, p).unwrap();
+    assert_eq!(tree.n_leaves(), 2);
+    for (leaf, _) in tree.leaves() {
+        let model = leaf.linear.as_ref().unwrap();
+        assert_eq!(model.cols, vec![0]);
+        assert!((model.coef[0] - 3.0).abs() < 1e-5);
+    }
+}
+
+#[test]
+fn grouped_leaf_drops_a_wholly_missing_member() {
+    use mltreelib_core::leaf::LeafSolver;
+    use mltreelib_core::solver::{GroupKind, GroupSpec};
+    let x: Vec<_> = (0..400)
+        .map(|i| {
+            vec![
+                if i < 200 { None } else { Some((i % 7) as f64) },
+                Some((i / 200) as f64),
+                Some((i % 11) as f64),
+                Some((i % 13) as f64),
+            ]
+        })
+        .collect();
+    let y: Vec<_> = (0..400)
+        .map(|i| Some(100.0 * (i / 200) as f64 + 2.0 * (i % 11) as f64 + 3.0 * (i % 13) as f64))
+        .collect();
+    let p = ModelTreeParams {
+        max_depth: 1,
+        min_rows: 20,
+        leaf_solver: LeafSolver::Ccd,
+        l2: 0.0,
+        groups: Some(vec![GroupSpec::new(
+            GroupKind::CoefficientGroup,
+            "g",
+            vec![1, 4],
+        )]),
+        group_l2: 1e6,
+        ..Default::default()
+    };
+    let tree = ModelTree::fit(&x, &y, p).unwrap();
+    let leaf = tree
+        .leaves()
+        .into_iter()
+        .find(|(leaf, _)| {
+            leaf.linear
+                .as_ref()
+                .is_some_and(|model| model.cols == vec![1, 2, 3])
+        })
+        .expect("leaf with missing column")
+        .0;
+    let model = leaf.linear.as_ref().unwrap();
+    assert!(model.coef[1].abs() > 1.0);
+    assert_eq!(model.coef[2], 0.0);
+    assert!(tree.predict(&x).iter().all(|p| p.is_finite()));
 }
 
 #[test]

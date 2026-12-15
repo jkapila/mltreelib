@@ -90,15 +90,20 @@ fn invalid_group_members_raise_before_fit_and_retrain() {
 }
 
 #[test]
-fn groups_reject_indices_outside_selected_design_even_without_a_linear_fit() {
-    use mltreelib_core::leaf::LeafCols;
+fn groups_reject_indices_outside_explicit_leaf_features() {
+    use mltreelib_core::leaf::LeafControl;
     let x: Vec<_> = (0..20).map(|i| vec![Some(i as f64)]).collect();
     let y: Vec<_> = (0..20).map(|i| Some(i as f64)).collect();
-    let error = ModelTree::fit(&x, &y, ModelTreeParams {
-        leaf: LeafKind::Linear, leaf_solver: LeafSolver::Ccd,
-        leaf_cols: LeafCols::PathUsed, max_depth: 0,
+    let mut tree = ModelTree::fit(&x, &y, ModelTreeParams::default()).unwrap();
+    let before = tree.predict(&x);
+    let error = tree.retrain(&x, &y, LeafControl {
+        leaf: LeafKind::Linear,
+        solver: LeafSolver::Ccd,
+        leaf_features: Some(vec![]),
         groups: Some(vec![GroupSpec::new(GroupKind::CoefficientGroup, "x", vec![1])]),
-        group_l2: 1.0, ..Default::default()
-    }).err().expect("empty selected design must reject group member");
+        group_l2: 1.0,
+        ..Default::default()
+    }).expect_err("explicit selection must reject excluded group member");
     assert!(error.contains("out of range"), "{error}");
+    assert_eq!(before, tree.predict(&x));
 }

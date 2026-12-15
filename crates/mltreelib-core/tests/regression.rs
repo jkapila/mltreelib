@@ -168,6 +168,16 @@ fn test_dense_view_with_groups() {
 }
 
 #[test]
+fn repeated_member_reports_its_group() {
+    let groups = vec![GroupSpec::new(GroupKind::CoefficientGroup, "g", vec![1, 1])];
+    let error = validate_groups(&groups, 3, true, None)
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("repeats member index 1"), "{error}");
+    assert!(error.contains("'g'"), "{error}");
+}
+
+#[test]
 fn test_column_slice_view_indicator_expansion() {
     // 2 features (chosen = [0, 1]), rows 0..2
     let col0 = vec![Some(1.0), None];
@@ -337,38 +347,56 @@ fn test_binned_and_fast_split_equivalence_on_discrete_data() {
 }
 
 #[test]
-fn test_binned_histogram_supports_regression_gains() {
+fn test_binned_histogram_matches_raw_regression_gains() {
     use mltreelib_core::criteria::GainFn;
     use mltreelib_core::leaf::LeafKind;
     use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
-
-    let mut x = Vec::new();
-    let mut y = Vec::new();
-    for i in 0..60 {
-        let val = (i % 6) as f64;
-        x.push(vec![Some(val)]);
-        y.push(Some(val * 2.0 + 1.0));
-    }
 
     for gain in [
         GainFn::Sse,
         GainFn::FriedmanMse,
         GainFn::Sdr,
+        GainFn::AbsoluteError,
+        GainFn::Huber,
         GainFn::Deviance,
     ] {
-        let p = ModelTreeParams {
-            max_depth: 2,
-            min_rows: 5,
-            leaf: LeafKind::Mean,
-            gain,
-            split_eval: SplitEval::Histogram,
-            max_bins: 64,
-            split_precision: None,
-            ..Default::default()
-        };
-        let tree = ModelTree::fit(&x, &y, p);
-        assert!(tree.is_ok(), "Fit failed for regression gain in histogram mode");
-        assert!(tree.unwrap().n_leaves() >= 2);
+        for missing in [false, true] {
+            let x: Vec<_> = (0..100)
+                .map(|i| {
+                    vec![if missing && i % 7 == 0 {
+                        None
+                    } else {
+                        Some((i % 5) as f64)
+                    }]
+                })
+                .collect();
+            let y: Vec<_> = (0..100)
+                .map(|i| Some(2.0 + if i % 5 >= 2 { 10.0 } else { 0.0 } + (i % 3) as f64 * 0.1))
+                .collect();
+            let p = ModelTreeParams {
+                max_depth: 2,
+                min_rows: 5,
+                leaf: LeafKind::Mean,
+                gain: gain.clone(),
+                max_bins: 8,
+                split_precision: None,
+                ..Default::default()
+            };
+            let fast = ModelTree::fit(&x, &y, p.clone()).unwrap();
+            let hist = ModelTree::fit(
+                &x,
+                &y,
+                ModelTreeParams {
+                    split_eval: SplitEval::Histogram,
+                    ..p
+                },
+            )
+            .unwrap();
+            assert!(fast.n_leaves() > 1);
+            for (a, b) in fast.predict(&x).iter().zip(hist.predict(&x)) {
+                assert!((a - b).abs() <= 1e-12 * a.abs().max(b.abs()));
+            }
+        }
     }
 }
 

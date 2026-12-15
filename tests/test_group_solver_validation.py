@@ -1,3 +1,5 @@
+import math
+
 import pytest
 from mltreelib import ModelTree
 
@@ -63,11 +65,75 @@ def test_invalid_group_members_raise_without_mutating_retrain(member):
 
 
 def test_group_members_must_fit_the_selected_leaf_design():
+    from mltreelib import LeafControl
+
     x = [[float(i), float(i % 3)] for i in range(20)]
     y = [2.0 * i + 0.25 for i in range(20)]
+    tree = ModelTree(leaf="linear", max_depth=0)
+    tree.fit(x, y)
     with pytest.raises(ValueError, match="out of range"):
-        ModelTree(leaf="linear", solver="ccd", max_depth=0, leaf_cols="path",
-                  groups={"x": [1]}, group_l2=1.0).fit(x, y)
+        tree.retrain(x, y, control=LeafControl(
+            leaf="linear", solver="ccd", leaf_features=[1],
+            groups={"x": [1]}, group_l2=1.0,
+        ))
+
+
+def test_groups_follow_columns_in_drop_fallback():
+    x = [
+        [None if i >= 60 else float(i % 7), float(i % 11), float((i * 7) % 13)]
+        for i in range(100)
+    ]
+    y = [3.0 * row[1] + 2.0 * row[2] for row in x]
+    tree = ModelTree(
+        leaf="linear", solver="ccd", max_depth=0, min_rows=5, l2=0.0,
+        groups={"g": [1, 2]}, group_l2=1e6,
+    )
+    tree.fit(x, y)
+    fallback = tree.leaves()[0]["na_fallback"]
+    assert fallback is not None
+    assert fallback["cols"] == ["x1", "x2"]
+    assert fallback["coef"][0] == 0.0
+    rows = [(row[2], target) for row, target in zip(x, y) if row[0] is None]
+    mean_x = sum(value for value, _ in rows) / len(rows)
+    mean_y = sum(target for _, target in rows) / len(rows)
+    slope = sum((value - mean_x) * (target - mean_y) for value, target in rows) / sum(
+        (value - mean_x) ** 2 for value, _ in rows
+    )
+    assert fallback["coef"][1] == pytest.approx(slope, rel=1e-6)
+    assert all(math.isfinite(value) for value in tree.predict(x))
+
+
+def test_groups_follow_columns_when_a_leaf_feature_is_all_missing():
+    x = [
+        [None if i < 200 else float(i % 7), float(i // 200),
+         float(i % 11), float(i % 13)]
+        for i in range(400)
+    ]
+    y = [100.0 * row[1] + 2.0 * row[2] + 3.0 * row[3] for row in x]
+    tree = ModelTree(
+        leaf="linear", solver="ccd", max_depth=1, min_rows=20, l2=0.0,
+        groups={"g": [1, 4]}, group_l2=1e6,
+    )
+    tree.fit(x, y)
+    leaf = next(leaf for leaf in tree.leaves() if leaf["cols"] == ["x1", "x2", "x3"])
+    assert abs(leaf["coef"][1]) > 1.0
+    assert leaf["coef"][2] == 0.0
+    assert all(math.isfinite(value) for value in tree.predict(x))
+
+
+def test_groups_follow_columns_in_path_leaves():
+    x = [[float(i // 20), float(i % 20), float((i * 7) % 13)] for i in range(100)]
+    y = [10.0 * row[1] for row in x]
+    tree = ModelTree(
+        leaf="linear", solver="ccd", leaf_cols="path", max_depth=1,
+        min_rows=5, prune="none", l2=0.0, groups={"g": [1, 2]}, group_l2=1e6,
+    )
+    tree.fit(x, y)
+    assert tree.root_split()["col"] == "x1"
+    for leaf in tree.leaves():
+        assert leaf["cols"] == ["x1"]
+        assert leaf["coef"] == [0.0]
+    assert all(math.isfinite(value) for value in tree.predict(x))
 
 
 def test_group_members_accept_column_names_and_resolve_at_fit():
