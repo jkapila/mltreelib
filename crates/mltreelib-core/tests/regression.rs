@@ -401,6 +401,208 @@ fn test_binned_histogram_matches_raw_regression_gains() {
 }
 
 #[test]
+fn histogram_weighted_multifeature_deep_tree_matches_raw() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+
+    let x: Vec<_> = (0..512)
+        .map(|i| {
+            (0..3)
+                .map(|j| {
+                    if (i + j * 13) % 31 == 0 {
+                        None
+                    } else {
+                        Some(((i >> (j * 3)) % 8) as f64)
+                    }
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let y: Vec<_> = (0..512)
+        .map(|i| {
+            Some((i % 8) as f64 * 9.0 + ((i >> 3) % 8) as f64 * 2.3 + ((i >> 6) % 8) as f64 * 0.37)
+        })
+        .collect();
+    let w: Vec<_> = (0..512).map(|i| 1.0 + (i % 7) as f64 * 0.125).collect();
+    let p = ModelTreeParams {
+        max_depth: 5,
+        min_rows: 4,
+        leaf: LeafKind::Mean,
+        gain: GainFn::Sse,
+        split_precision: None,
+        ..Default::default()
+    };
+    let raw = ModelTree::fit_weighted(&x, &y, &w, p.clone()).unwrap();
+    let hist = ModelTree::fit_weighted(
+        &x,
+        &y,
+        &w,
+        ModelTreeParams {
+            split_eval: SplitEval::Histogram,
+            ..p
+        },
+    )
+    .unwrap();
+    assert!(raw.profiles().iter().any(|profile| profile.depth >= 4));
+    assert_eq!(raw.splits().len(), hist.splits().len());
+    for (a, b) in raw.predict(&x).iter().zip(hist.predict(&x)) {
+        assert!((a - b).abs() < 1e-9, "{a} != {b}");
+    }
+}
+
+#[test]
+fn histogram_options_and_thread_counts_match() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::family::LeafFamily;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+
+    let x: Vec<Vec<_>> = (0..8000)
+        .map(|i| {
+            (0..3)
+                .map(|j| {
+                    if (i + j * 7) % 29 == 0 {
+                        None
+                    } else {
+                        Some(((i >> (j * 2)) % 4) as f64)
+                    }
+                })
+                .collect()
+        })
+        .collect();
+    let y: Vec<_> = (0..8000)
+        .map(|i| {
+            Some(
+                3.0 + (i % 4) as f64 * 4.0
+                    + ((i >> 2) % 4) as f64 * 1.4
+                    + ((i >> 4) % 4) as f64 * 0.2,
+            )
+        })
+        .collect();
+    let w: Vec<_> = (0..8000).map(|i| 1.0 + (i % 5) as f64 * 0.125).collect();
+    let base = ModelTreeParams {
+        max_depth: 4,
+        min_rows: 10,
+        leaf: LeafKind::Mean,
+        split_precision: None,
+        ..Default::default()
+    };
+    let cases = [
+        ModelTreeParams {
+            gain: GainFn::Sse,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            gain: GainFn::FriedmanMse,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            gain: GainFn::Sdr,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            gain: GainFn::Deviance,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            alpha: 0.1,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            tree_monotone: vec![1, 0, 0],
+            ..base.clone()
+        },
+        ModelTreeParams {
+            imbalance_penalty: 2.0,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            gain: GainFn::Deviance,
+            leaf_family: LeafFamily::Poisson,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            split_cols: Some(vec![0, 2]),
+            ..base.clone()
+        },
+        ModelTreeParams {
+            protected_col: Some(1),
+            fairness_penalty: 0.1,
+            ..base.clone()
+        },
+    ];
+    for params in cases {
+        let raw = ModelTree::fit_weighted(&x, &y, &w, params.clone()).unwrap();
+        let hist_params = ModelTreeParams {
+            split_eval: SplitEval::Histogram,
+            ..params.clone()
+        };
+        let fit = |threads| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .unwrap()
+                .install(|| ModelTree::fit_weighted(&x, &y, &w, hist_params.clone()).unwrap())
+        };
+        let one = fit(1);
+        let many = fit(4);
+        assert_eq!(one.predict(&x), many.predict(&x));
+        assert_eq!(one.realized_bin_counts(), many.realized_bin_counts());
+        for (a, b) in raw.predict(&x).iter().zip(one.predict(&x)) {
+            assert!((a - b).abs() < 1e-9, "{params:?}: {a} != {b}");
+        }
+        if params.split_cols.is_some() {
+            assert_eq!(one.realized_bin_counts()[1], 0);
+            assert!(one.realized_bin_counts()[0] > 0);
+        }
+    }
+    let extra = ModelTree::fit_weighted(
+        &x,
+        &y,
+        &w,
+        ModelTreeParams {
+            split_eval: SplitEval::Histogram,
+            extratrees: true,
+            ..base
+        },
+    )
+    .unwrap();
+    assert!(extra.n_leaves() > 1);
+}
+
+#[test]
+fn histogram_more_than_256_bins_matches_raw() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+
+    let x: Vec<_> = (0..400).map(|i| vec![Some(i as f64)]).collect();
+    let y: Vec<_> = (0..400).map(|i| Some((i / 40) as f64 * 13.0)).collect();
+    let p = ModelTreeParams {
+        max_depth: 4,
+        min_rows: 5,
+        leaf: LeafKind::Mean,
+        gain: GainFn::Sse,
+        split_precision: None,
+        max_bins: 1000,
+        ..Default::default()
+    };
+    let raw = ModelTree::fit(&x, &y, p.clone()).unwrap();
+    let hist = ModelTree::fit(
+        &x,
+        &y,
+        ModelTreeParams {
+            split_eval: SplitEval::Histogram,
+            ..p
+        },
+    )
+    .unwrap();
+    assert_eq!(raw.predict(&x), hist.predict(&x));
+    assert_eq!(hist.realized_bin_counts()[0], 400);
+}
+
+#[test]
 fn histogram_mode_falls_back_to_exact_scan_for_unsupported_gain() {
     use mltreelib_core::criteria::GainFn;
     use mltreelib_core::leaf::LeafKind;

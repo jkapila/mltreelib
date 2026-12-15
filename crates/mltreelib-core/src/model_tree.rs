@@ -751,9 +751,6 @@ impl ModelTree {
         // Histogram mode is an optimization request. Unsupported criteria
         // use the exact raw scan, while ExtraTrees keeps its own random-cut
         // semantics and remains incompatible with histogram cuts.
-        if params.split_eval == SplitEval::Histogram && params.extratrees {
-            return Err("histogram split evaluation is incompatible with extratrees".into());
-        }
         if params.tree_monotone.is_empty() && !params.monotone.is_empty() {
             params.tree_monotone = params.monotone.clone();
         }
@@ -1077,13 +1074,18 @@ impl ModelTree {
             Vec::new()
         };
         let start_time = Instant::now();
+        let histogram_cuts = (params.split_eval == SplitEval::Histogram)
+            .then(|| crate::split::histogram_cuts_for_active(&cols, &rows, &params, &active_cols, true));
+        let histogram_codes = histogram_cuts.as_ref().map(|cuts| {
+            crate::split::histogram_codes(&cols, cuts, &active_cols, &params)
+        });
         let mut grower = Grower {
             cols: &cols,
             col_names: &col_names,
             y: &yv,
             w: &wv,
-            histogram_cuts: (params.split_eval == SplitEval::Histogram)
-                .then(|| crate::split::histogram_cuts(&cols, &rows, &params)),
+            histogram_cuts,
+            histogram_codes,
             treatments: params.treatments.as_deref(),
             target_vectors: params.target_vectors.as_deref(),
             events: params.events.as_deref(),
@@ -3830,6 +3832,7 @@ pub(crate) struct Grower<'a> {
     pub(crate) y: &'a [f64],
     pub(crate) w: &'a [f64],
     pub(crate) histogram_cuts: Option<Vec<Vec<f64>>>,
+    pub(crate) histogram_codes: Option<Vec<crate::split::BinCodes>>,
     pub(crate) treatments: Option<&'a [f64]>,
     pub(crate) target_vectors: Option<&'a [Vec<f64>]>,
     pub(crate) events: Option<&'a [f64]>,

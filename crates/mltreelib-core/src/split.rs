@@ -7,6 +7,8 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
+use rayon::prelude::*;
+
 use crate::criteria::{beats, gain_of, GainFn, LogRankWeight};
 use crate::leaf::{LeafCols, LeafKind};
 use crate::model_tree::{Grower, NodeProfile, Split};
@@ -109,72 +111,164 @@ pub fn histogram_cuts(
     rows: &[usize],
     params: &crate::model_tree::ModelTreeParams,
 ) -> Vec<Vec<f64>> {
+    histogram_cuts_for_active(
+        cols,
+        rows,
+        params,
+        &(0..cols.len()).collect::<Vec<_>>(),
+        false,
+    )
+}
+
+pub(crate) fn histogram_cuts_for_active(
+    cols: &[Vec<Option<f64>>],
+    rows: &[usize],
+    params: &crate::model_tree::ModelTreeParams,
+    active: &[usize],
+    filter_scans: bool,
+) -> Vec<Vec<f64>> {
     let max_bins = params.max_bins.max(2);
     let min_bin_rows = params.min_bin_rows.max(1);
-    cols.iter()
-        .enumerate()
-        .map(|(j, col)| {
-            if params.dtypes.get(j) == Some(&ColType::Categorical) {
-                return Vec::new();
-            }
-            let grid = grid_of(&params.dtypes, params.split_precision, j);
-            let inverse = grid.filter(|&step| step > 0.0).map(|step| 1.0 / step);
-            let mut raw_values: Vec<f64> = rows
-                .iter()
-                .filter_map(|&row| col[row])
-                .map(|value| round_for_scan(value, inverse))
-                .collect();
-            if raw_values.is_empty() {
-                return Vec::new();
-            }
-            raw_values.sort_unstable_by(f64::total_cmp);
-            let mut unique_values = raw_values.clone();
-            unique_values.dedup();
-            let n_unique = unique_values.len();
-            if n_unique <= 1 {
-                return Vec::new();
-            }
+    let build = |(j, col): (usize, &Vec<Option<f64>>)| {
+        if (filter_scans
+            && (!active.contains(&j)
+                || params
+                    .split_cols
+                    .as_ref()
+                    .is_some_and(|sc| !sc.contains(&j))
+                || !uses_histogram_split(&params.gain)))
+            || params.dtypes.get(j) == Some(&ColType::Categorical)
+        {
+            return Vec::new();
+        }
+        let grid = grid_of(&params.dtypes, params.split_precision, j);
+        let inverse = grid.filter(|&step| step > 0.0).map(|step| 1.0 / step);
+        let mut raw_values: Vec<f64> = rows
+            .iter()
+            .filter_map(|&row| col[row])
+            .map(|value| round_for_scan(value, inverse))
+            .collect();
+        if raw_values.is_empty() {
+            return Vec::new();
+        }
+        raw_values.sort_unstable_by(f64::total_cmp);
+        let n_unique = 1 + raw_values
+            .windows(2)
+            .filter(|pair| pair[0] != pair[1])
+            .count();
+        if n_unique <= 1 {
+            return Vec::new();
+        }
 
-            if n_unique <= max_bins {
-                // Low-cardinality exact: midpoints between adjacent unique values
-                (1..n_unique)
-                    .map(|bin| {
-                        let (lo, hi) = (unique_values[bin - 1], unique_values[bin]);
-                        if grid.is_some() {
-                            lo
+        if n_unique <= max_bins {
+            // Low-cardinality exact: midpoints between adjacent unique values
+            raw_values.dedup();
+            (1..n_unique)
+                .map(|bin| {
+                    let (lo, hi) = (raw_values[bin - 1], raw_values[bin]);
+                    if grid.is_some() {
+                        lo
+                    } else {
+                        let midpoint = lo.midpoint(hi);
+                        if midpoint < hi {
+                            midpoint
                         } else {
-                            let midpoint = lo.midpoint(hi);
-                            if midpoint < hi { midpoint } else { lo }
-                        }
-                    })
-                    .collect()
-            } else {
-                // High-cardinality continuous: quantiles up to max_bins
-                let n_rows = raw_values.len();
-                let effective_bins = max_bins.min((n_rows / min_bin_rows).max(2));
-                let mut q_cuts: Vec<f64> = (1..effective_bins)
-                    .map(|bin| {
-                        let boundary = bin * n_rows / effective_bins;
-                        let (lo, hi) = (raw_values[boundary - 1], raw_values[boundary]);
-                        if grid.is_some() {
                             lo
-                        } else {
-                            let midpoint = lo.midpoint(hi);
-                            if midpoint < hi { midpoint } else { lo }
                         }
-                    })
-                    .collect();
-                q_cuts.dedup();
-                q_cuts
-            }
-        })
-        .collect()
+                    }
+                })
+                .collect()
+        } else {
+            // High-cardinality continuous: quantiles up to max_bins
+            let n_rows = raw_values.len();
+            let effective_bins = max_bins.min((n_rows / min_bin_rows).max(2));
+            let mut q_cuts: Vec<f64> = (1..effective_bins)
+                .map(|bin| {
+                    let boundary = bin * n_rows / effective_bins;
+                    let (lo, hi) = (raw_values[boundary - 1], raw_values[boundary]);
+                    if grid.is_some() {
+                        lo
+                    } else {
+                        let midpoint = lo.midpoint(hi);
+                        if midpoint < hi {
+                            midpoint
+                        } else {
+                            lo
+                        }
+                    }
+                })
+                .collect();
+            q_cuts.dedup();
+            q_cuts
+        }
+    };
+    if rows.len() * cols.len() >= PAR_MIN_WORK {
+        cols.par_iter().enumerate().map(build).collect()
+    } else {
+        cols.iter().enumerate().map(build).collect()
+    }
 }
 
 fn round_for_scan(value: f64, inverse: Option<f64>) -> f64 {
     match inverse {
         Some(inverse) => (value * inverse).round() / inverse,
         None => value,
+    }
+}
+
+#[derive(Clone)]
+pub(crate) enum BinCodes {
+    Empty,
+    Small(Vec<u16>),
+    Wide(Vec<usize>),
+}
+
+pub(crate) fn histogram_codes(
+    cols: &[Vec<Option<f64>>],
+    cuts: &[Vec<f64>],
+    active: &[usize],
+    params: &crate::model_tree::ModelTreeParams,
+) -> Vec<BinCodes> {
+    // AbsoluteError, Huber and Poisson use target values in their grouped scoring.
+    if params.extratrees
+        || params.protected_col.is_some()
+        || !matches!(
+            params.gain,
+            GainFn::Sse | GainFn::Deviance | GainFn::FriedmanMse | GainFn::Sdr
+        )
+    {
+        return vec![BinCodes::Empty; cols.len()];
+    }
+    let build = |(j, col): (usize, &Vec<Option<f64>>)| {
+        if !active.contains(&j)
+            || params
+                .split_cols
+                .as_ref()
+                .is_some_and(|sc| !sc.contains(&j))
+            || cuts[j].is_empty()
+        {
+            return BinCodes::Empty;
+        }
+        let inverse = grid_of(&params.dtypes, params.split_precision, j)
+            .filter(|&step| step > 0.0)
+            .map(|step| 1.0 / step);
+        let code = |v: &Option<f64>| {
+            v.map(|v| cuts[j].partition_point(|cut| *cut < round_for_scan(v, inverse)))
+        };
+        if cuts[j].len() < u16::MAX as usize {
+            BinCodes::Small(
+                col.iter()
+                    .map(|v| code(v).map_or(u16::MAX, |c| c as u16))
+                    .collect(),
+            )
+        } else {
+            BinCodes::Wide(col.iter().map(|v| code(v).unwrap_or(usize::MAX)).collect())
+        }
+    };
+    if cols.first().map_or(0, Vec::len) * cols.len() >= PAR_MIN_WORK {
+        cols.par_iter().enumerate().map(build).collect()
+    } else {
+        cols.iter().enumerate().map(build).collect()
     }
 }
 /// Column-independent parent statistics for one node's scan — valid
@@ -267,6 +361,7 @@ struct ScanStats {
 /// Reusable per-thread scratch buffers to eliminate heap allocation during column scans.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct SplitScratch {
+    bin_moments: Vec<BinMoments>,
     pub pairs: Vec<(f64, f64, f64, f64)>,
     binned_pairs: Vec<(f64, f64, f64, f64)>,
     pub bin_offsets: Vec<usize>,
@@ -283,6 +378,14 @@ pub(crate) struct SplitScratch {
     pub h_miss: Vec<f64>,
     pub h_cand_left: Vec<f64>,
     pub h_cand_right: Vec<f64>,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct BinMoments {
+    n: usize,
+    sw: f64,
+    sy: f64,
+    sy2: f64,
 }
 
 impl SplitScratch {
@@ -1567,6 +1670,201 @@ impl<'a> Grower<'a> {
         )
     }
 
+    fn scan_column_bins(
+        &self,
+        rows: &[usize],
+        j: usize,
+        scratch: &mut SplitScratch,
+        node: (f64, f64, f64),
+        codes: &BinCodes,
+        cuts: &[f64],
+    ) -> (Option<(f64, Split)>, ScanStats) {
+        let mut st = ScanStats::default();
+        let start = Instant::now();
+        scratch.bin_moments.clear();
+        scratch
+            .bin_moments
+            .resize(cuts.len() + 2, BinMoments::default());
+        let mut total = BinMoments::default();
+        for &r in rows {
+            let code = match codes {
+                BinCodes::Small(c) => {
+                    if c[r] == u16::MAX {
+                        usize::MAX
+                    } else {
+                        c[r] as usize
+                    }
+                }
+                BinCodes::Wide(c) => c[r],
+                BinCodes::Empty => unreachable!(),
+            };
+            let w = self.w[r];
+            let y = self.y[r];
+            let bin = &mut scratch.bin_moments[if code == usize::MAX {
+                cuts.len() + 1
+            } else {
+                code
+            }];
+            bin.n += 1;
+            bin.sw += w;
+            bin.sy += w * y;
+            bin.sy2 += w * y * y;
+            if code == usize::MAX {
+                continue;
+            }
+            total.n += 1;
+            total.sw += w;
+            total.sy += w * y;
+            total.sy2 += w * y * y;
+        }
+        if total.n < 2 {
+            return (None, st);
+        }
+        let missing = BinMoments {
+            n: rows.len() - total.n,
+            sw: if rows.len() == total.n {
+                0.0
+            } else {
+                (node.0 - total.sw).max(0.0)
+            },
+            sy: if rows.len() == total.n {
+                0.0
+            } else {
+                node.1 - total.sy
+            },
+            sy2: if rows.len() == total.n {
+                0.0
+            } else {
+                (node.2 - total.sy2).max(0.0)
+            },
+        };
+        scratch.occupied_bins = scratch.bin_moments.iter().filter(|b| b.n > 0).count();
+        let sse = |sw: f64, sy: f64, sy2: f64| {
+            if sw <= 0.0 {
+                0.0
+            } else {
+                sy2 - sy * sy / sw
+            }
+        };
+        let parent_sse =
+            sse(total.sw, total.sy, total.sy2) + sse(missing.sw, missing.sy, missing.sy2);
+        let total_w = total.sw + missing.sw;
+        let min_child = self.min_child(rows.len()) as f64;
+        st.group_ns = start.elapsed().as_nanos() as u64;
+        let start = Instant::now();
+        let mut left = BinMoments::default();
+        let mut best: Option<(f64, Split)> = None;
+        for (index, bin) in scratch.bin_moments[..cuts.len() + 1].iter().enumerate() {
+            if bin.n == 0 {
+                continue;
+            }
+            left.n += bin.n;
+            left.sw += bin.sw;
+            left.sy += bin.sy;
+            left.sy2 += bin.sy2;
+            if left.n == total.n {
+                break;
+            }
+            st.candidates += 1;
+            for missing_left in [true, false] {
+                let (ln, lw, ly, ly2) = if missing_left {
+                    (
+                        left.n + missing.n,
+                        left.sw + missing.sw,
+                        left.sy + missing.sy,
+                        left.sy2 + missing.sy2,
+                    )
+                } else {
+                    (left.n, left.sw, left.sy, left.sy2)
+                };
+                let (rn, rw, ry, ry2) = if missing_left {
+                    (
+                        total.n - left.n,
+                        total.sw - left.sw,
+                        total.sy - left.sy,
+                        total.sy2 - left.sy2,
+                    )
+                } else {
+                    (
+                        total.n - left.n + missing.n,
+                        total.sw - left.sw + missing.sw,
+                        total.sy - left.sy + missing.sy,
+                        total.sy2 - left.sy2 + missing.sy2,
+                    )
+                };
+                if (ln as f64) < min_child || (rn as f64) < min_child {
+                    continue;
+                }
+                if self.params.alpha > 0.0
+                    && (lw < self.params.alpha * total_w || rw < self.params.alpha * total_w)
+                {
+                    continue;
+                }
+                if !self.mono_ok(j, ly / lw.max(1e-300), ry / rw.max(1e-300)) {
+                    continue;
+                }
+                let gain = match self.params.gain {
+                    GainFn::Deviance
+                        if self.params.leaf_family != crate::family::LeafFamily::Gaussian =>
+                    {
+                        self.constant_family_cost(total_w, total.sy + missing.sy)
+                            - self.constant_family_cost(lw, ly)
+                            - self.constant_family_cost(rw, ry)
+                    }
+                    GainFn::Sse | GainFn::Deviance => {
+                        parent_sse - (sse(lw, ly, ly2) + sse(rw, ry, ry2))
+                    }
+                    GainFn::FriedmanMse => {
+                        if lw > 0.0 && rw > 0.0 && total_w > 0.0 {
+                            (lw * rw / total_w) * (ly / lw - ry / rw).powi(2)
+                        } else {
+                            0.0
+                        }
+                    }
+                    GainFn::Sdr => {
+                        let sd = (parent_sse / total_w.max(1e-12)).max(0.0).sqrt();
+                        let sl = if lw > 0.0 {
+                            (sse(lw, ly, ly2) / lw).max(0.0).sqrt()
+                        } else {
+                            0.0
+                        };
+                        let sr = if rw > 0.0 {
+                            (sse(rw, ry, ry2) / rw).max(0.0).sqrt()
+                        } else {
+                            0.0
+                        };
+                        sd - (lw / total_w) * sl - (rw / total_w) * sr
+                    }
+                    _ => unreachable!(),
+                };
+                let gain = if self.params.imbalance_penalty > 0.0 {
+                    gain - self.params.imbalance_penalty * (1.0 / ln as f64 + 1.0 / rn as f64)
+                } else {
+                    gain
+                };
+                if gain <= self.params.min_gain {
+                    continue;
+                }
+                if best.as_ref().map(|(g, _)| beats(gain, *g)).unwrap_or(true) {
+                    best = Some((
+                        gain,
+                        Split {
+                            col: j,
+                            threshold: cuts[index],
+                            missing_left,
+                            gain,
+                            cat: None,
+                            sur: None,
+                            oblique: None,
+                        },
+                    ));
+                }
+            }
+        }
+        st.scan_ns = start.elapsed().as_nanos() as u64;
+        (best, st)
+    }
+
     /// Mean-leaf scan — rpart's `anova.c` shape: weighted running sums per
     /// side, O(1) per value, split only where the value changes.
     fn scan_column_mean(
@@ -1576,6 +1874,11 @@ impl<'a> Grower<'a> {
         scratch: &mut SplitScratch,
         node_moments: (f64, f64, f64),
     ) -> (Option<(f64, Split)>, ScanStats) {
+        if let (Some(codes), Some(cuts)) = (&self.histogram_codes, &self.histogram_cuts) {
+            if !matches!(codes[j], BinCodes::Empty) {
+                return self.scan_column_bins(rows, j, scratch, node_moments, &codes[j], &cuts[j]);
+            }
+        }
         let mut st = ScanStats::default();
         let m = self.min_child(rows.len()) as f64;
         let t0 = Instant::now();

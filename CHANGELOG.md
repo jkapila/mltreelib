@@ -4,6 +4,9 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- Speed up opt-in histogram splits for SSE, deviance, Friedman MSE, and SDR with per-bin moments. Python whole-fit medians for list-of-lists input, 50,000 or 200,000 rows, 20 Gaussian features, depth 6 or 10, mean leaves, and SSE gain show histogram speedups of about 3.5x–4x on 1 thread, 2.1x–2.9x on 4, and 1.6x–1.9x on 16; histogram fits were slower on 16 threads than on 4 in these runs. The default remains `"fast"`.
+- Allow ExtraTrees with `split_eval="histogram"` through the grouped-value scan; v0.4.22 raised an error.
+
 - Missing-indicator coefficients inherit their source feature's coefficient group in tree fits. Adding one indicator raises its default group weight from sqrt(k) to sqrt(k+1).
 - Coefficient groups support reduced leaf designs, including path leaves and missing-value fallback models.
 - Reject `max_bins` values below 2 instead of silently clamping them.
