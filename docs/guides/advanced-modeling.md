@@ -18,13 +18,12 @@ Tobit is a model for a latent response observed only above a censoring boundary.
 <!-- run -->
 ```python
 from random import Random
-from mltreelib import ModelTree
+from mltreelib import ModelStump
 
 rng = Random(12)
 x = [[rng.uniform(-2, 2)] for _ in range(160)]
 y = [max(0.0, 0.5 + 2 * row[0] + rng.gauss(0, 1)) for row in x]
-model = ModelTree(max_depth=0, min_rows=10, leaf="linear",
-                  leaf_family="tobit", tobit_threshold=0.0)
+model = ModelStump(leaf="linear", leaf_family="tobit", tobit_threshold=0.0)
 model.fit(x[:120], y[:120], col_names=["signal"])
 print("Latent predictions:", model.predict(x[120:])[:3])
 ```
@@ -33,6 +32,8 @@ print("Latent predictions:", model.predict(x[120:])[:3])
 ```text
 Latent predictions: [2.156346979556452, -1.7725976194873019, -1.2044196630601314]
 ```
+
+`ModelStump` fits one leaf model to all rows, with no splits; it is the same model as `ModelTree(max_depth=0)` and refuses tree growth options such as `min_rows`. Use `ModelTree` with the same leaf options once segments are needed.
 
 The response above is the fitted latent expectation, so negative values are possible even though observations are censored at zero. Evaluate the desired observed outcome separately. Correct censoring assumptions do not guarantee an unbiased result on every dataset. See [Tobin (1958)](https://doi.org/10.2307/1907382).
 

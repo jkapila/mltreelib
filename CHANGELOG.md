@@ -4,6 +4,7 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- Add `ModelStump`: one leaf model fitted to all rows, with no splits. It is the same model as `ModelTree(max_depth=0)` with the same leaf options, and it refuses tree growth options such as `min_rows` or `gain`. `ModelStump.load` reads its own snapshots and refuses trees with splits.
 - **Breaking:** Group controls with `solver="auto"` or `"ccd"` and any non-Gaussian linear leaf now raise an error. Previously, auto could select CCD and silently fit Gaussian loss. Explicit CCD also accepted quantile, huber, expectile, beta, survival, heteroscedastic, aft, cure and spline groups. Use a Gaussian linear leaf for groups.
 - **Rust API breaks:** `max_depth` is now `Option<usize>` and `fit_leaf_model` returns `Result`. Snapshots saved with `max_depth=None` cannot be read by v0.4.22.
 - Stabilize grouped CCD fits and report non-finite objectives as failures. Very strongly correlated groups can converge more slowly.

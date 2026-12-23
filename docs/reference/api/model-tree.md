@@ -478,6 +478,304 @@ Args: none.
 
 Returns: log lines.
 
+## ModelStump
+
+```python
+class ModelStump(**options)
+```
+
+One leaf model fitted to all rows: a ModelTree with ``max_depth=0``.
+
+A ModelStump has no splits. (Elsewhere "stump" often means a tree with
+one split; here it does not.) It accepts every leaf option of ModelTree
+and uses the same fit, defaults, summary and report, so
+``ModelStump(**leaf_options)`` predicts exactly like
+``ModelTree(max_depth=0, **leaf_options)``. Options that only grow a
+tree, such as ``min_rows`` or ``gain``, raise a ValueError.
+
+Example::
+
+    ModelStump(leaf="linear", leaf_family="binomial").fit(x, y).summary()
+
+### ModelStump.cdf
+
+```python
+cdf(self, *args, **kwargs)
+```
+
+Fitted binomial/Poisson CDF P(Y <= value), conditional on each row.
+
+Args:
+    x: raw rows of predictors, with the same missing/level handling as predict.
+    value: response threshold; discrete CDFs use its integer floor.
+
+Returns: one fitted-distribution probability per row. Unlike quantile,
+this uses the fitted family, not the empirical target t-digest.
+
+Raises: ValueError for Gaussian leaves or an invalid threshold.
+
+### ModelStump.config
+
+```python
+config(self, *args, **kwargs)
+```
+
+Return all hyperparameter values as a dict.
+
+### ModelStump.core_defaults
+
+```python
+core_defaults(self, *args, **kwargs)
+```
+
+Defaults of the Rust core parameter struct (for parity checks with the constructor).
+
+### ModelStump.explain_knn
+
+```python
+explain_knn(self, *args, **kwargs)
+```
+
+Explain a k-NN prediction for a single query row (neighbors, distances, targets, weights, aggregation).
+
+### ModelStump.fit
+
+```python
+fit(self, x, y=None, **kwargs)
+```
+
+Fit the leaf model on all rows and return the model.
+
+Accepts the ModelTree.fit inputs (lists, NumPy, pandas, Dataset,
+weights, events, treatments) except options that steer splits.
+
+### ModelStump.from_bytes
+
+```python
+from_bytes(data)
+```
+
+Restore a ModelStump from ``to_bytes`` output.
+
+### ModelStump.from_json
+
+```python
+from_json(data)
+```
+
+Restore a ModelStump from ``to_json`` output.
+
+### ModelStump.leaf_stats
+
+```python
+leaf_stats(self, *args, **kwargs)
+```
+
+Return the list of 0D stats dictionaries for all leaves.
+
+### ModelStump.leaf_summary
+
+```python
+leaf_summary(self, *args, **kwargs)
+```
+
+Format a leaf's model summary (with optional 1-row `query` for k-NN neighbor inspection).
+
+### ModelStump.leaves
+
+```python
+leaves(self, *args, **kwargs)
+```
+
+Fitted leaf models with their empirical target distribution stats.
+
+Args: none.
+
+Returns: one dict per leaf with `cols`, `coef`, `na_coef`,
+`intercept`, `na_fallback` (secondary model dict with `cols`, `coef`,
+`intercept`, `n`, or None), `na_warnings`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
+`quantiles`, `fit_summary`.
+`fit_summary` is None unless a Gaussian linear leaf has valid statistics; else a dict with
+`penalty` (None, "ridge", "lasso", "elastic_net"), `residual_se`, `r_squared`,
+`adj_r_squared`, `effective_df`, `df_residual`, `n_nonzero` (l1 only) and, for OLS and
+ridge only, `std_err`, `t_value`, `p_value` (intercept first, then `cols`).
+Linear `coef`, `na_coef`, and `intercept` use the family's link scale
+(identity, logit, or log); `mean` and other stats describe raw targets.
+Constant leaves have no link-scale coefficient vector: `intercept`
+is `None`, while `response_constant` is the response-scale constant.
+
+### ModelStump.load
+
+```python
+load(path)
+```
+
+Load a ModelStump saved with ``save``.
+
+### ModelStump.permutation_importance
+
+```python
+permutation_importance(self, *args, **kwargs)
+```
+
+Permutation feature importance: per-column validation loss degradation
+when the column is shuffled across rows.
+
+### ModelStump.predict
+
+```python
+predict(self, *args, **kwargs)
+```
+
+Predict with flexible output kinds:
+kind="response" (default): expected value / class / median survival time.
+kind="proba": class probabilities ((N, C) matrix for Softmax, 1D float list for Binomial/Probit).
+kind="dist": (mean, std) location-scale tuples for Heteroscedastic.
+kind="survival": S(t) survival curve over times grid.
+kind="hazard": Lambda(t) cumulative hazard curve over times grid.
+kind="cif": F_c(t) cumulative incidence function for cause over times grid.
+kind="risk": predicted risk score (higher score = shorter expected survival / higher risk).
+kind="leaf_id": integer leaf ID per row.
+
+### ModelStump.predict_adjusted
+
+```python
+predict_adjusted(self, *args, **kwargs)
+```
+
+Predict with Cubist-style k-NN sample neighbor adjustment.
+
+### ModelStump.predict_interval
+
+```python
+predict_interval(self, *args, **kwargs)
+```
+
+Empirical prediction interval `(lower, upper)` per row at the requested coverage.
+
+Args:
+    x: raw rows of predictors.
+    coverage: coverage probability in (0, 1) (default 0.90 for a 90% interval).
+
+Returns: list of `(lower, upper)` tuples.
+
+### ModelStump.predict_label
+
+```python
+predict_label(self, *args, **kwargs)
+```
+
+Hard binary class labels (0 or 1), one label per input row.
+
+Args:
+    x: raw rows of predictors.
+    threshold: probability threshold (default 0.5).
+
+Returns: one integer label (0 or 1) per row.
+
+Raises: ValueError unless the fitted leaf family is binomial.
+
+### ModelStump.predict_proba
+
+```python
+predict_proba(self, *args, **kwargs)
+```
+
+Predict class probabilities (convenience alias for `predict(x, kind="proba")`).
+
+### ModelStump.predict_vector
+
+```python
+predict_vector(self, *args, **kwargs)
+```
+
+Predict multi-dimensional vector targets for row-major `x` (when trained on vector targets).
+
+### ModelStump.quantile
+
+```python
+quantile(self, *args, **kwargs)
+```
+
+Empirical conditional target quantiles from the leaves' t-digests:
+any tau in [0, 1] after fitting. These are not quantiles of the fitted
+binomial/Poisson distribution; use cdf for that distribution's CDF.
+
+Args:
+    x: rows of predictors (NA never blocks).
+    tau: quantile level.
+
+Returns: one quantile per row (NaN when a leaf's digest was dropped).
+
+### ModelStump.report
+
+```python
+report(self, *args, **kwargs)
+```
+
+Return the 4-section ModelReport for this fitted ModelTree.
+
+### ModelStump.retrain
+
+```python
+retrain(self, x, y, **kwargs)
+```
+
+Refit the leaf model on new or existing data and return the model.
+
+### ModelStump.save
+
+```python
+save(self, path)
+```
+
+Save the fitted model to a UTF-8 JSON file.
+
+### ModelStump.summary
+
+```python
+summary(self, *args, **kwargs)
+```
+
+Return the statsmodels-style text summary of the leaf model.
+
+### ModelStump.to_bytes
+
+```python
+to_bytes(self)
+```
+
+Serialize the fitted model as UTF-8 JSON bytes.
+
+### ModelStump.to_json
+
+```python
+to_json(self)
+```
+
+Serialize the fitted model as versioned JSON.
+
+### ModelStump.training_log
+
+```python
+training_log(self, *args, **kwargs)
+```
+
+The training log (populated when `verbose > 0`): scan config, per
+depth/per node candidate counts, precision grid, timings.
+
+Args: none.
+
+Returns: log lines.
+
+### ModelStump.classes_
+
+```python
+@classes_
+```
+
+Class labels after a classification fit.
+
 ## GrowthControl
 
 ```python

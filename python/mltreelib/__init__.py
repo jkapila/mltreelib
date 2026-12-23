@@ -87,6 +87,7 @@ from mltreelib.models import (
     rule_ladder,
 )
 from mltreelib.report import ModelReport
+from mltreelib.stump import ModelStump
 
 if TYPE_CHECKING:
     from mltreelib import plots
@@ -161,6 +162,7 @@ __all__ = [
     "Metrics",
     "MetricsReport",
     "ModelReport",
+    "ModelStump",
     "ModelTree",
     "OneHotEncoder",
     "PredictiveClusteringTree",
