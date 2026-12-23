@@ -78,7 +78,7 @@ Verified substitutes are in `references/research/2026-11-22-bayesian-tree-ensemb
 
 ## Solution
 
-One facade, `ModelBayes`, with three levels of capability.
+One facade, `BayesModel`, with three levels of capability.
 
 ### 1. The three levels
 
@@ -134,7 +134,7 @@ Each needs the sampler, and each has a distinct implementation cost.
 ### 5. The facade
 
 ```text
-ModelBayes
+BayesModel
   kind: BayesKind        # prior_cart | posterior_sum
   mode: ModelMode        # regression | classification
 ```
@@ -156,9 +156,9 @@ ModelBayes
 ### 6. Public surface
 
 ```python
-from mltreelib.bayes import ModelBayes
+from mltreelib.bayes import BayesModel
 
-bayes = ModelBayes(
+bayes = BayesModel(
     kind="prior_cart",
     mode="regression",
     alpha=0.95,              # tree prior base
@@ -181,7 +181,7 @@ bayes.credible_band(X, level=0.95)       # posterior_sum only
 bayes.posterior_importance()              # posterior_sum only
 bayes.report()
 bayes.config()
-bayes.save(path); ModelBayes.load(path)
+bayes.save(path); BayesModel.load(path)
 ```
 
 `get_params` and `set_params` are absent, per Spec 25 Decision 11. There is no sklearn import or dependency.
@@ -231,7 +231,7 @@ bayes.save(path); ModelBayes.load(path)
 
 ### Decision 1: A Fourth Task Facade, Not a Fourth `kind`
 
-`ModelBayes` is a separate facade, matching the pattern of Spec 25's four task facades.
+`BayesModel` is a separate facade, matching the pattern of Spec 25's four task facades.
 
 The reason is the output contract. The other three families return a point prediction and attach diagnostics. The Bayesian family returns a distribution. A `kind` value cannot change that, and pretending otherwise would produce an API where `predict_interval` means two different things depending on the kind, which is exactly the confusion the three-family split was created to avoid.
 

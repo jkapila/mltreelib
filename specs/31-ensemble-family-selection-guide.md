@@ -2,7 +2,7 @@
 
 Status: proposed
 
-Cross-cutting specification. Governs Spec 28 (`ModelForest`), Spec 29 (`ModelBoost`), Spec 30 (`ModelMeta`), and Spec 32 (`ModelBayes`).
+Cross-cutting specification. Governs Spec 28 (`ModelForest`), Spec 29 (`ModelBoost`), Spec 30 (`ModelMeta`), and Spec 32 (`BayesModel`).
 
 ## Problem Statement
 
@@ -11,7 +11,7 @@ Cross-cutting specification. Governs Spec 28 (`ModelForest`), Spec 29 (`ModelBoo
 - `ModelForest` — bagging. Members trained on resampled data, combined by averaging or voting.
 - `ModelBoost` — boosting. Stages trained sequentially on loss gradients, combined by a shrunk sum.
 - `ModelMeta` — meta-estimators. Base learners trained independently, combined by a fixed or learned rule over their predictions.
-- `ModelBayes` — Bayesian. A posterior over the function, not a point prediction.
+- `BayesModel` — Bayesian. A posterior over the function, not a point prediction.
 
 A user with a tabular dataset and a prediction problem has to pick one. Today, the honest answer is "it depends", and the honest explanation is four paragraphs long. That is not an acceptable answer for a library that prides itself on explainability.
 
@@ -60,7 +60,7 @@ A decision procedure with named stages, a decision table per stage, and a docume
 
 ### 1. The four families in one table
 
-| | `ModelForest` | `ModelBoost` | `ModelMeta` | `ModelBayes` |
+| | `ModelForest` | `ModelBoost` | `ModelMeta` | `BayesModel` |
 |---|---|---|---|---|
 | What it varies | Training data per member | Target per stage | Combination rule | Model structure and leaf values jointly |
 | Reduces | Variance | Bias | Neither directly | Uncertainty, by producing a posterior |
@@ -157,13 +157,13 @@ These eliminate families. Ask in order and stop at the first hit.
 |---|---|---|
 | A mandated algorithm, a compliance requirement, or a contractual restriction | Everything except the mandated family | Not a modelling decision |
 | The output must be a probability distribution, a survival curve, a quantile set, or a treatment effect | `ModelBoost` in its first wave | Boosting with constant leaves produces point predictions. The distributional machinery lives in the leaf model, and the boosting leaf update is a constant-value Newton step |
-| Every prediction must be traceable to readable rules | `ModelBoost` and `ModelBayes` | A boosted ensemble has no per-member rule set that survives aggregation, and a posterior has no rules at all. A forest member does |
-| The output must be a **credible interval with a stated coverage guarantee**, not a bootstrap or conformal band | `ModelForest` and `ModelBoost` | Those two families produce no interval of their own. `ModelMeta` produces conformal intervals, which are distribution-free and finite-sample. `ModelBayes` produces posterior intervals, which are exact under the model |
-| Monotone constraints must hold exactly | None outright | All four can enforce them. `ModelForest` enforces them per member and the aggregate inherits it exactly. `ModelBoost` must enforce them at every stage and can lose them under shrinkage unless the leaf projection is applied after every update. `ModelBayes` needs the monotone-constrained posterior variant, and `ModelMeta` inherits its members' constraints |
-| A hard inference latency budget below roughly one millisecond per row | `ModelForest` above a few hundred members, `ModelMeta`, and `ModelBayes` | Boosting scales with stages, forests with members, a stack with both, and a posterior with trees times draws |
-| A hard build-time budget | `ModelMeta` and `ModelBayes` | The fold phase multiplies base fits by the fold count, and the posterior sampler multiplies tree fits by the draw count |
+| Every prediction must be traceable to readable rules | `ModelBoost` and `BayesModel` | A boosted ensemble has no per-member rule set that survives aggregation, and a posterior has no rules at all. A forest member does |
+| The output must be a **credible interval with a stated coverage guarantee**, not a bootstrap or conformal band | `ModelForest` and `ModelBoost` | Those two families produce no interval of their own. `ModelMeta` produces conformal intervals, which are distribution-free and finite-sample. `BayesModel` produces posterior intervals, which are exact under the model |
+| Monotone constraints must hold exactly | None outright | All four can enforce them. `ModelForest` enforces them per member and the aggregate inherits it exactly. `ModelBoost` must enforce them at every stage and can lose them under shrinkage unless the leaf projection is applied after every update. `BayesModel` needs the monotone-constrained posterior variant, and `ModelMeta` inherits its members' constraints |
+| A hard inference latency budget below roughly one millisecond per row | `ModelForest` above a few hundred members, `ModelMeta`, and `BayesModel` | Boosting scales with stages, forests with members, a stack with both, and a posterior with trees times draws |
+| A hard build-time budget | `ModelMeta` and `BayesModel` | The fold phase multiplies base fits by the fold count, and the posterior sampler multiplies tree fits by the draw count |
 | Only one model type may be used for regulatory reasons | `ModelMeta` | A stack's members may be different families |
-| Point predictions only, with no uncertainty of any kind wanted | `ModelBayes` | A posterior is strictly more expensive than a point fit and produces a point prediction only as one of its summaries |
+| Point predictions only, with no uncertainty of any kind wanted | `BayesModel` | A posterior is strictly more expensive than a point fit and produces a point prediction only as one of its summaries |
 
 **The rule for the second row.** A distributional output is the strongest single argument for `ModelForest` in this library, and it is an argument about the library, not about the literature. `ModelTree` already carries survival leaves, quantile leaves, and uplift leaves. A forest of those inherits them for free. A booster would need a distributional leaf update, which is a different research problem.
 
@@ -174,13 +174,13 @@ These eliminate families. Ask in order and stop at the first hit.
 | `ModelForest` | Split-conformal from out-of-bag nonconformity scores | Distribution-free, finite-sample |
 | `ModelBoost` | None | No interval |
 | `ModelMeta` | Split-conformal from out-of-fold residuals | Distribution-free, finite-sample |
-| `ModelBayes` | Posterior quantiles of the draw vector | Exact under the model, up to Monte Carlo error |
+| `BayesModel` | Posterior quantiles of the draw vector | Exact under the model, up to Monte Carlo error |
 
 **These are not interchangeable.** A conformal band is valid without any model assumption and is therefore wider when the model is wrong. A posterior band is narrower and sharper when the model is right, and wrong in a specific, model-dependent way when it is wrong. The report labels the provenance of every interval.
 
 ### 4. Stage 2: Data regime
 
-| Property | Favours `ModelForest` | Favours `ModelBoost` | Favours `ModelBayes` |
+| Property | Favours `ModelForest` | Favours `ModelBoost` | Favours `BayesModel` |
 |---|---|---|---|
 | Rows below roughly 10,000 | Yes, strongly | No. Boosting needs enough rows per stage to fit a tree and to place a validation split | No. The chain needs rows to mix |
 | Rows from 10,000 to 100,000 | Either | `ModelBoost` usually wins on accuracy | Possible, but the sampler cost bites |
@@ -199,7 +199,7 @@ These eliminate families. Ask in order and stop at the first hit.
 
 ### 5. Stage 3: Cost model
 
-| Question | `ModelForest` | `ModelBoost` | `ModelMeta` | `ModelBayes` |
+| Question | `ModelForest` | `ModelBoost` | `ModelMeta` | `BayesModel` |
 |---|---|---|---|---|
 | Build time | Linear in member count | Linear in stage count | Members times fold count | Draws times trees times proposals per tree |
 | Retrain frequency | Full retrain | Full retrain | Full retrain plus a fold phase | Full retrain plus the chain |
@@ -228,11 +228,11 @@ When no hard constraint applies and the data regime is unremarkable, the documen
 
 - **Reach for `ModelBoost`** when the dataset is medium-to-large, the target is irregular, the tuning budget exists, and accuracy is the primary objective.
 - **Reach for `ModelMeta`** when there are already two or more genuinely different models with uncorrelated errors and enough rows to fit a second-level model.
-- **Reach for `ModelBayes`** when the deliverable is uncertainty rather than accuracy: a credible band on a prediction, a posterior over which predictors matter, or a distribution over the function for a downstream decision. Note that `ModelBayes` also fits when the accuracy question is secondary, since the posterior mean is usually competitive. On the local board `bart` scores 1313.9 overall, ahead of ranger, `ModelTree(all)`, and every boosting implementation except CatBoost(200).
+- **Reach for `BayesModel`** when the deliverable is uncertainty rather than accuracy: a credible band on a prediction, a posterior over which predictors matter, or a distribution over the function for a downstream decision. Note that `BayesModel` also fits when the accuracy question is secondary, since the posterior mean is usually competitive. On the local board `bart` scores 1313.9 overall, ahead of ranger, `ModelTree(all)`, and every boosting implementation except CatBoost(200).
 
 **The bar `ModelBoost` must clear.** `perpetual (Rust)` scores 1400.1 overall with 7.19 s mean fit time and no leaf families, no monotone constraints, no categorical partition search, and no native missing-value routing. A `ModelBoost` that is merely a plain GBDT would be a worse version of an existing Rust library. It has to earn its place with something the plain Rust booster does not have. The candidates are the library's distributional leaves, its monotone constraints, its categorical handling, and its missing-value routing. Spec 29 has to name which one leads, or the family should not be built.
 
-**The bar `ModelBayes` must clear.** `bart` already scores 1313.9 overall on the local board. The library's version has to add the things the R packages lack: native missing-value routing, monotone constraints that hold on the *summed* posterior, and the library's categorical partition search inside the sampler. A posterior without those is `bart` reimplemented, which is not worth a family.
+**The bar `BayesModel` must clear.** `bart` already scores 1313.9 overall on the local board. The library's version has to add the things the R packages lack: native missing-value routing, monotone constraints that hold on the *summed* posterior, and the library's categorical partition search inside the sampler. A posterior without those is `bart` reimplemented, which is not worth a family.
 
 ### 7. The choice within the bagging family
 
@@ -314,7 +314,7 @@ The package's own agent skill already exists under `.agents/skills/`. The ensemb
 
 ### Bayesian Family Internals
 
-18. As a user, I want to know when the posterior is the deliverable rather than the accuracy, so that I choose `ModelBayes` for the right reason.
+18. As a user, I want to know when the posterior is the deliverable rather than the accuracy, so that I choose `BayesModel` for the right reason.
 19. As a user, I want the difference between a prior-regularised tree and the posterior stated, so that I do not mistake one for the other.
 20. As a user, I want the interval provenance named, so that I know whether a band is conformal, bootstrap, or posterior.
 21. As a user, I want to know the sampler's cost before choosing it, so that I do not pick an unaffordable estimator.
