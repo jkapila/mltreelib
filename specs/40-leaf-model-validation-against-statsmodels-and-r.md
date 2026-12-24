@@ -105,6 +105,8 @@ Questions the study still has to answer: whether an interaction between a catego
 
 Each wrong answer found is fixed, with its own ledger row, before the next step starts.
 
+Known before this work starts: **MARS depends on the units of a column.** With `earth` as the reference (same settings, held-out rows), MARS matches closely on number columns of ordinary size. Dividing every column of the Friedman test data by 100 raises the error from 1.01 to 1.69, and by 100,000 to 4.86. A fixed ridge penalty explains part of it, fixed numerical cut-offs probably the rest. The maintainer decided on 2026-12-25 to fix it in this spec, not before.
+
 ## Testing Decisions
 
 - The stored reference numbers are ordinary tests. The full comparison against live tools is a separate command, run before a release.
