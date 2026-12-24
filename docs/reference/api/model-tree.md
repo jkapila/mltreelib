@@ -199,7 +199,11 @@ Args: none.
 Returns: one dict per leaf with `cols`, `coef`, `na_coef`,
 `intercept`, `na_fallback` (secondary model dict with `cols`, `coef`,
 `intercept`, `n`, or None), `na_warnings`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
-`quantiles`, `fit_summary`.
+`quantiles`, `fit_summary`, `family_fit`.
+`family_fit` is None except for a fitted quantile leaf (`tau`, `pinball_loss`,
+`null_pinball_loss`, `pseudo_r1`), Huber leaf (`delta`, `scale`, `huber_loss`,
+`converged`, `iterations`), or negative binomial / beta leaf
+(`dispersion_parameter`: alpha or phi, `estimated`, `at_bound`, `poisson_p_value`).
 `fit_summary` is None unless a Gaussian linear leaf has valid statistics; else a dict with
 `penalty` (None, "ridge", "lasso", "elastic_net"), `residual_se`, `r_squared`,
 `adj_r_squared`, `effective_df`, `df_residual`, `n_nonzero` (l1 only) and, for OLS and
@@ -607,7 +611,11 @@ Args: none.
 Returns: one dict per leaf with `cols`, `coef`, `na_coef`,
 `intercept`, `na_fallback` (secondary model dict with `cols`, `coef`,
 `intercept`, `n`, or None), `na_warnings`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
-`quantiles`, `fit_summary`.
+`quantiles`, `fit_summary`, `family_fit`.
+`family_fit` is None except for a fitted quantile leaf (`tau`, `pinball_loss`,
+`null_pinball_loss`, `pseudo_r1`), Huber leaf (`delta`, `scale`, `huber_loss`,
+`converged`, `iterations`), or negative binomial / beta leaf
+(`dispersion_parameter`: alpha or phi, `estimated`, `at_bound`, `poisson_p_value`).
 `fit_summary` is None unless a Gaussian linear leaf has valid statistics; else a dict with
 `penalty` (None, "ridge", "lasso", "elastic_net"), `residual_se`, `r_squared`,
 `adj_r_squared`, `effective_df`, `df_residual`, `n_nonzero` (l1 only) and, for OLS and

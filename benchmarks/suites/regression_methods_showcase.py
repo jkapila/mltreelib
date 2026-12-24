@@ -252,7 +252,7 @@ def run_insurance_study(metrics: Metrics) -> None:
     )
 
     # Group definition: group region dummy indicators together
-    region_cols = [i for i, c in enumerate(feat_names) if c.startswith("region_")]
+    region_cols = [i + 1 for i, c in enumerate(feat_names) if c.startswith("region_")]
     groups = {"region": region_cols} if region_cols else None
 
     models = [
@@ -383,7 +383,7 @@ def run_insurance_study(metrics: Metrics) -> None:
         print(
             f"{name:<44} | {rmse:<10.1f} | {mae:<10.1f} | {medae:<10.1f} | {t_ms:<7.2f}ms"
         )
-        if "tau=0.10" in name or "tau=0.50" in name or "tau=0.90" in name:
+        if name.startswith("Quantile Linear"):
             preds = model.predict(X_test)
             quantile_preds.append(preds)
 
@@ -532,8 +532,8 @@ def run_structured_sparsity_study(metrics: Metrics) -> None:
     y_train, y_test = y_vec[:450].tolist(), y_vec[450:].tolist()
 
     groups = {
-        "signal_block": [0, 1, 2, 3],
-        "noise_block": [4, 5, 6, 7],
+        "signal_block": [1, 2, 3, 4],
+        "noise_block": [5, 6, 7, 8],
     }
 
     models = [

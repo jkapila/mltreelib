@@ -122,7 +122,7 @@ def test_fit_quantiles_recovers_known_conditional_quantiles():
 
 def test_fit_quantiles_reports_crossings_and_can_order_them():
     X, y = _heteroscedastic(n=40, seed=3)
-    kwargs = dict(leaf="linear", max_depth=0, leaf_cols="all", l2=0.0)
+    kwargs = {"leaf": "linear", "max_depth": 0, "leaf_cols": "all", "l2": 0.0}
     far = [[-30.0], [40.0]]
     raw = fit_quantiles(X, y, [0.45, 0.55], **kwargs)
     ordered = fit_quantiles(X, y, [0.45, 0.55], enforce_monotone=True, **kwargs)
@@ -149,7 +149,7 @@ def test_quantile_leaf_without_enough_rows_says_why():
 
 @pytest.mark.parametrize(
     "kwargs",
-    [dict(l1=1.0), dict(non_negative=True), dict(leaf_monotone=[1]), dict(nb_alpha=1.0), dict(beta_phi=2.0)],
+    [{"l1": 1.0}, {"non_negative": True}, {"leaf_monotone": [1]}, {"nb_alpha": 1.0}, {"beta_phi": 2.0}],
 )
 @pytest.mark.parametrize("family", ["quantile", "huber"])
 def test_unsupported_options_are_errors(family, kwargs):

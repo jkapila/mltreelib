@@ -1,6 +1,5 @@
 //! Generalized linear model extensions: Negative Binomial (NB2) and Beta regression (Spec 27 Phase 7).
 
-use crate::family::std_norm_cdf;
 use crate::solver::design::DesignMatrix;
 use crate::solver::problems::nnls::solve_cholesky;
 
@@ -35,7 +34,8 @@ fn score_dispersion_p_value<D: DesignMatrix>(design: &D, mean: impl Fn(usize) ->
             den += w * 2.0 * mu.powi(4);
         }
     }
-    (den > 1e-12).then(|| std_norm_cdf(-num / den.sqrt()))
+    // erfc keeps small p-values from rounding to zero.
+    (den > 1e-12).then(|| 0.5 * statrs::function::erf::erfc(num / (2.0 * den).sqrt()))
 }
 
 /// One-sided Poisson-versus-negative-binomial test from a fitted Poisson model.
