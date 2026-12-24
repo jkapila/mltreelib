@@ -227,7 +227,7 @@ Things to know before you read a summary or tune a model:
 - `"target"`, `"m_estimate"` and `"woe"` read the target of the rows the leaf is fitted on. Their columns show no standard error, t or p value. They are not available for softmax or parametric survival leaves. These encoders ignore sample weights.
 - One column gets at most 50 terms in a leaf. The rarest levels beyond that share one `[other]` term, and `fit` warns.
 - k-NN leaves use one indicator per level under `"contrast"` and `"sum"`, so that all levels are equally far apart.
-- MARS leaves do not use categorical columns at all: the MARS knot search skips a column with only a few distinct values, so `fit` warns and names them. Use a linear leaf to model them.
+- MARS leaves do not currently use categorical columns: `fit` warns and names them. Use a linear leaf to model them.
 - `leaf_monotone` and `non_negative` raise for a categorical column. `l1` acts on each indicator separately. A coefficient group that names a categorical column covers all of its terms. `retrain(leaf_features=...)` names the original column.
 - Classifier leaves (ordinal, LDA, RDA, naive Bayes) do not use this parameter.
 - Models saved by earlier versions keep their old predictions.

@@ -90,13 +90,29 @@ m.predict([["paris", 1.5], ["london", 3.5]])
 
 Pair with `gain="deviance"` so split search maximizes deviance reduction under the family.
 
-## Categorical columns in regression leaves
+## Categorical columns
 
-| `leaf` | What it does with a categorical column |
+Each model either uses a categorical column, warns that it leaves it out, or refuses it. A column is categorical when it holds text or when `dtypes` declares it. "Not currently implemented" marks a gap that may close after further research.
+
+| Model, kind or leaf | Categorical columns |
 |---|---|
-| `"linear"` | Encodes it per leaf (`leaf_encoding`, default treatment contrasts). |
-| `"knn"` | Encodes it per leaf with one indicator per level. |
-| `"mars"` | Does not use it, and `fit` warns with the column names. The tree can still split on it. |
+| Tree splits (`ModelTree`, `ModelStump`, `ModelForest`, all gains) | Used: levels are grouped |
+| Linear leaves, every `leaf_family` | Used: encoded per leaf (`leaf_encoding`, default treatment contrasts). Survival, AFT, cure and spline responses are one value per leaf, so categories act through the splits |
+| k-NN leaf | Used: one indicator per level |
+| Constant leaves (mean, median, quantile, expectile, Huber, prob, odds, log-odds) | Used through the splits |
+| `naive_bayes` leaf | Used: smoothed counts per level |
+| `mars`, `ordinal_logit`, `ordinal_probit`, `lda`, `rda` leaves | Ignored inside the leaf with one warning at `fit`: not currently implemented. The tree can still split on them |
+| `AnomalyModel(kind="det")`, `DensityEstimationTree` | Used: levels are groups |
+| `AnomalyModel(kind="context")`, `ContextAnomalyTree` | Integer symbol ids are used; text is not currently implemented |
+| `AnomalyModel` kinds `eif`, `hst`, `rct`, `active`, `pca`, `nmf` | Not currently implemented (`fit` raises) |
+| `ExtendedIsolationTree`, `HalfSpaceTree`, `RandomCutTree`, `ActiveAnomalyTree` | Not currently implemented |
+| `ClusterModel(kind="pct")`, `PredictiveClusteringTree` | Used as split groups. Without `y`, clustering is on the numeric columns and at least one is needed |
+| `ClusterModel` kinds `cltree`, `hdbscan`, `urf`, and `CLTree`, `HDBSCAN`, `UnsupervisedRandomForest` | Not currently implemented |
+| `ComponentModel`, every kind | Not currently implemented |
+| `RuleModel` on a feature matrix | Not currently implemented. `kind="oner"` takes integer codes named in `categorical`. A fitted tree passed in keeps the tree's handling |
+| `MarsRegressor`, `GamRegressor` | Not currently implemented |
+| `TrieKNN` | Used: each level combination is its own group |
+| `GritBot` | Used: levels are groups |
 
 See [Categorical columns in linear leaves](../concepts/piecewise-linear-and-cubist.md#categorical-columns-in-linear-leaves).
 
@@ -111,7 +127,7 @@ For class labels, `leaf` also takes a classical classifier. It is fitted on the 
 | `"rda"` | Friedman's regularized discriminant analysis between QDA and LDA (`rda_lambda`, `rda_gamma`) | numeric |
 | `"naive_bayes"` | Independent columns given the class: Gaussian for numeric, smoothed counts for categorical, both for mixed data | numeric and categorical |
 
-- **Categorical columns.** The ordinal, LDA and RDA leaves do not use them. `summary()` and `report()` name what was left out. The tree can still split on them.
+- **Categorical columns.** The ordinal, LDA and RDA leaves do not currently use them: `fit` warns, and `summary()` and `report()` name what was left out. The tree can still split on them.
 - **Missing values.** Naive Bayes skips a missing value's term. The other leaves fit on complete rows and give a row with a missing value the leaf's class frequencies. `leaf_na_policy="impute_local"` fills the leaf mean instead.
 - **Class order** for ordinal leaves is the numeric order of the labels. String labels are refused.
 - **Fallbacks.** If the model cannot be fitted on the whole training set, `fit` raises `ValueError`. A deeper leaf that cannot fit it predicts its class frequencies (ordinal needs 2 rows of every class). For LDA, a singular pooled covariance falls back to diagonal LDA. RDA does not switch models: a singular class covariance is a failure, so raise `rda_gamma` or `rda_lambda`. `summary()` shows the reason, and `report()` lists it under warnings.
