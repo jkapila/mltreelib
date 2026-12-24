@@ -95,40 +95,42 @@ Seven predictors describe customer history: recency, historical spend, prior men
 
 The following block loads the trial, defines the treatment and outcome roles, and fits a depth-two honest tree. `min_rows=250` limits small leaves, while `prune="none"` keeps the requested tree structure available for inspection. These fixed choices illustrate a small segmentation, not a claim of optimal tuning.
 
-<!-- run -->
-```python
-import pandas as pd
-from mltreelib import MetricsReport, ModelTree, dataset_path
-from mltreelib.data import Dataset
+??? example "Code: load the trial and fit the honest tree"
 
-# Load Hillstrom dataset (downloaded on first use) and filter for Women's E-Mail vs Control
-df = pd.read_csv(dataset_path("hillstrom_email"))
-df = df[df["segment"].isin(["Womens E-Mail", "No E-Mail"])].reset_index(drop=True)
-df["treat"] = (df["segment"] == "Womens E-Mail").astype(int)
+    <!-- run -->
+    ```python
+    import pandas as pd
+    from mltreelib import MetricsReport, ModelTree, dataset_path
+    from mltreelib.data import Dataset
 
-features = ["recency", "history", "mens", "womens", "newbie", "zip_code", "channel"]
-ds = Dataset(
-    {k: df[k].tolist() for k in [*features, "treat", "visit"]},
-    outcome="visit",
-    treatment="treat",
-    features=features,
-)
+    # Load Hillstrom dataset (downloaded on first use) and filter for Women's E-Mail vs Control
+    df = pd.read_csv(dataset_path("hillstrom_email"))
+    df = df[df["segment"].isin(["Womens E-Mail", "No E-Mail"])].reset_index(drop=True)
+    df["treat"] = (df["segment"] == "Womens E-Mail").astype(int)
 
-# Seeded 60% train, 20% validation, 20% test split (seed 42)
-train, _, test = ds.split(val_size=0.2, test_size=0.2, seed=42)
+    features = ["recency", "history", "mens", "womens", "newbie", "zip_code", "channel"]
+    ds = Dataset(
+        {k: df[k].tolist() for k in [*features, "treat", "visit"]},
+        outcome="visit",
+        treatment="treat",
+        features=features,
+    )
 
-# Fit honest causal tree with max_depth=2
-tree = ModelTree(
-    gain="causal",
-    leaf="mean",
-    max_depth=2,
-    min_rows=250,
-    prune="none",
-    honesty=True,
-    seed=42,
-)
-tree.fit(train)
-```
+    # Seeded 60% train, 20% validation, 20% test split (seed 42)
+    train, _, test = ds.split(val_size=0.2, test_size=0.2, seed=42)
+
+    # Fit honest causal tree with max_depth=2
+    tree = ModelTree(
+        gain="causal",
+        leaf="mean",
+        max_depth=2,
+        min_rows=250,
+        prune="none",
+        honesty=True,
+        seed=42,
+    )
+    tree.fit(train)
+    ```
 
 The validation partition is deliberately unused in this fitting block. It becomes useful when choosing a targeting threshold or budget. Selecting that rule on test outcomes would make the later evaluation optimistic.
 
@@ -138,10 +140,12 @@ The supporting [causal uplift script](https://github.com/jkapila/mltreelib/blob/
 
 Print the root split to see which baseline feature separates the fitted effect groups:
 
-<!-- run -->
-```python
-print(f"Root split: {tree.root_split()['col']} <= {tree.root_split()['threshold']:.2f}; leaves: {tree.n_leaves()}")
-```
+??? example "Code: print the root split"
+
+    <!-- run -->
+    ```python
+    print(f"Root split: {tree.root_split()['col']} <= {tree.root_split()['threshold']:.2f}; leaves: {tree.n_leaves()}")
+    ```
 
 <!-- output -->
 ```text
@@ -154,16 +158,18 @@ Here the first boundary uses prior womens purchases. That is plausible for a Wom
 
 Next, score the held-out records and inspect both the ranking metrics and the repeated leaf predictions:
 
-<!-- run -->
-```python
-from collections import Counter
+??? example "Code: score the held-out records"
 
-preds = tree.predict(test, kind="uplift")
-rep = MetricsReport("uplift", y_true=test.y, treatment=test.treatment, tau_pred=preds)
-print(f"Honest Tree Qini: {rep['qini_coef']:.2f} | AUUC: {rep['auuc']:.2f} | Top quintile uplift: {rep['top_quintile_uplift']:.2%}")
-for value, n in sorted(Counter(round(v, 4) for v in preds).items()):
-    print(f"Predicted uplift {value:+.2%} for {n} test customers")
-```
+    <!-- run -->
+    ```python
+    from collections import Counter
+
+    preds = tree.predict(test, kind="uplift")
+    rep = MetricsReport("uplift", y_true=test.y, treatment=test.treatment, tau_pred=preds)
+    print(f"Honest Tree Qini: {rep['qini_coef']:.2f} | AUUC: {rep['auuc']:.2f} | Top quintile uplift: {rep['top_quintile_uplift']:.2%}")
+    for value, n in sorted(Counter(round(v, 4) for v in preds).items()):
+        print(f"Predicted uplift {value:+.2%} for {n} test customers")
+    ```
 
 <!-- output -->
 ```text

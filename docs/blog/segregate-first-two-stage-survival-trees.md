@@ -40,9 +40,11 @@ In this population 3,786 customers (88.5%) churn, 490 (11.5%) are censored, and 
 
 Seg-U is a clustering tree fitted on three RFM columns only: recency, frequency and monetary value. It never sees churn or spend. `ClusterModel(kind="pct")` splits on variance reduction, so the inputs must be on comparable scales. Seg-U needed log and z-scored RFM: frequency and monetary value are log-transformed (`log1p`), and all three are standardised. With raw features the tree split only on recency, the column with the largest variance. The back-transformed thresholds are exact, so the rules read in natural units.
 
-```python
-cm = ClusterModel(kind="pct", max_depth=3, min_rows=100).fit(rfm_scaled, col_names=["recency_days", "frequency", "monetary"])
-```
+??? example "Code: fit the clustering tree"
+
+    ```python
+    cm = ClusterModel(kind="pct", max_depth=3, min_rows=100).fit(rfm_scaled, col_names=["recency_days", "frequency", "monetary"])
+    ```
 
 This **explainable AI** table is the fitted model's own rule output (seed 0, all 4,276 customers routed; curves fitted on training customers). S(h) is the fitted share of customers still active at day h. Monetary value is the money spent in the 12 months before the snapshot, in the retailer's currency.
 
@@ -63,11 +65,13 @@ A manager can read "4 to 9 orders AND last order within 62 days" without a data 
 
 Seg-S is a shallow `ModelTree` whose target is the customer's spend in the following 180 days, on a log scale because spend has a very long tail. The leaves are value tiers. Spend is the target, not churn, so the survival step is not fitted twice to the same outcome. A second version uses only the three RFM features so that the feature set is not what separates the two methods.
 
-```python
-tree = ModelTree(max_depth=3, min_rows=100, prune="none")
-tree.fit(features, log_spend, col_names=names)
-tree.retrain(features, (duration, event), leaf_family="survival")
-```
+??? example "Code: spend tree, then survival retrain"
+
+    ```python
+    tree = ModelTree(max_depth=3, min_rows=100, prune="none")
+    tree.fit(features, log_spend, col_names=names)
+    tree.retrain(features, (duration, event), leaf_family="survival")
+    ```
 
 `retrain()` keeps the split boundaries and replaces each leaf with a Kaplan-Meier survival curve. For Seg-U, each cluster gets its own Kaplan-Meier curve through a depth-0 survival `ModelTree`. Seg-S rules (all features, seed 0):
 

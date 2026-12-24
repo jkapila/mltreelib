@@ -44,12 +44,14 @@ Stage one is a shallow risk tree. Stage two keeps its splits and replaces each l
 
 The classes hold 69.8, 5.6, 7.0 and 17.6% of customers. The three stage-one targets pick almost the same splits (active days, recency, frequency, tenure); the retrained curves wash out most differences.
 
-```python
-tree = ModelTree(max_depth=3, min_rows=100, prune="none", leaf="mean",
-                 leaf_family="binomial", gain="deviance")
-tree.fit(features, churned_within_90_days, col_names=names)
-tree.retrain(features, (duration, event), leaf_family="survival")
-```
+??? example "Code: 90-day risk tree, then survival retrain"
+
+    ```python
+    tree = ModelTree(max_depth=3, min_rows=100, prune="none", leaf="mean",
+                     leaf_family="binomial", gain="deviance")
+    tree.fit(features, churned_within_90_days, col_names=names)
+    tree.retrain(features, (duration, event), leaf_family="survival")
+    ```
 
 Check: after `retrain`, each leaf's S(90) equals the empirical share not churned among its rows, with a maximum difference of 3e-16, with and without honesty.
 

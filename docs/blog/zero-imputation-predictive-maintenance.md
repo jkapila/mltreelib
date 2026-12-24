@@ -75,33 +75,35 @@ Missing telemetry can reflect a failed sensor, a collection policy or a communic
 
 The runnable example below fits on a seeded training subset. It demonstrates missing-value routes. The archived study figures and results later on use their source script's NumPy partitions, so their exact split counts are not predictions from this snippet.
 
-<!-- run -->
-```python
-import pandas as pd
-from mltreelib import ModelTree, dataset_path
-from mltreelib.data import Dataset
+??? example "Code: load the data and fit the tree"
 
-df = pd.read_parquet(dataset_path("APSFailure"))
-target = "AirPressureSystemFailure"
-cols = df.to_dict("list")
-cols[target] = [1 if v == "pos" else 0 for v in cols[target]]
-# Raw telemetry: NaN stays NaN; the tree routes missing values itself
-ds = Dataset(cols, target=target, name="APSFailure")
+    <!-- run -->
+    ```python
+    import pandas as pd
+    from mltreelib import ModelTree, dataset_path
+    from mltreelib.data import Dataset
 
-# Seeded split: 50,000 train, 13,000 validation, 13,000 test trucks (seed 42)
-train, _, _ = ds.split(val_size=13000, test_size=13000, seed=42)
+    df = pd.read_parquet(dataset_path("APSFailure"))
+    target = "AirPressureSystemFailure"
+    cols = df.to_dict("list")
+    cols[target] = [1 if v == "pos" else 0 for v in cols[target]]
+    # Raw telemetry: NaN stays NaN; the tree routes missing values itself
+    ds = Dataset(cols, target=target, name="APSFailure")
 
-# Train native missing-routing tree in pure Rust
-tree = ModelTree(
-    leaf="mean",
-    leaf_family="binomial",
-    gain="deviance",
-    max_depth=4,
-    min_rows=100,
-    prune="none",
-)
-tree.fit(train)
-```
+    # Seeded split: 50,000 train, 13,000 validation, 13,000 test trucks (seed 42)
+    train, _, _ = ds.split(val_size=13000, test_size=13000, seed=42)
+
+    # Train native missing-routing tree in pure Rust
+    tree = ModelTree(
+        leaf="mean",
+        leaf_family="binomial",
+        gain="deviance",
+        max_depth=4,
+        min_rows=100,
+        prune="none",
+    )
+    tree.fit(train)
+    ```
 
 At a candidate split on feature $j$, `mltreelib` compares two missing-value directions:
 1. Non-missing samples split by threshold $x_{ij} \le \theta$, with all missing records routed to the left branch (`missing_left = true`).
@@ -115,12 +117,14 @@ The core selects the partition that maximizes binomial deviance reduction. Missi
 
 Fitting `ModelTree` with `max_depth=4` on 50,000 training trucks uncovers clear split conditions and learned missing-value routes:
 
-<!-- run -->
-```python
-for s in tree.splits():
-    routed = "Left" if s["missing_left"] else "Right"
-    print(f"Split: {s['col']} <= {s['threshold']:,.2f} | Missing routed: {routed} (Gain = {s['gain']:.2f})")
-```
+??? example "Code: print splits and missing routes"
+
+    <!-- run -->
+    ```python
+    for s in tree.splits():
+        routed = "Left" if s["missing_left"] else "Right"
+        print(f"Split: {s['col']} <= {s['threshold']:,.2f} | Missing routed: {routed} (Gain = {s['gain']:.2f})")
+    ```
 
 <!-- output -->
 ```text

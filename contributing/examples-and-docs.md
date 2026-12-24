@@ -20,6 +20,7 @@ Update the page that already teaches the topic. Add a page only when none fits, 
 
 ## Snippets and output
 
+- In blog posts, put each Python block in a collapsed `??? example "Code: <what it does>"` block (fence and `<!-- run -->` indented four spaces). Keep prose and results visible: the output block follows outside, unindented (an output over about 40 lines gets its own `??? note "Full output"`).
 - Code is runnable. Mark it with `<!-- run -->` above the fence; `uv run python scripts/docs/run_snippets.py` runs the blocks of a page in order in one session and writes the real output into the output block that follows. Never type output by hand. `--check` fails when an output is stale.
 - Use real datasets through `load_dataset` or `dataset_path` (fetched on demand, never bundled), or seeded synthetic data when the point is a known truth. No repo-relative paths, no untracked files.
 - Snippets use the umbrella API, the data helpers (splits, accessors) instead of hand-rolled index arithmetic and list comprehensions, and no timing prints.

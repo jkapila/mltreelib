@@ -71,35 +71,37 @@ We evaluate on the full 150,000 labeled borrower records from [Give Me Some Cred
 
 The split happens **before fitting**. Only the training applicants teach the model; validation and test applicants stay outside the fit. The scorecard in the next section handles the same gaps differently: with a missing-value indicator term, not a routing direction.
 
-<!-- run -->
-```python
-import pandas as pd
-from mltreelib import ModelTree, dataset_path
-from mltreelib.data import Dataset
+??? example "Code: load the data and fit the monotone tree"
 
-df = pd.read_parquet(dataset_path("GiveMeSomeCredit"))
-target = "FinancialDistressNextTwoYears"
-cols = df.to_dict("list")
-cols[target] = [1 if v == "Yes" else 0 for v in cols[target]]
-ds = Dataset(cols, target=target)
-train, validation, test = ds.split(val_size=25000, test_size=25000, seed=42)
+    <!-- run -->
+    ```python
+    import pandas as pd
+    from mltreelib import ModelTree, dataset_path
+    from mltreelib.data import Dataset
 
-# Define domain monotonicity:
-# Utilization (+1), Age (-1), 30-59 DPD (+1), DebtRatio (+1), Income (-1),
-# OpenLines (0), 90 DPD (+1), RealEstate (0), 60-89 DPD (+1), Dependents (0)
-monotone_vec = [1, -1, 1, 1, -1, 0, 1, 0, 1, 0]
+    df = pd.read_parquet(dataset_path("GiveMeSomeCredit"))
+    target = "FinancialDistressNextTwoYears"
+    cols = df.to_dict("list")
+    cols[target] = [1 if v == "Yes" else 0 for v in cols[target]]
+    ds = Dataset(cols, target=target)
+    train, validation, test = ds.split(val_size=25000, test_size=25000, seed=42)
 
-tree = ModelTree(
-    leaf="mean",
-    leaf_family="binomial",
-    gain="deviance",
-    max_depth=3,
-    min_rows=100,
-    prune="none",
-    monotone=monotone_vec,
-)
-tree.fit(train)
-```
+    # Define domain monotonicity:
+    # Utilization (+1), Age (-1), 30-59 DPD (+1), DebtRatio (+1), Income (-1),
+    # OpenLines (0), 90 DPD (+1), RealEstate (0), 60-89 DPD (+1), Dependents (0)
+    monotone_vec = [1, -1, 1, 1, -1, 0, 1, 0, 1, 0]
+
+    tree = ModelTree(
+        leaf="mean",
+        leaf_family="binomial",
+        gain="deviance",
+        max_depth=3,
+        min_rows=100,
+        prune="none",
+        monotone=monotone_vec,
+    )
+    tree.fit(train)
+    ```
 
 ---
 
@@ -107,12 +109,14 @@ tree.fit(train)
 
 This is explainable AI in its plainest form: every applicant lands in exactly one cohort, and the cohort is described by a short IF-THEN rule. The depth limit allows up to eight risk cohorts. The following rules describe the **training** population, not held-out outcomes. Read each leaf's support alongside its distress estimate: a small cohort needs more caution than a large one.
 
-<!-- run -->
-```python
-rules = tree.extract_rules()
-for r in rules.rules:
-    print(f"Leaf {r.leaf_id} (n={r.cover}): IF {' AND '.join(r.conditions)} -> P(Distress) = {r.prediction:.4f}")
-```
+??? example "Code: extract the rules"
+
+    <!-- run -->
+    ```python
+    rules = tree.extract_rules()
+    for r in rules.rules:
+        print(f"Leaf {r.leaf_id} (n={r.cover}): IF {' AND '.join(r.conditions)} -> P(Distress) = {r.prediction:.4f}")
+    ```
 
 <!-- output -->
 ```text
@@ -142,20 +146,22 @@ Before asking what a tree adds, fit what it replaces. Set `max_depth=0` and the 
 
 The logistic leaf needs conditioned inputs, because debt ratio reaches 329,664 and utilization reaches 50,708. The snippet clips each column at the training 1st and 99th percentiles and standardizes it. `NaN` passes straight through both steps, so a missing income stays missing.
 
-<!-- run -->
-```python
-import numpy as np
+??? example "Code: logistic scorecard summary"
 
-X_tr = np.array(train.x, dtype=float)
-lo, hi = np.nanpercentile(X_tr, [1, 99], axis=0)
-clipped = np.clip(X_tr, lo, hi)
-mu, sd = np.nanmean(clipped, axis=0), np.nanstd(clipped, axis=0)
+    <!-- run -->
+    ```python
+    import numpy as np
 
-stump = ModelTree(max_depth=0, leaf="linear", leaf_family="binomial", leaf_na_policy="indicator")
-stump.fit(((clipped - mu) / sd).tolist(), train.y, col_names=train.names)
-text = stump.summary()
-print(text[text.index("Binomial Linear"):])
-```
+    X_tr = np.array(train.x, dtype=float)
+    lo, hi = np.nanpercentile(X_tr, [1, 99], axis=0)
+    clipped = np.clip(X_tr, lo, hi)
+    mu, sd = np.nanmean(clipped, axis=0), np.nanstd(clipped, axis=0)
+
+    stump = ModelTree(max_depth=0, leaf="linear", leaf_family="binomial", leaf_na_policy="indicator")
+    stump.fit(((clipped - mu) / sd).tolist(), train.y, col_names=train.names)
+    text = stump.summary()
+    print(text[text.index("Binomial Linear"):])
+    ```
 
 <!-- output -->
 ```text
@@ -203,19 +209,21 @@ A traditional scorecard groups each variable into bands, assigns each band evide
 
 This diagnostic uses training rows only. `iv_bins` reports monthly income bands and a separate missing bin; it does not fill income values or change `train`.
 
-<!-- run -->
-```python
-from mltreelib.data import iv_bins
+??? example "Code: monthly income bands and WOE"
 
-income = iv_bins(train.columns["MonthlyIncome"], train.y, n_bins=5)
-print("Monthly income: training-only diagnostic")
-print("Band | Applicants | Distress rate | WOE")
-for band in income["bins"]:
-    print(f"({band['lo']:.0f}, {band['hi']:.0f}] | {band['n']} | {band['event_rate']:.4f} | {band['woe']:.4f}")
-missing = income["missing_bin"]
-print(f"Missing income | {missing['n']} | {missing['event_rate']:.4f} | {missing['woe']:.4f}")
-print(f"Income IV, including missing: {income['iv']:.4f}")
-```
+    <!-- run -->
+    ```python
+    from mltreelib.data import iv_bins
+
+    income = iv_bins(train.columns["MonthlyIncome"], train.y, n_bins=5)
+    print("Monthly income: training-only diagnostic")
+    print("Band | Applicants | Distress rate | WOE")
+    for band in income["bins"]:
+        print(f"({band['lo']:.0f}, {band['hi']:.0f}] | {band['n']} | {band['event_rate']:.4f} | {band['woe']:.4f}")
+    missing = income["missing_bin"]
+    print(f"Missing income | {missing['n']} | {missing['event_rate']:.4f} | {missing['woe']:.4f}")
+    print(f"Income IV, including missing: {income['iv']:.4f}")
+    ```
 
 <!-- output -->
 ```text
@@ -250,25 +258,27 @@ The diagram shows a scorecard preparation step, not a fitted points-based scorec
 
 On a single held-out evaluation split (100k train, 25k validation, 25k test; Seed 42), we evaluate the trade-off between review capacity and misclassification loss.
 
-<!-- run -->
-```python
-def evaluate_cost(y_true, y_prob, threshold, c_fp=1.0, c_fn=5.0):
-    fn = sum(1 for yt, yp in zip(y_true, y_prob) if yt == 1 and yp < threshold)
-    fp = sum(1 for yt, yp in zip(y_true, y_prob) if yt == 0 and yp >= threshold)
-    return (c_fp * fp + c_fn * fn) / len(y_true)
+??? example "Code: validation cutoff and test cost"
 
-# Split 150k borrowers: 100k train, 25k validation, 25k test (Seed 42)
-X_val, y_val = validation.x, validation.y
-X_te, y_te = test.x, test.y
-p_val = tree.predict_proba(X_val)
-p_te = tree.predict_proba(X_te)
+    <!-- run -->
+    ```python
+    def evaluate_cost(y_true, y_prob, threshold, c_fp=1.0, c_fn=5.0):
+        fn = sum(1 for yt, yp in zip(y_true, y_prob) if yt == 1 and yp < threshold)
+        fp = sum(1 for yt, yp in zip(y_true, y_prob) if yt == 0 and yp >= threshold)
+        return (c_fp * fp + c_fn * fn) / len(y_true)
 
-# Evaluate threshold sweep
-cutoff_candidates = [0.02, 0.05, 0.08, 0.09, 0.10, 0.12, 0.15, 0.167, 0.20, 0.25, 0.30, 0.40]
-best_cutoff = min(cutoff_candidates, key=lambda c: evaluate_cost(y_val, p_val, c))
-test_cost = evaluate_cost(y_te, p_te, best_cutoff)
-print(f"Optimal validation cutoff: {best_cutoff:.3f} | Test expected cost: ${test_cost:.4f} / applicant")
-```
+    # Split 150k borrowers: 100k train, 25k validation, 25k test (Seed 42)
+    X_val, y_val = validation.x, validation.y
+    X_te, y_te = test.x, test.y
+    p_val = tree.predict_proba(X_val)
+    p_te = tree.predict_proba(X_te)
+
+    # Evaluate threshold sweep
+    cutoff_candidates = [0.02, 0.05, 0.08, 0.09, 0.10, 0.12, 0.15, 0.167, 0.20, 0.25, 0.30, 0.40]
+    best_cutoff = min(cutoff_candidates, key=lambda c: evaluate_cost(y_val, p_val, c))
+    test_cost = evaluate_cost(y_te, p_te, best_cutoff)
+    print(f"Optimal validation cutoff: {best_cutoff:.3f} | Test expected cost: ${test_cost:.4f} / applicant")
+    ```
 
 <!-- output -->
 ```text

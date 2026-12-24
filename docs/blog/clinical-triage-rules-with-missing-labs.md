@@ -102,26 +102,28 @@ Both models use `gain="deviance"`, `leaf="mean"`, `family="binomial"`, `max_dept
 
 The code below loads the registered dataset, records the target role, splits once, and fits only training encounters. `kind="proba"` returns risk scores rather than thresholded class decisions. No imputation step changes the feature values.
 
-<!-- run -->
-```python
-from mltreelib import MetricsReport, ModelTree, load_dataset
-from mltreelib.data import Dataset
+??? example "Code: fit and score the readmission tree"
 
-raw = load_dataset("Diabetes130US")
-columns = dict(raw["columns"])
-columns["EarlyReadmission"] = [int(v == "Yes") for v in columns["EarlyReadmission"]]
-ds = Dataset(columns, target="EarlyReadmission", name="Diabetes130US")
-train, test = ds.split(test_size=0.25, stratify=True, seed=42)
-model = ModelTree(
-    gain="deviance", leaf="mean", family="binomial",
-    max_depth=4, min_rows=200, prune="none", seed=42,
-)
-model.fit(train)
-report = MetricsReport("classification", y_true=test.y, proba=model.predict(test, kind="proba"))
-print(f"Train={train.n_rows}; test={test.n_rows}; test events={sum(test.y)}")
-for metric in ("auc", "average_precision", "brier", "logloss"):
-    print(f"{metric}: {report[metric]:.4f}")
-```
+    <!-- run -->
+    ```python
+    from mltreelib import MetricsReport, ModelTree, load_dataset
+    from mltreelib.data import Dataset
+
+    raw = load_dataset("Diabetes130US")
+    columns = dict(raw["columns"])
+    columns["EarlyReadmission"] = [int(v == "Yes") for v in columns["EarlyReadmission"]]
+    ds = Dataset(columns, target="EarlyReadmission", name="Diabetes130US")
+    train, test = ds.split(test_size=0.25, stratify=True, seed=42)
+    model = ModelTree(
+        gain="deviance", leaf="mean", family="binomial",
+        max_depth=4, min_rows=200, prune="none", seed=42,
+    )
+    model.fit(train)
+    report = MetricsReport("classification", y_true=test.y, proba=model.predict(test, kind="proba"))
+    print(f"Train={train.n_rows}; test={test.n_rows}; test events={sum(test.y)}")
+    for metric in ("auc", "average_precision", "brier", "logloss"):
+        print(f"{metric}: {report[metric]:.4f}")
+    ```
 
 <!-- output -->
 ```text

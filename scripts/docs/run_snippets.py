@@ -9,7 +9,9 @@ Convention
   is captured per block, so later blocks can use earlier variables.
 - Right after a run block, a ``<!-- output -->`` marker and a ```text fence
   hold what the block printed. Each run regenerates it; a block that prints
-  nothing has no output block. A hand-written ```text block directly after a
+  nothing has no output block. An existing output block keeps its own
+  indentation, so it may sit outside a collapsed block that holds the code;
+  a new one is written at the fence's indentation. A hand-written ```text block directly after a
   run block is treated as its output and replaced.
 - A page stops at its first failing block and is left unchanged. Other pages
   still run. Exit code is 1 if any block failed or any output is stale.
@@ -82,6 +84,9 @@ def render(lines, blocks, outs):
         out += lines[pos:b["end"] + 1]
         ind, text = b["ind"], outs[b["start"]]
         region = find_output(lines, b["end"])
+        if region:  # an existing output keeps its place, e.g. outside a collapsed block
+            first = lines[region[0]]
+            ind = first[:len(first) - len(first.lstrip())]
         want = [] if not text else ([ind + OUT, ind + "```text"]
                                     + [ind + ln if ln else "" for ln in text.split("\n")] + [ind + "```"])
         have = lines[region[0]:region[1]] if region else []
