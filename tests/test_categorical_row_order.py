@@ -34,3 +34,61 @@ def test_tied_levels_split_the_same_in_every_row_order(cat_order):
     first = _predictions(x, y, 0, **params)
     for seed in range(1, 8):
         assert _predictions(x, y, seed, **params) == pytest.approx(first, rel=1e-10)
+
+
+FITS = {
+    "mean": ({"leaf": "mean"}, "number"),
+    "gaussian": ({"leaf": "linear"}, "number"),
+    "gaussian_exhaustive": ({"split_eval": "exhaustive"}, "number"),
+    "gaussian_shrunk": ({"shrinkage": 10.0}, "number"),
+    "gaussian_mob": ({"split_test": "mob"}, "number"),
+    "one_hot": ({"leaf_encoding": "one_hot"}, "number"),
+    "sum": ({"leaf_encoding": "sum"}, "number"),
+    "target": ({"leaf_encoding": "target"}, "number"),
+    "m_estimate": ({"leaf_encoding": "m_estimate"}, "number"),
+    "count": ({"leaf_encoding": "count"}, "number"),
+    "indicator": ({"leaf_na_policy": "indicator"}, "number"),
+    "poisson": ({"leaf_family": "poisson"}, "count"),
+    "quantile": ({"leaf_family": "quantile"}, "number"),
+    "binomial": ({"leaf_family": "binomial"}, "flag"),
+    "woe": ({"leaf_family": "binomial", "leaf_encoding": "woe"}, "flag"),
+    "softmax": ({"leaf_family": "softmax"}, "class"),
+    "heteroscedastic": ({"leaf_family": "heteroscedastic"}, "number"),
+    "aft": ({"leaf_family": "aft"}, "count"),
+    "mars": ({"leaf": "mars"}, "number"),
+    "knn": ({"leaf": "knn"}, "number"),
+}
+
+
+def _target(y, kind):
+    return {
+        "number": y,
+        "count": [round(abs(v)) + 1 for v in y],
+        "flag": [int(v > 5) for v in y],
+        "class": [0 if v < 2 else 1 if v < 8 else 2 for v in y],
+    }[kind]
+
+
+def _distinct_data():
+    """Levels of different sizes, so no baseline or split order is tied."""
+    r = random.Random(11)
+    sizes = {"a": 150, "b": 120, "c": 90, "d": 70}
+    levels = [name for name, size in sizes.items() for _ in range(size)]
+    r.shuffle(levels)
+    x = [[r.uniform(0, 5), c] for c in levels]
+    y = [2 * a + EFFECT[c] + r.gauss(0, 0.5) for a, c in x]
+    return x, y
+
+
+@pytest.mark.parametrize("depth", [0, 2])
+@pytest.mark.parametrize("name", FITS)
+def test_row_order_and_level_names_do_not_change_predictions(name, depth):
+    params, kind = FITS[name]
+    params = dict(params, max_depth=depth)
+    x, y = _distinct_data()
+    y = _target(y, kind)
+    first = _predictions(x, y, 0, **params)
+    assert _predictions(x, y, 1, **params) == pytest.approx(first, rel=1e-6, abs=1e-9)
+    # Renaming reverses the sorted order, hence every level code.
+    renamed = [[a, {"a": "s", "b": "r", "c": "q", "d": "p"}[c]] for a, c in x]
+    assert _predictions(renamed, y, 2, **params) == pytest.approx(first, rel=1e-6, abs=1e-9)

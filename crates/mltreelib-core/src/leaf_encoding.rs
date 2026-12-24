@@ -310,7 +310,8 @@ fn encode_column(
         groups.push((TermLevel::Missing, 0.0));
         groups.len() - 1
     });
-    let real = groups.len() - usize::from(missing_group.is_some());
+    // The baseline is a single level, never the pool or the missing group.
+    let real = own.iter().filter(|&&o| o).count();
     let baseline = (0..real).max_by(|&a, &b| groups[a].1.total_cmp(&groups[b].1).then(b.cmp(&a)));
     let k = groups.len();
     let indicator_row = |g: usize, skip: Option<usize>| -> Vec<f64> {
