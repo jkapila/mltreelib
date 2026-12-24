@@ -395,6 +395,30 @@ fn encode_column(
     (column, terms)
 }
 
+/// Contrast columns of the whole training set for the exhaustive split scan,
+/// which scores thresholds from one running Gram matrix: the data columns, the
+/// term columns, and for each data column the design columns that stand for it.
+pub(crate) type ScanDesign = (Vec<Vec<Option<f64>>>, Vec<Vec<usize>>);
+
+pub(crate) fn scan_design(
+    cols: &[Vec<Option<f64>>],
+    y: &[f64],
+    w: &[f64],
+    categorical: &[(usize, usize)],
+) -> ScanDesign {
+    let mut design = cols.to_vec();
+    let mut of: Vec<Vec<usize>> = (0..cols.len()).map(|c| vec![c]).collect();
+    for &(c, _) in categorical {
+        let (column, terms) = encode_column(c, &cols[c], y, w, LeafEncoding::Contrast, false);
+        of[c].clear();
+        for t in 0..terms.len() {
+            of[c].push(design.len());
+            design.push(cols[c].iter().map(|&cell| column.row(cell).map(|values| values[t])).collect());
+        }
+    }
+    (design, of)
+}
+
 /// Fit a linear, MARS or k-NN leaf whose columns include categorical ones;
 /// `None` when none is categorical.
 pub(crate) fn fit_encoded(

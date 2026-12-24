@@ -2531,7 +2531,10 @@ impl<'a> Grower<'a> {
     pub(crate) fn node_rss(&self, rows: &[usize], path: &[usize]) -> (f64, usize) {
         let leaf = self.make_leaf(rows, path);
         let k = match self.params.leaf {
-            LeafKind::Linear => self.leaf_design(rows, path).2,
+            LeafKind::Linear => {
+                let extra = leaf.encoding.as_ref().map_or(0, |e| e.terms.len() as isize - e.columns.len() as isize);
+                self.leaf_design(rows, path).2.saturating_add_signed(extra)
+            }
             LeafKind::Mars => leaf.mars.as_ref().map(|m| m.n_terms()).unwrap_or(1),
             LeafKind::Classifier(_) => leaf.classifier.as_ref().map_or(1, |c| c.n_params()),
             _ => 1,

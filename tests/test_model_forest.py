@@ -173,6 +173,9 @@ def test_missing_values_are_kept_and_inputs_untouched():
 
 def test_members_are_full_model_trees():
     x, y = data()
+    # Curvature, so members have something to split on: the categorical
+    # effect alone is already linear in its contrasts.
+    y = [v + abs(row[0]) for v, row in zip(y, x)]
     forest = ModelForest(n_estimators=4, gain="mob", monotone=[1, 0, 0]).fit(
         x, y, dtypes=DTYPES
     )

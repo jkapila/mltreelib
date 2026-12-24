@@ -1110,7 +1110,13 @@ impl ModelTree {
         let histogram_codes = histogram_cuts.as_ref().map(|cuts| {
             crate::split::histogram_codes(&cols, cuts, &active_cols, &params)
         });
+        let scan_design = (params.split_eval == SplitEval::Exhaustive
+            && params.leaf == LeafKind::Linear
+            && params.leaf_family == LeafFamily::Gaussian
+            && !params.classifier.categorical.is_empty())
+        .then(|| crate::leaf_encoding::scan_design(&cols, &yv, &wv, &params.classifier.categorical));
         let mut grower = Grower {
+            scan_design,
             cols: &cols,
             col_names: &col_names,
             y: &yv,
@@ -4039,6 +4045,8 @@ pub(crate) struct Grower<'a> {
     /// Tail bounds (lower, upper) for extrema protection.
     pub(crate) tail_bounds: Option<(f64, f64)>,
     pub(crate) max_depth_seen: usize,
+    /// Set when the exhaustive linear scan meets categorical leaf columns.
+    pub(crate) scan_design: Option<crate::leaf_encoding::ScanDesign>,
 }
 
 enum GrowOp {

@@ -456,7 +456,7 @@ impl<'a> Grower<'a> {
         let mut pgram = Gram::new(dim);
         let mut prow = vec![0.0; dim];
         for &r in rows {
-            design_row(&mut prow, self.cols, r, chosen, true);
+            design_row(&mut prow, self.scan_cols(), r, chosen, true);
             pgram.add_row(&prow, self.y[r], self.w[r]);
         }
         let mut scratch = SolveScratch::new(dim);
@@ -476,7 +476,7 @@ impl<'a> Grower<'a> {
         // the node's mean design row.
         let mut mean_row = vec![0.0; dim];
         for &r in rows {
-            design_row(&mut prow, self.cols, r, chosen, true);
+            design_row(&mut prow, self.scan_cols(), r, chosen, true);
             for (m, v) in mean_row.iter_mut().zip(&prow) {
                 *m += *v;
             }
@@ -486,6 +486,20 @@ impl<'a> Grower<'a> {
             *v *= inv_n;
         }
         (parent_sse, mean_row)
+    }
+
+    /// The columns a linear leaf's Gram scan reads: level codes are replaced
+    /// by contrast columns.
+    fn scan_cols(&self) -> &[Vec<Option<f64>>] {
+        self.scan_design.as_ref().map_or(self.cols, |d| &d.0)
+    }
+
+    fn scan_chosen(&self, path: &[usize]) -> Vec<usize> {
+        let chosen = self.chosen_cols(path);
+        match &self.scan_design {
+            Some((_, of)) => chosen.iter().flat_map(|&c| of[c].iter().copied()).collect(),
+            None => chosen,
+        }
     }
 
     /// Columns the split search may use at this node: active, allowed by the
@@ -585,7 +599,7 @@ impl<'a> Grower<'a> {
                     if self.params.leaf_family == crate::family::LeafFamily::Gaussian
                         && self.params.leaf == LeafKind::Linear =>
                 {
-                    let chosen = self.chosen_cols(path);
+                    let chosen = self.scan_chosen(path);
                     let dim = 1 + 2 * chosen.len();
                     let (parent_sse, mean_row) = self.parent_stats(rows, &chosen, dim);
                     Some(ParentPre { parent_sse, mean_row })
@@ -3237,7 +3251,7 @@ impl<'a> Grower<'a> {
         let m = self.min_child(rows.len());
         let t0 = Instant::now();
 
-        let chosen = self.chosen_cols(path);
+        let chosen = self.scan_chosen(path);
         let dim = 1 + 2 * chosen.len();
         let mut row_buf = vec![0.0; dim];
 
@@ -3265,7 +3279,7 @@ impl<'a> Grower<'a> {
         // step at a time.
         let mut groups: Vec<(f64, Gram, usize, usize)> = Vec::new();
         for (idx, &(v, r)) in pairs.iter().enumerate() {
-            design_row(&mut row_buf, self.cols, r, &chosen, true);
+            design_row(&mut row_buf, self.scan_cols(), r, &chosen, true);
             match groups.last_mut() {
                 Some((gv, g, _, e)) if *gv == v => {
                     g.add_row(&row_buf, self.y[r], self.w[r]);
@@ -3281,7 +3295,7 @@ impl<'a> Grower<'a> {
         let mut miss = Gram::new(dim);
         for &r in rows {
             if self.cols[j][r].is_none() {
-                design_row(&mut row_buf, self.cols, r, &chosen, true);
+                design_row(&mut row_buf, self.scan_cols(), r, &chosen, true);
                 miss.add_row(&row_buf, self.y[r], self.w[r]);
             }
         }
@@ -3330,7 +3344,7 @@ impl<'a> Grower<'a> {
             right.gram.sub(g);
             if fine {
                 for &(_, r) in &pairs[*start..*end] {
-                    design_row(&mut row_buf, self.cols, r, &chosen, true);
+                    design_row(&mut row_buf, self.scan_cols(), r, &chosen, true);
                     let w = self.w[r];
                     left.move_row(&row_buf, w, 1);
                     right.move_row(&row_buf, w, -1);

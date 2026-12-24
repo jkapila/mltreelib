@@ -129,6 +129,18 @@ pub fn compute_node_scores(
                 }
                 scores.push(psi);
             }
+            // A term held by a row or two has a score that is zero up to
+            // rounding, which would make the covariance singular.
+            if let Some(e) = &leaf.encoding {
+                let size: Vec<f64> = (0..k).map(|j| scores.iter().map(|s| s[j] * s[j]).sum()).collect();
+                let keep: Vec<usize> = (0..k)
+                    .filter(|&j| j == 0 || lm.cols[j - 1] < e.width || size[j] > 1e-8 * size[0])
+                    .collect();
+                if keep.len() < k {
+                    let scores = scores.iter().map(|s| keep.iter().map(|&j| s[j]).collect()).collect();
+                    return (scores, keep.len());
+                }
+            }
             return (scores, k);
         }
     }
