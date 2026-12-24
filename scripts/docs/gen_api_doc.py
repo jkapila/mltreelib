@@ -59,8 +59,8 @@ PAGES = [
     (
         "model-tree.md",
         "ModelTree",
-        ["ModelTree", "ModelStump", "GrowthControl", "LeafControl"],
-        [],
+        ["ModelTree", "ModelStump", "GrowthControl", "LeafControl", "QuantileCurves"],
+        ["fit_quantiles", "enforce_quantile_order", "detect_quantile_crossings"],
         (
             "The model tree: typed fit, split-search knobs, quantiles, training "
             "log. Guide: [Model](../model.md)."

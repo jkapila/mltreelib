@@ -30,7 +30,7 @@ pub use multinomial::{solve_multinomial_logit, MultinomialFitResult};
 pub use nnls::{solve_cholesky, solve_nnls, NnlsFitResult};
 pub use quantile::{
     asymmetric_weight, detect_quantile_crossings, pinball_loss, smoothed_pinball_loss,
-    solve_quantile_lbfgs, QuantileCrossingReport, SmoothedQuantileObjective,
+    enforce_quantile_order, solve_quantile_mm, QuantileCrossingReport, SmoothedQuantileObjective,
 };
 
 use crate::solver::groups::{GroupKind, GroupSpec};

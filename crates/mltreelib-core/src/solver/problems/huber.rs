@@ -2,6 +2,7 @@
 //! and L-BFGS solver (Spec 27 Phase 3).
 
 use crate::solver::design::DesignMatrix;
+use crate::solver::problems::quantile::{weighted_step, UnitScale};
 use crate::solver::generic::{require_dimension, require_finite, Bounds, Objective, ObjectiveError, SmoothObjective};
 use crate::stats::{huber_location, w_median, w_sd};
 
@@ -46,11 +47,11 @@ pub fn weighted_mad_scale(residuals: &[(f64, f64)]) -> f64 {
     let mad = w_median(&devs);
     let consistency = 1.482602218505602;
     let scale = consistency * mad;
-    if scale > 1e-7 && scale.is_finite() {
+    if scale > 1e-12 && scale.is_finite() {
         scale
     } else {
         let sd = w_sd(residuals);
-        if sd > 1e-7 && sd.is_finite() {
+        if sd > 1e-12 && sd.is_finite() {
             sd
         } else {
             1.0
@@ -410,126 +411,70 @@ pub struct HuberFitResult {
     pub final_objective_gap: Option<f64>,
 }
 
-/// Alternating outer loop for multivariate Huber M-regression with robust scale estimation:
-///
-/// 1. Initialize location $\beta^{(0)}$ (0D Huber location for intercept, 0 slopes).
-/// 2. Compute residuals $r_i^{(k)} = y_i - x_i^\top \beta^{(k)}$ and weighted MAD scale $\hat{\sigma}^{(k)}$.
-/// 3. Update coefficients $\beta^{(k+1)}$ via L-BFGS with cutoff $\Delta = \delta \cdot \hat{\sigma}^{(k)}$.
-/// 4. Repeat until both scale and location converge, or detect divergence.
+/// Multivariate Huber M-regression with a weighted-MAD scale: each iteration
+/// takes one reweighted least-squares step at the current scale, then
+/// re-estimates the scale. Data are standardized first, so convergence and
+/// divergence checks do not depend on the units of `x` or `y`.
 pub fn solve_huber_regression<D: DesignMatrix>(
     design: &D,
     delta: f64,
     l2: f64,
-    max_outer_iter: usize,
-    max_inner_iter: usize,
+    max_iter: usize,
     tol: f64,
 ) -> Result<HuberFitResult, String> {
-    let n = design.n_rows();
     let p = design.n_features();
-    if n == 0 || p == 0 {
-        return Err("empty design matrix for Huber regression".into());
-    }
     let delta = if delta > 0.0 { delta } else { 1.345 };
-
-    // Initial coefficients: 0D Huber location for intercept, zero slopes
-    let mut beta = vec![0.0; p];
-    let mut yws = Vec::with_capacity(n);
-    for i in 0..n {
-        let w = design.get_weight(i);
-        if w > 0.0 {
-            yws.push((design.get_y(i), w));
-        }
-    }
-    if !yws.is_empty() {
-        beta[0] = huber_location(&yws);
-    }
-
-    // Initial residuals and scale
-    let mut resids = Vec::with_capacity(n);
-    for i in 0..n {
-        let w = design.get_weight(i);
-        if w > 0.0 {
-            let eta = design.eval_row(i, &beta);
-            resids.push((design.get_y(i) - eta, w));
-        }
-    }
-    let mut scale = weighted_mad_scale(&resids);
-
+    let data = UnitScale::new(design).map_err(|e| format!("Huber regression diverged: {e}"))?;
+    let n = data.y.len();
+    let penalty: Vec<f64> = (0..p)
+        .map(|j| if j == 0 { 0.0 } else { l2.max(0.0) / data.x_scale[j].powi(2) })
+        .collect();
+    let residuals = |beta: &[f64]| -> Vec<(f64, f64)> {
+        (0..n).map(|i| (data.residual(i, beta), data.w[i])).collect()
+    };
+    let objective = |beta: &[f64], scale: f64| -> f64 {
+        let loss: f64 = (0..n).map(|i| data.w[i] * huber_loss(data.residual(i, beta), delta * scale)).sum();
+        loss + 0.5 * beta.iter().zip(&penalty).map(|(b, l)| l * b * b).sum::<f64>()
+    };
+    let zeros = vec![0.0; p];
+    let mut beta = zeros.clone();
+    let mut scale = weighted_mad_scale(&residuals(&beta));
     let mut converged = false;
-    let mut final_objective_gap = None;
-    let mut total_iter = 0;
-    let outer_iters = max_outer_iter.max(1);
-
-    for iter in 0..outer_iters {
-        total_iter = iter + 1;
-
-        // Divergence detection
-        if !scale.is_finite() || scale > 1e12 || scale <= 0.0 {
-            return Err("Huber regression diverged: robust scale is non-finite or exploded".into());
+    let mut gap = None;
+    let mut n_iter = 0;
+    for iter in 1..=max_iter.max(1) {
+        n_iter = iter;
+        let cut = delta * scale;
+        let v: Vec<f64> = (0..n)
+            .map(|i| {
+                let r = data.residual(i, &beta).abs();
+                data.w[i] * if r <= cut { 1.0 } else { cut / r }
+            })
+            .collect();
+        let next = weighted_step(&data, &v, &zeros, &penalty)
+            .ok_or_else(|| "Huber regression diverged: singular normal equations".to_string())?;
+        let next_scale = weighted_mad_scale(&residuals(&next));
+        if !next_scale.is_finite() || next_scale > 1e6 || next.iter().any(|b| !b.is_finite()) {
+            return Err("Huber regression diverged: scale or coefficients exploded".into());
         }
-
-        // Solve inner location problem for fixed scale
-        let new_beta = solve_huber_location_lbfgs(
-            design,
-            delta,
-            scale,
-            l2,
-            max_inner_iter,
-            tol,
-            Some(&beta),
-        )?;
-
-        // Check finite coefficients
-        if !new_beta.iter().all(|v| v.is_finite()) {
-            return Err("Huber regression diverged: non-finite coefficients encountered".into());
-        }
-
-        // Compute updated residuals
-        resids.clear();
-        for i in 0..n {
-            let w = design.get_weight(i);
-            if w > 0.0 {
-                let eta = design.eval_row(i, &new_beta);
-                resids.push((design.get_y(i) - eta, w));
-            }
-        }
-        let new_scale = weighted_mad_scale(&resids);
-
-        // Relative differences
-        let scale_diff = (new_scale - scale).abs() / scale.max(1.0);
-        let mut coef_diff = 0.0f64;
-        for j in 0..p {
-            let diff = (new_beta[j] - beta[j]).abs() / (1.0 + beta[j].abs());
-            coef_diff = coef_diff.max(diff);
-        }
-
-        final_objective_gap = Some((
-            eval_huber_loss(design, delta, scale, &beta, l2)
-            - eval_huber_loss(design, delta, scale, &new_beta, l2)
-        ).abs());
-        beta = new_beta;
-        scale = new_scale;
-
-        if scale_diff < tol && coef_diff < tol {
+        let step = next.iter().zip(&beta).fold(0.0f64, |m, (a, b)| m.max((a - b).abs() / (1.0 + b.abs())));
+        let scale_step = (next_scale - scale).abs() / scale;
+        gap = Some((objective(&beta, scale) - objective(&next, scale)).abs() * data.y_scale.powi(2));
+        beta = next;
+        scale = next_scale;
+        if step < tol && scale_step < tol {
             converged = true;
             break;
         }
     }
-
-    if !converged && scale > 1e6 {
-        return Err(format!(
-            "Huber regression diverged: scale reached {scale:.2e} after {total_iter} iterations"
-        ));
-    }
-
-    let loss = eval_huber_loss(design, delta, scale, &beta, l2);
     Ok(HuberFitResult {
-        coefficients: beta,
+        coefficients: data.unscale(&beta),
         delta,
-        scale,
-        loss,
-        n_iter: total_iter,
+        scale: scale * data.y_scale,
+        loss: (0..n).map(|i| data.w[i] * huber_loss(data.residual(i, &beta), delta * scale)).sum::<f64>()
+            * data.y_scale.powi(2),
+        n_iter,
         converged,
-        final_objective_gap,
+        final_objective_gap: gap,
     })
 }

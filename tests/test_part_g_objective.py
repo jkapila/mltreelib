@@ -99,8 +99,8 @@ def test_linear_convergence_is_public_data_for_families(family):
         y = [0.3 + 0.1 * row[0] + 0.02 * math.cos(i) for i, row in enumerate(x)]
     else:
         y = [float(1 + i % 4) for i in range(80)]
-    model = ModelTree(leaf="linear", leaf_family=family, solver="irls",
-                      nb_alpha=0.5, max_depth=0)
+    extra = {"nb_alpha": 0.5} if family == "negative_binomial" else {}
+    model = ModelTree(leaf="linear", leaf_family=family, solver="irls", max_depth=0, **extra)
     model.fit(x, y)
     status = model.leaves()[0]["convergence"]
     assert isinstance(status["converged"], bool)

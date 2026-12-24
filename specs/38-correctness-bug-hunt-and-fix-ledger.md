@@ -96,6 +96,12 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 | B-51 | — | Shapley | `shapley` and Shapley importance are wrong for linear, MARS and k-NN leaves; they now warn that they are experimental (Spec 39) | Open | ☐ | ☑ | |
 | B-52 | — | Shapley, oblique | `shapley` was wrong with oblique splits; the Python API now raises ValueError; the Rust core still returns them (correct values: Spec 39) | Fixed | ☑ | ☑ | |
 | B-53 | — | rules, oblique | `extract_rules` returned rules that disagreed with `predict` for oblique splits; the Python API now raises ValueError, the Rust core does not | Fixed | ☑ | ☑ | |
+| B-54 | — | quantile leaf | Quantile linear leaves stopped far from the optimum on large or small scales (absolute smoothing and steps); replaced with MM-IRLS on standardized data | Fixed | ☑ | ☑ | Spec 27 |
+| B-55 | — | huber leaf | Huber linear leaves depended on the units of the data (absolute floors and convergence checks); IRLS on standardized data | Fixed | ☑ | ☑ | Spec 27 |
+| B-56 | — | negative binomial | `cdf` on NB leaves returned the Poisson CDF; uses each leaf's alpha | Fixed | ☑ | ☑ | Spec 27 |
+| B-57 | — | leaf options | `nb_alpha`/`beta_phi` on other families, and `l1`/constraints on quantile, Huber and beta leaves (constraints on NB), were silently ignored; now errors. `tau`, `huber_delta` on other families and expectile `l1`/`leaf_monotone` are still ignored | Fixed | ☑ | ☑ | Spec 27 |
+| B-58 | — | showcase benchmark | Regression showcase passed intercept index 0 in groups (crashed) and fed expectile predictions into the quantile crossing check | Fixed | ☑ | ☑ | Spec 27 |
+| B-59 | — | non_negative | `non_negative=True` on poisson, binomial, gamma and expectile linear leaves silently fits Gaussian NNLS (poisson and gamma give identical coefficients) | Open | ☐ | ☐ | |
 
 New hunt findings become rows only after a reproduction or an independent check. A hunt finding becomes a row only after a reproduction or an independent check.
 

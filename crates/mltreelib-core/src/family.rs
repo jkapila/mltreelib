@@ -1,6 +1,7 @@
 //! Response families for model-tree leaves. Linear coefficients live on the
 //! link scale; leaf predictions and distribution queries use response means.
 
+use statrs::function::beta::beta_reg;
 use statrs::function::gamma::gamma_ur;
 
 pub fn std_norm_cdf(z: f64) -> f64 {
@@ -16,6 +17,16 @@ pub fn std_norm_pdf(z: f64) -> f64 {
 pub fn std_norm_inv_cdf(p: f64) -> f64 {
     let p_clamped = p.clamp(1e-15, 1.0 - 1e-15);
     std::f64::consts::SQRT_2 * statrs::function::erf::erf_inv(2.0 * p_clamped - 1.0)
+}
+
+/// NB2 distribution function `P(Y <= value)` with variance `mean + alpha mean^2`;
+/// `alpha = 0` is the Poisson limit.
+pub(crate) fn nb2_cdf(mean: f64, alpha: f64, value: f64) -> f64 {
+    if alpha <= 1e-10 || mean <= 0.0 || value < 0.0 || !value.is_finite() || mean.is_nan() {
+        return LeafFamily::Poisson.cdf(mean, value);
+    }
+    let size = 1.0 / alpha;
+    beta_reg(size, value.floor() + 1.0, size / (size + mean))
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

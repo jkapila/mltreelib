@@ -3017,6 +3017,17 @@ fn extract_leaf_control<'py>(
             "beta" => LeafFamily::Beta,
             other => return Err(PyValueError::new_err(format!("unrecognized leaf family '{other}'"))),
         };
+        // A shape inherited from the fitted tree does not carry over to another family.
+        if control.is_none() {
+            if ctrl.family != LeafFamily::NegativeBinomial {
+                ctrl.nb_alpha = None;
+                ctrl.extra.remove("nb_alpha");
+            }
+            if ctrl.family != LeafFamily::Beta {
+                ctrl.beta_phi = None;
+                ctrl.extra.remove("beta_phi");
+            }
+        }
     }
     if let Some(lc) = leaf_cols {
         ctrl.leaf_cols = match lc {
@@ -6537,7 +6548,11 @@ impl PyModelTree {
     /// Returns: one dict per leaf with `cols`, `coef`, `na_coef`,
     /// `intercept`, `na_fallback` (secondary model dict with `cols`, `coef`,
     /// `intercept`, `n`, or None), `na_warnings`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
-    /// `quantiles`, `fit_summary`.
+    /// `quantiles`, `fit_summary`, `family_fit`.
+    /// `family_fit` is None except for a fitted quantile leaf (`tau`, `pinball_loss`,
+    /// `null_pinball_loss`, `pseudo_r1`), Huber leaf (`delta`, `scale`, `huber_loss`,
+    /// `converged`, `iterations`), or negative binomial / beta leaf
+    /// (`dispersion_parameter`: alpha or phi, `estimated`, `at_bound`, `poisson_p_value`).
     /// `fit_summary` is None unless a Gaussian linear leaf has valid statistics; else a dict with
     /// `penalty` (None, "ridge", "lasso", "elastic_net"), `residual_se`, `r_squared`,
     /// `adj_r_squared`, `effective_df`, `df_residual`, `n_nonzero` (l1 only) and, for OLS and
@@ -6622,6 +6637,7 @@ impl PyModelTree {
                 _ => None,
             };
             d.set_item("fit_summary", fit)?;
+            d.set_item("family_fit", family_fit(py, leaf.linear.as_ref())?)?;
             d.set_item("response_constant", leaf.center.unwrap_or(leaf.stats.mean))?;
             d.set_item("n", n)?;
             let st = &leaf.stats;
@@ -8780,6 +8796,43 @@ fn competing_risks_calibration<'py>(
     cr_calibration_to_dict(py, &r)
 }
 
+/// Orders predictions across quantile levels row by row (monotone rearrangement).
+#[pyfunction]
+#[pyo3(signature = (preds_matrix, taus))]
+fn enforce_quantile_order(preds_matrix: Vec<Vec<f64>>, taus: Vec<f64>) -> PyResult<Vec<Vec<f64>>> {
+    mltreelib_core::solver::enforce_quantile_order(&preds_matrix, &taus).map_err(PyValueError::new_err)
+}
+
+/// The loss-specific or shape results of a quantile, Huber, negative binomial
+/// or beta linear leaf; None for other leaves.
+fn family_fit<'py>(
+    py: Python<'py>,
+    linear: Option<&mltreelib_core::node_stats::LinearModel>,
+) -> PyResult<Option<Bound<'py, PyDict>>> {
+    let Some(m) = linear else { return Ok(None) };
+    let d = PyDict::new(py);
+    if let Some(q) = &m.quantile_info {
+        d.set_item("tau", q.tau)?;
+        d.set_item("pinball_loss", q.pinball_loss)?;
+        d.set_item("null_pinball_loss", q.null_pinball_loss)?;
+        d.set_item("pseudo_r1", q.pseudo_r1)?;
+    } else if let Some(h) = &m.huber_info {
+        d.set_item("delta", h.delta)?;
+        d.set_item("scale", h.scale)?;
+        d.set_item("huber_loss", h.huber_loss)?;
+        d.set_item("converged", h.converged)?;
+        d.set_item("iterations", h.n_iter)?;
+    } else if let Some(s) = &m.dispersion_info {
+        d.set_item("dispersion_parameter", s.value)?;
+        d.set_item("estimated", s.estimated)?;
+        d.set_item("at_bound", s.at_bound)?;
+        d.set_item("poisson_p_value", s.poisson_p_value)?;
+    } else {
+        return Ok(None);
+    }
+    Ok(Some(d))
+}
+
 /// Detects row-level quantile crossing violations across multiple quantile predictions.
 #[pyfunction]
 #[pyo3(signature = (preds_matrix, taus))]
@@ -8921,6 +8974,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(one_calibration, m)?)?;
     m.add_function(wrap_pyfunction!(competing_risks_calibration, m)?)?;
     m.add_function(wrap_pyfunction!(detect_quantile_crossings, m)?)?;
+    m.add_function(wrap_pyfunction!(enforce_quantile_order, m)?)?;
     m.add_function(wrap_pyfunction!(adjusted_rand_index, m)?)?;
     m.add_function(wrap_pyfunction!(cluster_silhouette, m)?)?;
     m.add_function(wrap_pyfunction!(survival_policy_km, m)?)?;

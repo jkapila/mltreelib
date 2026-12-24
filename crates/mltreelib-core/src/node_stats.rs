@@ -483,6 +483,21 @@ pub struct HuberFitSummary {
     pub converged: bool,
 }
 
+/// Extra shape parameter of a count or bounded-response leaf: negative
+/// binomial `alpha` (`V = mu + alpha mu^2`) or beta `phi` (`V = mu (1 - mu) / (1 + phi)`).
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct DispersionFitSummary {
+    #[serde(with = "crate::persistence::float")]
+    pub value: f64,
+    /// False when the caller fixed it with `nb_alpha` or `beta_phi`.
+    pub estimated: bool,
+    /// The estimate stopped at a limit of its search range.
+    pub at_bound: bool,
+    /// Negative binomial only: one-sided p-value of Poisson against overdispersion.
+    #[serde(default, with = "crate::persistence::float")]
+    pub poisson_p_value: Option<f64>,
+}
+
 /// Fitted link-scale linear predictor:
 /// `intercept + Σ coef·x + Σ na_coef·1{missing}`. Gaussian uses the identity
 /// link. Missing predictors contribute nothing to value terms and have their
@@ -505,6 +520,8 @@ pub struct LinearModel {
     pub convergence: Option<crate::node_stats::LinearFitDiagnostics>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub huber_info: Option<HuberFitSummary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dispersion_info: Option<DispersionFitSummary>,
 }
 
 /// Solver termination data. The gap is the final absolute objective change, not an optimality bound.
@@ -547,6 +564,7 @@ impl LinearModel {
             quantile_info: None,
             convergence: None,
             huber_info: None,
+            dispersion_info: None,
         }
     }
 
@@ -567,6 +585,7 @@ impl LinearModel {
             quantile_info: None,
             convergence: None,
             huber_info: None,
+            dispersion_info: None,
         }
     }
 
@@ -1975,6 +1994,7 @@ pub fn fit_linear(
         quantile_info: None,
         convergence: None,
         huber_info: None,
+        dispersion_info: None,
     }
 }
 
@@ -2495,8 +2515,8 @@ pub(crate) fn compute_quantile_summary<D: crate::solver::DesignMatrix>(
         );
     }
 
-    let mad_scale = crate::solver::problems::huber::weighted_mad_scale(&res_w).max(1e-6);
-    let bandwidth = (1.06 * mad_scale * (n as f64).powf(-0.2)).max(1e-4);
+    let mad_scale = crate::solver::problems::huber::weighted_mad_scale(&res_w);
+    let bandwidth = 1.06 * mad_scale * (n as f64).powf(-0.2);
     let df_residuals = n - p;
 
     let mut d0 = faer::Mat::<f64>::zeros(p, p);
@@ -2603,7 +2623,7 @@ pub(crate) fn compute_quantile_summary<D: crate::solver::DesignMatrix>(
             model.coef[i - 1]
         };
         let std_err = cov[(i, i)].sqrt();
-        let t_val = if std_err > 1e-12 {
+        let t_val = if std_err > 0.0 {
             estimate / std_err
         } else {
             0.0
@@ -2830,6 +2850,7 @@ fn fit_glm_design_attempt<D: crate::solver::DesignMatrix>(
         quantile_info: None,
         convergence: None,
         huber_info: None,
+        dispersion_info: None,
     };
     let mut gram = Gram::new(dim);
     let mut row = vec![0.0; dim];
@@ -3062,6 +3083,7 @@ fn fit_glm_design_attempt<D: crate::solver::DesignMatrix>(
                 quantile_info: None,
                 convergence: None,
                 huber_info: None,
+                dispersion_info: None,
             }
         };
         if !candidate.intercept.is_finite()

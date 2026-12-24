@@ -553,6 +553,8 @@ Gate: `cargo test` and Python tests pass. The binned and raw paths agree on boun
 
 ### Phase 2 — Quantile Regression
 
+Status: done. The leaf solver is Hunter-Lange majorize-minimize on standardized data. "Joint" tau fitting is `fit_quantiles`: one tree per tau, a crossing report and optional row-wise rearrangement; trees do not share a partition. Unpenalized quantile leaves report Powell kernel-sandwich standard errors (specific to the pinball loss, not OLS), which supersedes the "no coefficient inference" rule below.
+
 1. Add `solver/problems/quantile.rs` with the pinball loss, gradient, and asymmetric weight.
 2. Add the quantile problem over the generic seam, with a proximal path and a smoothed-IRLS fallback.
 3. Promote `LeafKind::Quantile(tau)` to a multivariate model when predictors exist, keeping the 0D behavior for the no-predictor case.
@@ -565,6 +567,8 @@ Gate: `cargo test` and Python tests pass. The binned and raw paths agree on boun
 Gate: `cargo test` and Python tests pass. Known conditional quantiles are recovered within tolerance.
 
 ### Phase 3 — Huber Regression with Scale
+
+Status: done. Reweighted least squares and a weighted MAD scale alternate on standardized data.
 
 1. Add `solver/problems/huber.rs` with the Huber loss, gradient, and robust scale iteration.
 2. Add a weighted median absolute deviation scale estimator with the consistency correction.
@@ -611,6 +615,8 @@ Gate: `cargo test` and Python tests pass. Every returned coefficient is nonnegat
 Gate: `cargo test` and Python tests pass. Scalar lasso results are unchanged when no groups exist.
 
 ### Phase 7 — Negative Binomial and Beta Regression
+
+Status: done. NB2 parameterization. Beta is a logit quasi-likelihood with a moment estimate of the precision. Open: split gains and `deviance` for these families still use a fixed alpha of 0.1 (negative binomial) and squared error (quantile).
 
 1. Add `NegativeBinomial` and `Beta` variants to the family set in `solver/family.rs`, with variance, deviance, gradient, and initial intercept.
 2. Add the dispersion and precision estimation loops in `solver/problems/glm_extra.rs`.

@@ -4,6 +4,32 @@
 
 The model tree: typed fit, split-search knobs, quantiles, training log. Guide: [Model](../model.md).
 
+## fit_quantiles
+
+```python
+fit_quantiles(X, y, taus, *, enforce_monotone=False, sample_weight=None, **model_params)
+```
+
+Fit one quantile model tree per tau and return :class:`QuantileCurves`.
+
+``model_params`` are ``ModelTree`` parameters, shared by every tau.
+
+## enforce_quantile_order
+
+```python
+enforce_quantile_order(preds_matrix, taus)
+```
+
+Orders predictions across quantile levels row by row (monotone rearrangement).
+
+## detect_quantile_crossings
+
+```python
+detect_quantile_crossings(preds_matrix, taus)
+```
+
+Detects row-level quantile crossing violations across multiple quantile predictions.
+
 ## ModelTree
 
 ```python
@@ -199,7 +225,11 @@ Args: none.
 Returns: one dict per leaf with `cols`, `coef`, `na_coef`,
 `intercept`, `na_fallback` (secondary model dict with `cols`, `coef`,
 `intercept`, `n`, or None), `na_warnings`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
-`quantiles`, `fit_summary`.
+`quantiles`, `fit_summary`, `family_fit`.
+`family_fit` is None except for a fitted quantile leaf (`tau`, `pinball_loss`,
+`null_pinball_loss`, `pseudo_r1`), Huber leaf (`delta`, `scale`, `huber_loss`,
+`converged`, `iterations`), or negative binomial / beta leaf
+(`dispersion_parameter`: alpha or phi, `estimated`, `at_bound`, `poisson_p_value`).
 `fit_summary` is None unless a Gaussian linear leaf has valid statistics; else a dict with
 `penalty` (None, "ridge", "lasso", "elastic_net"), `residual_se`, `r_squared`,
 `adj_r_squared`, `effective_df`, `df_residual`, `n_nonzero` (l1 only) and, for OLS and
@@ -610,7 +640,11 @@ Args: none.
 Returns: one dict per leaf with `cols`, `coef`, `na_coef`,
 `intercept`, `na_fallback` (secondary model dict with `cols`, `coef`,
 `intercept`, `n`, or None), `na_warnings`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
-`quantiles`, `fit_summary`.
+`quantiles`, `fit_summary`, `family_fit`.
+`family_fit` is None except for a fitted quantile leaf (`tau`, `pinball_loss`,
+`null_pinball_loss`, `pseudo_r1`), Huber leaf (`delta`, `scale`, `huber_loss`,
+`converged`, `iterations`), or negative binomial / beta leaf
+(`dispersion_parameter`: alpha or phi, `estimated`, `at_bound`, `poisson_p_value`).
 `fit_summary` is None unless a Gaussian linear leaf has valid statistics; else a dict with
 `penalty` (None, "ridge", "lasso", "elastic_net"), `residual_se`, `r_squared`,
 `adj_r_squared`, `effective_df`, `df_residual`, `n_nonzero` (l1 only) and, for OLS and
@@ -868,3 +902,32 @@ leaves fit different values than with `standardize=False`.
 ```python
 with_params(self, /, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, leaf_features=None, leaf_monotone=None, mars_degree=None, mars_terms=None, mars_penalty=None, tweedie_p=None, tobit_threshold=None, lda_shrinkage=None, rda_lambda=None, rda_gamma=None, bayes_smoothing=None, bayes_var_smoothing=None)
 ```
+
+## QuantileCurves
+
+```python
+class QuantileCurves(models, enforce_monotone)
+```
+
+One quantile :class:`~mltreelib.ModelTree` per tau, in ascending tau order.
+
+Each tau is fitted on its own, so trees can differ between levels and the
+predicted curves can cross. ``crossings`` reports that on the raw
+predictions; with ``enforce_monotone=True`` ``predict`` reorders the values
+of each row so a larger tau never predicts lower (monotone rearrangement).
+
+### QuantileCurves.crossings
+
+```python
+crossings(self, X)
+```
+
+Crossing report of the unordered predictions on ``X``.
+
+### QuantileCurves.predict
+
+```python
+predict(self, X)
+```
+
+Return one list of predictions per tau, in the order of ``taus``.

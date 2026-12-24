@@ -327,6 +327,73 @@ Discovered Volatility Split Threshold: 52.922
 
 ---
 
+## 5. Quantile, Huber, negative binomial and beta leaves
+
+These four families fit a linear model in each leaf and report their own diagnostics in `leaves()[i]["family_fit"]` and in the leaf summary.
+
+| `leaf_family` | What is fitted | Reported per leaf |
+| :--- | :--- | :--- |
+| `"quantile"` (`tau`) | Conditional quantile by pinball loss | `tau`, `pinball_loss`, `null_pinball_loss`, `pseudo_r1` |
+| `"huber"` (`huber_delta`) | M-regression with a weighted MAD scale | `delta`, `scale`, `huber_loss`, `converged`, `iterations` |
+| `"negative_binomial"` (`nb_alpha`) | Counts with `V = mu + alpha mu^2` (NB2), log link | `dispersion_parameter` (alpha), `estimated`, `at_bound`, `poisson_p_value` |
+| `"beta"` (`beta_phi`) | Rates strictly inside (0, 1), logit link; quasi-likelihood mean fit with a moment estimate of the precision | `dispersion_parameter` (phi), `estimated`, `at_bound` |
+
+??? example "Code"
+
+    <!-- run -->
+    ```python
+    import math
+    import random
+
+    from mltreelib import ModelTree, fit_quantiles
+
+    rng = random.Random(7)
+    X = [[rng.uniform(0.0, 3.0)] for _ in range(600)]
+    y = [1.0 + 2.0 * x[0] + rng.gauss(0.0, 0.3 + 0.3 * x[0]) for x in X]
+    dirty = [v + 30.0 if i % 20 == 0 else v for i, v in enumerate(y)]
+    one_leaf = dict(leaf="linear", max_depth=0, leaf_cols="all", l2=0.0)
+
+    curves = fit_quantiles(X, y, [0.1, 0.5, 0.9], **one_leaf)
+    low, mid, high = curves.predict([[2.0]])
+    print(f"quantiles at x=2: {low[0]:.2f} {mid[0]:.2f} {high[0]:.2f}")
+    print("crossing rows:", curves.crossings(X)["n_violating_rows"])
+
+    huber = ModelTree(leaf_family="huber", **one_leaf).fit(X, dirty).leaves()[0]
+    print(f"huber slope {huber['coef'][0]:.3f}, scale {huber['family_fit']['scale']:.3f}")
+
+    def poisson(mean):
+        count, product = 0, rng.random()
+        while product > math.exp(-mean):
+            count, product = count + 1, product * rng.random()
+        return float(count)
+
+    counts = [poisson(rng.gammavariate(2.0, 0.5 * math.exp(0.5 + 0.5 * x[0]))) for x in X]
+    nb = ModelTree(leaf_family="negative_binomial", **one_leaf).fit(X, counts)
+    info = nb.leaves()[0]["family_fit"]
+    print(f"nb alpha {info['dispersion_parameter']:.3f}, Poisson vs NB p {info['poisson_p_value']:.1e}")
+
+    rates = [rng.betavariate(20.0 * p, 20.0 * (1.0 - p)) for p in (x[0] / 4.0 + 0.1 for x in X)]
+    beta = ModelTree(leaf_family="beta", **one_leaf).fit(X, rates)
+    print(f"beta phi {beta.leaves()[0]['family_fit']['dispersion_parameter']:.1f}")
+    ```
+
+<!-- output -->
+```text
+quantiles at x=2: 3.86 5.00 6.12
+crossing rows: 0
+huber slope 1.965, scale 0.660
+nb alpha 0.457, Poisson vs NB p 1.5e-209
+beta phi 18.7
+```
+
+Rules that apply to these leaves:
+
+- A leaf with no more complete rows than leaf columns falls back to a constant and its summary says why. Estimating alpha or phi needs one more row than that.
+- `l1`, monotone and non-negative constraints raise an error for quantile, Huber and beta leaves (negative binomial accepts `l1`, not the constraints). `nb_alpha` and `beta_phi` raise for any other family.
+- Quantile standard errors use the Powell kernel sandwich and appear only for unpenalized fits (`l2=0`). Huber leaves report no standard errors.
+
+---
+
 ## Domain Limitations & Operational Boundaries
 
 1. **Tobit Normality Sensitivity**:

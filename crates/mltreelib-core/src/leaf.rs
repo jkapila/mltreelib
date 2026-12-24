@@ -785,6 +785,31 @@ impl LeafControl {
             }
             self.classifier.validate()?;
         }
+        if self.nb_alpha.is_some() && self.family != LeafFamily::NegativeBinomial {
+            return Err("nb_alpha applies only to leaf_family=\"negative_binomial\"".into());
+        }
+        if self.beta_phi.is_some() && self.family != LeafFamily::Beta {
+            return Err("beta_phi applies only to leaf_family=\"beta\"".into());
+        }
+        if self.leaf == LeafKind::Linear {
+            let l1 = matches!(self.family, LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::Beta)
+                && self.l1 != 0.0;
+            let constrained = matches!(
+                self.family,
+                LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::NegativeBinomial | LeafFamily::Beta
+            ) && (self.non_negative
+                || self.non_negative_intercept
+                || self.effective_leaf_monotone().iter().any(|&sign| sign != 0));
+            if l1 {
+                return Err(format!("{:?} linear leaves do not support an L1 penalty; use l1=0", self.family));
+            }
+            if constrained {
+                return Err(format!(
+                    "{:?} linear leaves do not support monotone or non-negative constraints",
+                    self.family
+                ));
+            }
+        }
         if self.leaf == LeafKind::Linear {
             crate::solver::check_group_family(self.family, self.groups.as_deref(), self.group_l2)?;
             if self.family == LeafFamily::NegativeBinomial
@@ -1295,6 +1320,7 @@ fn fit_leaf_model_unchecked(
             quantile_info: None,
             convergence: None,
             huber_info: None,
+            dispersion_info: None,
                                 })
                 }
                 _ => None,
@@ -1483,6 +1509,7 @@ fn fit_leaf_model_unchecked(
                                     quantile_info: None,
                                     convergence: None,
                                     huber_info: None,
+                                    dispersion_info: None,
                                 };
                                 if c > 0 {
                                     if let Some(s) = &std {
@@ -2071,6 +2098,17 @@ fn fit_leaf_model_unchecked(
         let design_ctx = prepare_leaf_design(cols, w, rows, path, active, control);
         na_notes = design_ctx.notes.clone();
         if !design_ctx.valid {
+            if matches!(family, LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::NegativeBinomial | LeafFamily::Beta)
+                && !design_ctx.chosen.is_empty()
+            {
+                solver_used = LeafSolverDiagnostic::Rejected {
+                    solver: control.solver,
+                    reason: format!(
+                        "too few complete rows for {} leaf columns (minimum support rule)",
+                        design_ctx.chosen.len()
+                    ),
+                };
+            }
             None
         } else {
             let chosen = design_ctx.chosen;
@@ -2142,6 +2180,7 @@ fn fit_leaf_model_unchecked(
             quantile_info: None,
             convergence: None,
             huber_info: None,
+            dispersion_info: None,
                                                         })
                             }
                         })
@@ -2170,6 +2209,7 @@ fn fit_leaf_model_unchecked(
                                 quantile_info: None,
                                 convergence: None,
                                 huber_info: None,
+                                dispersion_info: None,
                             })
                         }
                     }
