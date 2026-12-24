@@ -241,3 +241,21 @@ def test_negative_binomial_fit_survives_save_load_and_family_retrain(tmp_path):
     assert loaded.cdf([[1.0]], 2.0) == model.cdf([[1.0]], 2.0)
     model.retrain(X, y, leaf_family="poisson")
     assert model.leaves()[0]["family_fit"] is None
+
+
+@pytest.mark.parametrize("family", ["poisson", "gamma", "tweedie", "tobit", "heteroscedastic", "expectile", "binomial"])
+def test_non_negative_is_refused_where_least_squares_is_wrong(family):
+    x = [[i / 20, (i % 7) / 7] for i in range(80)]
+    y = [float(i % 2) if family == "binomial" else 1.0 + i / 10 for i in range(80)]
+    with pytest.raises(ValueError, match="non.negative"):
+        ModelTree(max_depth=0, leaf="linear", leaf_family=family, non_negative=True).fit(x, y)
+
+
+def test_leaf_monotone_gives_non_negative_poisson_slopes():
+    x = [[i / 40, (i * 7 % 40) / 40] for i in range(80)]
+    y = [float(round(math.exp(0.5 + 1.2 * a - 0.8 * b))) for a, b in x]
+    tree = ModelTree(max_depth=0, leaf="linear", leaf_family="poisson", l2=0.0, leaf_monotone=[1, 1]).fit(x, y)
+    coef = tree.leaves()[0]["coef"]
+    assert coef[0] > 0.5
+    assert coef[1] == pytest.approx(0.0, abs=1e-9)
+    assert sum(tree.predict(x)) == pytest.approx(sum(y), rel=1e-6)

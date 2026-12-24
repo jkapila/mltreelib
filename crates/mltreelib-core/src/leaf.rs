@@ -794,18 +794,28 @@ impl LeafControl {
         if self.leaf == LeafKind::Linear {
             let l1 = matches!(self.family, LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::Beta)
                 && self.l1 != 0.0;
+            let non_negative = self.non_negative || self.non_negative_intercept;
             let constrained = matches!(
                 self.family,
-                LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::NegativeBinomial | LeafFamily::Beta
-            ) && (self.non_negative
-                || self.non_negative_intercept
-                || self.effective_leaf_monotone().iter().any(|&sign| sign != 0));
+                LeafFamily::Quantile
+                    | LeafFamily::Huber
+                    | LeafFamily::NegativeBinomial
+                    | LeafFamily::Beta
+                    | LeafFamily::Expectile
+            ) && (non_negative || self.effective_leaf_monotone().iter().any(|&sign| sign != 0));
             if l1 {
                 return Err(format!("{:?} linear leaves do not support an L1 penalty; use l1=0", self.family));
             }
             if constrained {
                 return Err(format!(
                     "{:?} linear leaves do not support monotone or non-negative constraints",
+                    self.family
+                ));
+            }
+            // The non-negative solver is least squares, so it is wrong for any other family.
+            if non_negative && !matches!(self.family, LeafFamily::Gaussian | LeafFamily::Softmax) {
+                return Err(format!(
+                    "non_negative applies only to gaussian linear leaves, not {:?}; for non-negative slopes use leaf_monotone with 1 for each feature",
                     self.family
                 ));
             }
