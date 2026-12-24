@@ -483,6 +483,21 @@ pub struct HuberFitSummary {
     pub converged: bool,
 }
 
+/// Extra shape parameter of a count or bounded-response leaf: negative
+/// binomial `alpha` (`V = mu + alpha mu^2`) or beta `phi` (`V = mu (1 - mu) / (1 + phi)`).
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct DispersionFitSummary {
+    #[serde(with = "crate::persistence::float")]
+    pub value: f64,
+    /// False when the caller fixed it with `nb_alpha` or `beta_phi`.
+    pub estimated: bool,
+    /// The estimate stopped at a limit of its search range.
+    pub at_bound: bool,
+    /// Negative binomial only: one-sided p-value of Poisson against overdispersion.
+    #[serde(default, with = "crate::persistence::float")]
+    pub poisson_p_value: Option<f64>,
+}
+
 /// Fitted link-scale linear predictor:
 /// `intercept + Σ coef·x + Σ na_coef·1{missing}`. Gaussian uses the identity
 /// link. Missing predictors contribute nothing to value terms and have their
@@ -505,6 +520,8 @@ pub struct LinearModel {
     pub convergence: Option<crate::node_stats::LinearFitDiagnostics>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub huber_info: Option<HuberFitSummary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dispersion_info: Option<DispersionFitSummary>,
 }
 
 /// Solver termination data. The gap is the final absolute objective change, not an optimality bound.
@@ -547,6 +564,7 @@ impl LinearModel {
             quantile_info: None,
             convergence: None,
             huber_info: None,
+            dispersion_info: None,
         }
     }
 
@@ -567,6 +585,7 @@ impl LinearModel {
             quantile_info: None,
             convergence: None,
             huber_info: None,
+            dispersion_info: None,
         }
     }
 
@@ -1953,6 +1972,7 @@ pub fn fit_linear(
         quantile_info: None,
         convergence: None,
         huber_info: None,
+        dispersion_info: None,
     }
 }
 
@@ -2808,6 +2828,7 @@ fn fit_glm_design_attempt<D: crate::solver::DesignMatrix>(
         quantile_info: None,
         convergence: None,
         huber_info: None,
+        dispersion_info: None,
     };
     let mut gram = Gram::new(dim);
     let mut row = vec![0.0; dim];
@@ -3040,6 +3061,7 @@ fn fit_glm_design_attempt<D: crate::solver::DesignMatrix>(
                 quantile_info: None,
                 convergence: None,
                 huber_info: None,
+                dispersion_info: None,
             }
         };
         if !candidate.intercept.is_finite()

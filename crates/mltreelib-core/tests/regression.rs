@@ -794,14 +794,14 @@ fn test_solve_quantile_mm_parameter_recovery() {
 
     // Median tau = 0.5
     let sol_med = solve_quantile_mm(&design, 0.5, 1e-5, 500, 1e-10)
-        .expect("L-BFGS solve failed");
+        .expect("quantile solve failed");
     assert_eq!(sol_med.len(), 2);
     assert!((sol_med[0] - 2.0).abs() < 0.15, "Intercept recovery failed: {}", sol_med[0]);
     assert!((sol_med[1] - 3.0).abs() < 0.15, "Slope recovery failed: {}", sol_med[1]);
 
     // Upper quantile tau = 0.9 should have a higher intercept than median
     let sol_hi = solve_quantile_mm(&design, 0.9, 1e-5, 500, 1e-10)
-        .expect("L-BFGS solve failed");
+        .expect("quantile solve failed");
     assert!(
         sol_hi[0] >= sol_med[0] - 0.01,
         "tau=0.9 intercept {} should be >= tau=0.5 intercept {}",
@@ -1785,3 +1785,60 @@ fn histogram_scan_diagnostics_keep_raw_and_categorical_fallbacks() {
     assert_eq!(tree.realized_bin_counts(), vec![0]);
 }
 
+
+#[test]
+fn test_quantile_solver_reaches_the_optimum_in_any_units() {
+    use mltreelib_core::solver::DenseView;
+    for (sx, sy) in [(1.0, 1.0), (100.0, 1e4), (1e-2, 1e-4)] {
+        let x: Vec<f64> = (0..40).map(|i| (i as f64 * 0.37) % 3.0 * sx).collect();
+        let y: Vec<f64> = (0..40).map(|i| (1.0 + 2.0 * x[i] / sx + (i as f64 * 1.7).sin()) * sy).collect();
+        let rows: Vec<Vec<f64>> = x.iter().map(|&v| vec![v]).collect();
+        let design = DenseView::new(&rows, &y, None, true);
+        for tau in [0.5, 0.9] {
+            let loss = |a: f64, b: f64| (0..40).map(|i| pinball_loss(y[i] - a - b * x[i], tau)).sum::<f64>();
+            // An optimal quantile line passes through two observations.
+            let mut best = f64::INFINITY;
+            for i in 0..40 {
+                for j in (i + 1)..40 {
+                    if x[i] != x[j] {
+                        let b = (y[j] - y[i]) / (x[j] - x[i]);
+                        best = best.min(loss(y[i] - b * x[i], b));
+                    }
+                }
+            }
+            let fit = solve_quantile_mm(&design, tau, 0.0, 500, 1e-10).unwrap();
+            assert!(loss(fit[0], fit[1]) <= best * (1.0 + 1e-6), "units ({sx}, {sy}) tau {tau}");
+        }
+    }
+}
+
+#[test]
+fn test_huber_fit_is_scale_equivariant_and_fails_visibly() {
+    use mltreelib_core::solver::problems::huber::solve_huber_regression;
+    use mltreelib_core::solver::DenseView;
+    let rows: Vec<Vec<f64>> = (0..60).map(|i| vec![i as f64 / 10.0]).collect();
+    let y: Vec<f64> = (0..60)
+        .map(|i| 1.0 + 2.0 * rows[i][0] + (i as f64 * 1.3).sin() + if i % 11 == 0 { 30.0 } else { 0.0 })
+        .collect();
+    let base = solve_huber_regression(&DenseView::new(&rows, &y, None, true), 1.345, 0.0, 500, 1e-10).unwrap();
+    for c in [1e-6, 1e8] {
+        let scaled: Vec<f64> = y.iter().map(|v| v * c).collect();
+        let fit = solve_huber_regression(&DenseView::new(&rows, &scaled, None, true), 1.345, 0.0, 500, 1e-10).unwrap();
+        assert!(fit.converged);
+        assert!((fit.scale / c - base.scale).abs() < 1e-8);
+        assert!((fit.coefficients[1] / c - base.coefficients[1]).abs() < 1e-8);
+    }
+    let huge: Vec<f64> = (0..60).map(|i| if i % 2 == 0 { 1.7e308 } else { -1.7e308 }).collect();
+    let error = solve_huber_regression(&DenseView::new(&rows, &huge, None, true), 1.345, 0.0, 50, 1e-9);
+    assert!(error.unwrap_err().contains("diverged"));
+}
+
+#[test]
+fn test_enforce_quantile_order_rearranges_each_row() {
+    use mltreelib_core::solver::enforce_quantile_order;
+    let preds = vec![vec![3.0, 1.0], vec![2.0, 5.0]];
+    // Columns follow the order of the given taus, here 0.9 then 0.1.
+    let out = enforce_quantile_order(&preds, &[0.9, 0.1]).unwrap();
+    assert_eq!(out, vec![vec![3.0, 5.0], vec![2.0, 1.0]]);
+    assert!(enforce_quantile_order(&preds, &[0.5]).is_err());
+}

@@ -760,6 +760,17 @@ fn stochastic_start<D: DesignMatrix>(
     Ok((warm, status))
 }
 
+/// An estimated dispersion or precision needs at least one residual degree of
+/// freedom; a saturated fit has no residual spread to estimate it from.
+fn check_dispersion_support(fixed: Option<f64>, name: &str, rows: usize, params: usize) -> Result<(), String> {
+    if fixed.is_none() && rows <= params {
+        return Err(format!(
+            "leaf rows {rows} <= parameters {params}: too few to estimate dispersion (minimum support rule; fix {name} or raise min_rows)"
+        ));
+    }
+    Ok(())
+}
+
 fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput, String> {
     check_group_family(problem.family, problem.groups.as_deref(), problem.group_l2)?;
     if problem.solver != LeafSolver::Auto {
@@ -843,6 +854,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             quantile_info: None,
             convergence: Some(status.into()),
             huber_info: None,
+            dispersion_info: None,
         };
         let is_constrained = problem.monotone.iter().any(|&m| m != 0)
             || problem
@@ -924,6 +936,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 n_iter: result.n_iter,
                 converged: result.converged,
             }),
+            dispersion_info: None,
         };
         apply_feature_means(&mut model, problem.impute_means);
         return Ok(LeafSolveOutput {
@@ -972,6 +985,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             quantile_info: None,
             convergence: result.convergence.clone(),
             huber_info: None,
+            dispersion_info: None,
         };
         apply_feature_means(&mut model, problem.impute_means);
         return Ok(LeafSolveOutput {
@@ -1020,6 +1034,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             quantile_info: None,
             convergence: Some(status.into()),
             huber_info: None,
+            dispersion_info: None,
         };
         apply_feature_means(&mut model, problem.impute_means);
         return Ok(LeafSolveOutput {
@@ -1040,6 +1055,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             .extra
             .and_then(|e| e.get("nb_alpha"))
             .copied();
+        check_dispersion_support(initial_alpha, "nb_alpha", problem.rows.len(), view.n_features())?;
         let std = problem.standardize.then(|| Standardization::fit(problem.cols, problem.w, problem.rows, problem.chosen));
         let view = match &std { Some(s) => view.with_scaling(s.clone()), None => view };
         let result = crate::solver::problems::glm_extra::solve_penalized_negative_binomial(
@@ -1051,6 +1067,13 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             1e-8,
         )?;
         let nb_alpha = result.alpha;
+        // Score test under the null: means come from the Poisson fit, not the NB one.
+        let poisson_p_value = crate::node_stats::fit_glm_design(
+            &view, problem.chosen, &[], LeafFamily::Poisson, problem.mean, None,
+            &SolverOptions { l1: problem.l1, l2: problem.l2, max_iter: 200, tol: 1e-13, ..Default::default() },
+        ).ok().and_then(|(poisson, _)| {
+            crate::solver::problems::glm_extra::poisson_dispersion_p_value(&view, &poisson)
+        });
         let solution = result.coefficients;
         if !solution.iter().all(|value| value.is_finite())
             || (0..view.n_rows()).any(|i| !view.eval_row(i, &solution).is_finite())
@@ -1071,6 +1094,12 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             quantile_info: None,
             convergence: result.convergence.clone(),
             huber_info: None,
+            dispersion_info: Some(crate::node_stats::DispersionFitSummary {
+                value: nb_alpha,
+                estimated: initial_alpha.is_none(),
+                at_bound: initial_alpha.is_none() && (nb_alpha <= 0.0 || nb_alpha >= 50.0),
+                poisson_p_value,
+            }),
         };
         let is_constrained = problem.monotone.iter().any(|&m| m != 0)
             || problem
@@ -1119,6 +1148,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             .extra
             .and_then(|e| e.get("beta_phi"))
             .copied();
+        check_dispersion_support(initial_phi, "beta_phi", problem.rows.len(), view.n_features())?;
         let result = crate::solver::problems::glm_extra::solve_beta_regression(
             &view,
             initial_phi,
@@ -1147,6 +1177,12 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             quantile_info: None,
             convergence: result.convergence.clone(),
             huber_info: None,
+            dispersion_info: Some(crate::node_stats::DispersionFitSummary {
+                value: beta_phi,
+                estimated: initial_phi.is_none(),
+                at_bound: initial_phi.is_none() && (beta_phi <= 0.5 || beta_phi >= 2000.0),
+                poisson_p_value: None,
+            }),
         };
         let is_constrained = problem.monotone.iter().any(|&m| m != 0)
             || problem
@@ -1383,6 +1419,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                     quantile_info: None,
                     convergence: Some(convergence.into()),
                     huber_info: None,
+                    dispersion_info: None,
                 }
             } else {
                 // Never return the start point as a fit: retry with IRLS, else report failure.
@@ -1481,6 +1518,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 quantile_info: None,
                 convergence: Some(convergence.into()),
                 huber_info: None,
+                dispersion_info: None,
             };
             finish(&mut model);
             Ok(LeafSolveOutput {
@@ -1539,6 +1577,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             quantile_info: None,
             convergence: Some(convergence.into()),
             huber_info: None,
+            dispersion_info: None,
             };
             let is_constrained = problem.monotone.iter().any(|&m| m != 0)
                 || problem

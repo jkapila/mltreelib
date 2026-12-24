@@ -2034,9 +2034,26 @@ impl ModelTree {
         if value.is_nan() {
             return Err("cdf value must not be NaN".into());
         }
-        Ok(self.predict(x).into_iter()
-            .map(|mean| self.params.leaf_family.cdf(mean, value))
-            .collect())
+        if self.params.leaf_family != LeafFamily::NegativeBinomial {
+            return Ok(self.predict(x).into_iter()
+                .map(|mean| self.params.leaf_family.cdf(mean, value))
+                .collect());
+        }
+        let entries = self.leaf_entries();
+        self.predict(x)
+            .into_iter()
+            .zip(self.apply(x))
+            .map(|(mean, leaf_id)| {
+                let alpha = entries
+                    .iter()
+                    .find(|(_, _, id, _)| *id == leaf_id)
+                    .and_then(|(leaf, ..)| leaf.linear.as_ref()?.dispersion_info.as_ref())
+                    .map(|d| d.value)
+                    .or(self.params.nb_alpha)
+                    .ok_or_else(|| format!("leaf {leaf_id} has no dispersion estimate; fix nb_alpha to use cdf"))?;
+                Ok(crate::family::nb2_cdf(mean, alpha, value))
+            })
+            .collect()
     }
 
     /// All splits in the tree (introspection / structure recovery).
@@ -3318,6 +3335,14 @@ impl ModelTree {
                         return Ok(out);
                     }
 
+                    let dispersion_line = lm.dispersion_info.as_ref().map(|d| {
+                        let name = if leaf_model.family == LeafFamily::Beta { "precision phi" } else { "dispersion alpha" };
+                        let how = if d.estimated { "estimated" } else { "fixed" };
+                        let bound = if d.at_bound { ", at the limit of its range" } else { "" };
+                        let test = d.poisson_p_value.map_or(String::new(), |p| format!("; Poisson vs NB p-value={p:.3e}"));
+                        format!("{name}={:.4} ({how}{bound}){test}\n", d.value)
+                    }).unwrap_or_default();
+
                     if is_penalized
                         && !is_constrained
                         && is_supported_solver
@@ -3330,7 +3355,7 @@ impl ModelTree {
                                 &self.col_names,
                             )
                         }) {
-                            return Ok(txt);
+                            return Ok(txt + &dispersion_line);
                         }
                     }
                     let has_valid_inference = !is_penalized
@@ -3345,7 +3370,7 @@ impl ModelTree {
                             return Ok(s.to_r_format(
                                 &format!("{title} [{:?}, link={link_name}, scale={resp_scale}]", leaf_model.family),
                                 &self.col_names,
-                            ));
+                            ) + &dispersion_line);
                         }
                     }
                     let extra_note = match self.params.leaf {
@@ -3382,6 +3407,7 @@ impl ModelTree {
                         "inference unavailable"
                     };
                     out.push_str(&format!("\nInference unavailable: {reason}; estimates only.\n"));
+                    out.push_str(&dispersion_line);
                     out.push_str(bar);
                     return Ok(out);
                 }
@@ -3427,8 +3453,22 @@ impl ModelTree {
                     ),
                     other => (format!("{other:?} ({:?}) constant leaf", leaf_model.family), range_str),
                 };
+                // Say why a requested linear model is missing.
+                let why = match &leaf_model.solver_used {
+                    crate::leaf::LeafSolverDiagnostic::Failed { reason, .. }
+                    | crate::leaf::LeafSolverDiagnostic::Rejected { reason, .. }
+                        if self.params.leaf == LeafKind::Linear
+                            && matches!(
+                                leaf_model.family,
+                                LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::NegativeBinomial | LeafFamily::Beta
+                            ) =>
+                    {
+                        format!("\nNo linear fit: {reason}")
+                    }
+                    _ => String::new(),
+                };
                 return Ok(format!(
-                    "{bar}\n{title}\n{sub}\n{kind_label}: value={val:.4} (n={n_fit}, std={:.4}, median={:.4}, {extra_diag})\n{bar}",
+                    "{bar}\n{title}\n{sub}\n{kind_label}: value={val:.4} (n={n_fit}, std={:.4}, median={:.4}, {extra_diag}){why}\n{bar}",
                     leaf_model.stats.std, leaf_model.stats.median
                 ));
             }

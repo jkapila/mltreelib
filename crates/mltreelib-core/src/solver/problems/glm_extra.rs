@@ -24,6 +24,31 @@ pub struct NegativeBinomialFitResult {
     pub stabilized: bool,
 }
 
+/// Cameron-Trivedi score test of `H0: alpha = 0` at the given means.
+fn score_dispersion_p_value<D: DesignMatrix>(design: &D, mean: impl Fn(usize) -> f64) -> Option<f64> {
+    let (mut num, mut den) = (0.0, 0.0);
+    for i in 0..design.n_rows() {
+        let w = design.get_weight(i);
+        if w > 0.0 {
+            let (mu, y) = (mean(i), design.get_y(i));
+            num += w * ((y - mu) * (y - mu) - y) * mu;
+            den += w * 2.0 * mu.powi(4);
+        }
+    }
+    (den > 1e-12).then(|| std_norm_cdf(-num / den.sqrt()))
+}
+
+/// One-sided Poisson-versus-negative-binomial test from a fitted Poisson model.
+pub(crate) fn poisson_dispersion_p_value<D: DesignMatrix>(
+    design: &D,
+    poisson: &crate::node_stats::LinearModel,
+) -> Option<f64> {
+    let mut coef = vec![poisson.intercept];
+    coef.extend_from_slice(&poisson.coef);
+    coef.extend_from_slice(&poisson.na_coef);
+    score_dispersion_p_value(design, |i| design.eval_row(i, &coef).clamp(-30.0, 30.0).exp())
+}
+
 /// Result of Beta regression with precision parameter estimation.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct BetaFitResult {
@@ -186,25 +211,11 @@ pub fn solve_penalized_negative_binomial<D: DesignMatrix>(
         return Err("negative binomial shape update did not converge".into());
     }
 
-    // Cameron-Trivedi test for overdispersion against Poisson
-    let mut num_test = 0.0;
-    let mut den_test = 0.0;
-    for i in 0..n {
-        let w = design.get_weight(i);
-        if w > 0.0 {
-            let eta = design.eval_row(i, &beta).clamp(-30.0, 30.0);
-            let mu = eta.exp();
-            let y = design.get_y(i);
-            num_test += w * ((y - mu) * (y - mu) - y) * mu;
-            den_test += w * 2.0 * mu.powi(4);
-        }
-    }
-    let z_score = if den_test > 1e-12 {
-        num_test / den_test.sqrt()
-    } else {
-        0.0
-    };
-    let dispersion_p_value = (1.0 - std_norm_cdf(z_score)).clamp(0.0, 1.0);
+    // Refined by the caller with Poisson-null means; this uses the NB means.
+    let dispersion_p_value = score_dispersion_p_value(design, |i| {
+        design.eval_row(i, &beta).clamp(-30.0, 30.0).exp()
+    })
+    .unwrap_or(1.0);
 
     let deviance = eval_nb2_deviance(design, &beta, alpha, l2);
 

@@ -57,6 +57,7 @@ from mltreelib._core import (
     d_calibration,
     decomposed_transform,
     detect_quantile_crossings,
+    enforce_quantile_order,
     fast_interaction_screen,
     generate,
     grouped_scale,
@@ -87,6 +88,7 @@ from mltreelib.models import (
     histograms_to_quantiles,
     rule_ladder,
 )
+from mltreelib.quantile import QuantileCurves, fit_quantiles
 from mltreelib.report import ModelReport
 from mltreelib.stump import ModelStump
 
@@ -168,6 +170,7 @@ __all__ = [
     "ModelTree",
     "OneHotEncoder",
     "PredictiveClusteringTree",
+    "QuantileCurves",
     "QuantileEncoder",
     "RandomCutTree",
     "Rule",
@@ -193,8 +196,10 @@ __all__ = [
     "decomposed_transform",
     "detect_quantile_crossings",
     "distributions_to_quantiles",
+    "enforce_quantile_order",
     "explain_rules",
     "fast_interaction_screen",
+    "fit_quantiles",
     "generate",
     "grouped_scale",
     "grouped_transform",
