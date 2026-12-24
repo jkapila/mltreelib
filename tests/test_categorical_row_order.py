@@ -3,7 +3,6 @@
 import random
 
 import pytest
-
 from mltreelib import ModelTree
 
 SIZES = {"a": 140, "b": 110, "c": 90, "d": 90}
@@ -15,7 +14,7 @@ def _data(seed=5):
     levels = [name for name, size in SIZES.items() for _ in range(size)]
     r.shuffle(levels)
     x = [[r.uniform(0, 5), c] for c in levels]
-    y = [2 * a + EFFECT[c] + r.gauss(0, 0.5) for a, c in x]
+    y = [2 * float(a) + EFFECT[str(c)] + r.gauss(0, 0.5) for a, c in x]
     return x, y
 
 
@@ -30,7 +29,7 @@ def _predictions(x, y, seed, **params):
 @pytest.mark.parametrize("cat_order", ["frequency_desc", "target_mean"])
 def test_tied_levels_split_the_same_in_every_row_order(cat_order):
     x, y = _data()
-    params = dict(max_depth=3, leaf="mean", cat_order=cat_order)
+    params = {"max_depth": 3, "leaf": "mean", "cat_order": cat_order}
     first = _predictions(x, y, 0, **params)
     for seed in range(1, 8):
         assert _predictions(x, y, seed, **params) == pytest.approx(first, rel=1e-10)
@@ -76,7 +75,7 @@ def _distinct_data():
     levels = [name for name, size in sizes.items() for _ in range(size)]
     r.shuffle(levels)
     x = [[r.uniform(0, 5), c] for c in levels]
-    y = [2 * a + EFFECT[c] + r.gauss(0, 0.5) for a, c in x]
+    y = [2 * float(a) + EFFECT[str(c)] + r.gauss(0, 0.5) for a, c in x]
     return x, y
 
 

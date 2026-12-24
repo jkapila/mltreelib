@@ -5,7 +5,6 @@ import random
 import warnings
 
 import pytest
-
 from mltreelib import LeafControl, ModelForest, ModelStump, ModelTree
 
 COLOURS = {"red": 10.0, "green": 20.0, "blue": 60.0}
@@ -190,7 +189,7 @@ def test_printed_splits_name_the_levels():
 
 def test_mars_leaf_names_the_categorical_columns_it_does_not_use(tmp_path):
     rows = [[float(i % 10), ["red", "green", "blue"][i % 3]] for i in range(60)]
-    y = [r[0] + i % 3 for i, r in enumerate(rows)]
+    y = [float(i % 10 + i % 3) for i in range(60)]
     model = ModelTree(leaf="mars", max_depth=0)
     with pytest.warns(UserWarning, match="do not use categorical column.*colour"):
         model.fit(rows, y, dtypes=["numeric", "categorical"], col_names=["size", "colour"])
