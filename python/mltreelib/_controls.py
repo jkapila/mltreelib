@@ -97,6 +97,11 @@ _LEAF_FIELDS = frozenset(
         "aft_dist",
         "cure_fraction",
         "spline_knots",
+        "lda_shrinkage",
+        "rda_lambda",
+        "rda_gamma",
+        "bayes_smoothing",
+        "bayes_var_smoothing",
     ]
 )
 

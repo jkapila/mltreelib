@@ -18,8 +18,11 @@ def _choices(option):
     return re.findall(r"'([a-z_]+)'", str(error.value).split("got")[0])
 
 
+CLASSIFIERS = ("ordinal_logit", "ordinal_probit", "lda", "rda", "naive_bayes")
+
+
 def _case(leaf, family):
-    if family in ("binomial", "probit") or leaf in ("prob", "odds", "log_odds"):
+    if family in ("binomial", "probit") or leaf in ("prob", "odds", "log_odds", *CLASSIFIERS):
         return {"task": "classification"}, BINARY, {}
     if family == "softmax":
         return {"task": "classification"}, [int(a) % 3 for a, _ in X], {}
@@ -44,7 +47,7 @@ CASES = [(leaf, None) for leaf in LEAVES] + [("linear", family) for family in FA
 
 
 def test_catalogue_was_read():
-    assert {"linear", "mean", "prob"} <= set(LEAVES)
+    assert {"linear", "mean", "prob", *CLASSIFIERS} <= set(LEAVES)
     assert {"gaussian", "binomial", "survival"} <= set(FAMILIES)
 
 

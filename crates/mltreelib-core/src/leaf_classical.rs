@@ -527,7 +527,7 @@ fn cholesky(a: &[f64], p: usize) -> Option<Vec<f64>> {
             if i == j {
                 let d = a[i * p + i] - s;
                 // A pivot this far below its diagonal is rank deficiency.
-                if !(d > 1e-10 * a[i * p + i]) {
+                if d.is_nan() || d <= 1e-10 * a[i * p + i] {
                     return None;
                 }
                 l[i * p + i] = d.sqrt();
