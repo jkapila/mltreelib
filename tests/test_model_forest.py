@@ -17,7 +17,7 @@ def data(n=300, seed=0) -> tuple[list[list[Any]], list[float]]:
     ]
     # One level that most bags of this size never see.
     x[0][1] = "rare"
-    y = [2 * a + (b == "a") + rng.gauss(0, 0.2) for a, b, _ in x]
+    y = [2 * a + (b == "a") + rng.gauss(0, 0.2) for a, b, _ in x]  # ty: ignore[unsupported-operator]
     return x, y
 
 
