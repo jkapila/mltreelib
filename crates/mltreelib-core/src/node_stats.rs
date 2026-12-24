@@ -880,6 +880,10 @@ pub struct LeafModel {
     /// Classical classifier payload; `stats` and `softmax` keep the class frequencies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub classifier: Option<Box<crate::leaf_classical::ClassifierModel>>,
+    /// Categorical term tables of this leaf; absent for numeric leaves and in
+    /// older snapshots, which keep reading level codes as numbers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub encoding: Option<Box<crate::leaf_encoding::LeafCatEncoding>>,
 }
 
 impl LeafModel {
@@ -927,15 +931,33 @@ impl LeafModel {
     /// row's missing pattern (complete row, or indicator/impute terms), else
     /// the secondary model when every column it uses is observed, else `None`
     /// (the caller falls back to the leaf mean).
+    /// `get` reads the row of [`LeafModel::design_row`].
     pub fn route_linear(&self, get: impl Fn(usize) -> Option<f64>) -> Option<&LinearModel> {
         let m = self.linear.as_ref()?;
-        if m.cols.iter().all(|&j| get(j).is_some()) || !m.na_coef.is_empty() || !m.feature_means.is_empty() {
+        if self.scorable(m, &get) && (m.cols.iter().all(|&j| get(j).is_some()) || !m.na_coef.is_empty() || !m.feature_means.is_empty()) {
             return Some(m);
         }
         self.na_fallback
             .as_ref()
             .filter(|f| f.model.cols.iter().all(|&j| get(j).is_some()))
             .map(|f| &f.model)
+    }
+
+    /// A level without term values (unseen or absent in this leaf) has no
+    /// indicator to fill in: only imputation, when opted into, can score it.
+    fn scorable(&self, model: &LinearModel, get: &impl Fn(usize) -> Option<f64>) -> bool {
+        self.encoding.as_ref().is_none_or(|e| {
+            !model.feature_means.is_empty() || model.cols.iter().all(|&j| j < e.width || get(j).is_some())
+        })
+    }
+
+    /// The row the leaf model reads: the data row, plus the term columns of an
+    /// encoded leaf.
+    pub fn design_row<'a>(&self, x: &'a [Option<f64>]) -> std::borrow::Cow<'a, [Option<f64>]> {
+        match &self.encoding {
+            Some(e) => e.expand(|c| x.get(c).copied().flatten()).into(),
+            None => x.into(),
+        }
     }
 
     /// Hierarchical shrinkage of leaf coefficients toward an ancestor/parent leaf model:
@@ -947,8 +969,14 @@ impl LeafModel {
         let gamma = n_samples / (n_samples + lambda);
 
         // 1. Shrink LinearModel if present
+        let encoding = self.encoding.clone();
+        let theirs = parent.encoding.as_deref();
         if let Some(lm) = &mut self.linear {
             if let Some(plm) = &parent.linear {
+                let plm = match &encoding {
+                    Some(e) => e.translate(plm, lm, theirs),
+                    None => plm.clone(),
+                };
                 lm.intercept = plm.intercept + gamma * (lm.intercept - plm.intercept);
                 for (k, &col) in lm.cols.iter().enumerate() {
                     let p_coef = plm
@@ -1004,7 +1032,10 @@ impl LeafModel {
                 let m_len = lms.len().min(plms.len());
                 for c in 0..m_len {
                     let lm = &mut lms[c];
-                    let plm = &plms[c];
+                    let plm = match &encoding {
+                        Some(e) => e.translate(&plms[c], lm, theirs),
+                        None => plms[c].clone(),
+                    };
                     lm.intercept = plm.intercept + gamma * (lm.intercept - plm.intercept);
                     for (k, &col) in lm.cols.iter().enumerate() {
                         let p_coef = plm
@@ -1033,6 +1064,10 @@ impl LeafModel {
     }
 
     pub fn predict(&self, x: &[Option<f64>]) -> f64 {
+        self.predict_design(&self.design_row(x))
+    }
+
+    fn predict_design(&self, x: &[Option<f64>]) -> f64 {
         if let Some(response) = self.classify(|c| x.get(c).copied().flatten()) {
             return response;
         }
@@ -1053,7 +1088,7 @@ impl LeafModel {
         match self.family {
             LeafFamily::Softmax => {
                 if self.softmax.is_some() {
-                    let probs = self.predict_proba_row(x);
+                    let probs = self.proba_design(x);
                     probs
                         .iter()
                         .enumerate()
@@ -1088,7 +1123,9 @@ impl LeafModel {
 
     pub fn predict_uplift_row(&self, row: &[Option<f64>]) -> f64 {
         if let Some(c) = &self.causal {
-            if let Some(lm) = &c.tau_linear {
+            let one_arm = self.encoding.as_ref().is_some_and(|e| e.one_arm(row));
+            let row = self.design_row(row);
+            if let Some(lm) = c.tau_linear.as_ref().filter(|m| !one_arm && self.scorable(m, &|j| row.get(j).copied().flatten())) {
                 let has_na = lm
                     .cols
                     .iter()
@@ -1119,6 +1156,10 @@ impl LeafModel {
     /// Column-major prediction for training-row scoring, without allocating
     /// or copying a row for every candidate leaf.
     pub(crate) fn predict_columns(&self, cols: &[Vec<Option<f64>>], r: usize) -> f64 {
+        if self.encoding.is_some() {
+            let row: Vec<Option<f64>> = cols.iter().map(|c| c.get(r).copied().flatten()).collect();
+            return self.predict(&row);
+        }
         if let Some(response) = self.classify(|c| cols[c][r]) {
             return response;
         }
@@ -1149,6 +1190,10 @@ impl LeafModel {
 
     /// Predict class probabilities for classification leaves (Softmax, Binomial, Probit, Knn).
     pub fn predict_proba_row(&self, x: &[Option<f64>]) -> Vec<f64> {
+        self.proba_design(&self.design_row(x))
+    }
+
+    fn proba_design(&self, x: &[Option<f64>]) -> Vec<f64> {
         if let Some(model) = &self.classifier {
             return model.proba(|c| x.get(c).copied().flatten());
         }
@@ -1167,11 +1212,12 @@ impl LeafModel {
                                     .any(|&j| x.get(j).copied().flatten().is_none())
                             })
                             .unwrap_or(false);
-                        if has_na
+                        if (has_na
                             && models
                                 .first()
                                 .map(|m| m.na_coef.is_empty() && m.feature_means.is_empty())
-                                .unwrap_or(false)
+                                .unwrap_or(false))
+                            || models.first().is_some_and(|m| !self.scorable(m, &|j| x.get(j).copied().flatten()))
                         {
                             sm.probs.clone()
                         } else {
@@ -1194,11 +1240,11 @@ impl LeafModel {
                 }
             }
             LeafFamily::Binomial | LeafFamily::Probit => {
-                let p = self.predict(x);
+                let p = self.predict_design(x);
                 vec![1.0 - p, p]
             }
             _ => {
-                let p = self.predict(x);
+                let p = self.predict_design(x);
                 vec![p]
             }
         }
@@ -1207,6 +1253,16 @@ impl LeafModel {
     /// Predict survival step probabilities S(t) across a given time grid.
     pub fn predict_survival_row(&self, times: &[f64]) -> Vec<f64> {
         self.predict_survival_row_with_x(times, None)
+    }
+
+    /// Covariates of a parametric survival leaf, missing as NaN; `None` when a
+    /// level has no term values, so the leaf's own curve answers.
+    pub(crate) fn survival_x(&self, x: &[Option<f64>]) -> Option<Vec<f64>> {
+        let row = self.design_row(x);
+        match &self.encoding {
+            Some(e) if row[e.width..].iter().any(Option::is_none) => None,
+            _ => Some(row.iter().map(|v| v.unwrap_or(0.0)).collect()),
+        }
     }
 
     pub fn predict_survival_row_with_x(&self, times: &[f64], x: Option<&[f64]>) -> Vec<f64> {
@@ -1330,10 +1386,11 @@ impl LeafModel {
 
     /// Predict location mu and dispersion sigma for heteroscedastic leaves.
     pub fn predict_dist_row(&self, x: &[Option<f64>]) -> (f64, f64) {
-        let mu = self.predict(x);
+        let row = self.design_row(x);
+        let mu = self.predict_design(&row);
         let sigma = match &self.heteroscedastic {
             Some(het) => match &het.scale_linear {
-                Some(sm) => (0.5 * sm.predict(x)).exp().clamp(1e-6, 1e8),
+                Some(sm) => (0.5 * sm.predict(&row)).exp().clamp(1e-6, 1e8),
                 None => het.scale.max(1e-6),
             },
             None => self.stats.std.max(1e-6),

@@ -332,6 +332,9 @@ pub struct ModelTreeParams {
     pub shrinkage: f64,
     /// Missing value strategy at leaf level: DropFallback (default), ImputeLocal, or Indicator.
     pub leaf_na_policy: LeafNaPolicy,
+    /// How linear, MARS and k-NN leaves encode categorical columns.
+    #[serde(default)]
+    pub leaf_encoding: crate::leaf_encoding::LeafEncoding,
     /// Settings of the classifier leaves.
     #[serde(default)]
     pub classifier: crate::leaf_classical::ClassifierParams,
@@ -477,6 +480,7 @@ impl Default for ModelTreeParams {
             knn_p: 2.0,
             shrinkage: 0.0,
             leaf_na_policy: LeafNaPolicy::DropFallback,
+            leaf_encoding: Default::default(),
             classifier: Default::default(),
             target_vectors: None,
             fairness_penalty: 0.0,
@@ -951,6 +955,7 @@ impl ModelTree {
 
         let dtypes = &params.dtypes;
         params.classifier.set_categories(&cols, |c| dtypes.get(c) == Some(&crate::split::ColType::Categorical));
+        LeafControl::from(&params).validate_leaf_encoding()?;
         if params.leaf_family == LeafFamily::Softmax && params.n_classes.is_none() {
             let max_c = yv.iter().map(|&y| y as usize).max().unwrap_or(1);
             params.n_classes = Some(max_c + 1);
@@ -1532,6 +1537,7 @@ impl ModelTree {
             let max_c = yv.iter().map(|&y| y as usize).max().unwrap_or(1);
             control.n_classes = Some(max_c + 1);
         }
+        control.validate_leaf_encoding()?;
 
         // Group valid row indices by leaf node index
         let mut leaf_rows_map: std::collections::HashMap<usize, Vec<usize>> =
@@ -1923,11 +1929,8 @@ impl ModelTree {
         Ok(x.iter()
             .map(|row| {
                 let node = &self.nodes[self.leaf_index(row)];
-                let f64_row: Vec<f64> = row.iter().map(|v| v.unwrap_or(0.0)).collect();
-                node.leaf
-                    .as_ref()
-                    .expect("tree invariant: leaf holds a model")
-                    .predict_survival_row_with_x(times, Some(&f64_row))
+                let leaf = node.leaf.as_ref().expect("tree invariant: leaf holds a model");
+                leaf.predict_survival_row_with_x(times, leaf.survival_x(row).as_deref())
             })
             .collect())
     }
@@ -1940,11 +1943,8 @@ impl ModelTree {
         Ok(x.iter()
             .map(|row| {
                 let node = &self.nodes[self.leaf_index(row)];
-                let f64_row: Vec<f64> = row.iter().map(|v| v.unwrap_or(0.0)).collect();
-                node.leaf
-                    .as_ref()
-                    .expect("tree invariant: leaf holds a model")
-                    .predict_hazard_row_with_x(times, Some(&f64_row))
+                let leaf = node.leaf.as_ref().expect("tree invariant: leaf holds a model");
+                leaf.predict_hazard_row_with_x(times, leaf.survival_x(row).as_deref())
             })
             .collect())
     }
@@ -1974,9 +1974,8 @@ impl ModelTree {
             .map(|row| {
                 let node = &self.nodes[self.leaf_index(row)];
                 let leaf_model = node.leaf.as_ref().expect("tree invariant: leaf holds a model");
-                let f64_row: Vec<f64> = row.iter().map(|v| v.unwrap_or(0.0)).collect();
-                if let Some(aft) = &leaf_model.aft {
-                    -aft.predict_median(&f64_row)
+                if let (Some(aft), Some(x)) = (&leaf_model.aft, leaf_model.survival_x(row)) {
+                    -aft.predict_median(&x)
                 } else if let Some(cure) = &leaf_model.cure {
                     -(1.0 - cure.cure_rate)
                 } else if let Some(surv) = &leaf_model.survival {
@@ -2928,7 +2927,19 @@ impl ModelTree {
         if self.params.leaf == LeafKind::Linear {
             out.push_str(&format!("\nSolver: {}\n", leaf.convergence_text()));
         }
-        let name = |j: usize| self.col_names.get(j).cloned().unwrap_or_else(|| format!("x{j}"));
+        let names = self.leaf_col_names(leaf);
+        let name = |j: usize| names.get(j).cloned().unwrap_or_else(|| format!("x{j}"));
+        if let Some(e) = &leaf.encoding {
+            let baselines = e.baselines(&self.col_names, &self.category_levels);
+            out.push_str(&format!("\nCategorical encoding: {}", e.scheme.name()));
+            if !baselines.is_empty() {
+                out.push_str(&format!(" (baseline {})", baselines.join(", ")));
+            }
+            out.push('\n');
+            if e.scheme.uses_target() && !e.terms.is_empty() {
+                out.push_str("Columns marked '~' are built from the target: they have no valid standard error, t or p value.\n");
+            }
+        }
         if let Some(fb) = &leaf.na_fallback {
             let m = &fb.model;
             out.push_str(&format!(
@@ -2949,6 +2960,15 @@ impl ModelTree {
         Ok(out)
     }
 
+    /// Names of the columns a leaf model reads: the data columns, then one per
+    /// categorical term (`colour[blue]`).
+    pub fn leaf_col_names(&self, leaf: &LeafModel) -> Vec<String> {
+        match &leaf.encoding {
+            Some(e) => e.names(&self.col_names, &self.category_levels),
+            None => self.col_names.clone(),
+        }
+    }
+
     fn leaf_summary_core(&self, leaf_id: usize) -> Result<String, String> {
         let entries = self.leaf_entries();
         for (leaf_model, n_rows, id, node_idx) in entries {
@@ -2956,8 +2976,9 @@ impl ModelTree {
                 let title = format!("Leaf Node {} (Leaf ID {}) [n={}]", node_idx, id, n_rows);
                 let bar = "======================================================================";
                 let sub = "----------------------------------------------------------------------";
+                let names = self.leaf_col_names(leaf_model);
                 let col_label = |idx: usize| -> String {
-                    self.col_names
+                    names
                         .get(idx)
                         .cloned()
                         .unwrap_or_else(|| format!("x{}", idx))
@@ -3407,7 +3428,7 @@ impl ModelTree {
                         if let Some(txt) = lm.summary.as_ref().and_then(|s| {
                             s.to_penalized_format(
                                 &format!("{title} [{:?}, link={link_name}, scale={resp_scale}]", leaf_model.family),
-                                &self.col_names,
+                                &names,
                             )
                         }) {
                             return Ok(txt + &dispersion_line);
@@ -3424,7 +3445,7 @@ impl ModelTree {
                         if let Some(s) = &lm.summary {
                             return Ok(s.to_r_format(
                                 &format!("{title} [{:?}, link={link_name}, scale={resp_scale}]", leaf_model.family),
-                                &self.col_names,
+                                &names,
                             ) + &dispersion_line);
                         }
                     }
@@ -3751,6 +3772,7 @@ impl ModelTree {
         }
         cfg.insert("leaf_cols".to_string(), format!("{:?}", self.params.leaf_cols));
         cfg.insert("leaf_na_policy".to_string(), format!("{:?}", self.params.leaf_na_policy));
+        cfg.insert("leaf_encoding".to_string(), self.params.leaf_encoding.name().to_string());
         cfg.insert("leaf_solver".to_string(), format!("{:?}", self.params.leaf_solver));
         cfg.insert("l1".to_string(), format!("{}", self.params.l1));
         cfg.insert("l2".to_string(), format!("{}", self.params.l2));

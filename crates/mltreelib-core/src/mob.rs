@@ -121,8 +121,10 @@ pub fn compute_node_scores(
                 let e = y_val - pred;
                 let mut psi = Vec::with_capacity(k);
                 psi.push(wt * e); // intercept score
+                let row: Vec<Option<f64>> = cols.iter().map(|c| c[r]).collect();
+                let row = leaf.design_row(&row);
                 for &c in &lm.cols {
-                    let x_val = cols[c][r].unwrap_or(0.0);
+                    let x_val = row[c].unwrap_or(0.0);
                     psi.push(wt * e * x_val);
                 }
                 scores.push(psi);

@@ -499,6 +499,8 @@ pub struct LeafControl {
     pub leaf_monotone: Vec<i8>,
     /// Legacy combined monotone constraints (-1, 0, +1).
     pub monotone: Vec<i8>,
+    /// How linear, MARS and k-NN leaves encode categorical columns.
+    pub leaf_encoding: crate::leaf_encoding::LeafEncoding,
     /// Specific column subset for leaf models. If Some, overrides leaf_cols policy.
     pub leaf_features: Option<Vec<usize>>,
     /// Settings of the classifier leaves.
@@ -583,6 +585,7 @@ impl Default for LeafControl {
             leaf_monotone: Vec::new(),
             monotone: Vec::new(),
             leaf_features: None,
+            leaf_encoding: Default::default(),
             classifier: Default::default(),
             extra: std::collections::HashMap::new(),
             events: None,
@@ -673,6 +676,7 @@ impl From<&crate::model_tree::ModelTreeParams> for LeafControl {
             leaf_monotone,
             monotone: p.monotone.clone(),
             leaf_features: None,
+            leaf_encoding: p.leaf_encoding,
             classifier: p.classifier.clone(),
             extra,
             events: p.events.clone(),
@@ -717,6 +721,7 @@ impl crate::model_tree::ModelTreeParams {
         self.leaf_solver = control.solver;
         self.leaf_family = control.family;
         self.leaf_cols = control.leaf_cols;
+        self.leaf_encoding = control.leaf_encoding;
         self.classifier = control.classifier;
         self.l1 = control.l1;
         self.l2 = control.l2;
@@ -750,6 +755,49 @@ impl crate::model_tree::ModelTreeParams {
 }
 
 impl LeafControl {
+    /// Refuse settings that do not fit the categorical columns of this fit
+    /// (those recorded in `classifier.categorical`).
+    pub fn validate_leaf_encoding(&self) -> Result<(), String> {
+        use crate::leaf_encoding::LeafEncoding;
+        if !matches!(self.leaf, LeafKind::Linear | LeafKind::Mars | LeafKind::Knn) {
+            return Ok(());
+        }
+        let categorical: Vec<usize> = self
+            .classifier
+            .categorical
+            .iter()
+            .map(|&(c, _)| c)
+            .filter(|c| self.leaf_features.as_ref().is_none_or(|f| f.contains(c)))
+            .collect();
+        if categorical.is_empty() {
+            return Ok(());
+        }
+        let encoding = self.leaf_encoding;
+        let name = encoding.name();
+        if encoding.uses_target()
+            && matches!(self.family, LeafFamily::Softmax | LeafFamily::Survival | LeafFamily::Aft | LeafFamily::Cure | LeafFamily::Spline)
+        {
+            return Err(format!("leaf_encoding='{name}' needs a numeric or 0/1 target; use 'contrast' for this leaf_family"));
+        }
+        if encoding == LeafEncoding::Woe && !matches!(self.family, LeafFamily::Binomial | LeafFamily::Probit) {
+            return Err("leaf_encoding='woe' needs a binary target (leaf_family 'binomial' or 'probit')".into());
+        }
+        if self.leaf != LeafKind::Linear {
+            return Ok(());
+        }
+        if encoding == LeafEncoding::OneHot && self.l1 == 0.0 && self.l2 == 0.0 {
+            return Err("leaf_encoding='one_hot' is not identified next to an intercept without a penalty: set l2 > 0 or use 'contrast'".into());
+        }
+        if self.non_negative {
+            return Err("non_negative does not apply to categorical leaf columns (the sign would depend on the baseline); leave them out with leaf_features".into());
+        }
+        let monotone = self.effective_leaf_monotone();
+        if let Some(c) = categorical.iter().find(|&&c| monotone.get(c).is_some_and(|&m| m != 0)) {
+            return Err(format!("leaf_monotone does not apply to categorical column {c}: a category has no order"));
+        }
+        Ok(())
+    }
+
     /// Check that an explicitly selected optimizer applies to this leaf.
     pub fn validate_solver(&self) -> Result<(), String> {
         if let LeafKind::Classifier(kind) = self.leaf {
@@ -1133,7 +1181,7 @@ pub fn fit_leaf_model(
     Ok(leaf)
 }
 
-fn fit_leaf_model_unchecked(
+pub(crate) fn fit_leaf_model_unchecked(
     cols: &[Vec<Option<f64>>],
     y: &[f64],
     w: &[f64],
@@ -1144,6 +1192,12 @@ fn fit_leaf_model_unchecked(
 ) -> LeafModel {
     if let LeafKind::Classifier(kind) = control.leaf {
         return fit_classifier_leaf(kind, cols, y, w, rows, path, active, control);
+    }
+    if matches!(control.leaf, LeafKind::Linear | LeafKind::Mars | LeafKind::Knn) && !control.classifier.categorical.is_empty() {
+        let chosen = chosen_cols_policy(control.leaf_cols, control.leaf_features.as_deref(), active, path);
+        if let Some(leaf) = crate::leaf_encoding::fit_encoded(cols, y, w, rows, &chosen, control) {
+            return leaf;
+        }
     }
     let stats = if control.leaf_digest {
         let yv: Vec<f64> = rows.iter().map(|&r| y[r]).collect();
@@ -1585,6 +1639,7 @@ fn fit_leaf_model_unchecked(
             na_notes,
             col_ranges: Vec::new(),
             classifier: None,
+            encoding: None,
         };
     }
 
@@ -1845,6 +1900,7 @@ fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            encoding: None,
         };
     }
 
@@ -1949,6 +2005,7 @@ fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            encoding: None,
         };
     }
 
@@ -2016,6 +2073,7 @@ fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            encoding: None,
         };
     }
 
@@ -2065,6 +2123,7 @@ fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            encoding: None,
         };
     }
 
@@ -2100,6 +2159,7 @@ fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            encoding: None,
         };
     }
     let mut na_fallback: Option<NaFallback> = None;
@@ -2402,6 +2462,7 @@ fn fit_leaf_model_unchecked(
         na_notes,
         col_ranges: Vec::new(),
         classifier: None,
+        encoding: None,
     }
 }
 

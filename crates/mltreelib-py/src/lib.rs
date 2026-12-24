@@ -2838,6 +2838,9 @@ fn extract_leaf_control<'py>(
                 if let Some(item) = dict.get_item("max_classes")? {
                     c.max_classes = item.extract::<usize>()?;
                 }
+                if let Some(item) = dict.get_item("leaf_encoding")? {
+                    c.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(&item.extract::<String>()?).map_err(PyValueError::new_err)?;
+                }
                 if let Some(item) = dict.get_item("leaf_na_policy")? {
                     let s = item.extract::<String>()?;
                     c.leaf_na_policy = match s.as_str() {
@@ -2926,6 +2929,7 @@ fn extract_leaf_control<'py>(
                             | "family"
                             | "leaf_family"
                             | "leaf_cols"
+                            | "leaf_encoding"
                             | "l1"
                             | "l2"
                             | "leaf_digest"
@@ -3192,7 +3196,7 @@ impl PyLeafControl {
         leaf_na_policy = "drop_fallback",
         aft_dist = "weibull",
         cure_fraction = None,
-        spline_knots = 3, *, family = None, solver = None
+        spline_knots = 3, *, family = None, solver = None, leaf_encoding = "contrast"
     ))]
     fn new(
         leaf: &str,
@@ -3242,6 +3246,7 @@ impl PyLeafControl {
         spline_knots: usize,
         family: Option<&str>,
         solver: Option<&str>,
+        leaf_encoding: &str,
     ) -> PyResult<Self> {
         let strict_solver = solver.is_some();
         let leaf_solver = select_alias(solver, leaf_solver, "solver")?;
@@ -3321,6 +3326,7 @@ impl PyLeafControl {
                 l1,
                 l2,
                 leaf_digest,
+                leaf_encoding: mltreelib_core::leaf_encoding::LeafEncoding::parse(leaf_encoding).map_err(PyValueError::new_err)?,
                 leaf_monotone: mono.clone(),
                 monotone: mono,
                 leaf_features,
@@ -3496,6 +3502,11 @@ impl PyLeafControl {
     }
 
     #[getter]
+    fn get_leaf_encoding(&self) -> String {
+        self.inner.leaf_encoding.name().to_string()
+    }
+
+    #[getter]
     fn get_leaf_cols(&self) -> String {
         match self.inner.leaf_cols {
             LeafCols::All => "all".to_string(),
@@ -3573,7 +3584,7 @@ impl PyLeafControl {
         mars_penalty = None,
         tweedie_p = None,
         tobit_threshold = None,
-        lda_shrinkage = None, rda_lambda = None, rda_gamma = None, bayes_smoothing = None, bayes_var_smoothing = None
+        lda_shrinkage = None, rda_lambda = None, rda_gamma = None, bayes_smoothing = None, bayes_var_smoothing = None, leaf_encoding = None
     ))]
     fn with_params(
         &self,
@@ -3596,8 +3607,12 @@ impl PyLeafControl {
         rda_gamma: Option<f64>,
         bayes_smoothing: Option<f64>,
         bayes_var_smoothing: Option<f64>,
+        leaf_encoding: Option<&str>,
     ) -> PyResult<Self> {
         let mut copy = self.clone();
+        if let Some(name) = leaf_encoding {
+            copy.inner.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(name).map_err(PyValueError::new_err)?;
+        }
         copy.inner.classifier = classifier_params(
             &copy.inner.classifier,
             lda_shrinkage,
@@ -3694,10 +3709,11 @@ impl PyLeafControl {
 
     fn __repr__(&self) -> String {
         format!(
-            "LeafControl(leaf='{}', leaf_family='{}', leaf_cols='{}', l1={}, l2={}, leaf_digest={}, mars_degree={}, mars_terms={})",
+            "LeafControl(leaf='{}', leaf_family='{}', leaf_cols='{}', leaf_encoding='{}', l1={}, l2={}, leaf_digest={}, mars_degree={}, mars_terms={})",
             self.get_leaf(),
             self.get_leaf_family(),
             self.get_leaf_cols(),
+            self.get_leaf_encoding(),
             self.inner.l1,
             self.inner.l2,
             self.inner.leaf_digest,
@@ -3977,6 +3993,7 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
             LeafCols::PathUsed => "path",
         },
     )?;
+    d.set_item("leaf_encoding", p.leaf_encoding.name())?;
     d.set_item("leaf_digest", p.leaf_digest)?;
     d.set_item("tree_monotone", p.tree_monotone.clone())?;
     d.set_item("leaf_monotone", p.leaf_monotone.clone())?;
@@ -4674,7 +4691,7 @@ impl PyModelTree {
         extratrees = false, ebm_fast = false,
         target_cause = 1,
         aft_dist = "weibull", cure_fraction = None, spline_knots = 3, *,
-        family = None, solver = None
+        family = None, solver = None, leaf_encoding = "contrast"
     ))]
     fn _from_flat(
         max_depth: Option<usize>,
@@ -4777,6 +4794,7 @@ impl PyModelTree {
         spline_knots: usize,
         family: Option<&str>,
         solver: Option<&str>,
+        leaf_encoding: &str,
     ) -> PyResult<Self> {
         let strict_solver = solver.is_some();
         let task = parse_model_task(task)?;
@@ -5163,6 +5181,7 @@ impl PyModelTree {
             },
             group_l2,
             standardize,
+            leaf_encoding: mltreelib_core::leaf_encoding::LeafEncoding::parse(leaf_encoding).map_err(PyValueError::new_err)?,
             leaf_na_policy: leaf_na_policy_enum,
             target_vectors: None,
             fairness_penalty: fairness_penalty.unwrap_or(0.0),
@@ -5729,7 +5748,8 @@ impl PyModelTree {
         tau = None,
         huber_delta = None,
         event = None,
-        n_classes = None
+        n_classes = None,
+        leaf_encoding = None
     ))]
     fn retrain<'py>(
         slf: &Bound<'py, PyModelTree>,
@@ -5751,6 +5771,7 @@ impl PyModelTree {
         huber_delta: Option<f64>,
         event: Option<Vec<f64>>,
         n_classes: Option<usize>,
+        leaf_encoding: Option<&str>,
     ) -> PyResult<Py<PyModelTree>> {
         let (x, _table_names) = (x.rows, x.names);
         let is_external = match mode.unwrap_or("internal") {
@@ -5809,6 +5830,9 @@ impl PyModelTree {
                     leaf_features.or(retrain_cols),
                     &data_col_names,
                 )?;
+                if let Some(name) = leaf_encoding {
+                    ctrl.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(name).map_err(PyValueError::new_err)?;
+                }
                 if events_vec.is_some() {
                     ctrl.events = events_vec.clone();
                 }
@@ -5862,6 +5886,9 @@ impl PyModelTree {
                     leaf_features.or(retrain_cols),
                     &data_col_names,
                 )?;
+                if let Some(name) = leaf_encoding {
+                    ctrl.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(name).map_err(PyValueError::new_err)?;
+                }
                 if events_vec.is_some() {
                     ctrl.events = events_vec.clone();
                 }
@@ -6628,9 +6655,15 @@ impl PyModelTree {
             let d = PyDict::new(py);
             d.set_item("id", leaf_id)?;
             d.set_item("node_id", node_id)?;
+            // Data columns, then one per categorical term (`colour[blue]`).
+            let names = t.leaf_col_names(leaf);
+            d.set_item(
+                "baselines",
+                leaf.encoding.as_ref().map(|e| e.baselines(&t.col_names, &t.category_levels)).unwrap_or_default(),
+            )?;
             let (cols, coef, na_coef, intercept) = match &leaf.linear {
                 Some(m) => (
-                    m.cols.iter().map(|&j| t.col_names[j].clone()).collect::<Vec<_>>(),
+                    m.cols.iter().map(|&j| names[j].clone()).collect::<Vec<_>>(),
                     m.coef.clone(),
                     m.na_coef.clone(),
                     Some(m.intercept),
@@ -6661,7 +6694,7 @@ impl PyModelTree {
             let fallback = match &leaf.na_fallback {
                 Some(f) => {
                     let m = PyDict::new(py);
-                    m.set_item("cols", f.model.cols.iter().map(|&j| t.col_names[j].clone()).collect::<Vec<_>>())?;
+                    m.set_item("cols", f.model.cols.iter().map(|&j| names[j].clone()).collect::<Vec<_>>())?;
                     m.set_item("coef", f.model.coef.clone())?;
                     m.set_item("intercept", f.model.intercept)?;
                     m.set_item("n", f.n)?;
@@ -6761,7 +6794,7 @@ impl PyModelTree {
                 let m_cols: Vec<String> = leaf
                     .mars_cols
                     .as_ref()
-                    .map(|cols| cols.iter().map(|&j| t.col_names[j].clone()).collect())
+                    .map(|cols| cols.iter().map(|&j| names[j].clone()).collect())
                     .unwrap_or_default();
                 d.set_item("mars_cols", m_cols)?;
                 d.set_item("mars_terms", m.n_terms())?;
