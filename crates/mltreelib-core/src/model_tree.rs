@@ -1858,7 +1858,7 @@ impl ModelTree {
     }
 
     /// Each row's prediction with the node that scored it.
-    fn predict_routed<'a>(
+    pub(crate) fn predict_routed<'a>(
         &'a self,
         x: &'a [Vec<Option<f64>>],
     ) -> impl Iterator<Item = (f64, usize)> + 'a {

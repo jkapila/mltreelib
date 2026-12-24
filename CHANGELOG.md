@@ -4,6 +4,8 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- Add `ModelForest`: bagging (`kind="bagging"`) and random forest (`kind="rf"`) over complete `ModelTree` members, for regression and binary or multiclass classification, with out-of-bag scores, parallel fitting and save/load. Members use `ModelTree` defaults except `split_eval="histogram"` (the Rust `ModelTreeParams` default stays `Fast`).
+- `col_sample` now applies to the MOB and ctree split searches too. They previously ignored it, so fits that set both can change.
 - Add classifier leaves for class labels (Spec 23): `leaf="ordinal_logit"`, `"ordinal_probit"`, `"lda"`, `"rda"` and `"naive_bayes"`, with the settings `lda_shrinkage`, `rda_lambda`, `rda_gamma`, `bayes_smoothing` and `bayes_var_smoothing`. They work in `ModelTree` and `ModelStump`; `predict_label` also works for three or more classes with them. `leaves()` returns their fitted parameters under `classifier`.
 - **Fix:** quantile linear leaves now reach the optimal pinball loss in any units. The earlier solver could stop far from it when inputs or targets were very large or very small, sometimes with predictions that were useless. Expect different predictions.
 - **Fix:** Huber linear leaves no longer depend on the units of the data; small-scale targets gave wrong coefficients. Predictions change slightly.

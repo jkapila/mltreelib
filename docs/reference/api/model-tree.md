@@ -524,6 +524,180 @@ Args: none.
 
 Returns: log lines.
 
+## ModelForest
+
+```python
+class ModelForest(kind='rf', n_estimators=200, max_features=None, bootstrap=True, max_samples=None, random_state=0, n_jobs=None, **tree_options)
+```
+
+Bagging or random forest whose members are complete ``ModelTree``s.
+
+``kind="bagging"`` averages trees fitted on bootstrap samples.
+``kind="rf"`` also draws ``max_features`` columns afresh at every split
+(``"sqrt"`` by default; ``"log2"``, ``"all"``, an int or a fraction).
+Every other keyword is a ``ModelTree`` option and applies to each member,
+with the same default, except that ``split_eval`` defaults to
+``"histogram"`` and each member gets its own seed from ``random_state``.
+``split_cols`` restricts all members to one column set; it is not a
+per-split draw.
+
+Regression predicts the mean of the members. Classification ``predict``
+is their plurality vote and ``predict_proba`` the mean class
+distribution. Predictions are never clipped to the training range.
+``n_jobs`` sets the threads (None: all); results do not depend on it.
+
+Example::
+
+    forest = ModelForest(kind="rf", n_estimators=100).fit(x, y)
+    forest.predict(x), forest.oob_score()
+
+### ModelForest.apply
+
+```python
+apply(self, x)
+```
+
+Leaf id of every row in every member: ``[row][member]``.
+
+### ModelForest.config
+
+```python
+config(self)
+```
+
+Effective forest and member options.
+
+### ModelForest.feature_importances
+
+```python
+feature_importances(self)
+```
+
+Mean impurity importance over members, largest first.
+
+### ModelForest.fit
+
+```python
+fit(self, x, y=None, w=None, dtypes=None, col_names=None, sample_weight=None)
+```
+
+Fit every member and the out-of-bag score; return the forest.
+
+Inputs are those of ``ModelTree.fit``: rows, NumPy, a data frame or a
+``Dataset``. Survival and causal targets are not supported.
+
+### ModelForest.from_json
+
+```python
+from_json(data)
+```
+
+Restore a forest from ``to_json`` output.
+
+### ModelForest.load
+
+```python
+load(path)
+```
+
+Load a forest saved with ``save``.
+
+### ModelForest.oob_predictions
+
+```python
+oob_predictions(self)
+```
+
+Out-of-bag prediction per training row; None if every member drew it.
+
+### ModelForest.oob_score
+
+```python
+oob_score(self)
+```
+
+Out-of-bag score: ``rmse``/``r2`` or ``log_loss``/``accuracy``, and ``rows``.
+
+### ModelForest.predict
+
+```python
+predict(self, x)
+```
+
+Mean member prediction, or the voted class labels.
+
+### ModelForest.predict_proba
+
+```python
+predict_proba(self, x)
+```
+
+P(class 1) per row for two classes, else one probability per class.
+
+### ModelForest.report
+
+```python
+report(self)
+```
+
+Objective, learner, controller and diagnostics as a ModelReport.
+
+### ModelForest.save
+
+```python
+save(self, path)
+```
+
+Save the fitted forest to a UTF-8 JSON file.
+
+### ModelForest.summary
+
+```python
+summary(self, full=True)
+```
+
+The report as text.
+
+### ModelForest.to_json
+
+```python
+to_json(self)
+```
+
+Serialize the fitted forest as versioned JSON.
+
+### ModelForest.classes_
+
+```python
+@classes_
+```
+
+Class labels after a classification fit.
+
+### ModelForest.member_seeds
+
+```python
+@member_seeds
+```
+
+The tree seed of each member.
+
+### ModelForest.members
+
+```python
+@members
+```
+
+The fitted ``ModelTree`` members, for rules, summaries and paths.
+
+### ModelForest.sample_indices
+
+```python
+@sample_indices
+```
+
+Training row indices of each member, with repeats, in fitted order.
+
 ## ModelStump
 
 ```python

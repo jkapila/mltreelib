@@ -488,33 +488,10 @@ impl<'a> Grower<'a> {
         (parent_sse, mean_row)
     }
 
-    /// Best split across columns. Columns scan in parallel above a work
-    /// threshold; the winner is chosen deterministically (gain, then
-    /// scan order: lowest column index, lowest threshold, missing_left
-    /// first) — never by thread completion order.
-    pub(crate) fn best_split(
-        &mut self,
-        rows: &[usize],
-        path: &[usize],
-        prof: &mut NodeProfile,
-    ) -> Option<(Split, Vec<usize>, Vec<usize>)> {
-        if rows.len() < self.min_split() {
-            return None;
-        }
-
-        let (mut node_sw, mut node_swy, mut node_swy2) = (0.0, 0.0, 0.0);
-        for &r in rows {
-            let (y, w) = (self.y[r], self.w[r]);
-            node_sw += w;
-            node_swy += w * y;
-            node_swy2 += w * y * y;
-        }
-        let node_moments = (node_sw, node_swy, node_swy2);
-
-        let mut child_path = path.to_vec();
-        let mut candidates: Vec<(usize, Option<(f64, Split, Option<Vec<f64>>)>, ScanStats)> =
-            Vec::new();
-        let work = rows.len() * self.cols.len();
+    /// Columns the split search may use at this node: active, allowed by the
+    /// interaction groups and `split_cols`, then the per-node `col_sample` draw.
+    /// Every split search calls it once per node.
+    pub(crate) fn node_cols(&mut self, path: &[usize]) -> Vec<usize> {
         let mut cols: Vec<usize> = self
             .active
             .iter()
@@ -568,6 +545,37 @@ impl<'a> Grower<'a> {
             }
         }
         self.rng_counter += 1;
+        cols
+    }
+
+    /// Best split across columns. Columns scan in parallel above a work
+    /// threshold; the winner is chosen deterministically (gain, then
+    /// scan order: lowest column index, lowest threshold, missing_left
+    /// first) — never by thread completion order.
+    pub(crate) fn best_split(
+        &mut self,
+        rows: &[usize],
+        path: &[usize],
+        prof: &mut NodeProfile,
+    ) -> Option<(Split, Vec<usize>, Vec<usize>)> {
+        if rows.len() < self.min_split() {
+            return None;
+        }
+
+        let (mut node_sw, mut node_swy, mut node_swy2) = (0.0, 0.0, 0.0);
+        for &r in rows {
+            let (y, w) = (self.y[r], self.w[r]);
+            node_sw += w;
+            node_swy += w * y;
+            node_swy2 += w * y * y;
+        }
+        let node_moments = (node_sw, node_swy, node_swy2);
+
+        let mut child_path = path.to_vec();
+        let mut candidates: Vec<(usize, Option<(f64, Split, Option<Vec<f64>>)>, ScanStats)> =
+            Vec::new();
+        let work = rows.len() * self.cols.len();
+        let cols = self.node_cols(path);
 
         // Parent score + mean design row are column-independent under the
         // `all` leaf-column policy: hoisted from per-column to per-node (exhaustive mode only).

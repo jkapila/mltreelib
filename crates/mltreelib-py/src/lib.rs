@@ -39,6 +39,7 @@ impl<'a, 'py> FromPyObject<'a, 'py> for Table<'py> {
 
 mod calibration;
 mod component;
+mod forest;
 mod solvers;
 
 use mltreelib_core::builder::{DatasetBuilder, NaPolicy};
@@ -4064,6 +4065,39 @@ pub struct PyModelTree {
     interaction_group_names: Option<Vec<Vec<String>>>,
     dropped_indices: Vec<usize>,
     dropped_names: Vec<String>,
+    hand_off: Option<HandOff>,
+}
+
+/// `ModelForest` reuses `fit` and `predict` for their input boundary: with
+/// `Wanted` set, they stop before the model and leave the converted inputs here.
+#[derive(Clone)]
+enum HandOff {
+    Wanted,
+    Fit(Box<Prepared>),
+    Rows(Vec<Vec<Option<f64>>>),
+}
+
+#[derive(Clone)]
+struct Prepared {
+    names: Vec<String>,
+    x: Vec<Vec<Option<f64>>>,
+    y: Vec<Option<f64>>,
+    w: Vec<f64>,
+    params: ModelTreeParams,
+    vocabs: Vec<Option<std::collections::HashMap<String, f64>>>,
+    class_labels: Option<Vec<String>>,
+    class_values: Option<Vec<ClassValue>>,
+    dropped_indices: Vec<usize>,
+    dropped_names: Vec<String>,
+}
+
+fn category_levels(
+    vocabs: &[Option<std::collections::HashMap<String, f64>>],
+) -> Vec<Option<std::collections::BTreeMap<String, f64>>> {
+    vocabs
+        .iter()
+        .map(|levels| levels.as_ref().map(|levels| levels.clone().into_iter().collect()))
+        .collect()
 }
 
 /// Raise the category `name` from `mltreelib._warnings` at the caller's line.
@@ -4122,6 +4156,7 @@ impl PyModelTree {
             interaction_group_names: None,
             dropped_indices: Vec::new(),
             dropped_names: Vec::new(),
+            hand_off: None,
         }
     }
 
@@ -4162,6 +4197,17 @@ impl PyModelTree {
         let dtypes = self.tree()?.params.dtypes.clone();
         let coerced = coerce_rows(rows, &dtypes, &mut self.vocabs, false)?;
         Ok(coerced.into_iter().next().unwrap_or_default())
+    }
+}
+
+impl PyModelTree {
+    fn check_training_rows(&self) -> PyResult<()> {
+        if self.tree()?.training_memory.is_none() {
+            return Err(PyValueError::new_err(
+                "adjusted predictions need the training rows, which a ModelForest member does not keep",
+            ));
+        }
+        Ok(())
     }
 }
 
@@ -5176,6 +5222,7 @@ impl PyModelTree {
             interaction_group_names: ig_names,
             dropped_indices: Vec::new(),
             dropped_names: Vec::new(),
+            hand_off: None,
         })
     }
 
@@ -5622,12 +5669,24 @@ impl PyModelTree {
             )));
         }
         let weights = effective_w.unwrap_or_else(|| vec![1.0; x.len()]);
+        if slf.hand_off.is_some() {
+            slf.hand_off = Some(HandOff::Fit(Box::new(Prepared {
+                names,
+                x,
+                y: y_vec,
+                w: weights,
+                params: fit_params,
+                vocabs: fit_vocabs,
+                class_labels: string_class_labels,
+                class_values: typed_class_values,
+                dropped_indices: fit_dropped_indices,
+                dropped_names: fit_dropped_names,
+            })));
+            return Ok(slf);
+        }
         let mut tree = ModelTree::fit_weighted_named(names, &x, &y_vec, &weights, fit_params)
             .map_err(PyValueError::new_err)?;
-        tree.category_levels = fit_vocabs
-            .iter()
-            .map(|levels| levels.as_ref().map(|levels| levels.clone().into_iter().collect()))
-            .collect();
+        tree.category_levels = category_levels(&fit_vocabs);
         tree.class_labels = string_class_labels;
         tree.class_values = typed_class_values;
 
@@ -6037,6 +6096,10 @@ impl PyModelTree {
         }
         let dtypes = self.tree()?.params.dtypes.clone();
         let x = coerce_rows(rows, &dtypes, &mut self.vocabs, false)?;
+        if self.hand_off.is_some() {
+            self.hand_off = Some(HandOff::Rows(x));
+            return Ok(py.None());
+        }
         let t = self.tree()?;
         match kind.unwrap_or("response") {
             "response" => {
@@ -6086,6 +6149,7 @@ impl PyModelTree {
                     }
                 }
                 let preds = if let Some(k) = neighbors {
+                    self.check_training_rows()?;
                     let preds = t.predict_adjusted(&x, k);
                     warn_extrapolation(py, t, &x, &preds)?;
                     preds
@@ -6136,6 +6200,7 @@ impl PyModelTree {
                 }
             }
             "adjusted" => {
+                self.check_training_rows()?;
                 let preds = t.predict_adjusted(&x, neighbors.unwrap_or(5));
                 warn_extrapolation(py, t, &x, &preds)?;
                 preds.into_py_any(py)
@@ -6402,6 +6467,7 @@ impl PyModelTree {
         let (x, _table_names) = (x.rows, x.names);
         let dtypes = self.tree()?.params.dtypes.clone();
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
+        self.check_training_rows()?;
         let t = self.tree()?;
         let preds = t.predict_adjusted(&x, neighbors);
         warn_extrapolation(py, t, &x, &preds)?;
@@ -8944,6 +9010,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<calibration::PyIsotonicCalibrator>()?;
     m.add_class::<PyLeafControl>()?;
     m.add_class::<PyModelTree>()?;
+    m.add_class::<forest::PyModelForest>()?;
     m.add_class::<component::PyComponentModel>()?;
     m.add_class::<component::PyModelReport>()?;
     m.add_class::<PyRule>()?;

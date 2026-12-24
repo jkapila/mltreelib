@@ -169,19 +169,7 @@ impl<'a> Grower<'a> {
         let vy = sst / (w_total - 1.0);
 
         // 2. Filter candidate columns
-        let cand_cols: Vec<usize> = self
-            .active
-            .iter()
-            .copied()
-            .filter(|&j| self.interact_ok(path, j))
-            .filter(|&j| {
-                self.params
-                    .split_cols
-                    .as_ref()
-                    .map(|sc| sc.contains(&j))
-                    .unwrap_or(true)
-            })
-            .collect();
+        let cand_cols = self.node_cols(path);
 
         if cand_cols.is_empty() {
             return None;
