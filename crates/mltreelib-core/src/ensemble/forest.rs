@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use super::{aggregation, derive_seed, oob, sampler};
 use crate::family::LeafFamily;
 use crate::model_tree::{ModelTree, ModelTreeParams};
+use crate::solver::groups::GroupKind;
 use crate::persistence::{decode_snapshot, encode_snapshot, write_snapshot, PersistenceError};
 
 const FORMAT: &str = "mltreelib.model_forest";
@@ -94,6 +95,10 @@ impl Default for ForestParams {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ModelForest {
     pub params: ForestParams,
+    /// Member options as requested, before the per-member seed and column
+    /// share. A binding may replace them with its own unresolved form; a saved
+    /// forest is refitted from these.
+    pub options: ModelTreeParams,
     pub members: Vec<ModelTree>,
     /// Row indices of each member, with repeats, in the order it was fitted on.
     pub samples: Vec<Vec<usize>>,
@@ -146,6 +151,7 @@ impl ModelForest {
         params: ForestParams,
     ) -> Result<Self, String> {
         let start = Instant::now();
+        let options = tree.clone();
         let n = y.len();
         if n == 0 || x.len() != n || w.len() != n {
             return Err("x, y and w must have the same, non-zero number of rows".into());
@@ -166,6 +172,15 @@ impl ModelForest {
                  vector targets are not supported yet"
                     .into(),
             );
+        }
+        // Panel and hierarchical groups list row indices, which resampling would break.
+        if tree
+            .groups
+            .iter()
+            .flatten()
+            .any(|g| g.kind != GroupKind::CoefficientGroup)
+        {
+            return Err("ModelForest supports coefficient groups only".into());
         }
         if tree.honesty && params.bootstrap {
             // A repeated row could land in both halves, so the leaves would not be honest.
@@ -257,6 +272,7 @@ impl ModelForest {
         let oob_score = oob::score(&oob_predictions, y, w, classification);
         Ok(Self {
             params,
+            options,
             members,
             samples,
             n_train: n,

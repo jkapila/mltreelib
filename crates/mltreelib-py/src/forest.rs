@@ -77,8 +77,10 @@ impl PyModelForest {
     }
 
     fn from_fitted(forest: ModelForest) -> Self {
+        let mut template = PyModelTree::from_fitted_tree(forest.members[0].clone());
+        template.params = forest.options.clone();
         Self {
-            template: PyModelTree::from_fitted_tree(forest.members[0].clone()),
+            template,
             params: forest.params.clone(),
             inner: Some(forest),
         }
@@ -177,6 +179,7 @@ impl PyModelForest {
         let mut forest = py
             .detach(move || ModelForest::fit(names, &x, &y, &w, tree, params))
             .map_err(PyValueError::new_err)?;
+        forest.options = self.template.params.clone();
         forest.set_metadata(&category_levels(&vocabs), class_labels.as_deref(), class_values.as_deref());
         self.template.inner = Some(forest.members[0].clone());
         self.template.vocabs = vocabs;

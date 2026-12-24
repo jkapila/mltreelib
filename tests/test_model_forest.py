@@ -227,3 +227,14 @@ def test_unfitted_and_no_oob():
         full.oob_score()
     with pytest.raises(ValueError, match="classification"):
         full.predict_proba(x)
+
+
+def test_a_loaded_forest_keeps_its_options_and_can_be_refitted():
+    x, y = data()
+    labels = classes(y, ["no", "yes"])
+    for target, options in ((y, {}), (labels, {"task": "classification"})):
+        forest = ModelForest(n_estimators=4, **options).fit(x, target, dtypes=DTYPES)
+        loaded = ModelForest.from_json(forest.to_json())
+        assert loaded.config() == forest.config()
+        again = loaded.fit(x, target, dtypes=DTYPES)
+        assert again.predict(x) == forest.predict(x)

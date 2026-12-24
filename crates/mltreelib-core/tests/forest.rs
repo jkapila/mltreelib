@@ -2,6 +2,7 @@ use mltreelib_core::ensemble::{
     aggregation, cv, oob::OobScore, sampler, ForestKind, ForestParams, MaxFeatures, ModelForest,
 };
 use mltreelib_core::model_tree::{ModelTree, ModelTreeParams};
+use mltreelib_core::solver::groups::{GroupKind, GroupSpec};
 
 type Rows = Vec<Vec<Option<f64>>>;
 
@@ -217,4 +218,11 @@ fn invalid_requests_are_rejected() {
         ..Default::default()
     };
     assert!(run(params(ForestKind::Rf), sampled).is_err());
+    let panel = ModelTreeParams {
+        groups: Some(vec![GroupSpec::new(GroupKind::PanelEntity, "id", vec![0, 1])]),
+        ..Default::default()
+    };
+    assert!(run(params(ForestKind::Rf), panel)
+        .unwrap_err()
+        .contains("coefficient groups"));
 }
