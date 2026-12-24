@@ -10,7 +10,7 @@ keywords:
   - Give Me Some Credit benchmark
   - credit risk probability calibration
 date: "2026-11-16"
-updated: "2026-12-04"
+updated: "2026-12-24"
 version: "0.4.22"
 ---
 
