@@ -1,6 +1,6 @@
 # Spec 23: Expanded Classical Leaf-Family Catalog for `mltreelib`
 
-Status: proposed
+Status: partially implemented. Delivered: cumulative logit and probit ordinal leaves, shrinkage LDA with a diagonal fallback, RDA, and Gaussian, categorical and mixed naive Bayes (`crates/mltreelib-core/src/leaf_classical.rs`; usable in `ModelTree`, `ModelStump` and `leaf_classical::fit`). Still open in wave 1: GAM, mixture and Gower prototype leaves, the capability catalog, a Python `fit_leaf` function, the benchmark program of Decision 13, m-estimate smoothing and external reference tests.
 
 ## Problem Statement
 

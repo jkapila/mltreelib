@@ -817,14 +817,17 @@ Return the explicitly configured growth options.
 ## LeafControl
 
 ```python
-class LeafControl(leaf='linear', leaf_family=None, leaf_solver=None, leaf_cols='all', l1=0.0, l2=0.5, leaf_digest=True, tau=0.5, huber_delta=1.345, expectile_tau=0.5, non_negative=False, non_negative_intercept=False, nb_alpha=None, beta_phi=None, group_l2=0.0, standardize=True, groups=None, leaf_features=None, leaf_monotone=None, monotone=None, mars_degree=1, mars_terms=10, mars_penalty=2.0, tweedie_p=1.5, tobit_threshold=0.0, knn_k=5, knn_k_validity=5, knn_variant='uniform', knn_metric='euclidean', knn_gamma=None, knn_p=2.0, events=None, treatments=None, n_classes=None, shrinkage=0.0, max_classes=256, leaf_na_policy='drop_fallback', aft_dist='weibull', cure_fraction=None, spline_knots=3, *, family=None, solver=None)
+class LeafControl(leaf='linear', leaf_family=None, leaf_solver=None, leaf_cols='all', l1=0.0, l2=0.5, leaf_digest=True, tau=0.5, huber_delta=1.345, expectile_tau=0.5, non_negative=False, non_negative_intercept=False, nb_alpha=None, beta_phi=None, group_l2=0.0, standardize=True, groups=None, leaf_features=None, leaf_monotone=None, monotone=None, mars_degree=1, mars_terms=10, mars_penalty=2.0, lda_shrinkage=None, rda_lambda=None, rda_gamma=None, bayes_smoothing=None, bayes_var_smoothing=None, tweedie_p=1.5, tobit_threshold=0.0, knn_k=5, knn_k_validity=5, knn_variant='uniform', knn_metric='euclidean', knn_gamma=None, knn_p=2.0, events=None, treatments=None, n_classes=None, shrinkage=0.0, max_classes=256, leaf_na_policy='drop_fallback', aft_dist='weibull', cure_fraction=None, spline_knots=3, *, family=None, solver=None)
 ```
 
 Parameter controls for fitting leaf models independently of tree topology.
 
 Defaults and meaning of every parameter:
 
-- `leaf='linear'`: leaf model kind.
+- `leaf='linear'`: leaf model kind. Classifier kinds are `"ordinal_logit"`, `"ordinal_probit"`,
+  `"lda"`, `"rda"` and `"naive_bayes"`.
+- `lda_shrinkage=None` (Ledoit-Wolf), `rda_lambda=0.5`, `rda_gamma=0.1`, `bayes_smoothing=1.0`,
+  `bayes_var_smoothing=1e-9`: classifier leaf settings.
 - `leaf_family=None`: response family (default Gaussian, or inferred from the target).
 - `leaf_solver=None`: optimizer selected by the Rust `solver="auto"` rule.
 - `leaf_cols='all'`: predictor columns the leaf model may use.
@@ -857,5 +860,5 @@ leaves fit different values than with `standardize=False`.
 ### LeafControl.with_params
 
 ```python
-with_params(self, /, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, leaf_features=None, leaf_monotone=None, mars_degree=None, mars_terms=None, mars_penalty=None, tweedie_p=None, tobit_threshold=None)
+with_params(self, /, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, leaf_features=None, leaf_monotone=None, mars_degree=None, mars_terms=None, mars_penalty=None, tweedie_p=None, tobit_threshold=None, lda_shrinkage=None, rda_lambda=None, rda_gamma=None, bayes_smoothing=None, bayes_var_smoothing=None)
 ```

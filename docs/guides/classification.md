@@ -213,3 +213,58 @@ Pass `prune="none"` here. With the default cost-complexity pruning (`prune="cp"`
 ## Next
 
 Read the [credit article](../blog/why-credit-scoring-needs-glass-box-trees.md) for a deeper walkthrough of explanation and threshold choice. Use the [evaluation guide](evaluation.md) for the differences between probability, ranking and decision metrics.
+
+## Choosing a leaf
+
+A constant leaf reports the class share. A linear binomial leaf fits a logistic regression. The [classifier leaves](../reference/model.md#classifier-leaves) add linear and quadratic discriminant analysis, naive Bayes and ordinal regression. Which one wins depends on the data, so compare them on held-out rows. This block uses the `churn` dataset and five random 70/30 splits.
+
+<!-- run -->
+```python
+import math
+import random
+
+from mltreelib import ModelTree, load_dataset
+
+data = load_dataset("churn")
+cols = data["columns"]
+target = "CustomerChurned"
+names = [c for c in cols if c != target]
+x = [list(row) for row in zip(*(cols[c] for c in names))]
+y = [int(v == "Yes") for v in cols[target]]
+dtypes = [data["dtypes"][c] for c in names]
+
+print(f"{'leaf':<14} {'depth':>5} {'log loss':>9} {'accuracy':>9}")
+for leaf in ["prob", "linear", "ordinal_logit", "lda", "rda", "naive_bayes"]:
+    for depth in (0, 2):
+        loss = hits = count = 0
+        for seed in range(5):
+            order = list(range(len(y)))
+            random.Random(seed).shuffle(order)
+            train, test = order[:3500], order[3500:]
+            tree = ModelTree(task="classification", leaf=leaf, max_depth=depth)
+            tree.fit([x[i] for i in train], [y[i] for i in train], dtypes=dtypes)
+            for i, p in zip(test, tree.predict_proba([x[i] for i in test])):
+                loss -= math.log(max(p if y[i] else 1 - p, 1e-15))
+                hits += (p >= 0.5) == y[i]
+                count += 1
+        print(f"{leaf:<14} {depth:>5} {loss / count:>9.4f} {hits / count:>9.4f}")
+```
+
+<!-- output -->
+```text
+leaf           depth  log loss  accuracy
+prob               0    0.4063    0.8593
+prob               2    0.3165    0.8799
+linear             0    0.3118    0.8675
+linear             2    0.2180    0.9212
+ordinal_logit      0    0.3429    0.8657
+ordinal_logit      2    0.2541    0.9205
+lda                0    0.3445    0.8624
+lda                2    0.2579    0.9167
+rda                0    0.3196    0.8737
+rda                2    0.2537    0.9184
+naive_bayes        0    0.3000    0.8891
+naive_bayes        2    0.2610    0.9211
+```
+
+On these splits the linear leaf has the lowest log loss at depth 2. The classifier leaves follow, and the constant leaf is last. With no splits (depth 0), naive Bayes has the lowest log loss. The comparison is not like for like: the linear leaf reads the 4 categorical columns as their codes, naive Bayes reads them as categories, and the other classifier leaves skip them.

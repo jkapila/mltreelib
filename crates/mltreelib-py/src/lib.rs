@@ -3064,7 +3064,10 @@ fn extract_leaf_control<'py>(
 ///
 /// Defaults and meaning of every parameter:
 ///
-/// - `leaf='linear'`: leaf model kind.
+/// - `leaf='linear'`: leaf model kind. Classifier kinds are `"ordinal_logit"`, `"ordinal_probit"`,
+///   `"lda"`, `"rda"` and `"naive_bayes"`.
+/// - `lda_shrinkage=None` (Ledoit-Wolf), `rda_lambda=0.5`, `rda_gamma=0.1`, `bayes_smoothing=1.0`,
+///   `bayes_var_smoothing=1e-9`: classifier leaf settings.
 /// - `leaf_family=None`: response family (default Gaussian, or inferred from the target).
 /// - `leaf_solver=None`: optimizer selected by the Rust `solver="auto"` rule.
 /// - `leaf_cols='all'`: predictor columns the leaf model may use.
@@ -3104,7 +3107,10 @@ impl PyLeafControl {
     /// Controls for leaf model refitting.
     ///
     /// Args:
-    ///     leaf: leaf kind ("linear", "mean", "median", "quantile", "huber").
+    ///     leaf: leaf kind ("linear", "mean", "median", "quantile", "huber", "ordinal_logit",
+    ///         "ordinal_probit", "lda", "rda", "naive_bayes").
+    ///     lda_shrinkage, rda_lambda, rda_gamma, bayes_smoothing, bayes_var_smoothing: classifier
+    ///         leaf settings; None keeps the ModelTree default.
     ///     leaf_family: leaf distribution ("gaussian", "binomial", "poisson").
     ///     leaf_cols: column policy ("all", "path_used").
     ///     l1: L1 lasso penalty.
@@ -4481,7 +4487,13 @@ impl PyModelTree {
     ///     min_bin_rows: minimum rows per quantile bin for continuous features (default 1).
     ///     presort: upfront numeric column sorting (default false).
     ///   LEAF
-    ///     leaf: "linear", "mean", "median", "quantile" (with tau), "huber", or "mars".
+    ///     leaf: "linear", "mean", "median", "quantile" (with tau), "huber", or "mars"; for class
+    ///         labels also "ordinal_logit", "ordinal_probit", "lda", "rda", or "naive_bayes".
+    ///     lda_shrinkage: LDA covariance shrinkage in [0, 1]; None = Ledoit-Wolf.
+    ///     rda_lambda: RDA pooling in [0, 1]; 0 = QDA, 1 = LDA (default 0.5).
+    ///     rda_gamma: RDA shrinkage toward the identity in [0, 1] (default 0.1).
+    ///     bayes_smoothing: naive Bayes additive smoothing (default 1.0).
+    ///     bayes_var_smoothing: naive Bayes variance floor as a share of the largest variance (default 1e-9).
     ///     leaf_family: "gaussian" (default), "binomial" (logit link), "poisson" (log link),
     ///        "probit", "gamma", "tweedie", "tobit", "softmax", "survival", or "heteroscedastic".
     ///     tau: quantile in (0, 1) for leaf="quantile".

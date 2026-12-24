@@ -4,6 +4,7 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- Add classifier leaves for class labels (Spec 23): `leaf="ordinal_logit"`, `"ordinal_probit"`, `"lda"`, `"rda"` and `"naive_bayes"`, with the settings `lda_shrinkage`, `rda_lambda`, `rda_gamma`, `bayes_smoothing` and `bayes_var_smoothing`. They work in `ModelTree` and `ModelStump`; `predict_label` also works for three or more classes with them. `leaves()` returns their fitted parameters under `classifier`.
 - `predict` emits one `LeafExtrapolationWarning` per call when a linear or MARS regression leaf predicts farther from the leaf's target mean than the leaf's target range, and names the column outside the leaf's training range. Predictions are unchanged. New snapshots store the column ranges; older snapshots still load.
 - Mark Shapley values experimental: `shapley` and `feature_importance(method="shapley")` emit `UnstableAPIWarning`. They are wrong for linear, MARS and k-NN leaves (Spec 39).
 - **Breaking:** `extract_rules`, `shapley` and Shapley importance now raise `ValueError` for trees with oblique splits. They returned wrong results.

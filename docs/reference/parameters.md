@@ -124,7 +124,12 @@ Defines the parametric or non-parametric local model fitted within each terminal
 
 | Parameter | Type | Default | Options | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **`leaf`** | `str` | `"linear"` | `"linear"`, `"mean"`, `"median"`, `"quantile"`, `"huber"`, `"mars"`, `"knn"` | Mathematical formulation of the leaf model: piecewise linear OLS (`"linear"`), constant mean (`"mean"`), median (`"median"`), Huber robust regression (`"huber"`), adaptive splines (`"mars"`), or non-parametric nearest neighbors (`"knn"`). |
+| **`leaf`** | `str` | `"linear"` | `"linear"`, `"mean"`, `"median"`, `"quantile"`, `"huber"`, `"mars"`, `"knn"`, `"ordinal_logit"`, `"ordinal_probit"`, `"lda"`, `"rda"`, `"naive_bayes"` | Mathematical formulation of the leaf model: piecewise linear OLS (`"linear"`), constant mean (`"mean"`), median (`"median"`), Huber robust regression (`"huber"`), adaptive splines (`"mars"`), or non-parametric nearest neighbors (`"knn"`). The last five are [classifier leaves](model.md#classifier-leaves) and need class labels. |
+| **`lda_shrinkage`** | `float \| None` | `None` | `[0, 1]` | Shrinkage of the pooled covariance toward the scaled identity for `leaf="lda"`. `None` uses the Ledoit-Wolf estimate. With `standardize=True`, `1.0` is diagonal LDA. |
+| **`rda_lambda`** | `float` | `0.5` | `[0, 1]` | `leaf="rda"`: `0` keeps one covariance per class (QDA), `1` pools them (LDA). |
+| **`rda_gamma`** | `float` | `0.1` | `[0, 1]` | `leaf="rda"`: shrinkage of each covariance toward the scaled identity. |
+| **`bayes_smoothing`** | `float` | `1.0` | `[0, \infty)` | `leaf="naive_bayes"`: additive (Laplace) smoothing of class priors and category counts. |
+| **`bayes_var_smoothing`** | `float` | `1e-9` | `[0, \infty)` | `leaf="naive_bayes"`: variance floor, as a share of the largest variance in the leaf. |
 | **`knn_k`** | `int` | `5` | `[1, \infty)` | Number of nearest neighbors queried at leaf inference time. |
 | **`knn_variant`** | `str` | `"uniform"` | `"uniform"`, `"distance"`, `"exponential"`, `"dual"`, `"double"` | Weighting scheme for leaf KNN: `"uniform"` (unweighted), `"distance"` (inverse distance $1/(d+\epsilon)^p$), `"exponential"` ($\exp(-\gamma d)$), `"dual"` (distance $\times$ compactness), or `"double"` (DW-KNN: distance consistency $\times$ neighbor reliability $v_i$). |
 | **`knn_metric`** | `str` | `"euclidean"` | `"euclidean"`, `"manhattan"`, `"chebyshev"`, `"minkowski"`, `"cosine"`, `"correlation"`, `"canberra"`, `"braycurtis"`, `"gower"`, `"mahalanobis"` | Distance proximity metric across leaf feature coordinates. `"gower"` normalizes mixed continuous/categorical features and handles missing entries; `"mahalanobis"` applies diagonal variance scaling. |

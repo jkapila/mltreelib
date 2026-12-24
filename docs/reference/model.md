@@ -90,6 +90,56 @@ m.predict([["paris", 1.5], ["london", 3.5]])
 
 Pair with `gain="deviance"` so split search maximizes deviance reduction under the family.
 
+## Classifier leaves
+
+For class labels, `leaf` also takes a classical classifier. It is fitted on the rows of each leaf, returns class probabilities through `predict_proba`, and works the same in `ModelStump`. Passing one of these names turns on `task="classification"`.
+
+| `leaf` | Model | Columns |
+|---|---|---|
+| `"ordinal_logit"`, `"ordinal_probit"` | Cumulative link: one latent score `x'b` and increasing thresholds. It assumes proportional odds (one slope for every threshold) and does not test it. | numeric |
+| `"lda"` | Gaussian classes with one pooled covariance, shrunk by `lda_shrinkage` | numeric |
+| `"rda"` | Friedman's regularized discriminant analysis between QDA and LDA (`rda_lambda`, `rda_gamma`) | numeric |
+| `"naive_bayes"` | Independent columns given the class: Gaussian for numeric, smoothed counts for categorical, both for mixed data | numeric and categorical |
+
+- **Categorical columns.** The ordinal, LDA and RDA leaves do not use them. `summary()` and `report()` name what was left out. The tree can still split on them.
+- **Missing values.** Naive Bayes skips a missing value's term. The other leaves fit on complete rows and give a row with a missing value the leaf's class frequencies. `leaf_na_policy="impute_local"` fills the leaf mean instead.
+- **Class order** for ordinal leaves is the numeric order of the labels. String labels are refused.
+- **Fallbacks.** If the model cannot be fitted on the whole training set, `fit` raises `ValueError`. A deeper leaf that cannot fit it predicts its class frequencies (ordinal needs 2 rows of every class). A singular covariance falls back to diagonal LDA. `summary()` shows the reason, and `report()` lists it under warnings.
+- `l1`, groups, monotone constraints and `shrinkage` are not supported.
+
+<!-- run -->
+```python
+from mltreelib import ModelStump
+
+x = [[1.0, 2.0], [2.0, 1.0], [2.0, 3.0], [3.0, 2.0],
+     [6.0, 5.0], [7.0, 7.0], [8.0, 6.0], [7.0, 4.0]]
+y = [0, 0, 0, 0, 1, 1, 1, 1]
+model = ModelStump(leaf="lda").fit(x, y, col_names=["a", "b"])
+print([round(p, 4) for p in model.predict_proba([[4.0, 3.0], [5.0, 4.0]])])
+print(model.leaf_summary(0))
+```
+
+<!-- output -->
+```text
+[0.0003, 0.9975]
+======================================================================
+Leaf Node 0 (Leaf ID 0) [n=8]
+----------------------------------------------------------------------
+lda leaf model (n=8, classes=2)
+
+Class                 Frequency        Prior
+0                        0.5000       0.5000
+1                        0.5000       0.5000
+
+Covariance shrinkage: 1.000000
+
+Class means:
+column                              0            1
+a                              2.0000       7.0000
+b                              2.0000       5.5000
+======================================================================
+```
+
 ## Fitting & predicting
 
 | method | returns | notes |
