@@ -268,4 +268,4 @@ naive_bayes        0    0.3000    0.8891
 naive_bayes        2    0.2610    0.9211
 ```
 
-On these splits the linear leaf has the lowest log loss at depth 2. The classifier leaves follow, and the constant leaf is last. With no splits (depth 0), naive Bayes has the lowest log loss. The comparison is not like for like: the linear leaf reads the 4 categorical columns as their codes, naive Bayes reads them as categories, and the other classifier leaves skip them.
+On these splits the linear leaf has the lowest log loss at depth 2. The classifier leaves follow, and the constant leaf is last. With no splits (depth 0), naive Bayes has the lowest log loss. The comparison is not like for like: the linear leaf encodes the 4 categorical columns as contrasts, naive Bayes reads them as categories, and the other classifier leaves skip them.

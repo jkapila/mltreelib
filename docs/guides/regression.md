@@ -12,7 +12,7 @@ Take a seeded 8,000-row subset, then split it into 6,000 training rows and 2,000
 
 ## 2. Fit, score and inspect the tree
 
-This snippet loads the dataset with `Dataset.load`, makes a seeded 6,000 / 2,000 split, fits both a mean-leaf tree and a linear-leaf tree at `max_depth=4` (`min_rows=40`, `prune="none"`), and evaluates both against a training-mean baseline using `MetricsReport`. We use depth 4 because a shallower depth-2 tree leaves too much price variation inside each leaf for local slopes to matter, whereas depth 4 gives linear leaves enough room to lower test RMSE by about 5% without extra tuning. It then prints the full `summary()` of the linear-leaf tree and a single leaf's `leaf_summary(0)`.
+This snippet loads the dataset with `Dataset.load`, makes a seeded 6,000 / 2,000 split, fits both a mean-leaf tree and a linear-leaf tree at `max_depth=4` (`min_rows=40`, `prune="none"`), and evaluates both against a training-mean baseline using `MetricsReport`. We use depth 4 because a shallower depth-2 tree leaves too much price variation inside each leaf for local slopes to matter, whereas depth 4 gives linear leaves enough room to lower test RMSE by about 37% without extra tuning. It then prints the full `summary()` of the linear-leaf tree and a single leaf's `leaf_summary(0)`.
 
 <!-- run -->
 ```python
@@ -71,27 +71,27 @@ node), split, n, deviance, yval
         16) x <= 4.63 1315 4.248416e+07 694.0388 *
         17) x > 4.63 643 3.468403e+07 977.1026 *
        9) y > 5.01 757 1.468060e+08 1694.8679  
-        18) clarity in {5,2,4,7,3} 690 9.378918e+07 1644.4681 *
-        19) clarity not-in {5,2,4,7,3} 67 3.321397e+07 2213.9104 *
+        18) clarity in {VS2,SI1,VS1,VVS2,SI2} 690 9.378918e+07 1644.4681 *
+        19) clarity not-in {VS2,SI1,VS1,VVS2,SI2} 67 3.321397e+07 2213.9104 *
      5) y > 5.51 1137 8.321255e+08 3062.1469  
       10) carat <= 0.83 793 2.893800e+08 2712.5145  
-        20) color in {2,1,3,4,0} 668 2.367482e+08 2797.3293 *
-        21) color not-in {2,1,3,4,0} 125 2.214698e+07 2259.2640 *
+        20) color in {F,E,G,H,D} 668 2.367482e+08 2797.3293 *
+        21) color not-in {F,E,G,H,D} 125 2.214698e+07 2259.2640 *
       11) carat > 0.83 344 2.223411e+08 3868.1308  
-        22) color in {3,2,1,4,0} 282 1.789247e+08 4011.9184 *
-        23) color not-in {3,2,1,4,0} 62 1.106752e+07 3214.1290 *
+        22) color in {G,F,E,H,D} 282 1.789247e+08 4011.9184 *
+        23) color not-in {G,F,E,H,D} 62 1.106752e+07 3214.1290 *
    3) carat > 0.98 2148 3.326574e+10 8201.8031  
      6) y <= 7.18 1437 6.682242e+09 6153.3257  
-      12) clarity in {3,2} 752 8.153484e+08 4985.9761  
+      12) clarity in {SI2,SI1} 752 8.153484e+08 4985.9761  
         24) y <= 6.75 566 2.830683e+08 4643.0654 *
         25) y > 6.75 186 2.631989e+08 6029.4570 *
-      13) clarity not-in {3,2} 685 3.717154e+09 7434.8540  
-        26) clarity in {5,4} 472 1.296581e+09 6868.8962 *
-        27) clarity not-in {5,4} 213 1.934366e+09 8688.9953 *
+      13) clarity not-in {SI2,SI1} 685 3.717154e+09 7434.8540  
+        26) clarity in {VS2,VS1} 472 1.296581e+09 6868.8962 *
+        27) clarity not-in {VS2,VS1} 213 1.934366e+09 8688.9953 *
      7) y > 7.18 711 8.366209e+09 12341.9747  
       14) x <= 7.84 458 4.067234e+09 10946.8537  
-        28) clarity in {2,5,3} 328 2.087058e+09 10371.4573 *
-        29) clarity not-in {2,5,3} 130 1.597589e+09 12398.6231 *
+        28) clarity in {SI1,VS2,SI2} 328 2.087058e+09 10371.4573 *
+        29) clarity not-in {SI1,VS2,SI2} 130 1.597589e+09 12398.6231 *
       15) x > 7.84 253 1.793799e+09 14867.5296  
         30) y <= 8.17 147 1.102922e+09 14373.8367 *
         31) y > 8.17 106 6.053609e+08 15552.1792 *
@@ -774,9 +774,9 @@ Categorical encoding: contrast (baseline cut=Ideal, color=E, clarity=VS2)
 
 **What to read in the output:**
 
-- **Test metrics:** the global training-mean baseline gives RMSE 3,926.26. At depth 4, mean leaves drop RMSE to 1,248.40 (MAE 690.52, R² 0.8988), and linear leaves drop it further to 1,182.90 (MAE 598.75, R² 0.9092) — about 5.2% lower RMSE and 13.3% lower MAE than mean leaves.
+- **Test metrics:** the global training-mean baseline gives RMSE 3,926.26. At depth 4, mean leaves drop RMSE to 1,248.40 (MAE 690.52, R² 0.8988), and linear leaves drop it further to 781.29 (MAE 330.48, R² 0.9604) — about 37% lower RMSE and 52% lower MAE than mean leaves.
 - **Full `summary()`:** the header reports the tree depth (`4`), total nodes (`31`, meaning 16 leaves and 15 internal splits), and active features (`9`). Each block below it corresponds to one leaf node (`Leaf Node 0` through `Leaf Node 26`). The default `l2=0.5` makes every leaf a ridge fit, so each block shows its training sample count `n`, residual standard error, R-squared, adjusted R-squared, the effective degrees of freedom `tr(H)` and a coefficient table (`Estimate`, `Std. Error`, `t value`, `Pr(>|t|)`) with significance stars. The estimates are shrunk toward zero (biased); standard errors, t and p values use the ridge covariance `σ̂² (X'X + λI)⁻¹ X'X (X'X + λI)⁻¹` with `σ̂² = RSS / (n − tr(H))` (Cule, Vineis and De Iorio 2011). The intercept is not penalized and the penalty acts on the unstandardized columns. Set `l2=0` for the classical OLS table with an F-statistic. With `l1 > 0` a leaf prints its coefficients, the nonzero count, R-squared and adjusted R-squared, and states that p-values are not reported because naive inference is invalid after l1 selection.
-- **Single `leaf_summary(0)`:** isolates the first leaf (`Leaf Node 0`, `n=1315`, effective degrees of freedom `7.69`, so the residual degrees of freedom are `1315 - 7.69 = 1307.31`). In that region, `cut`, `color`, `x` and `y` have small p-values while `carat` has a large standard error because `carat`, `x`, `y` and `z` are strongly collinear inside a narrow size leaf.
+- **Single `leaf_summary(0)`:** isolates the first leaf (`Leaf Node 0`, `n=1315`, effective degrees of freedom `23.17`, so the residual degrees of freedom are `1315 - 23.17 = 1291.83`). Each `cut`, `color` and `clarity` row is the price difference from that column's baseline level in this leaf (`Ideal`, `E`, `VS2`). In that region most `color` and `clarity` levels and `x` and `y` have small p-values, while `carat` has a large standard error because `carat`, `x`, `y` and `z` are strongly collinear inside a narrow size leaf.
 
 Run the [complete study](https://github.com/jkapila/mltreelib/blob/main/examples/guides/real_tree_studies.py) to regenerate the chart.
 
@@ -794,11 +794,11 @@ uv run python examples/guides/real_tree_studies.py diamonds
 |---|---:|---:|
 | Global training mean | 3,926.26 | — |
 | Mean leaves (depth 4) | 1,248.40 | 690.52 |
-| Linear leaves (depth 4) | 1,182.90 | 598.75 |
+| Linear leaves (depth 4) | 781.29 | 330.48 |
 
 The left panel summarizes error with RMSE. The right panel shows prediction minus observed price. Look for systematic underpricing below the zero line and overpricing above it. Review residuals by cut, price band and support. A shallow linear tree can follow a trend inside a leaf. Check for extrapolation, collinearity and sudden changes at split boundaries before relying on that trend.
 
-Use `summary()` and `leaf_summary(i)` to inspect support and coefficients, and `splits()` to review named feature conditions. Category conditions can display internal codes. Keep that mapping available before showing a rule to a reviewer.
+Use `summary()` and `leaf_summary(i)` to inspect support and coefficients, and `splits()` to review named feature conditions. Printed splits show level names. `splits()` and rule conditions hold internal level codes, so keep that mapping available before showing them to a reviewer.
 
 ### Check predictions far from the leaf's data
 
@@ -830,7 +830,7 @@ That row records `z = 0`, which no diamond has. Check the record before you use 
 
 ## 4. Repeat the comparison with missing inputs
 
-The [regression comparison](https://github.com/jkapila/mltreelib/blob/main/examples/guides/regression_real_and_synthetic.py) first generates 5,000 records with raw category labels and 15% missing numeric inputs. It fits four `ModelTree` configurations on 3,000 rows, selects one using 1,000 validation rows, then checks it on 1,000 separate test rows. The test set contains 169 missing numeric values. No imputation or categorical encoder is applied.
+The [regression comparison](https://github.com/jkapila/mltreelib/blob/main/examples/guides/regression_real_and_synthetic.py) first generates 5,000 records with raw category labels and 15% missing numeric inputs. It fits four `ModelTree` configurations on 3,000 rows, selects one using 1,000 validation rows, then checks it on 1,000 separate test rows. The test set contains 169 missing numeric values. No imputation or separate encoding step is applied: linear leaves encode categorical columns themselves.
 
 ```bash
 uv run python examples/guides/regression_real_and_synthetic.py
@@ -840,17 +840,17 @@ uv run python examples/guides/regression_real_and_synthetic.py
 |---|---:|
 | Mean leaves, depth 2 | 3.594 |
 | Mean leaves, depth 4 | 2.704 |
-| Linear leaves, depth 2 | 2.770 |
-| Linear leaves, depth 4 | 2.633 |
+| Linear leaves, depth 2 | 2.623 |
+| Linear leaves, depth 4 | 2.632 |
 
-For this seed and simulated data, linear leaves at depth 4 had the lowest validation RMSE. Its test RMSE was 2.933, against 6.385 for a training-mean baseline. This chooses among four settings on one synthetic problem. It does not establish the best model for other datasets.
+For this seed and simulated data, linear leaves at depth 2 had the lowest validation RMSE, only 0.009 below depth 4. Its test RMSE was 2.937, against 6.385 for a training-mean baseline. This chooses among four settings on one synthetic problem. It does not establish the best model for other datasets.
 
 ![Synthetic model comparison and real held-out residuals](../assets/guides/regression-real-synthetic.svg)
 
 The same configuration then fits 6,000 rows from the real [OpenML diamonds dataset 46923](https://www.openml.org/d/46923) and predicts 2,000 separate rows. The data has 53,940 total records. Download its parquet file to `datasets/diamonds.parquet`; see the [dataset manifest](https://github.com/jkapila/mltreelib/blob/main/datasets/MANIFEST.md). The example needs pandas, pyarrow and matplotlib.
 
-On the fixed random split in the block above, the selected linear-leaf tree (depth 4, `min_rows=30`) had test RMSE 1,225 and MAE 642, against 3,982 and 3,013 for the training-mean baseline. Section 3 uses `min_rows=40` and `prune="none"`, so its table (1,183 for linear leaves) differs. These values use the dataset's price units and describe this split, not a benchmark result. The selected real training columns contained no missing values, so the synthetic check supplies the missing-data exercise.
+On the fixed random split in the block above, the selected linear-leaf tree (depth 2, `min_rows=30`) had test RMSE 756 and MAE 433, against 3,982 and 3,013 for the training-mean baseline. Section 3 uses `min_rows=40` and `prune="none"`, so its table (781 for linear leaves at depth 4) differs. These values use the dataset's price units and describe this split, not a benchmark result. The selected real training columns contained no missing values, so the synthetic check supplies the missing-data exercise.
 
-The real tree splits on named size measurements, including `x` and `y`, and exposes leaf support and coefficients. Inspect the feature definitions and leaf sample sizes before drawing business conclusions. Category values in fitted structures can appear as internal codes. Coefficients and paths describe the prediction model; they do not establish what happens if a business changes a feature.
+The real tree splits on named size measurements, including `x` and `y`, and exposes leaf support and coefficients. Inspect the feature definitions and leaf sample sizes before drawing business conclusions. Category values in `splits()` appear as internal codes. Coefficients and paths describe the prediction model; they do not establish what happens if a business changes a feature.
 
 For more on local slopes and the fair comparison setup, see the [model tree regression reference](../concepts/piecewise-linear-and-cubist.md).
