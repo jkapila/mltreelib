@@ -468,6 +468,7 @@ pub fn check_leaf_solver_compatibility(
         | LeafProblemType::ClosedFormMeanTransform(_)
         | LeafProblemType::InternalMars(_)
         | LeafProblemType::Knn(_)
+        | LeafProblemType::Classifier(_)
         | LeafProblemType::Survival(_)
         | LeafProblemType::Heteroscedastic(_)
         | LeafProblemType::Aft(_)

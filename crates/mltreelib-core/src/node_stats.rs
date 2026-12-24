@@ -858,6 +858,9 @@ pub struct LeafModel {
     /// Training range of each column the leaf model reads (empty in older snapshots).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub col_ranges: Vec<crate::extrapolation::ColRange>,
+    /// Classical classifier payload; `stats` and `softmax` keep the class frequencies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub classifier: Option<Box<crate::leaf_classical::ClassifierModel>>,
 }
 
 impl LeafModel {
@@ -1000,7 +1003,20 @@ impl LeafModel {
 
     /// Linear model when present, the fitted constant otherwise (weighted
     /// mean for `LeafKind::Mean`).
+    /// Response of a classifier leaf: P(class 1) for two-class (binomial)
+    /// trees, the most probable class index otherwise.
+    fn classify(&self, value: impl Fn(usize) -> Option<f64>) -> Option<f64> {
+        let probs = self.classifier.as_ref()?.proba(value);
+        Some(match self.family {
+            LeafFamily::Softmax => (1..probs.len()).fold(0, |best, c| if probs[c] > probs[best] { c } else { best }) as f64,
+            _ => probs[1],
+        })
+    }
+
     pub fn predict(&self, x: &[Option<f64>]) -> f64 {
+        if let Some(response) = self.classify(|c| x.get(c).copied().flatten()) {
+            return response;
+        }
         if let (Some(knn), Some(_chosen)) = (&self.knn, &self.knn_cols) {
             return knn.predict(x, self.family);
         }
@@ -1084,6 +1100,9 @@ impl LeafModel {
     /// Column-major prediction for training-row scoring, without allocating
     /// or copying a row for every candidate leaf.
     pub(crate) fn predict_columns(&self, cols: &[Vec<Option<f64>>], r: usize) -> f64 {
+        if let Some(response) = self.classify(|c| cols[c][r]) {
+            return response;
+        }
         if let (Some(mars), Some(chosen)) = (&self.mars, &self.mars_cols) {
             let Some(row_f64) = chosen.iter().map(|&c| cols[c][r]).collect::<Option<Vec<f64>>>() else {
                 return self.center.unwrap_or(self.stats.mean);
@@ -1111,6 +1130,9 @@ impl LeafModel {
 
     /// Predict class probabilities for classification leaves (Softmax, Binomial, Probit, Knn).
     pub fn predict_proba_row(&self, x: &[Option<f64>]) -> Vec<f64> {
+        if let Some(model) = &self.classifier {
+            return model.proba(|c| x.get(c).copied().flatten());
+        }
         if let Some(knn) = &self.knn {
             return knn.predict_proba(x);
         }

@@ -22,6 +22,7 @@ pub mod gate;
 pub mod generator;
 pub mod gritbot;
 pub mod leaf;
+pub mod leaf_classical;
 pub mod metrics;
 pub mod metric_split;
 pub mod mob;

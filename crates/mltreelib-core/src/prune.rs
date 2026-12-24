@@ -85,8 +85,9 @@ impl<'a> Grower<'a> {
             return match self.params.prune {
                 PruneCost::Cp => deviance + self.cp_penalty,
                 PruneCost::Bic => {
-                    let k = leaf.linear.as_ref()
-                        .map(|m| 1 + m.coef.len() + m.na_coef.len()).unwrap_or(1);
+                    let k = leaf.classifier.as_ref().map(|m| m.n_params()).unwrap_or_else(|| {
+                        leaf.linear.as_ref().map(|m| 1 + m.coef.len() + m.na_coef.len()).unwrap_or(1)
+                    });
                     deviance + k as f64 * n.ln()
                 }
                 _ => unreachable!(),

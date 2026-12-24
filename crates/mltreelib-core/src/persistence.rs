@@ -291,6 +291,9 @@ fn valid_leaf(leaf: &LeafModel, width: usize) -> bool {
             .heteroscedastic
             .as_ref()
             .is_none_or(|model| model.scale_linear.as_ref().is_none_or(linear))
+        && leaf.classifier.as_ref().is_none_or(|model| {
+            model.frequencies.len() >= 2 && cols(&model.cols)
+        })
         && leaf.softmax.as_ref().is_none_or(|model| {
             model.probs.len() == model.n_classes
                 && model.linear_models.as_ref().is_none_or(|models| {

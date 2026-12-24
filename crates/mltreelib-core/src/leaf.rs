@@ -95,6 +95,8 @@ pub enum LeafKind {
     LogOdds,
     /// Non-parametric K-Nearest Neighbors leaf model (Uniform, Distance, Exponential, Dual, Double/DW-KNN).
     Knn,
+    /// Classical classifier: ordinal, discriminant or naive Bayes.
+    Classifier(crate::leaf_classical::ClassifierKind),
 }
 
 /// Optimization solver used for fitting leaf regression models.
@@ -180,6 +182,7 @@ pub enum LeafProblemType {
     InternalMars(LeafFamily),
     /// Neighbor index with distance-weighted response.
     Knn(LeafFamily),
+    Classifier(LeafFamily),
     /// Multiclass GLM with internally fitted class models.
     MulticlassGlm(LeafFamily),
     /// Survival model with internal fitting.
@@ -222,6 +225,7 @@ impl LeafProblemType {
             }
             LeafKind::Mars => Self::InternalMars(family),
             LeafKind::Knn => Self::Knn(family),
+            LeafKind::Classifier(_) => Self::Classifier(family),
         }
     }
 }
@@ -497,6 +501,8 @@ pub struct LeafControl {
     pub monotone: Vec<i8>,
     /// Specific column subset for leaf models. If Some, overrides leaf_cols policy.
     pub leaf_features: Option<Vec<usize>>,
+    /// Settings of the classifier leaves.
+    pub classifier: crate::leaf_classical::ClassifierParams,
     /// Family-specific extra parameters.
     pub extra: std::collections::HashMap<String, f64>,
     /// Optional event indicators (1=event, 0=censored) for survival leaves.
@@ -577,6 +583,7 @@ impl Default for LeafControl {
             leaf_monotone: Vec::new(),
             monotone: Vec::new(),
             leaf_features: None,
+            classifier: Default::default(),
             extra: std::collections::HashMap::new(),
             events: None,
             treatments: None,
@@ -666,6 +673,7 @@ impl From<&crate::model_tree::ModelTreeParams> for LeafControl {
             leaf_monotone,
             monotone: p.monotone.clone(),
             leaf_features: None,
+            classifier: p.classifier.clone(),
             extra,
             events: p.events.clone(),
             treatments: p.treatments.clone(),
@@ -709,6 +717,7 @@ impl crate::model_tree::ModelTreeParams {
         self.leaf_solver = control.solver;
         self.leaf_family = control.family;
         self.leaf_cols = control.leaf_cols;
+        self.classifier = control.classifier;
         self.l1 = control.l1;
         self.l2 = control.l2;
         self.leaf_digest = control.leaf_digest;
@@ -743,6 +752,39 @@ impl crate::model_tree::ModelTreeParams {
 impl LeafControl {
     /// Check that an explicitly selected optimizer applies to this leaf.
     pub fn validate_solver(&self) -> Result<(), String> {
+        if let LeafKind::Classifier(kind) = self.leaf {
+            let name = kind.name();
+            if !matches!(self.family, LeafFamily::Binomial | LeafFamily::Softmax) {
+                return Err(format!(
+                    "leaf='{name}' is a classifier leaf: fit it on class labels (leaf_family 'binomial' or 'softmax')"
+                ));
+            }
+            if self.l1 != 0.0
+                || self.non_negative
+                || self.non_negative_intercept
+                || self.group_l2 > 0.0
+                || self.groups.as_ref().is_some_and(|g| !g.is_empty())
+                || self.effective_leaf_monotone().iter().any(|&sign| sign != 0)
+            {
+                return Err(format!("leaf='{name}' does not support l1, groups or constraints"));
+            }
+            if self.shrinkage != 0.0 {
+                return Err(format!("leaf='{name}' does not support shrinkage; set shrinkage=0"));
+            }
+            if self.treatments.is_some() {
+                return Err(format!("leaf='{name}' does not support treatments"));
+            }
+            let na_supported = match kind {
+                crate::leaf_classical::ClassifierKind::NaiveBayes => self.leaf_na_policy == LeafNaPolicy::DropFallback,
+                _ => self.leaf_na_policy != LeafNaPolicy::Indicator,
+            };
+            if !na_supported {
+                return Err(format!(
+                    "leaf='{name}' does not support this leaf_na_policy: naive Bayes skips missing values, ordinal and discriminant leaves take 'drop_fallback' or 'impute_local'"
+                ));
+            }
+            self.classifier.validate()?;
+        }
         if self.leaf == LeafKind::Linear {
             crate::solver::check_group_family(self.family, self.groups.as_deref(), self.group_l2)?;
             if self.family == LeafFamily::NegativeBinomial
@@ -1065,6 +1107,9 @@ fn fit_leaf_model_unchecked(
     active: &[usize],
     control: &LeafControl,
 ) -> LeafModel {
+    if let LeafKind::Classifier(kind) = control.leaf {
+        return fit_classifier_leaf(kind, cols, y, w, rows, path, active, control);
+    }
     let stats = if control.leaf_digest {
         let yv: Vec<f64> = rows.iter().map(|&r| y[r]).collect();
         let wv: Vec<f64> = rows.iter().map(|&r| w[r]).collect();
@@ -1502,6 +1547,7 @@ fn fit_leaf_model_unchecked(
             na_fallback: None,
             na_notes,
             col_ranges: Vec::new(),
+            classifier: None,
         };
     }
 
@@ -1761,6 +1807,7 @@ fn fit_leaf_model_unchecked(
             na_fallback: None,
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
+            classifier: None,
         };
     }
 
@@ -1864,6 +1911,7 @@ fn fit_leaf_model_unchecked(
             na_fallback: None,
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
+            classifier: None,
         };
     }
 
@@ -1930,6 +1978,7 @@ fn fit_leaf_model_unchecked(
             na_fallback: None,
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
+            classifier: None,
         };
     }
 
@@ -1978,6 +2027,7 @@ fn fit_leaf_model_unchecked(
             na_fallback: None,
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
+            classifier: None,
         };
     }
 
@@ -2012,6 +2062,7 @@ fn fit_leaf_model_unchecked(
             na_fallback: None,
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
+            classifier: None,
         };
     }
     let mut na_fallback: Option<NaFallback> = None;
@@ -2300,7 +2351,42 @@ fn fit_leaf_model_unchecked(
         na_fallback,
         na_notes,
         col_ranges: Vec::new(),
+        classifier: None,
     }
+}
+
+/// A classifier leaf is a class-frequency leaf plus the fitted classifier.
+fn fit_classifier_leaf(
+    kind: crate::leaf_classical::ClassifierKind,
+    cols: &[Vec<Option<f64>>],
+    y: &[f64],
+    w: &[f64],
+    rows: &[usize],
+    path: &[usize],
+    active: &[usize],
+    control: &LeafControl,
+) -> LeafModel {
+    let mut base = control.clone();
+    base.leaf = LeafKind::Prob;
+    let mut leaf = fit_leaf_model_unchecked(cols, y, w, rows, path, active, &base);
+    let chosen = chosen_cols_policy(control.leaf_cols, control.leaf_features.as_deref(), active, path);
+    let n_classes = match control.family {
+        LeafFamily::Softmax => control
+            .n_classes
+            .unwrap_or_else(|| rows.iter().map(|&r| y[r] as usize + 1).max().unwrap_or(2).max(2)),
+        _ => 2,
+    };
+    let data = crate::leaf_classical::ClassifierData { cols, y, w, rows, chosen: &chosen, n_classes };
+    leaf.classifier = Some(Box::new(crate::leaf_classical::fit(
+        kind,
+        &data,
+        &control.classifier,
+        control.leaf_na_policy,
+        control.l2,
+        control.standardize,
+    )));
+    leaf.leaf_problem_type = LeafProblemType::for_leaf(control.leaf, control.family);
+    leaf
 }
 
 impl<'a> Grower<'a> {
@@ -2328,6 +2414,7 @@ impl<'a> Grower<'a> {
         let k = match self.params.leaf {
             LeafKind::Linear => self.leaf_design(rows, path).2,
             LeafKind::Mars => leaf.mars.as_ref().map(|m| m.n_terms()).unwrap_or(1),
+            LeafKind::Classifier(_) => leaf.classifier.as_ref().map_or(1, |c| c.n_params()),
             _ => 1,
         };
         let mut xrow = vec![None; self.cols.len()];
@@ -2395,9 +2482,13 @@ impl<'a> Grower<'a> {
             if self.w[r] <= 0.0 {
                 continue;
             }
-            let loss = leaf
-                .family
-                .deviance(self.y[r], leaf.predict_columns(self.cols, r));
+            let loss = match &leaf.classifier {
+                Some(model) if leaf.family == LeafFamily::Softmax => {
+                    let probs = model.proba(|c| self.cols[c][r]);
+                    -2.0 * probs[self.y[r] as usize].max(1e-15).ln()
+                }
+                _ => leaf.family.deviance(self.y[r], leaf.predict_columns(self.cols, r)),
+            };
             if !loss.is_finite() {
                 return loss;
             }

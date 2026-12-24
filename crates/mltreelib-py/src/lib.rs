@@ -52,6 +52,7 @@ use mltreelib_core::criteria::{CustomGain, GainFn, LogRankWeight};
 use mltreelib_core::family::LeafFamily;
 use mltreelib_core::gate::SplitTest;
 use mltreelib_core::leaf::{LeafCols, LeafKind, LeafSolver};
+use mltreelib_core::leaf_classical::{ClassifierKind, ClassifierParams};
 use mltreelib_core::model_tree::{ClassValue, ModelTask, ModelTree, ModelTreeParams, PurityMetric};
 use mltreelib_core::prune::PruneCost;
 use mltreelib_core::solver::EvolutionaryKind;
@@ -2494,6 +2495,27 @@ fn parse_feature_indices(
     Ok(indices)
 }
 
+fn classifier_leaf(name: &str) -> Option<LeafKind> {
+    ClassifierKind::parse(name).map(LeafKind::Classifier)
+}
+
+fn classifier_params(
+    base: &ClassifierParams,
+    lda_shrinkage: Option<f64>,
+    rda_lambda: Option<f64>,
+    rda_gamma: Option<f64>,
+    bayes_smoothing: Option<f64>,
+    bayes_var_smoothing: Option<f64>,
+) -> ClassifierParams {
+    let mut p = base.clone();
+    p.lda_shrinkage = lda_shrinkage.or(p.lda_shrinkage);
+    p.rda_lambda = rda_lambda.unwrap_or(p.rda_lambda);
+    p.rda_gamma = rda_gamma.unwrap_or(p.rda_gamma);
+    p.bayes_smoothing = bayes_smoothing.unwrap_or(p.bayes_smoothing);
+    p.bayes_var_smoothing = bayes_var_smoothing.unwrap_or(p.bayes_var_smoothing);
+    p
+}
+
 fn parse_leaf_solver(name: &str) -> PyResult<LeafSolver> {
     match name {
         "auto" => Ok(LeafSolver::Auto),
@@ -2682,11 +2704,9 @@ fn extract_leaf_control<'py>(
                         "prob" => LeafKind::Prob,
                         "odds" => LeafKind::Odds,
                         "log_odds" | "logit" => LeafKind::LogOdds,
-                        other => {
-                            return Err(PyValueError::new_err(format!(
-                                "unrecognized leaf kind '{other}' in control dict"
-                            )))
-                        }
+                        other => classifier_leaf(other).ok_or_else(|| {
+                            PyValueError::new_err(format!("unrecognized leaf kind '{other}' in control dict"))
+                        })?,
                     };
                 }
                 let fam_item = match dict.get_item("leaf_family")? {
@@ -2740,6 +2760,19 @@ fn extract_leaf_control<'py>(
                             )))
                         }
                     };
+                }
+                for (key, target) in [
+                    ("rda_lambda", &mut c.classifier.rda_lambda),
+                    ("rda_gamma", &mut c.classifier.rda_gamma),
+                    ("bayes_smoothing", &mut c.classifier.bayes_smoothing),
+                    ("bayes_var_smoothing", &mut c.classifier.bayes_var_smoothing),
+                ] {
+                    if let Some(item) = dict.get_item(key)? {
+                        *target = item.extract::<f64>()?;
+                    }
+                }
+                if let Some(item) = dict.get_item("lda_shrinkage")? {
+                    c.classifier.lda_shrinkage = item.extract::<Option<f64>>()?;
                 }
                 if let Some(item) = dict.get_item("l1")? {
                     c.l1 = item.extract::<f64>()?;
@@ -2907,6 +2940,11 @@ fn extract_leaf_control<'py>(
                             | "aft_dist"
                             | "cure_fraction"
                             | "spline_knots"
+                            | "lda_shrinkage"
+                            | "rda_lambda"
+                            | "rda_gamma"
+                            | "bayes_smoothing"
+                            | "bayes_var_smoothing"
                     ) {
                         if let Ok(num) = v.extract::<f64>() {
                             c.extra.insert(key, num);
@@ -2948,7 +2986,7 @@ fn extract_leaf_control<'py>(
             "prob" => LeafKind::Prob,
             "odds" => LeafKind::Odds,
             "log_odds" | "logit" => LeafKind::LogOdds,
-            other => return Err(PyValueError::new_err(format!("unrecognized leaf kind '{other}'"))),
+            other => classifier_leaf(other).ok_or_else(|| PyValueError::new_err(format!("unrecognized leaf kind '{other}'")))?,
         };
     }
     if let Some(fam) = leaf_family {
@@ -3113,6 +3151,7 @@ impl PyLeafControl {
         mars_degree = 1,
         mars_terms = 10,
         mars_penalty = 2.0,
+        lda_shrinkage = None, rda_lambda = None, rda_gamma = None, bayes_smoothing = None, bayes_var_smoothing = None,
         tweedie_p = 1.5,
         tobit_threshold = 0.0,
         knn_k = 5,
@@ -3155,6 +3194,11 @@ impl PyLeafControl {
         mars_degree: usize,
         mars_terms: usize,
         mars_penalty: f64,
+        lda_shrinkage: Option<f64>,
+        rda_lambda: Option<f64>,
+        rda_gamma: Option<f64>,
+        bayes_smoothing: Option<f64>,
+        bayes_var_smoothing: Option<f64>,
         tweedie_p: f64,
         tobit_threshold: f64,
         knn_k: usize,
@@ -3200,7 +3244,7 @@ impl PyLeafControl {
             "prob" => LeafKind::Prob,
             "odds" => LeafKind::Odds,
             "log_odds" | "logit" => LeafKind::LogOdds,
-            other => return Err(PyValueError::new_err(format!("unrecognized leaf kind '{other}'"))),
+            other => classifier_leaf(other).ok_or_else(|| PyValueError::new_err(format!("unrecognized leaf kind '{other}'")))?,
         };
         let family = match leaf_family {
             "gaussian" => LeafFamily::Gaussian,
@@ -3281,6 +3325,14 @@ impl PyLeafControl {
                 mars_degree,
                 mars_terms,
                 mars_penalty,
+                classifier: classifier_params(
+                    &Default::default(),
+                    lda_shrinkage,
+                    rda_lambda,
+                    rda_gamma,
+                    bayes_smoothing,
+                    bayes_var_smoothing,
+                ),
                 tweedie_p,
                 tobit_threshold,
                 knn_k,
@@ -3332,6 +3384,7 @@ impl PyLeafControl {
             LeafKind::Prob => "prob".to_string(),
             LeafKind::Odds => "odds".to_string(),
             LeafKind::LogOdds => "log_odds".to_string(),
+            LeafKind::Classifier(k) => k.name().to_string(),
         }
     }
 
@@ -3495,7 +3548,8 @@ impl PyLeafControl {
         mars_terms = None,
         mars_penalty = None,
         tweedie_p = None,
-        tobit_threshold = None
+        tobit_threshold = None,
+        lda_shrinkage = None, rda_lambda = None, rda_gamma = None, bayes_smoothing = None, bayes_var_smoothing = None
     ))]
     fn with_params(
         &self,
@@ -3513,8 +3567,21 @@ impl PyLeafControl {
         mars_penalty: Option<f64>,
         tweedie_p: Option<f64>,
         tobit_threshold: Option<f64>,
+        lda_shrinkage: Option<f64>,
+        rda_lambda: Option<f64>,
+        rda_gamma: Option<f64>,
+        bayes_smoothing: Option<f64>,
+        bayes_var_smoothing: Option<f64>,
     ) -> PyResult<Self> {
         let mut copy = self.clone();
+        copy.inner.classifier = classifier_params(
+            &copy.inner.classifier,
+            lda_shrinkage,
+            rda_lambda,
+            rda_gamma,
+            bayes_smoothing,
+            bayes_var_smoothing,
+        );
         if let Some(l) = leaf {
             copy.inner.leaf = match l {
                 "linear" => LeafKind::Linear,
@@ -3527,7 +3594,7 @@ impl PyLeafControl {
                 "prob" => LeafKind::Prob,
                 "odds" => LeafKind::Odds,
                 "log_odds" | "logit" => LeafKind::LogOdds,
-                other => return Err(PyValueError::new_err(format!("unrecognized leaf kind '{other}'"))),
+                other => classifier_leaf(other).ok_or_else(|| PyValueError::new_err(format!("unrecognized leaf kind '{other}'")))?,
             };
         }
         if let Some(fam) = leaf_family {
@@ -3848,6 +3915,7 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
             LeafKind::Prob => "prob",
             LeafKind::Odds => "odds",
             LeafKind::LogOdds => "log_odds",
+            LeafKind::Classifier(k) => k.name(),
         },
     )?;
     d.set_item("tau", p.tau)?;
@@ -3935,6 +4003,11 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
     d.set_item("n_classes", p.n_classes)?;
     d.set_item("tweedie_p", p.tweedie_p)?;
     d.set_item("tobit_threshold", p.tobit_threshold)?;
+    d.set_item("lda_shrinkage", p.classifier.lda_shrinkage)?;
+    d.set_item("rda_lambda", p.classifier.rda_lambda)?;
+    d.set_item("rda_gamma", p.classifier.rda_gamma)?;
+    d.set_item("bayes_smoothing", p.classifier.bayes_smoothing)?;
+    d.set_item("bayes_var_smoothing", p.classifier.bayes_var_smoothing)?;
     d.set_item("mars_degree", p.mars_degree)?;
     d.set_item("mars_terms", p.mars_terms)?;
     d.set_item("mars_penalty", p.mars_penalty)?;
@@ -4209,6 +4282,7 @@ fn class_value_from_py(value: &Bound<'_, PyAny>) -> PyResult<ClassValue> {
 fn encode_class_target(
     values: &Bound<'_, PyAny>,
     requested: ModelTask,
+    ordered: bool,
 ) -> PyResult<Option<(Vec<Option<f64>>, Vec<ClassValue>)>> {
     let items: Vec<Option<Bound<'_, PyAny>>> = values.extract()?;
     let mut kinds = items
@@ -4246,8 +4320,14 @@ fn encode_class_target(
             labels.push(value);
         }
     }
+    if ordered && matches!(kind, TargetScalarKind::String) {
+        return Err(PyValueError::new_err(
+            "ordinal leaves take the class order from numeric labels; encode the ordered classes as integers (lowest first)",
+        ));
+    }
     labels.sort_by(|a, b| match (a, b) {
         (ClassValue::String(a), ClassValue::String(b)) => a.cmp(b),
+        (ClassValue::Integer(a), ClassValue::Integer(b)) if ordered => a.cmp(b),
         (ClassValue::Integer(a), ClassValue::Integer(b)) => a.to_string().cmp(&b.to_string()),
         (ClassValue::Boolean(a), ClassValue::Boolean(b)) => a.cmp(b),
         (ClassValue::Float(a), ClassValue::Float(b)) => a.total_cmp(b),
@@ -4514,6 +4594,7 @@ impl PyModelTree {
         presort = false, events = None, treatments = None, train_groups = true, train_ids = false, n_classes = None,
         tweedie_p = 1.5, tobit_threshold = 0.0,
         mars_degree = 1, mars_terms = 10, mars_penalty = 2.0,
+        lda_shrinkage = None, rda_lambda = None, rda_gamma = None, bayes_smoothing = None, bayes_var_smoothing = None,
         knn_k = 5, knn_k_validity = 5, knn_variant = "uniform", knn_metric = "euclidean",
         knn_gamma = None, knn_p = 2.0,
         shrinkage = 0.0, max_classes = 256, max_bins = 256, min_bin_rows = 1, leaf_na_policy = "drop_fallback", preset = None,
@@ -4593,6 +4674,11 @@ impl PyModelTree {
         mars_degree: usize,
         mars_terms: usize,
         mars_penalty: f64,
+        lda_shrinkage: Option<f64>,
+        rda_lambda: Option<f64>,
+        rda_gamma: Option<f64>,
+        bayes_smoothing: Option<f64>,
+        bayes_var_smoothing: Option<f64>,
         knn_k: usize,
         knn_k_validity: usize,
         knn_variant: &str,
@@ -4701,11 +4787,9 @@ impl PyModelTree {
             "prob" => LeafKind::Prob,
             "odds" => LeafKind::Odds,
             "log_odds" | "logit" => LeafKind::LogOdds,
-            other => {
-                return Err(PyValueError::new_err(format!(
-                    "leaf must be 'linear', 'mean', 'median', 'quantile', 'expectile', 'huber', 'mars', 'prob', 'odds', or 'log_odds', got {other}"
-                )))
-            }
+            other => classifier_leaf(other).ok_or_else(|| PyValueError::new_err(format!(
+                "leaf must be 'linear', 'mean', 'median', 'quantile', 'expectile', 'huber', 'mars', 'prob', 'odds', 'log_odds', 'ordinal_logit', 'ordinal_probit', 'lda', 'rda', or 'naive_bayes', got {other}"
+            )))?,
         };
         let mut family = match leaf_family {
             "gaussian" => LeafFamily::Gaussian,
@@ -4978,6 +5062,14 @@ impl PyModelTree {
             mars_degree,
             mars_terms,
             mars_penalty,
+            classifier: classifier_params(
+                    &Default::default(),
+                    lda_shrinkage,
+                    rda_lambda,
+                    rda_gamma,
+                    bayes_smoothing,
+                    bayes_var_smoothing,
+                ),
             knn_k,
             knn_k_validity,
             knn_variant: knn_var,
@@ -5333,7 +5425,19 @@ impl PyModelTree {
                     .getattr("to_target_list")?
                     .call1((y.clone(),));
                 if let Ok(list_obj) = converted {
-                    let requested_task = if categorical_target && fit_params.task == ModelTask::Auto {
+                    let classifier = match fit_params.leaf {
+                        LeafKind::Classifier(kind) => Some(kind),
+                        _ => None,
+                    };
+                    if classifier.is_some() && fit_params.task == ModelTask::Auto {
+                        let labels = list_obj.extract::<Vec<Option<f64>>>().unwrap_or_default();
+                        if labels.iter().flatten().any(|v| !v.is_nan() && v.fract() != 0.0) {
+                            return Err(PyValueError::new_err(
+                                "classifier leaves need class labels, not a continuous target",
+                            ));
+                        }
+                    }
+                    let requested_task = if (categorical_target || classifier.is_some()) && fit_params.task == ModelTask::Auto {
                         ModelTask::Classification
                     } else {
                         fit_params.task
@@ -5353,7 +5457,7 @@ impl PyModelTree {
                             ),
                         )?;
                     }
-                    if let Some((encoded, labels)) = encode_class_target(&list_obj, requested_task)? {
+                    if let Some((encoded, labels)) = encode_class_target(&list_obj, requested_task, classifier.is_some_and(ClassifierKind::is_ordinal))? {
                         if fit_params.n_classes.is_none() {
                             fit_params.n_classes = Some(labels.len());
                         }
@@ -6400,6 +6504,10 @@ impl PyModelTree {
                 ),
                 None => (Vec::new(), Vec::new(), Vec::new(), None),
             };
+            if let Some(model) = &leaf.classifier {
+                let json = model.to_json();
+                d.set_item("classifier", py.import("json")?.call_method1("loads", (json,))?)?;
+            }
             d.set_item("cols", cols)?;
             d.set_item("coef", coef)?;
             d.set_item("na_coef", na_coef)?;

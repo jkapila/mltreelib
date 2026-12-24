@@ -332,6 +332,9 @@ pub struct ModelTreeParams {
     pub shrinkage: f64,
     /// Missing value strategy at leaf level: DropFallback (default), ImputeLocal, or Indicator.
     pub leaf_na_policy: LeafNaPolicy,
+    /// Settings of the classifier leaves.
+    #[serde(default)]
+    pub classifier: crate::leaf_classical::ClassifierParams,
     /// Optional multi-dimensional vector targets Y in R^D (e.g. embeddings,
     /// distributions, multi-output regression).
     #[serde(with = "crate::persistence::float")]
@@ -474,6 +477,7 @@ impl Default for ModelTreeParams {
             knn_p: 2.0,
             shrinkage: 0.0,
             leaf_na_policy: LeafNaPolicy::DropFallback,
+            classifier: Default::default(),
             target_vectors: None,
             fairness_penalty: 0.0,
             protected_col: None,
@@ -849,6 +853,7 @@ impl ModelTree {
                     | LeafKind::Prob
                     | LeafKind::Odds
                     | LeafKind::LogOdds
+                    | LeafKind::Classifier(_)
             ) {
                 return Err("non-gaussian families support mean, linear, mars, prob, odds, or log_odds leaves".into());
             }
@@ -944,6 +949,8 @@ impl ModelTree {
             }
         }
 
+        let dtypes = &params.dtypes;
+        params.classifier.set_categories(&cols, |c| dtypes.get(c) == Some(&crate::split::ColType::Categorical));
         if params.leaf_family == LeafFamily::Softmax && params.n_classes.is_none() {
             let max_c = yv.iter().map(|&y| y as usize).max().unwrap_or(1);
             params.n_classes = Some(max_c + 1);
@@ -1066,6 +1073,21 @@ impl ModelTree {
         } else {
             None
         };
+        // A classifier leaf must be estimable on the whole training set; deeper
+        // leaves that cannot fit it fall back to their class frequencies.
+        if let LeafKind::Classifier(kind) = params.leaf {
+            let mut control = LeafControl::from(&params);
+            control.leaf_cols = crate::leaf::LeafCols::All;
+            let all: Vec<usize> = (0..yv.len()).collect();
+            let leaf = crate::leaf::fit_leaf_model(&cols, &yv, &wv, &all, &[], &active_cols, &control)?;
+            if let Some(model) = leaf.classifier {
+                if model.fit == crate::leaf_classical::ClassifierFit::Frequencies {
+                    let reason = model.fallback_reason.unwrap_or_default();
+                    return Err(format!("leaf='{}' cannot be fitted on the training data: {reason}", kind.name()));
+                }
+            }
+        }
+
         let fast_interactions = if params.ebm_fast {
             let detected = crate::fast_interaction::fast_interaction_screen(&cols, &yv, &wv, &col_names, 5, params.min_rows);
             if let Some(top) = detected.first() {
@@ -1413,6 +1435,7 @@ impl ModelTree {
                     | LeafKind::Prob
                     | LeafKind::Odds
                     | LeafKind::LogOdds
+                    | LeafKind::Classifier(_)
             ) {
                 return Err("non-gaussian families support mean, linear, mars, prob, odds, or log_odds leaves".into());
             }
@@ -1500,6 +1523,11 @@ impl ModelTree {
         }
 
         let mut control = control.clone();
+        control.classifier.set_categories(&cols, |c| {
+            col_map.iter().position(|&m| m == c).is_some_and(|j| {
+                self.params.dtypes.get(j) == Some(&crate::split::ColType::Categorical)
+            })
+        });
         if control.family == LeafFamily::Softmax && control.n_classes.is_none() {
             let max_c = yv.iter().map(|&y| y as usize).max().unwrap_or(1);
             control.n_classes = Some(max_c + 1);
@@ -1989,6 +2017,10 @@ impl ModelTree {
     /// Hard binary class labels (0 or 1) per row by thresholding binomial or probit probabilities.
     /// Default threshold is 0.5. Requires `leaf_family='binomial'` or `'probit'`.
     pub fn predict_label(&self, x: &[Vec<Option<f64>>], threshold: f64) -> Result<Vec<usize>, String> {
+        if matches!(self.params.leaf, LeafKind::Classifier(_)) && self.params.leaf_family == LeafFamily::Softmax {
+            // The most probable class; `threshold` only applies to two classes.
+            return Ok(self.predict(x).into_iter().map(|c| c as usize).collect());
+        }
         if self.params.leaf_family != LeafFamily::Binomial && self.params.leaf_family != LeafFamily::Probit {
             return Err("predict_label requires leaf_family='binomial' or 'probit'".into());
         }
@@ -2914,6 +2946,23 @@ impl ModelTree {
                         .unwrap_or_else(|| format!("x{}", idx))
                 };
 
+                if let Some(model) = &leaf_model.classifier {
+                    let class = |c: usize| {
+                        self.class_labels
+                            .as_ref()
+                            .and_then(|l| l.get(c))
+                            .cloned()
+                            .unwrap_or_else(|| c.to_string())
+                    };
+                    return Ok(format!(
+                        "{bar}\n{title}\n{sub}\n{} leaf model (n={}, classes={})\n\n{}{bar}",
+                        model.kind.name(),
+                        n_rows,
+                        model.frequencies.len(),
+                        model.render(&col_label, &class)
+                    ));
+                }
+
                 if let Some(mars) = &leaf_model.mars {
                     let max_degree = mars.basis.iter().map(|b| b.factors.len()).max().unwrap_or(0);
                     let interaction_terms = mars.basis.iter().filter(|b| b.factors.len() > 1).count();
@@ -3756,6 +3805,18 @@ impl ModelTree {
                         warnings.push(format!("Leaf {} solver rejected: {}", leaf_id, reason));
                     }
                     _ => {}
+                }
+                if let Some(model) = &leaf.classifier {
+                    if let Some(reason) = &model.fallback_reason {
+                        warnings.push(format!("Leaf {leaf_id} fallback: {reason}"));
+                    }
+                    if !model.skipped_categorical.is_empty() {
+                        warnings.push(format!(
+                            "Leaf {leaf_id}: {} categorical column(s) are not used by {} leaves",
+                            model.skipped_categorical.len(),
+                            model.kind.name()
+                        ));
+                    }
                 }
             }
         }
