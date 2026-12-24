@@ -98,19 +98,7 @@ pub(crate) fn decode_snapshot<T: DeserializeOwned>(
 impl ModelTree {
     /// Serialize the fitted tree and its training configuration as versioned JSON.
     pub fn to_json(&self) -> Result<String, PersistenceError> {
-        self.check_snapshot()?;
-        let mut gain = &self.params.gain;
-        loop {
-            match gain {
-                GainFn::Custom(_) => {
-                    return Err(PersistenceError::Invalid(
-                        "custom split criteria cannot be serialized",
-                    ));
-                }
-                GainFn::FairConstrained { base_gain, .. } => gain = base_gain,
-                _ => break,
-            }
-        }
+        self.check_saveable()?;
         encode_snapshot(MODEL_TREE_FORMAT, self)
     }
 
@@ -143,7 +131,24 @@ impl ModelTree {
         Self::from_bytes(&data)
     }
 
-    fn check_snapshot(&self) -> Result<(), PersistenceError> {
+    /// Everything `to_json` refuses; the forest runs it on each member.
+    pub(crate) fn check_saveable(&self) -> Result<(), PersistenceError> {
+        self.check_snapshot()?;
+        let mut gain = &self.params.gain;
+        loop {
+            match gain {
+                GainFn::Custom(_) => {
+                    return Err(PersistenceError::Invalid(
+                        "custom split criteria cannot be serialized",
+                    ));
+                }
+                GainFn::FairConstrained { base_gain, .. } => gain = base_gain,
+                _ => return Ok(()),
+            }
+        }
+    }
+
+    pub(crate) fn check_snapshot(&self) -> Result<(), PersistenceError> {
         let width = self.col_names.len();
         let valid_cols = |cols: &[usize]| cols.iter().all(|&index| index < width);
         if !self.category_levels.is_empty()

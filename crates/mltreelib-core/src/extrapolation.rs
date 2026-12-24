@@ -98,13 +98,37 @@ impl ModelTree {
         preds: &[f64],
         node_of: impl Fn(usize) -> usize,
     ) -> Option<String> {
-        let row_dependent =
-            |l: &LeafModel| l.linear.is_some() || l.mars.is_some() || l.knn.is_some();
-        if !self.leaves().iter().any(|(l, _)| row_dependent(l)) {
+        let flagged = self.flagged_rows(x, preds, node_of);
+        if flagged.is_empty() {
             return None;
         }
-        // (distance in target ranges, row, node)
-        let mut flagged: Vec<(f64, usize, usize)> = Vec::new();
+        let mut out = format!(
+            "{} of {} predictions are far from their leaf's training targets \
+             (distance from the target mean is more than the target range).",
+            flagged.len(),
+            x.len()
+        );
+        for &(_, i, node) in flagged.iter().take(3) {
+            out.push_str("\n  ");
+            out.push_str(&self.flag_text(&x[i], preds[i], i, node));
+        }
+        out.push_str("\nPredictions are unchanged; check these rows.");
+        Some(out)
+    }
+
+    /// Flagged rows as `(distance in target ranges, row, node)`, farthest first.
+    pub(crate) fn flagged_rows(
+        &self,
+        x: &[Vec<Option<f64>>],
+        preds: &[f64],
+        node_of: impl Fn(usize) -> usize,
+    ) -> Vec<(f64, usize, usize)> {
+        let row_dependent =
+            |l: &LeafModel| l.linear.is_some() || l.mars.is_some() || l.knn.is_some();
+        let mut flagged = Vec::new();
+        if !self.leaves().iter().any(|(l, _)| row_dependent(l)) {
+            return flagged;
+        }
         for (i, (row, &pred)) in x.iter().zip(preds).enumerate() {
             let node = node_of(i);
             let Some(leaf) = self.nodes[node].leaf.as_ref() else {
@@ -119,31 +143,23 @@ impl ModelTree {
                 flagged.push((excess / range.max(tol), i, node));
             }
         }
-        if flagged.is_empty() {
-            return None;
-        }
-        let count = flagged.len();
-        flagged.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-        let mut out = format!(
-            "{count} of {} predictions are far from their leaf's training targets \
-             (distance from the target mean is more than the target range).",
-            x.len()
-        );
-        for &(_, i, node) in flagged.iter().take(3) {
-            let n = &self.nodes[node];
-            let leaf = n.leaf.as_ref().expect("flagged nodes hold a leaf");
-            out.push_str(&format!(
-                "\n  row {i}, leaf {}: prediction {}; {} leaf rows with targets {} to {}.\n    {}",
-                n.leaf_id.unwrap_or(0),
-                num(preds[i]),
-                leaf.stats.n,
-                num(leaf.stats.min),
-                num(leaf.stats.max),
-                self.driver_text(leaf, &x[i]),
-            ));
-        }
-        out.push_str("\nPredictions are unchanged; check these rows.");
-        Some(out)
+        flagged.sort_by(|a: &(f64, usize, usize), b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        flagged
+    }
+
+    /// The two warning lines for one flagged row: the numbers, then the column.
+    pub(crate) fn flag_text(&self, row: &[Option<f64>], pred: f64, i: usize, node: usize) -> String {
+        let n = &self.nodes[node];
+        let leaf = n.leaf.as_ref().expect("flagged nodes hold a leaf");
+        format!(
+            "row {i}, leaf {}: prediction {}; {} leaf rows with targets {} to {}.\n    {}",
+            n.leaf_id.unwrap_or(0),
+            num(pred),
+            leaf.stats.n,
+            num(leaf.stats.min),
+            num(leaf.stats.max),
+            self.driver_text(leaf, row),
+        )
     }
 
     /// The column that moves the prediction most by lying outside the leaf's range.
