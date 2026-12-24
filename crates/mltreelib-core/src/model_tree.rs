@@ -2959,7 +2959,13 @@ impl ModelTree {
                         model.kind.name(),
                         n_rows,
                         model.frequencies.len(),
-                        model.render(&col_label, &class)
+                        model.render(&col_label, &class, &|col, code| {
+                            self.category_levels
+                                .get(col)
+                                .and_then(Option::as_ref)
+                                .and_then(|levels| levels.iter().find(|(_, &v)| v as usize == code))
+                                .map_or_else(|| format!("level {code}"), |(name, _)| name.clone())
+                        })
                     ));
                 }
 
@@ -3667,7 +3673,30 @@ impl ModelTree {
         structure.insert("active_features".to_string(), self.active_cols.len().to_string());
 
         let mut cfg = BTreeMap::new();
-        cfg.insert("leaf".to_string(), format!("{:?}", self.params.leaf));
+        let leaf_label = match self.params.leaf {
+            LeafKind::Classifier(kind) => kind.name().to_string(),
+            other => format!("{other:?}"),
+        };
+        cfg.insert("leaf".to_string(), leaf_label.clone());
+        if let LeafKind::Classifier(kind) = self.params.leaf {
+            use crate::leaf_classical::ClassifierKind;
+            let c = &self.params.classifier;
+            match kind {
+                ClassifierKind::Lda => {
+                    let value = c.lda_shrinkage.map_or_else(|| "ledoit_wolf".to_string(), |v| v.to_string());
+                    cfg.insert("lda_shrinkage".to_string(), value);
+                }
+                ClassifierKind::Rda => {
+                    cfg.insert("rda_lambda".to_string(), c.rda_lambda.to_string());
+                    cfg.insert("rda_gamma".to_string(), c.rda_gamma.to_string());
+                }
+                ClassifierKind::NaiveBayes => {
+                    cfg.insert("bayes_smoothing".to_string(), c.bayes_smoothing.to_string());
+                    cfg.insert("bayes_var_smoothing".to_string(), c.bayes_var_smoothing.to_string());
+                }
+                ClassifierKind::OrdinalLogit | ClassifierKind::OrdinalProbit => {}
+            }
+        }
         cfg.insert("family".to_string(), format!("{:?}", self.params.leaf_family));
         cfg.insert("gain".to_string(), format!("{:?}", self.params.gain));
         cfg.insert("max_depth".to_string(), self.params.max_depth.map_or_else(|| "None".to_string(), |depth| depth.to_string()));
@@ -3810,6 +3839,13 @@ impl ModelTree {
                     if let Some(reason) = &model.fallback_reason {
                         warnings.push(format!("Leaf {leaf_id} fallback: {reason}"));
                     }
+                    if let crate::leaf_classical::ClassifierFit::Ordinal { converged: false, .. } = model.fit {
+                        converged = Some(false);
+                        warnings.push(format!("Leaf {leaf_id}: ordinal fit did not converge"));
+                    }
+                    for note in &leaf.na_notes {
+                        warnings.push(format!("Leaf {leaf_id}: {}", note.text(&self.col_names)));
+                    }
                     if !model.skipped_categorical.is_empty() {
                         warnings.push(format!(
                             "Leaf {leaf_id}: {} categorical column(s) are not used by {} leaves",
@@ -3829,7 +3865,7 @@ impl ModelTree {
         crate::report::ModelReport::new(
             "ModelTree Report",
             crate::report::ObjectiveSection {
-                name: format!("{:?} split + {:?} {:?} leaf", self.params.gain, self.params.leaf, self.params.leaf_family),
+                name: format!("{:?} split + {leaf_label} {:?} leaf", self.params.gain, self.params.leaf_family),
                 math_form: None,
                 direction,
                 final_value,
@@ -3838,7 +3874,7 @@ impl ModelTree {
             },
             crate::report::LearnerSection {
                 family: "ModelTree".to_string(),
-                kind: format!("ModelTree(leaf={:?}, family={:?})", self.params.leaf, self.params.leaf_family),
+                kind: format!("ModelTree(leaf={leaf_label}, family={:?})", self.params.leaf_family),
                 representation: "Decision tree with parametric or nonparametric leaves".to_string(),
                 structure,
                 nominal_complexity: self.n_leaves(),

@@ -2377,6 +2377,14 @@ fn fit_classifier_leaf(
         _ => 2,
     };
     let data = crate::leaf_classical::ClassifierData { cols, y, w, rows, chosen: &chosen, n_classes };
+    // Same dropped-row warnings as linear leaves; naive Bayes drops nothing.
+    if kind != crate::leaf_classical::ClassifierKind::NaiveBayes {
+        let mut numeric = control.clone();
+        numeric.leaf_features = Some(
+            chosen.iter().copied().filter(|c| control.classifier.categorical.iter().all(|&(j, _)| j != *c)).collect(),
+        );
+        leaf.na_notes = prepare_leaf_design(cols, w, rows, path, active, &numeric).notes;
+    }
     leaf.classifier = Some(Box::new(crate::leaf_classical::fit(
         kind,
         &data,

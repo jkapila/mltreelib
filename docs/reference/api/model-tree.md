@@ -295,9 +295,12 @@ Args:
     x: raw rows of predictors.
     threshold: probability threshold (default 0.5).
 
-Returns: one integer label (0 or 1) per row.
+Returns: one integer label per row: 0 or 1, or for classifier leaves with
+    three or more classes the index of the most probable class in `classes_`
+    (`threshold` does not apply).
 
-Raises: ValueError unless the fitted leaf family is binomial.
+Raises: ValueError unless the fitted leaf family is binomial or the leaf
+    is a classifier leaf.
 
 ### ModelTree.predict_proba
 
@@ -691,9 +694,12 @@ Args:
     x: raw rows of predictors.
     threshold: probability threshold (default 0.5).
 
-Returns: one integer label (0 or 1) per row.
+Returns: one integer label per row: 0 or 1, or for classifier leaves with
+    three or more classes the index of the most probable class in `classes_`
+    (`threshold` does not apply).
 
-Raises: ValueError unless the fitted leaf family is binomial.
+Raises: ValueError unless the fitted leaf family is binomial or the leaf
+    is a classifier leaf.
 
 ### ModelStump.predict_proba
 

@@ -218,3 +218,19 @@ fn classifier_leaves_are_not_leaf_kinds_for_regression() {
     let control = mltreelib_core::leaf::LeafControl::new().with_leaf(LeafKind::Classifier(ClassifierKind::Lda));
     assert!(control.validate_solver().unwrap_err().contains("classifier leaf"));
 }
+
+#[test]
+fn qda_refuses_a_singular_class_covariance() {
+    let params = settings(0.0, 0.0, 0.0);
+    let one_row = (cols(&[&[0.0, 1.0, 2.0, 5.0]]), vec![0.0, 0.0, 0.0, 1.0]);
+    let constant_in_class = (cols(&[&[0.0, 1.0, 2.0, 0.1, 0.1, 0.1]]), vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0]);
+    let collinear = (
+        cols(&[&[0.0, 1.0, 2.0, 4.0, 5.0, 7.0], &[0.0, 2.0, 4.0, 8.0, 10.0, 14.0]]),
+        vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0],
+    );
+    for (x, y) in [one_row, constant_in_class, collinear] {
+        let model = run(ClassifierKind::Rda, &x, &y, &vec![1.0; y.len()], &params, 0.0);
+        assert_eq!(model.fit, ClassifierFit::Frequencies);
+        assert!(model.fallback_reason.unwrap().contains("singular covariance for class"));
+    }
+}

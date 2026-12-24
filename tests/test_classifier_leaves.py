@@ -132,3 +132,40 @@ def test_unsupported_settings_raise(options, message):
 def test_continuous_target_is_refused():
     with pytest.raises(ValueError, match="class labels"):
         ModelStump(leaf="lda").fit(X, [a for a, _ in X])
+
+
+@pytest.mark.parametrize("labels", [["low", "mid", "top"], [2, 9, 10]])
+def test_retrain_to_ordinal_refuses_a_non_numeric_order(labels):
+    y = [labels[v] for v in THREE]
+    model = ModelTree(max_depth=0, leaf="prob", task="classification").fit(X, y)
+    with pytest.raises(ValueError, match="increasing order"):
+        model.retrain(X, y, leaf="ordinal_logit")
+
+
+def test_control_passed_to_fit():
+    y = [["no", "yes"][v] for v in TWO]
+    via_fit = ModelTree(max_depth=0).fit(X, y, control=LeafControl(leaf="lda"))
+    assert via_fit.predict_proba(X) == ModelStump(leaf="lda").fit(X, y).predict_proba(X)
+    with pytest.raises(ValueError, match="numeric labels"):
+        ModelTree(max_depth=0).fit(X, y, control=LeafControl(leaf="ordinal_logit"))
+
+
+def test_summary_and_report_show_the_settings():
+    nb = ModelStump(leaf="naive_bayes").fit([["a" if a > 0 else "b"] for a, _ in X], TWO, dtypes=["categorical"])
+    assert "bayes_smoothing=1" in nb.summary()
+    assert "x0 = a" in nb.summary()
+    assert "rda_lambda=0.5 rda_gamma=0.1" in ModelStump(leaf="rda").fit(X, TWO).summary()
+    report = ModelStump(leaf="rda").fit(X, TWO).report().to_dict()
+    assert "Classifier(" not in str(report)
+    assert report["controller"]["config"]["rda_gamma"] == "0.1"
+
+
+def test_mostly_missing_column_is_reported():
+    holes = [[None if i % 4 else a, b] for i, (a, b) in enumerate(X)]
+    model = ModelStump(leaf="lda").fit(holes, TWO)
+    assert any("dropped" in w for w in model.report().to_dict()["diagnostics"]["warnings"])
+
+
+def test_rules_reproduce_classifier_leaves():
+    model = ModelTree(max_depth=2, leaf="lda", prune="none").fit(X, TWO)
+    assert model.extract_rules(simplify="none").predict(X) == model.predict_proba(X)

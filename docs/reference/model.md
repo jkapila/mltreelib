@@ -104,7 +104,7 @@ For class labels, `leaf` also takes a classical classifier. It is fitted on the 
 - **Categorical columns.** The ordinal, LDA and RDA leaves do not use them. `summary()` and `report()` name what was left out. The tree can still split on them.
 - **Missing values.** Naive Bayes skips a missing value's term. The other leaves fit on complete rows and give a row with a missing value the leaf's class frequencies. `leaf_na_policy="impute_local"` fills the leaf mean instead.
 - **Class order** for ordinal leaves is the numeric order of the labels. String labels are refused.
-- **Fallbacks.** If the model cannot be fitted on the whole training set, `fit` raises `ValueError`. A deeper leaf that cannot fit it predicts its class frequencies (ordinal needs 2 rows of every class). A singular covariance falls back to diagonal LDA. `summary()` shows the reason, and `report()` lists it under warnings.
+- **Fallbacks.** If the model cannot be fitted on the whole training set, `fit` raises `ValueError`. A deeper leaf that cannot fit it predicts its class frequencies (ordinal needs 2 rows of every class). For LDA, a singular pooled covariance falls back to diagonal LDA. RDA does not switch models: a singular class covariance is a failure, so raise `rda_gamma` or `rda_lambda`. `summary()` shows the reason, and `report()` lists it under warnings.
 - `l1`, groups, monotone constraints and `shrinkage` are not supported.
 
 <!-- run -->

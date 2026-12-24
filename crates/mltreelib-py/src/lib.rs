@@ -2499,6 +2499,12 @@ fn classifier_leaf(name: &str) -> Option<LeafKind> {
     ClassifierKind::parse(name).map(LeafKind::Classifier)
 }
 
+/// The classifier leaf named by a `control=` object, if any.
+fn control_classifier(control: &Bound<'_, PyAny>) -> Option<ClassifierKind> {
+    let leaf = control.getattr("leaf").or_else(|_| control.get_item("leaf")).ok()?;
+    ClassifierKind::parse(&leaf.extract::<String>().ok()?)
+}
+
 fn classifier_params(
     base: &ClassifierParams,
     lda_shrinkage: Option<f64>,
@@ -5440,7 +5446,8 @@ impl PyModelTree {
                     let classifier = match fit_params.leaf {
                         LeafKind::Classifier(kind) => Some(kind),
                         _ => None,
-                    };
+                    }
+                    .or_else(|| control.as_ref().and_then(control_classifier));
                     if classifier.is_some() && fit_params.task == ModelTask::Auto {
                         let labels = list_obj.extract::<Vec<Option<f64>>>().unwrap_or_default();
                         if labels.iter().flatten().any(|v| !v.is_nan() && v.fract() != 0.0) {
@@ -5573,8 +5580,12 @@ impl PyModelTree {
                 &[],
             )?;
             fit_params.n_classes = fit_params.n_classes.or(ctrl.n_classes);
-            fit_params
-                .apply_leaf_control(inherit_leaf_inputs(ctrl, &fit_params));
+            let mut ctrl = inherit_leaf_inputs(ctrl, &fit_params);
+            // A classifier leaf keeps the family read from the labels.
+            if matches!(ctrl.leaf, LeafKind::Classifier(_)) && ctrl.family == LeafFamily::Gaussian {
+                ctrl.family = fit_params.leaf_family;
+            }
+            fit_params.apply_leaf_control(ctrl);
         }
         if let Some(dts) = dtypes {
             fit_params.dtypes = dts
@@ -5738,6 +5749,22 @@ impl PyModelTree {
                     ctrl.events = events_vec.clone();
                 }
                 ctrl.n_classes = n_classes.or(t.params.n_classes).or(ctrl.n_classes);
+                // Stored class order is fixed; ordinal leaves need it to be numeric.
+                if matches!(ctrl.leaf, LeafKind::Classifier(kind) if kind.is_ordinal()) {
+                    if let Some(classes) = &t.class_values {
+                        let increasing = classes.windows(2).all(|pair| match (&pair[0], &pair[1]) {
+                            (ClassValue::Integer(a), ClassValue::Integer(b)) => a < b,
+                            (ClassValue::Float(a), ClassValue::Float(b)) => a < b,
+                            (ClassValue::Boolean(a), ClassValue::Boolean(b)) => a < b,
+                            _ => false,
+                        });
+                        if !increasing {
+                            return Err(PyValueError::new_err(
+                                "ordinal leaves need numeric class labels in increasing order; fit a new model instead of retraining",
+                            ));
+                        }
+                    }
+                }
                 let mut vocabs = b.vocabs.clone();
                 let coerced_x = coerce_rows(x, &t.params.dtypes, &mut vocabs, false)?;
                 let mut new_tree = b.clone();
@@ -5775,6 +5802,22 @@ impl PyModelTree {
                     ctrl.events = events_vec.clone();
                 }
                 ctrl.n_classes = n_classes.or(t.params.n_classes).or(ctrl.n_classes);
+                // Stored class order is fixed; ordinal leaves need it to be numeric.
+                if matches!(ctrl.leaf, LeafKind::Classifier(kind) if kind.is_ordinal()) {
+                    if let Some(classes) = &t.class_values {
+                        let increasing = classes.windows(2).all(|pair| match (&pair[0], &pair[1]) {
+                            (ClassValue::Integer(a), ClassValue::Integer(b)) => a < b,
+                            (ClassValue::Float(a), ClassValue::Float(b)) => a < b,
+                            (ClassValue::Boolean(a), ClassValue::Boolean(b)) => a < b,
+                            _ => false,
+                        });
+                        if !increasing {
+                            return Err(PyValueError::new_err(
+                                "ordinal leaves need numeric class labels in increasing order; fit a new model instead of retraining",
+                            ));
+                        }
+                    }
+                }
                 let mut vocabs = b.vocabs.clone();
                 let coerced_x = coerce_rows(x, &t.params.dtypes, &mut vocabs, false)?;
                 (data_col_names, coerced_x, vocabs, ctrl)
@@ -6319,9 +6362,12 @@ impl PyModelTree {
     ///     x: raw rows of predictors.
     ///     threshold: probability threshold (default 0.5).
     ///
-    /// Returns: one integer label (0 or 1) per row.
+    /// Returns: one integer label per row: 0 or 1, or for classifier leaves with
+    ///     three or more classes the index of the most probable class in `classes_`
+    ///     (`threshold` does not apply).
     ///
-    /// Raises: ValueError unless the fitted leaf family is binomial.
+    /// Raises: ValueError unless the fitted leaf family is binomial or the leaf
+    ///     is a classifier leaf.
     #[pyo3(signature = (x, threshold = 0.5))]
     fn predict_label(
         &mut self,

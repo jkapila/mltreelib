@@ -146,13 +146,17 @@ pub enum ClassifierFit {
         means: Vec<Vec<f64>>,
         /// Row-major lower Cholesky factor per class (empty if absent).
         chol: Vec<Vec<f64>>,
-        /// LDA shrinkage actually applied; `None` for RDA.
+        /// LDA shrinkage actually applied; `None` for RDA and the diagonal fallback.
         shrinkage: Option<f64>,
+        /// RDA `(lambda, gamma)`; `None` for LDA.
+        rda: Option<(f64, f64)>,
     },
     NaiveBayes {
         priors: Vec<f64>,
         gaussian: Vec<GaussianTerm>,
         categorical: Vec<CategoricalTerm>,
+        smoothing: f64,
+        var_smoothing: f64,
     },
 }
 
@@ -225,7 +229,7 @@ impl ClassifierModel {
                     .collect();
                 softmax(&log).unwrap_or_else(fallback)
             }
-            ClassifierFit::NaiveBayes { priors, gaussian, categorical } => {
+            ClassifierFit::NaiveBayes { priors, gaussian, categorical, .. } => {
                 let mut log: Vec<f64> = priors.iter().map(|p| p.ln()).collect();
                 for term in gaussian {
                     let Some(v) = value(term.col) else { continue };
@@ -249,6 +253,37 @@ impl ClassifierModel {
         }
     }
 
+    /// Whether array lengths agree, so that a loaded snapshot cannot index out of bounds.
+    pub fn shape_is_valid(&self) -> bool {
+        let (k, p) = (self.frequencies.len(), self.cols.len());
+        k >= 2
+            && (self.impute.is_empty() || self.impute.len() == p)
+            && match &self.fit {
+                ClassifierFit::Frequencies => true,
+                ClassifierFit::Ordinal { thresholds, coef, .. } => thresholds.len() == k - 1 && coef.len() == p,
+                ClassifierFit::Discriminant { priors, center, scale, means, chol, .. } => {
+                    priors.len() == k
+                        && center.len() == p
+                        && scale.len() == p
+                        && means.len() == k
+                        && means.iter().all(|m| m.len() == p)
+                        && chol.len() == k
+                        && chol.iter().zip(priors).all(|(l, &prior)| prior <= 0.0 || l.len() == p * p)
+                }
+                ClassifierFit::NaiveBayes { priors, gaussian, categorical, .. } => {
+                    priors.len() == k
+                        && gaussian.iter().all(|t| t.mean.len() == k && t.var.len() == k)
+                        && categorical.iter().all(|t| {
+                            t.prob.len() == k
+                                && t.prob
+                                    .iter()
+                                    .zip(priors)
+                                    .all(|(row, &prior)| prior <= 0.0 || row.len() == t.seen.len())
+                        })
+                }
+            }
+    }
+
     /// Free parameters, for cost-complexity pruning.
     pub fn n_params(&self) -> usize {
         let k = self.frequencies.iter().filter(|&&f| f > 0.0).count().max(1);
@@ -256,7 +291,10 @@ impl ClassifierModel {
         match &self.fit {
             ClassifierFit::Frequencies => k - 1,
             ClassifierFit::Ordinal { thresholds, coef, .. } => thresholds.len() + coef.len(),
-            ClassifierFit::Discriminant { .. } => k - 1 + k * p,
+            ClassifierFit::Discriminant { rda, .. } => {
+                let covariances = if rda.is_some() { k } else { 1 };
+                k - 1 + k * p + covariances * p * (p + 1) / 2
+            }
             ClassifierFit::NaiveBayes { gaussian, categorical, .. } => {
                 k - 1
                     + 2 * k * gaussian.len()
@@ -274,7 +312,12 @@ impl ClassifierModel {
     }
 
     /// Text block for `summary()`.
-    pub fn render(&self, col: &dyn Fn(usize) -> String, class: &dyn Fn(usize) -> String) -> String {
+    pub fn render(
+        &self,
+        col: &dyn Fn(usize) -> String,
+        class: &dyn Fn(usize) -> String,
+        level: &dyn Fn(usize, usize) -> String,
+    ) -> String {
         let k = self.frequencies.len();
         let mut out = String::new();
         let mut line = |s: String| {
@@ -323,9 +366,12 @@ impl ClassifierModel {
                 }
                 line(format!("converged={converged} iterations={iterations} negative_log_likelihood={nll:.6}"));
             }
-            ClassifierFit::Discriminant { center, scale, means, shrinkage, .. } => {
+            ClassifierFit::Discriminant { center, scale, means, shrinkage, rda, .. } => {
                 if let Some(s) = shrinkage {
                     line(format!("\nCovariance shrinkage: {s:.6}"));
+                }
+                if let Some((lambda, gamma)) = rda {
+                    line(format!("\nrda_lambda={lambda} rda_gamma={gamma}"));
                 }
                 line("\nClass means:".into());
                 line(header());
@@ -336,13 +382,14 @@ impl ClassifierModel {
                     line(by_class(&col(c), &raw));
                 }
             }
-            ClassifierFit::NaiveBayes { gaussian, categorical, .. } => {
+            ClassifierFit::NaiveBayes { gaussian, categorical, smoothing, var_smoothing, .. } => {
                 let variant = match (gaussian.is_empty(), categorical.is_empty()) {
                     (false, true) => "Gaussian",
                     (true, false) => "categorical",
                     _ => "mixed",
                 };
                 line(format!("\nVariant: {variant} naive Bayes"));
+                line(format!("bayes_smoothing={smoothing} bayes_var_smoothing={var_smoothing:e}"));
                 if !gaussian.is_empty() {
                     line("\nGaussian means and variances:".into());
                     line(header());
@@ -352,13 +399,13 @@ impl ClassifierModel {
                     }
                 }
                 if !categorical.is_empty() {
-                    line("\nSmoothed category probabilities (level code):".into());
+                    line("\nSmoothed category probabilities:".into());
                     line(header());
                     for t in categorical {
-                        for (level, _) in t.seen.iter().enumerate().filter(|(_, &s)| s) {
+                        for (code, _) in t.seen.iter().enumerate().filter(|(_, &s)| s) {
                             let values: Vec<f64> =
-                                (0..k).map(|c| t.prob[c].get(level).copied().unwrap_or(f64::NAN)).collect();
-                            line(by_class(&format!("{} = {level}", col(t.col)), &values));
+                                (0..k).map(|c| t.prob[c].get(code).copied().unwrap_or(f64::NAN)).collect();
+                            line(by_class(&format!("{} = {}", col(t.col), level(t.col, code)), &values));
                         }
                     }
                 }
@@ -519,7 +566,8 @@ fn moments(x: &[f64], w: &[f64], p: usize, j: usize) -> (f64, f64) {
     (mean, var)
 }
 
-fn cholesky(a: &[f64], p: usize) -> Option<Vec<f64>> {
+fn cholesky(a: &[f64], reference: &[f64]) -> Option<Vec<f64>> {
+    let p = reference.len();
     let mut l = vec![0.0; p * p];
     for i in 0..p {
         for j in 0..=i {
@@ -527,7 +575,7 @@ fn cholesky(a: &[f64], p: usize) -> Option<Vec<f64>> {
             if i == j {
                 let d = a[i * p + i] - s;
                 // A pivot this far below its diagonal is rank deficiency.
-                if d.is_nan() || d <= 1e-10 * a[i * p + i] {
+                if d.is_nan() || d <= 1e-10 * a[i * p + i].max(reference[i]) {
                     return None;
                 }
                 l[i * p + i] = d.sqrt();
@@ -656,19 +704,30 @@ fn fit_discriminant(
                         .zip(&pooled)
                         .map(|(s, s_pooled)| ((1.0 - lambda) * s + lambda * s_pooled * total) / denom)
                         .collect();
-                    let mut cov = shrink(&mixed, p, params.rda_gamma);
-                    floor_diag(&mut cov);
-                    cov
+                    shrink(&mixed, p, params.rda_gamma)
                 })
             })
             .collect()
     };
 
-    let mut reason = floored.then(|| "a column has no within-class variance; its variance was floored".to_string());
+    let mut reason = (floored && kind == ClassifierKind::Lda)
+        .then(|| "a column has no within-class variance; its variance was floored".to_string());
+    // Pivots are judged against the pooled variance too, so that rounding noise
+    // in a column constant within one class does not count as variance.
+    let reference: Vec<f64> = (0..p).map(|j| pooled[j * p + j].max(floor[j])).collect();
     let mut chol: Option<Vec<Vec<f64>>> = covariances
         .iter()
-        .map(|cov| cov.as_ref().map_or(Some(Vec::new()), |c| cholesky(c, p)))
+        .map(|cov| cov.as_ref().map_or(Some(Vec::new()), |c| cholesky(c, &reference)))
         .collect();
+    if chol.is_none() && kind == ClassifierKind::Rda {
+        let bad = covariances
+            .iter()
+            .position(|cov| cov.as_ref().is_some_and(|c| cholesky(c, &reference).is_none()))
+            .unwrap_or(0);
+        return Err(format!(
+            "singular covariance for class index {bad}; raise rda_gamma or rda_lambda"
+        ));
+    }
     if chol.is_none() {
         let mut diag = shrink(&pooled, p, 0.0);
         for a in 0..p {
@@ -679,14 +738,22 @@ fn fit_discriminant(
             }
         }
         floor_diag(&mut diag);
-        let l = cholesky(&diag, p).ok_or("singular covariance, also on its diagonal")?;
+        let l = cholesky(&diag, &reference).ok_or("singular covariance, also on its diagonal")?;
         chol = Some(class_w.iter().map(|&cw| if cw > 0.0 { l.clone() } else { Vec::new() }).collect());
         reason = Some("singular covariance; used diagonal LDA".into());
         shrinkage = None;
     }
     let priors = class_w.iter().map(|cw| cw / total).collect();
     Ok((
-        ClassifierFit::Discriminant { priors, center, scale, means, chol: chol.unwrap_or_default(), shrinkage },
+        ClassifierFit::Discriminant {
+            priors,
+            center,
+            scale,
+            means,
+            chol: chol.unwrap_or_default(),
+            shrinkage,
+            rda: (kind == ClassifierKind::Rda).then_some((params.rda_lambda, params.rda_gamma)),
+        },
         reason,
     ))
 }
@@ -775,7 +842,8 @@ fn fit_ordinal(
     };
     let mut value = objective(&theta);
     let (mut iterations, mut converged) = (0, false);
-    while iterations < 100 && !converged {
+    let mut stalled = false;
+    while iterations < 100 && !converged && !stalled {
         iterations += 1;
         let mut grad = vec![0.0; dim];
         let mut hess = nalgebra::DMatrix::<f64>::zeros(dim, dim);
@@ -829,7 +897,7 @@ fn fit_ordinal(
             length *= 0.5;
             if length < 1e-8 {
                 converged = step.amax() < 1e-6;
-                iterations = 100;
+                stalled = true;
                 break;
             }
         }
@@ -837,7 +905,8 @@ fn fit_ordinal(
     let coef: Vec<f64> = (0..p).map(|j| theta[cuts + j] / sd[j]).collect();
     let shift: f64 = coef.iter().zip(&mean).map(|(b, m)| b * m).sum();
     let thresholds = theta[..cuts].iter().map(|t| t + shift).collect();
-    Ok(ClassifierFit::Ordinal { thresholds, coef, converged, iterations, nll: value })
+    let nll = value - 0.5 * l2 * theta[cuts..].iter().map(|b| b * b).sum::<f64>();
+    Ok(ClassifierFit::Ordinal { thresholds, coef, converged, iterations, nll })
 }
 
 /// Missing values add no term, at fit and at predict time.
@@ -935,7 +1004,13 @@ fn fit_naive_bayes(
     if model.cols.is_empty() {
         return Err("no varying leaf column".into());
     }
-    Ok(ClassifierFit::NaiveBayes { priors, gaussian, categorical })
+    Ok(ClassifierFit::NaiveBayes {
+        priors,
+        gaussian,
+        categorical,
+        smoothing: alpha,
+        var_smoothing: params.bayes_var_smoothing,
+    })
 }
 
 /// `None` when every class has zero likelihood.
