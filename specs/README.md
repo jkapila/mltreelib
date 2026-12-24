@@ -65,7 +65,7 @@ Ordered by what unblocks the most work and what the local benchmark says is wort
 
 | Order | Spec | Phases | Why |
 |---:|---|---:|---|
-| 3 | **28** Phase 2 (0 and 1 landed) | 3 | The Cubist committee; `ModelForest` skeleton, bagging and random forest are built. The local board shows `ModelTree(all)` at 715.9 regression Elo against ranger's 1700.6. The tree is under-ensembled on regression, and bagging is the direct fix. This is the largest measured improvement available |
+| 3 | **28** Phase 2 | 1 | The Cubist committee. Phases 0 and 1 (`ModelForest` bagging and random forest) are built; their effect on the board's regression Elo (`ModelTree(all)` 715.9 against ranger's 1700.6) is not measured yet |
 | 4 | **25** Decision 11 | **Completed** | Remove the remaining sklearn `get_params` from `python/mltreelib/_controls.py` and `crates/mltreelib-py/src/lib.rs`. Replaced with `.config()` |
 
 ### Tier 2 — The remaining families
