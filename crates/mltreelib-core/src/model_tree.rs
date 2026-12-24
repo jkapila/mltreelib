@@ -2966,6 +2966,27 @@ impl ModelTree {
         Ok(out)
     }
 
+    /// The warning for categorical columns with more levels in a leaf than it
+    /// gives terms to, or `None`.
+    pub fn pooled_level_warning(&self) -> Option<String> {
+        use crate::leaf_encoding::{TermLevel, MAX_LEAF_LEVELS};
+        let mut columns: Vec<&str> = self
+            .leaves()
+            .iter()
+            .filter_map(|(leaf, _)| leaf.encoding.as_ref())
+            .flat_map(|e| e.terms.iter().filter(|t| t.level == TermLevel::Other))
+            .map(|t| self.col_names[t.col].as_str())
+            .collect();
+        columns.sort_unstable();
+        columns.dedup();
+        (!columns.is_empty()).then(|| {
+            format!(
+                "categorical column(s) {} have more than {MAX_LEAF_LEVELS} levels in a leaf; the rarest share one '[other]' term",
+                columns.join(", ")
+            )
+        })
+    }
+
     /// Names of the columns a leaf model reads: the data columns, then one per
     /// categorical term (`colour[blue]`).
     pub fn leaf_col_names(&self, leaf: &LeafModel) -> Vec<String> {
@@ -3886,7 +3907,7 @@ impl ModelTree {
         let mut converged = if linear_leaves.is_empty() || linear_leaves.values().any(Option::is_none) {
             None
         } else { Some(linear_leaves.values().all(|s| s.as_ref().unwrap().converged)) };
-        let mut warnings = Vec::new();
+        let mut warnings: Vec<String> = self.pooled_level_warning().into_iter().collect();
         for (idx, ok) in self.reachable().into_iter().enumerate() {
             if !ok {
                 continue;

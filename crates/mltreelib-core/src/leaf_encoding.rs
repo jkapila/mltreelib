@@ -18,7 +18,7 @@ use crate::encode::{CountEncoder, MEstimatorEncoder, SumEncoder, TargetEncoder, 
 use crate::leaf::{fit_leaf_model_unchecked, LeafControl, LeafNaNote, LeafNaPolicy};
 use crate::node_stats::{LeafModel, LinearModel};
 
-/// Levels of one column a leaf gives their own term before the rest pool into `other`.
+/// Most terms one column gets in a leaf; the rarest levels past it pool into `other`.
 pub const MAX_LEAF_LEVELS: usize = 50;
 /// Smoothing of `leaf_encoding="target"`, in rows.
 const TARGET_SMOOTHING: f64 = 10.0;
@@ -277,14 +277,12 @@ fn encode_column(
     // Most support first, ties to the lowest code.
     let mut ranked: Vec<usize> = (0..seen.len()).collect();
     ranked.sort_by(|&a, &b| seen[b].1.total_cmp(&seen[a].1).then(a.cmp(&b)));
-    let min_support = std::env::var("MLT_POOL").ok().and_then(|v| v.parse().ok()).unwrap_or(0usize);
-    let mut own: Vec<bool> = seen.iter().map(|s| s.2 >= min_support).collect();
-    for &i in ranked.iter().skip(MAX_LEAF_LEVELS) {
-        own[i] = false;
-    }
-    // A single rare level is not a pool.
-    if own.iter().filter(|&&o| !o).count() == 1 && seen.len() <= MAX_LEAF_LEVELS {
-        own.iter_mut().for_each(|o| *o = true);
+    // Past the cap, the rarest levels share one term.
+    let mut own = vec![true; seen.len()];
+    if seen.len() > MAX_LEAF_LEVELS {
+        for &i in &ranked[MAX_LEAF_LEVELS - 1..] {
+            own[i] = false;
+        }
     }
     // Groups in term order: each kept level, then the pool, then missing.
     let mut groups: Vec<(TermLevel, f64)> = (0..seen.len())
@@ -493,6 +491,14 @@ pub(crate) fn fit_encoded(
         .map(|&s| monotone.get(s).copied().unwrap_or(0))
         .collect();
     inner.monotone = Vec::new();
+    // Indicator-like terms keep their 0/1 scale, so the penalty acts on the
+    // contrast itself and shrinks a rarely seen level the most. Scaling them to
+    // unit variance would shrink it the least.
+    inner.raw_cols = if scheme.per_level() {
+        (0..m).filter(|&d| source[d] >= width).collect()
+    } else {
+        Vec::new()
+    };
     if let Some(groups) = &mut inner.groups {
         for group in groups.iter_mut() {
             if group.kind == crate::solver::groups::GroupKind::CoefficientGroup {

@@ -706,6 +706,8 @@ pub(crate) struct LeafLinearProblem<'a> {
     pub group_l2: f64,
     /// Fit linear-type solvers on centred, unit-variance columns and report original units.
     pub standardize: bool,
+    /// Columns of `chosen` (by data index) that are never rescaled.
+    pub raw_cols: &'a [usize],
 }
 
 /// One leaf optimization problem routed through the unified solver entry.
@@ -1056,7 +1058,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             .and_then(|e| e.get("nb_alpha"))
             .copied();
         check_dispersion_support(initial_alpha, "nb_alpha", &view)?;
-        let std = problem.standardize.then(|| Standardization::fit(problem.cols, problem.w, problem.rows, problem.chosen));
+        let std = problem.standardize.then(|| Standardization::fit(problem.cols, problem.w, problem.rows, problem.chosen).keep_raw(problem.chosen, problem.raw_cols));
         let view = match &std { Some(s) => view.with_scaling(s.clone()), None => view };
         let result = crate::solver::problems::glm_extra::solve_penalized_negative_binomial(
             &view,
@@ -1213,7 +1215,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         });
     }
     let std = problem.standardize
-        .then(|| Standardization::fit(problem.cols, problem.w, problem.rows, problem.chosen));
+        .then(|| Standardization::fit(problem.cols, problem.w, problem.rows, problem.chosen).keep_raw(problem.chosen, problem.raw_cols));
     let back_matrix = std.as_ref().map(Standardization::back_matrix);
     let back = back_matrix.as_deref();
     let view = match &std {

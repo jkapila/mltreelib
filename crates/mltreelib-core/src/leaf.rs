@@ -570,6 +570,9 @@ pub struct LeafControl {
     /// Fit linear leaves on centred, unit-variance columns and report coefficients in
     /// original units; penalties then act on the standardized scale (default true).
     pub standardize: bool,
+    /// Positions of `chosen` that standardizing leaves as they are (the term
+    /// columns of a categorical encoding; set by the encoder).
+    pub raw_cols: Vec<usize>,
 }
 
 impl Default for LeafControl {
@@ -619,6 +622,7 @@ impl Default for LeafControl {
             groups: None,
             group_l2: 0.0,
             standardize: true,
+            raw_cols: Vec::new(),
         }
     }
 }
@@ -710,6 +714,7 @@ impl From<&crate::model_tree::ModelTreeParams> for LeafControl {
             groups: p.groups.clone(),
             group_l2: p.group_l2,
             standardize: p.standardize,
+            raw_cols: Vec::new(),
         }
     }
 }
@@ -1306,6 +1311,7 @@ pub(crate) fn fit_leaf_model_unchecked(
                     groups: control.groups.clone(),
                     group_l2: control.group_l2,
                     standardize: control.standardize,
+raw_cols: &control.raw_cols,
                 },
             ))
             .ok()?;
@@ -1530,6 +1536,7 @@ pub(crate) fn fit_leaf_model_unchecked(
                             &design_ctx.rows,
                             &design_ctx.chosen,
                         )
+                        .keep_raw(&design_ctx.chosen, &control.raw_cols)
                     });
                     let view = match &std {
                         Some(s) => view.with_scaling(s.clone()),
@@ -2228,6 +2235,7 @@ pub(crate) fn fit_leaf_model_unchecked(
                         groups: control.groups.clone(),
                         group_l2: control.group_l2,
                         standardize: control.standardize,
+raw_cols: &control.raw_cols,
                     }),
                 ) {
                     Ok(output) => {
@@ -2319,6 +2327,7 @@ pub(crate) fn fit_leaf_model_unchecked(
                             groups: control.groups.clone(),
                             group_l2: control.group_l2,
                             standardize: control.standardize,
+raw_cols: &control.raw_cols,
                         }),
                     ) {
                         if let Some(m2) = out.linear {

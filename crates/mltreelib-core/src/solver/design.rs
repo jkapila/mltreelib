@@ -92,6 +92,16 @@ impl Standardization {
         Self { center, scale }
     }
 
+    /// Leave the columns named in `raw` on their own scale.
+    pub fn keep_raw(mut self, chosen: &[usize], raw: &[usize]) -> Self {
+        for (k, c) in chosen.iter().enumerate() {
+            if raw.contains(c) {
+                (self.center[k], self.scale[k]) = (0.0, 1.0);
+            }
+        }
+        self
+    }
+
     /// Maps standardized-scale parameters back to original units, in place.
     ///
     /// `with_impute` means missing values were imputed (no indicator shift needed).
