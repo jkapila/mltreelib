@@ -102,6 +102,7 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 | B-57 | — | leaf options | `nb_alpha`/`beta_phi` on other families, and `l1`/constraints on quantile, Huber and beta leaves (constraints on NB), were silently ignored; now errors. `tau`, `huber_delta` on other families and expectile `l1` are still ignored | Fixed | ☑ | ☑ | Spec 27 |
 | B-58 | — | showcase benchmark | Regression showcase passed intercept index 0 in groups (crashed) and fed expectile predictions into the quantile crossing check | Fixed | ☑ | ☑ | Spec 27 |
 | B-59 | — | non_negative | `non_negative=True` on poisson, binomial, gamma and expectile linear leaves silently fits Gaussian NNLS (poisson and gamma give identical coefficients); it was also ignored on heteroscedastic leaves. Now an error that points to `leaf_monotone` | Fixed | ☑ | ☑ | Spec 27 |
+| B-60 | — | categorical columns | Linear, MARS and k-NN leaves read level codes as numbers, and codes and split ties followed row order, so row order changed predictions. Linear and k-NN leaves now encode (`leaf_encoding`, default contrasts); MARS leaves leave categorical columns out and warn; codes follow sorted names | Fixed | ☑ | ☑ | Spec 27 |
 
 New hunt findings become rows only after a reproduction or an independent check. A hunt finding becomes a row only after a reproduction or an independent check.
 

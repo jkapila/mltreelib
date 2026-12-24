@@ -128,10 +128,10 @@ The code below loads the registered dataset, records the target role, splits onc
 <!-- output -->
 ```text
 Train=53638; test=17880; test events=1573
-auc: 0.6278
+auc: 0.6279
 average_precision: 0.1366
 brier: 0.0783
-logloss: 0.2873
+logloss: 0.2872
 ```
 
 Look at ranking and probability error separately. ROC-AUC measures ordering between positive and negative encounters. Average precision summarizes precision-recall performance, which is useful when positives are uncommon. Brier score measures squared probability error; log loss penalizes confident mistakes. A low Brier score alone does not prove calibration or clinical usefulness.

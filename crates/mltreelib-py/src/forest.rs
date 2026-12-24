@@ -181,8 +181,8 @@ impl PyModelForest {
             .map_err(PyValueError::new_err)?;
         forest.options = self.template.params.clone();
         forest.set_metadata(&category_levels(&vocabs), class_labels.as_deref(), class_values.as_deref());
-        if let Some(member) = forest.members.iter().find(|m| m.pooled_level_warning().is_some()) {
-            warn_pooled_levels(py, member)?;
+        if let Some(member) = forest.members.iter().find(|m| !m.categorical_leaf_warnings().is_empty()) {
+            warn_categorical_leaves(py, member)?;
         }
         self.template.inner = Some(forest.members[0].clone());
         self.template.vocabs = vocabs;

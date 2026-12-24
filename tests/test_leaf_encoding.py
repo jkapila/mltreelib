@@ -179,3 +179,26 @@ def test_levels_past_the_cap_pool_with_a_warning():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         ModelTree(max_depth=0).fit(x[:40], y[:40], dtypes=["categorical"])
+
+
+def test_printed_splits_name_the_levels():
+    model = ModelTree(max_depth=1, min_rows=1, leaf="mean")
+    model.fit([["red"], ["red"], ["blue"], ["blue"]], [1.0, 1.0, 5.0, 5.0], dtypes=["categorical"])
+    text = model.summary()
+    assert "in {red}" in text or "in {blue}" in text
+
+
+def test_mars_leaf_names_the_categorical_columns_it_does_not_use(tmp_path):
+    rows = [[float(i % 10), ["red", "green", "blue"][i % 3]] for i in range(60)]
+    y = [r[0] + i % 3 for i, r in enumerate(rows)]
+    model = ModelTree(leaf="mars", max_depth=0)
+    with pytest.warns(UserWarning, match="do not use categorical column.*colour"):
+        model.fit(rows, y, dtypes=["numeric", "categorical"], col_names=["size", "colour"])
+    assert "do not use categorical column" in model.summary()
+    assert model.predict([[1.0, "red"]]) == model.predict([[1.0, None]])
+    only = ModelTree(leaf="mars", max_depth=0)
+    with pytest.warns(UserWarning):
+        only.fit([[r[1]] for r in rows], y, dtypes=["categorical"])
+    assert only.predict([["red"]])[0] == pytest.approx(sum(y) / len(y))
+    model.save(str(tmp_path / "m.bin"))
+    assert ModelTree.load(str(tmp_path / "m.bin")).predict(rows) == model.predict(rows)

@@ -167,7 +167,7 @@ print("Diagnostics:", tree_mob.split_diagnostics()[0])
 
 <!-- output -->
 ```text
-Split: {'col': 'score', 'threshold': 1.2910996796255607, 'missing_left': True, 'gain': 220.5410886390157, 'gate': {'test': 'mob', 'passed': True, 'p_value': 1.2e-41}}
+Split: {'col': 'score', 'threshold': 1.4787840730304547, 'missing_left': True, 'gain': 233.82038398801419, 'gate': {'test': 'mob', 'passed': True, 'p_value': 1.31e-21}}
 Diagnostics: None
 ```
 

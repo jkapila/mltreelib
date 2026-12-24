@@ -4236,8 +4236,8 @@ fn model_persistence_error(error: mltreelib_core::PersistenceError) -> PyErr {
     }
 }
 
-pub(crate) fn warn_pooled_levels(py: Python<'_>, tree: &ModelTree) -> PyResult<()> {
-    if let Some(message) = tree.pooled_level_warning() {
+pub(crate) fn warn_categorical_leaves(py: Python<'_>, tree: &ModelTree) -> PyResult<()> {
+    for message in tree.categorical_leaf_warnings() {
         let user_warning = py.import("builtins")?.getattr("UserWarning")?;
         py.import("warnings")?.call_method1("warn", (message, user_warning))?;
     }
@@ -5711,7 +5711,7 @@ impl PyModelTree {
         tree.category_levels = category_levels(&fit_vocabs);
         tree.class_labels = string_class_labels;
         tree.class_values = typed_class_values;
-        warn_pooled_levels(slf.py(), &tree)?;
+        warn_categorical_leaves(slf.py(), &tree)?;
 
         slf.dropped_indices = fit_dropped_indices;
         slf.dropped_names = fit_dropped_names;
@@ -5872,7 +5872,7 @@ impl PyModelTree {
             let t = new_tree.inner.as_mut().ok_or_else(|| PyValueError::new_err("ModelTree is not fitted"))?;
             t.retrain_weighted_named(&data_col_names, &coerced_x, &y_vec, &w_vec, ctrl)
                 .map_err(PyValueError::new_err)?;
-            warn_pooled_levels(slf.py(), t)?;
+            warn_categorical_leaves(slf.py(), t)?;
             Py::new(slf.py(), new_tree)
         } else {
             let (data_col_names, coerced_x, vocabs, ctrl) = {

@@ -90,6 +90,16 @@ m.predict([["paris", 1.5], ["london", 3.5]])
 
 Pair with `gain="deviance"` so split search maximizes deviance reduction under the family.
 
+## Categorical columns in regression leaves
+
+| `leaf` | What it does with a categorical column |
+|---|---|
+| `"linear"` | Encodes it per leaf (`leaf_encoding`, default treatment contrasts). |
+| `"knn"` | Encodes it per leaf with one indicator per level. |
+| `"mars"` | Does not use it, and `fit` warns with the column names. The tree can still split on it. |
+
+See [Categorical columns in linear leaves](../concepts/piecewise-linear-and-cubist.md#categorical-columns-in-linear-leaves).
+
 ## Classifier leaves
 
 For class labels, `leaf` also takes a classical classifier. It is fitted on the rows of each leaf, returns class probabilities through `predict_proba`, and works the same in `ModelStump`. Passing one of these names turns on `task="classification"`.

@@ -794,7 +794,7 @@ impl LeafControl {
             return Err("leaf_encoding='one_hot' is not identified next to an intercept without a penalty: set l2 > 0 or use 'contrast'".into());
         }
         if self.non_negative {
-            return Err("non_negative does not apply to categorical leaf columns (the sign would depend on the baseline); leave them out with leaf_features".into());
+            return Err("non_negative does not apply to categorical leaf columns (the sign would depend on the baseline)".into());
         }
         let monotone = self.effective_leaf_monotone();
         if let Some(c) = categorical.iter().find(|&&c| monotone.get(c).is_some_and(|&m| m != 0)) {

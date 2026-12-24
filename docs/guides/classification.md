@@ -177,6 +177,7 @@ Model Report: ModelTree Report
     - l2: 0.5
     - leaf: Linear
     - leaf_cols: All
+    - leaf_encoding: contrast
     - leaf_na_policy: DropFallback
     - leaf_solver: Auto
     - max_bins: 256
@@ -255,8 +256,8 @@ for leaf in ["prob", "linear", "ordinal_logit", "lda", "rda", "naive_bayes"]:
 leaf           depth  log loss  accuracy
 prob               0    0.4063    0.8593
 prob               2    0.3165    0.8799
-linear             0    0.3118    0.8675
-linear             2    0.2180    0.9212
+linear             0    0.3135    0.8676
+linear             2    0.2263    0.9189
 ordinal_logit      0    0.3429    0.8657
 ordinal_logit      2    0.2541    0.9205
 lda                0    0.3445    0.8624

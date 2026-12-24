@@ -15,7 +15,8 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::encode::{CountEncoder, MEstimatorEncoder, SumEncoder, TargetEncoder, WoEEncoder};
-use crate::leaf::{fit_leaf_model_unchecked, LeafControl, LeafNaNote, LeafNaPolicy};
+use crate::family::LeafFamily;
+use crate::leaf::{fit_leaf_model_unchecked, LeafControl, LeafNaNote, LeafNaPolicy, LeafSolver};
 use crate::node_stats::{LeafModel, LinearModel};
 
 /// Most terms one column gets in a leaf; the rarest levels past it pool into `other`.
@@ -454,6 +455,11 @@ pub(crate) fn fit_encoded(
             origin.push(position);
             continue;
         }
+        // MARS places no knot on a column with so few distinct values, and level
+        // codes are not numbers: MARS leaves leave categorical columns out.
+        if control.leaf == crate::leaf::LeafKind::Mars {
+            continue;
+        }
         let (mut column, terms) = encode_column(c, &cells, &ys, &ws, scheme, indicator);
         if let Some(treatments) = &control.treatments {
             column.one_arm = column
@@ -512,6 +518,15 @@ pub(crate) fn fit_encoded(
                     .collect();
             }
         }
+    }
+    // Term columns push a design past the column count at which "auto" turns
+    // iterative; least squares stays exact and faster on indicator columns.
+    if control.solver == LeafSolver::Auto
+        && control.family == LeafFamily::Gaussian
+        && control.group_l2 == 0.0
+        && control.groups.as_ref().is_none_or(Vec::is_empty)
+    {
+        inner.solver = LeafSolver::Irls;
     }
     let local: Vec<usize> = (0..rows.len()).collect();
     let active: Vec<usize> = (0..m).collect();

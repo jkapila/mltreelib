@@ -2935,14 +2935,17 @@ impl ModelTree {
         }
         let names = self.leaf_col_names(leaf);
         let name = |j: usize| names.get(j).cloned().unwrap_or_else(|| format!("x{j}"));
-        if let Some(e) = &leaf.encoding {
+        if let Some(message) = self.mars_categorical_warning() {
+            out.push_str(&format!("\n{message}\n"));
+        }
+        if let Some(e) = leaf.encoding.as_ref().filter(|e| !e.terms.is_empty()) {
             let baselines = e.baselines(&self.col_names, &self.category_levels);
             out.push_str(&format!("\nCategorical encoding: {}", e.scheme.name()));
             if !baselines.is_empty() {
                 out.push_str(&format!(" (baseline {})", baselines.join(", ")));
             }
             out.push('\n');
-            if e.scheme.uses_target() && !e.terms.is_empty() {
+            if e.scheme.uses_target() {
                 out.push_str("Columns marked '~' are built from the target: they have no valid standard error, t or p value.\n");
             }
         }
@@ -2985,6 +2988,33 @@ impl ModelTree {
                 columns.join(", ")
             )
         })
+    }
+
+    /// The warning naming the categorical columns that MARS leaves do not use,
+    /// or `None`.
+    pub fn mars_categorical_warning(&self) -> Option<String> {
+        if self.params.leaf != LeafKind::Mars {
+            return None;
+        }
+        let columns: Vec<&str> = self
+            .params
+            .dtypes
+            .iter()
+            .zip(&self.col_names)
+            .filter(|(&dtype, _)| dtype == ColType::Categorical)
+            .map(|(_, name)| name.as_str())
+            .collect();
+        (!columns.is_empty()).then(|| {
+            format!(
+                "MARS leaves do not use categorical column(s) {}; the tree can still split on them. Use leaf=\"linear\" to model them inside the leaf",
+                columns.join(", ")
+            )
+        })
+    }
+
+    /// Every warning about how leaf models treat categorical columns.
+    pub fn categorical_leaf_warnings(&self) -> Vec<String> {
+        self.pooled_level_warning().into_iter().chain(self.mars_categorical_warning()).collect()
     }
 
     /// Names of the columns a leaf model reads: the data columns, then one per
@@ -3907,7 +3937,7 @@ impl ModelTree {
         let mut converged = if linear_leaves.is_empty() || linear_leaves.values().any(Option::is_none) {
             None
         } else { Some(linear_leaves.values().all(|s| s.as_ref().unwrap().converged)) };
-        let mut warnings: Vec<String> = self.pooled_level_warning().into_iter().collect();
+        let mut warnings = self.categorical_leaf_warnings();
         for (idx, ok) in self.reachable().into_iter().enumerate() {
             if !ok {
                 continue;

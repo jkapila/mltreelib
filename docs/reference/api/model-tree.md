@@ -388,7 +388,7 @@ Return the 4-section ModelReport for this fitted ModelTree.
 ### ModelTree.retrain
 
 ```python
-retrain(self, /, x, y, control=None, w=None, mode='internal', leaf_features=None, retrain_cols=None, col_names=None, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, huber_delta=None, event=None, n_classes=None)
+retrain(self, /, x, y, control=None, w=None, mode='internal', leaf_features=None, retrain_cols=None, col_names=None, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, huber_delta=None, event=None, n_classes=None, leaf_encoding=None)
 ```
 
 Retrain all leaf models on new or existing data without altering tree topology or splits.
@@ -1031,7 +1031,7 @@ Return the explicitly configured growth options.
 ## LeafControl
 
 ```python
-class LeafControl(leaf='linear', leaf_family=None, leaf_solver=None, leaf_cols='all', l1=0.0, l2=0.5, leaf_digest=True, tau=0.5, huber_delta=1.345, expectile_tau=0.5, non_negative=False, non_negative_intercept=False, nb_alpha=None, beta_phi=None, group_l2=0.0, standardize=True, groups=None, leaf_features=None, leaf_monotone=None, monotone=None, mars_degree=1, mars_terms=10, mars_penalty=2.0, lda_shrinkage=None, rda_lambda=None, rda_gamma=None, bayes_smoothing=None, bayes_var_smoothing=None, tweedie_p=1.5, tobit_threshold=0.0, knn_k=5, knn_k_validity=5, knn_variant='uniform', knn_metric='euclidean', knn_gamma=None, knn_p=2.0, events=None, treatments=None, n_classes=None, shrinkage=0.0, max_classes=256, leaf_na_policy='drop_fallback', aft_dist='weibull', cure_fraction=None, spline_knots=3, *, family=None, solver=None)
+class LeafControl(leaf='linear', leaf_family=None, leaf_solver=None, leaf_cols='all', l1=0.0, l2=0.5, leaf_digest=True, tau=0.5, huber_delta=1.345, expectile_tau=0.5, non_negative=False, non_negative_intercept=False, nb_alpha=None, beta_phi=None, group_l2=0.0, standardize=True, groups=None, leaf_features=None, leaf_monotone=None, monotone=None, mars_degree=1, mars_terms=10, mars_penalty=2.0, lda_shrinkage=None, rda_lambda=None, rda_gamma=None, bayes_smoothing=None, bayes_var_smoothing=None, tweedie_p=1.5, tobit_threshold=0.0, knn_k=5, knn_k_validity=5, knn_variant='uniform', knn_metric='euclidean', knn_gamma=None, knn_p=2.0, events=None, treatments=None, n_classes=None, shrinkage=0.0, max_classes=256, leaf_na_policy='drop_fallback', aft_dist='weibull', cure_fraction=None, spline_knots=3, *, family=None, solver=None, leaf_encoding='contrast')
 ```
 
 Parameter controls for fitting leaf models independently of tree topology.
@@ -1074,7 +1074,7 @@ leaves fit different values than with `standardize=False`.
 ### LeafControl.with_params
 
 ```python
-with_params(self, /, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, leaf_features=None, leaf_monotone=None, mars_degree=None, mars_terms=None, mars_penalty=None, tweedie_p=None, tobit_threshold=None, lda_shrinkage=None, rda_lambda=None, rda_gamma=None, bayes_smoothing=None, bayes_var_smoothing=None)
+with_params(self, /, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, leaf_features=None, leaf_monotone=None, mars_degree=None, mars_terms=None, mars_penalty=None, tweedie_p=None, tobit_threshold=None, lda_shrinkage=None, rda_lambda=None, rda_gamma=None, bayes_smoothing=None, bayes_var_smoothing=None, leaf_encoding=None)
 ```
 
 ## QuantileCurves

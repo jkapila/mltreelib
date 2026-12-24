@@ -4,6 +4,11 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- **Breaking fix:** linear and k-NN leaves no longer read a categorical column's level codes as numbers. The new `leaf_encoding` parameter (default `"contrast"`, treatment contrasts; also `"one_hot"`, `"sum"`, `"target"`, `"m_estimate"`, `"count"`, `"woe"`) encodes it inside each leaf. Before, predictions depended on the row order of the training data. Default predictions change for every model with categorical columns and such leaves; saved models keep their old predictions. Unseen, absent and missing levels follow `leaf_na_policy`.
+- **Breaking fix:** string levels are now coded in sorted name order, not first-seen order, so row order no longer changes categorical splits. Splits and predictions of models with string columns can change, including unsupervised ones. A `cat_order` list of level codes refers to the new codes.
+- **Breaking:** MARS leaves no longer use categorical columns (they ignored most of them already, and read the rest as numbers). `fit` warns and names them.
+- Printed and Graphviz trees show level names in categorical splits.
+- **Breaking:** `leaf_monotone` and `non_negative` raise when the leaf model uses a categorical column.
 - Add `ModelForest`: bagging (`kind="bagging"`) and random forest (`kind="rf"`) over complete `ModelTree` members, for regression and binary or multiclass classification, with out-of-bag scores, parallel fitting and save/load. Members use `ModelTree` defaults except `split_eval="histogram"` (the Rust `ModelTreeParams` default stays `Fast`).
 - `col_sample` now applies to the MOB and ctree split searches too. They previously ignored it, so fits that set both can change.
 - Add classifier leaves for class labels (Spec 23): `leaf="ordinal_logit"`, `"ordinal_probit"`, `"lda"`, `"rda"` and `"naive_bayes"`, with the settings `lda_shrinkage`, `rda_lambda`, `rda_gamma`, `bayes_smoothing` and `bayes_var_smoothing`. They work in `ModelTree` and `ModelStump`; `predict_label` also works for three or more classes with them. `leaves()` returns their fitted parameters under `classifier`.
