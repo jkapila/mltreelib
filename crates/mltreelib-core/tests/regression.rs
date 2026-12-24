@@ -691,7 +691,7 @@ fn histogram_regression_preserves_missing_routing() {
 
 use mltreelib_core::solver::{
     asymmetric_weight, detect_quantile_crossings, pinball_loss, smoothed_pinball_loss,
-    solve_quantile_lbfgs, SmoothedQuantileObjective,
+    solve_quantile_mm, SmoothedQuantileObjective,
 };
 
 #[test]
@@ -780,7 +780,7 @@ fn test_smoothed_quantile_objective_gradient_conformance() {
 }
 
 #[test]
-fn test_solve_quantile_lbfgs_parameter_recovery() {
+fn test_solve_quantile_mm_parameter_recovery() {
     let mut x_dense = Vec::new();
     let mut y = Vec::new();
     // Planted model: y = 2.0 + 3.0 * x1 + uniform(-0.1, 0.1)
@@ -793,14 +793,14 @@ fn test_solve_quantile_lbfgs_parameter_recovery() {
     let design = DenseView::new(&x_dense, &y, None, true);
 
     // Median tau = 0.5
-    let sol_med = solve_quantile_lbfgs(&design, 0.5, 1e-4, 1e-5, 250, 1e-7, None)
+    let sol_med = solve_quantile_mm(&design, 0.5, 1e-5, 500, 1e-10)
         .expect("L-BFGS solve failed");
     assert_eq!(sol_med.len(), 2);
     assert!((sol_med[0] - 2.0).abs() < 0.15, "Intercept recovery failed: {}", sol_med[0]);
     assert!((sol_med[1] - 3.0).abs() < 0.15, "Slope recovery failed: {}", sol_med[1]);
 
     // Upper quantile tau = 0.9 should have a higher intercept than median
-    let sol_hi = solve_quantile_lbfgs(&design, 0.9, 1e-4, 1e-5, 250, 1e-7, None)
+    let sol_hi = solve_quantile_mm(&design, 0.9, 1e-5, 500, 1e-10)
         .expect("L-BFGS solve failed");
     assert!(
         sol_hi[0] >= sol_med[0] - 0.01,
@@ -1000,7 +1000,7 @@ fn test_huber_regression_outlier_resistance() {
 
     let view = DenseView::new(&x_mat, &y_vec, None, true);
 
-    let result = solve_huber_regression(&view, 1.345, 1e-4, 30, 200, 1e-5)
+    let result = solve_huber_regression(&view, 1.345, 1e-4, 500, 1e-9)
         .expect("Huber regression should solve cleanly on contaminated data");
 
     assert!(result.converged, "Huber regression should converge");

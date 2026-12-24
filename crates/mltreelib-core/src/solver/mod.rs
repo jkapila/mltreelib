@@ -46,7 +46,7 @@ pub use normal::solve_normal;
 pub use oct::{fit_optimal_tree, OptimalTreeNode, OptimalTreeResult};
 pub use problems::{
     asymmetric_weight, detect_quantile_crossings, group_l2_norm, group_lasso_penalty,
-    group_soft_threshold, pinball_loss, smoothed_pinball_loss, solve_quantile_lbfgs,
+    group_soft_threshold, pinball_loss, smoothed_pinball_loss, enforce_quantile_order, solve_quantile_mm,
     sparse_group_lasso_penalty, QuantileCrossingReport, RegressionProblemKind,
     SmoothedQuantileObjective,
 };
@@ -817,14 +817,12 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             .and_then(|e| e.get("tau"))
             .copied()
             .unwrap_or(0.5);
-        let (solution, status) = crate::solver::problems::quantile::solve_quantile_lbfgs_report(
+        let (solution, status) = crate::solver::problems::quantile::solve_quantile_mm_report(
             &view,
             tau,
-            1e-4,
             problem.l2,
-            250,
-            1e-7,
-            None,
+            500,
+            1e-10,
         )?;
         if !solution.iter().all(|value| value.is_finite())
             || (0..view.n_rows()).any(|i| !view.eval_row(i, &solution).is_finite())
@@ -893,9 +891,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             &view,
             delta,
             problem.l2,
-            15,
-            60,
-            1e-4,
+            500,
+            1e-9,
         )?;
         let solution = result.coefficients;
         if !solution.iter().all(|value| value.is_finite())
