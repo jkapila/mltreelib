@@ -71,6 +71,7 @@ from mltreelib._core import (
 )
 from mltreelib._warnings import LeafExtrapolationWarning, UnstableAPIWarning
 from mltreelib.components import ComponentModel, ComponentResult
+from mltreelib.forest import ModelForest
 from mltreelib.metrics_report import MetricsReport, survival_threshold, uplift_threshold
 from mltreelib.models import (
     AnomalyModel,
@@ -163,6 +164,7 @@ __all__ = [
     "MarsRegressor",
     "Metrics",
     "MetricsReport",
+    "ModelForest",
     "ModelReport",
     "ModelStump",
     "ModelTree",
