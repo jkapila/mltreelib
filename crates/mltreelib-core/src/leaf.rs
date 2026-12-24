@@ -1051,7 +1051,9 @@ pub fn fit_leaf_model(
     if control.leaf == LeafKind::Linear {
         crate::solver::check_group_family(control.family, control.groups.as_deref(), control.group_l2)?;
     }
-    Ok(fit_leaf_model_unchecked(cols, y, w, rows, path, active, control))
+    let mut leaf = fit_leaf_model_unchecked(cols, y, w, rows, path, active, control);
+    leaf.record_ranges(cols, w, rows);
+    Ok(leaf)
 }
 
 fn fit_leaf_model_unchecked(
@@ -1499,6 +1501,7 @@ fn fit_leaf_model_unchecked(
             leaf_problem_type: leaf_problem_type.clone(),
             na_fallback: None,
             na_notes,
+            col_ranges: Vec::new(),
         };
     }
 
@@ -1757,6 +1760,7 @@ fn fit_leaf_model_unchecked(
             leaf_problem_type: leaf_problem_type.clone(),
             na_fallback: None,
             na_notes: Vec::new(),
+            col_ranges: Vec::new(),
         };
     }
 
@@ -1859,6 +1863,7 @@ fn fit_leaf_model_unchecked(
             leaf_problem_type: leaf_problem_type.clone(),
             na_fallback: None,
             na_notes: Vec::new(),
+            col_ranges: Vec::new(),
         };
     }
 
@@ -1924,6 +1929,7 @@ fn fit_leaf_model_unchecked(
             leaf_problem_type: leaf_problem_type.clone(),
             na_fallback: None,
             na_notes: Vec::new(),
+            col_ranges: Vec::new(),
         };
     }
 
@@ -1971,6 +1977,7 @@ fn fit_leaf_model_unchecked(
             leaf_problem_type: leaf_problem_type.clone(),
             na_fallback: None,
             na_notes: Vec::new(),
+            col_ranges: Vec::new(),
         };
     }
 
@@ -2004,6 +2011,7 @@ fn fit_leaf_model_unchecked(
             leaf_problem_type: leaf_problem_type.clone(),
             na_fallback: None,
             na_notes: Vec::new(),
+            col_ranges: Vec::new(),
         };
     }
     let mut na_fallback: Option<NaFallback> = None;
@@ -2291,6 +2299,7 @@ fn fit_leaf_model_unchecked(
         leaf_problem_type: leaf_problem_type.clone(),
         na_fallback,
         na_notes,
+        col_ranges: Vec::new(),
     }
 }
 
@@ -2349,6 +2358,7 @@ impl<'a> Grower<'a> {
     /// Fit the leaf model for a node's rows.
     pub(crate) fn make_leaf(&self, rows: &[usize], path: &[usize]) -> LeafModel {
         let mut leaf = self.fit_leaf(rows, path, self.params.leaf_digest);
+        leaf.record_ranges(self.cols, self.w, rows);
         if let Some(target_vecs) = self.target_vectors {
             if let Some(first) = target_vecs.first() {
                 let dim = first.len();

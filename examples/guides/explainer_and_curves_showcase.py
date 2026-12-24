@@ -94,7 +94,7 @@ def main():
         f"  Audit check (telescoping sum): {check_sum:.4f} (diff = {abs(check_sum - bd['prediction']):.2e})"
     )
 
-    # 4. Exact TreeSHAP local attribution
+    # 4. TreeSHAP attribution is experimental: right for mean leaves, wrong for linear ones (Spec 39).
     sh = tree.shapley(sample_row)
     print("-" * 50)
     print(

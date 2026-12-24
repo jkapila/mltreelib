@@ -32,6 +32,7 @@ use std::time::Instant;
 use crate::criteria::GainFn;
 use crate::family::LeafFamily;
 use crate::gate::{GateNote, SplitTest};
+use crate::extrapolation::column_ranges;
 use crate::leaf::{fit_leaf_model, LeafCols, LeafKind};
 pub use crate::leaf::{LeafControl, LeafNaPolicy, LeafSolver};
 use crate::node_stats::{FrameStats, LeafModel};
@@ -631,6 +632,9 @@ pub struct ModelTree {
     pub trace: Vec<String>,
     /// Training memory for nearest-neighbor adjustments.
     pub training_memory: Option<TrainingMemory>,
+    /// Training range of every column (empty in older snapshots).
+    #[serde(default)]
+    pub(crate) col_ranges: Vec<crate::extrapolation::ColRange>,
 }
 
 impl ModelTree {
@@ -1229,6 +1233,7 @@ impl ModelTree {
             fast_interactions,
             trace,
             training_memory: None,
+            col_ranges: column_ranges(&cols, &wv, 0..yv.len(), 0..d),
         };
         tree.assign_leaf_ids();
 
@@ -1602,6 +1607,7 @@ impl ModelTree {
         }
         self.col_names = data_col_names.to_vec();
         self.active_cols = active_cols;
+        self.col_ranges = column_ranges(&cols, &wv, 0..yv.len(), 0..data_col_names.len());
 
         if !control.monotone.is_empty() {
             self.params.monotone.clone_from(&control.monotone);
@@ -1751,7 +1757,7 @@ impl ModelTree {
     /// Root-reachable membership per node index. After cost pruning the
     /// arena keeps the orphaned subtree nodes; introspection walks the
     /// live tree only (arena order preserved).
-    fn reachable(&self) -> Vec<bool> {
+    pub(crate) fn reachable(&self) -> Vec<bool> {
         let mut seen = vec![false; self.nodes.len()];
         let mut stack = vec![self.root];
         while let Some(i) = stack.pop() {
@@ -1768,7 +1774,7 @@ impl ModelTree {
     }
 
     /// Leaf node index a row lands in (shared walk with `predict`).
-    fn leaf_index(&self, row: &[Option<f64>]) -> usize {
+    pub(crate) fn leaf_index(&self, row: &[Option<f64>]) -> usize {
         let mut node = self.root;
         while let (Some(sp), Some(l), Some(r)) = (
             &self.nodes[node].split,
@@ -1820,15 +1826,29 @@ impl ModelTree {
 
     /// Predict for row-major `x`. NAs never block a prediction.
     pub fn predict(&self, x: &[Vec<Option<f64>>]) -> Vec<f64> {
-        x.iter()
-            .map(|row| {
-                let node = &self.nodes[self.leaf_index(row)];
-                node.leaf
-                    .as_ref()
-                    .expect("tree invariant: leaf holds a model")
-                    .predict(row)
-            })
-            .collect()
+        self.predict_routed(x).map(|(pred, _)| pred).collect()
+    }
+
+    /// Each row's prediction with the node that scored it.
+    fn predict_routed<'a>(
+        &'a self,
+        x: &'a [Vec<Option<f64>>],
+    ) -> impl Iterator<Item = (f64, usize)> + 'a {
+        x.iter().map(|row| {
+            let idx = self.leaf_index(row);
+            let leaf = self.nodes[idx]
+                .leaf
+                .as_ref()
+                .expect("tree invariant: leaf holds a model");
+            (leaf.predict(row), idx)
+        })
+    }
+
+    /// `predict` plus the extrapolation warning text, routing each row once.
+    pub fn predict_checked(&self, x: &[Vec<Option<f64>>]) -> (Vec<f64>, Option<String>) {
+        let (preds, nodes): (Vec<f64>, Vec<usize>) = self.predict_routed(x).unzip();
+        let warning = self.extrapolation_warning_at(x, &preds, |i| nodes[i]);
+        (preds, warning)
     }
 
     /// Predict multi-dimensional vector targets for row-major `x` (when trained on vector targets).

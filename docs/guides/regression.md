@@ -586,6 +586,32 @@ The left panel summarizes error with RMSE. The right panel shows prediction minu
 
 Use `summary()` and `leaf_summary(i)` to inspect support and coefficients, and `splits()` to review named feature conditions. Category conditions can display internal codes. Keep that mapping available before showing a rule to a reviewer.
 
+### Check predictions far from the leaf's data
+
+A linear leaf extrapolates. `predict` never clips the value. It emits one `LeafExtrapolationWarning` per call when a prediction is farther from the leaf's target mean than the leaf's target range. The warning names up to three worst rows and the column outside the leaf's training range. It applies to regression `response` and `adjusted` predictions. The linear tree of section 2 raises it on one test diamond:
+
+<!-- run -->
+```python
+import warnings
+
+from mltreelib import LeafExtrapolationWarning
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always", LeafExtrapolationWarning)
+    trees["linear"].predict(test)
+print(caught[0].message)
+```
+
+<!-- output -->
+```text
+1 of 2000 predictions are far from their leaf's training targets (distance from the target mean is more than the target range).
+  row 1683, leaf 8: prediction -3118.91; 566 leaf rows with targets 2530 to 6962.
+    Column 'z' = 0; the leaf saw 3.74 to 4.38, all training data 1.53 to 6.43. The part past the leaf's range contributes -14204.5.
+Predictions are unchanged; check these rows.
+```
+
+That row records `z = 0`, which no diamond has. Check the record before you use its price. Silence the warning with `warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)`. A warning does not prove that a prediction is wrong, and a quiet call does not prove that it is right. Snapshots saved by older versions warn without naming a column.
+
 **Next:** repeat the comparison on synthetic data with raw category labels and 15% missing numeric inputs, because the real training columns used so far had no missing values.
 
 ## 4. Repeat the comparison with missing inputs

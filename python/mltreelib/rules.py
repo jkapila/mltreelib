@@ -15,6 +15,7 @@ from mltreelib._core import rules_oner as _rules_oner
 from mltreelib._core import rules_zeror as _rules_zeror
 from mltreelib._model_inputs import _numeric_rows
 from mltreelib._tables import to_rows
+from mltreelib._warnings import quiet_predict
 from mltreelib.data.split import train_test_split
 from mltreelib.report import ModelReport, build_report
 
@@ -398,7 +399,7 @@ class RuleExplanation:
         """Fidelity of the rules on other rows (for example held-out rows)."""
         rows = _numeric_rows(x)
         pred = _labels(self.rules.predict(rows), self.binary)
-        truth = [float(v) for v in self.model.predict(x)]
+        truth = [float(v) for v in quiet_predict(self.model, x)]
         if self.classes is not None:  # rules work on class indices
             truth = [float(self.classes.index(v)) if v in self.classes else -1.0 for v in truth]
         return _fidelity(pred, truth, self.task == "classification")[0]
@@ -430,7 +431,7 @@ def explain_rules(
 
     rows, names = to_rows(x)
     dense = _numeric_rows(x)
-    preds = [float(v) for v in model.predict(x)]
+    preds = [float(v) for v in quiet_predict(model, x)]
     if not preds or len(preds) != len(dense):
         raise ValueError("model.predict must return one value per row of x.")
     resolved = _resolve_task(preds, task)
@@ -520,7 +521,7 @@ def rule_ladder(
         fid = (
             None
             if m._tree is None
-            else _fidelity(_labels(m.predict(xe), binary), m._tree.predict(xe), clf)[0]
+            else _fidelity(_labels(m.predict(xe), binary), quiet_predict(m._tree, xe), clf)[0]
         )
         out.append(
             {

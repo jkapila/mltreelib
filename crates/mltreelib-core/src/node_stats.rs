@@ -855,6 +855,9 @@ pub struct LeafModel {
     /// Missing-value warnings raised while fitting this leaf.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub na_notes: Vec<crate::leaf::LeafNaNote>,
+    /// Training range of each column the leaf model reads (empty in older snapshots).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub col_ranges: Vec<crate::extrapolation::ColRange>,
 }
 
 impl LeafModel {

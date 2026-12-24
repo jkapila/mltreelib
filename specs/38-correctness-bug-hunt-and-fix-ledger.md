@@ -93,6 +93,9 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 | B-48 | — | grouped CCD | `solver="auto"` with group controls could fit Gaussian loss for a non-Gaussian linear leaf; it now raises an error | Fixed | ☐ | ☑ | |
 | B-49 | — | Tobit scale | Tobit linear leaves fix sigma at 1. Estimate sigma as a future option. With target noise about 5, 15 of 298 fits reported convergence at an objective 2–14 units worse than the true maximum; 2 of 300 failed to fit. The 1e-12 CDF floor is a likely cause. v0.4.22 behaves the same. | Open | ☐ | ☐ | |
 | B-50 | — | deep trees | `extract_rules` can crash near depth 1200; saving rejects depth above 512. Both also occur in v0.4.22 with large integer `max_depth`. Ordinary data reached depth 66 at most. | Open | ☐ | ☐ | |
+| B-51 | — | Shapley | `shapley` and Shapley importance are wrong for linear, MARS and k-NN leaves; they now warn that they are experimental (Spec 39) | Open | ☐ | ☑ | |
+| B-52 | — | Shapley, oblique | `shapley` was wrong with oblique splits; the Python API now raises ValueError; the Rust core still returns them (correct values: Spec 39) | Fixed | ☑ | ☑ | |
+| B-53 | — | rules, oblique | `extract_rules` returned rules that disagreed with `predict` for oblique splits; the Python API now raises ValueError, the Rust core does not | Fixed | ☑ | ☑ | |
 
 New hunt findings become rows only after a reproduction or an independent check. A hunt finding becomes a row only after a reproduction or an independent check.
 

@@ -109,6 +109,9 @@ feature_importance(self, /, method='gain', x=None, y=None, metric=None, n_repeat
 Feature importance — supports `"gain"` (default, rpart split gain share),
 `"shapley"` (mean absolute TreeSHAP over rows), or `"permutation"` (score degradation).
 
+Experimental for `"shapley"`: it emits `UnstableAPIWarning`, is wrong for linear,
+MARS and k-NN leaves, and raises ValueError for oblique splits.
+
 ### ModelTree.fit
 
 ```python
@@ -242,14 +245,21 @@ predict(self, /, x, kind='response', times=None, neighbors=None, cause=None, *, 
 ```
 
 Predict with flexible output kinds:
-kind="response" (default): expected value / class / median survival time.
-kind="proba": class probabilities ((N, C) matrix for Softmax, 1D float list for Binomial/Probit).
-kind="dist": (mean, std) location-scale tuples for Heteroscedastic.
-kind="survival": S(t) survival curve over times grid.
-kind="hazard": Lambda(t) cumulative hazard curve over times grid.
-kind="cif": F_c(t) cumulative incidence function for cause over times grid.
-kind="risk": predicted risk score (higher score = shorter expected survival / higher risk).
-kind="leaf_id": integer leaf ID per row.
+  kind="response" (default): expected value / class / median survival time.
+  kind="proba": class probabilities ((N, C) matrix for Softmax, 1D float list for Binomial/Probit).
+  kind="dist": (mean, std) location-scale tuples for Heteroscedastic.
+  kind="survival": S(t) survival curve over times grid.
+  kind="hazard": Lambda(t) cumulative hazard curve over times grid.
+  kind="cif": F_c(t) cumulative incidence function for cause over times grid.
+  kind="risk": predicted risk score (higher score = shorter expected survival / higher risk).
+  kind="leaf_id": integer leaf ID per row.
+
+Regression "response" and "adjusted" predictions can emit one
+`LeafExtrapolationWarning` per call: a row is flagged when a linear or MARS
+leaf predicts farther from the leaf's target mean than the leaf's target
+range (a k-NN response stays within the leaf's target range). The message names up to three worst rows and the column that lies
+outside the leaf's training range. Predictions are never changed or clipped.
+Silence it with `warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)`.
 
 ### ModelTree.predict_adjusted
 
@@ -391,8 +401,11 @@ Save the fitted model to a UTF-8 JSON file.
 shapley(self, /, row)
 ```
 
-Exact TreeSHAP feature attributions for a single row prediction:
-efficiency invariant: `base_value + \sum values == prediction`.
+Experimental: TreeSHAP feature attributions for a single row prediction.
+
+The values are wrong for leaves whose value depends on the row (linear,
+MARS, k-NN); every call emits `UnstableAPIWarning`. Trees with oblique
+splits raise ValueError.
 
 ### ModelTree.split_diagnostics
 
@@ -628,14 +641,21 @@ predict(self, *args, **kwargs)
 ```
 
 Predict with flexible output kinds:
-kind="response" (default): expected value / class / median survival time.
-kind="proba": class probabilities ((N, C) matrix for Softmax, 1D float list for Binomial/Probit).
-kind="dist": (mean, std) location-scale tuples for Heteroscedastic.
-kind="survival": S(t) survival curve over times grid.
-kind="hazard": Lambda(t) cumulative hazard curve over times grid.
-kind="cif": F_c(t) cumulative incidence function for cause over times grid.
-kind="risk": predicted risk score (higher score = shorter expected survival / higher risk).
-kind="leaf_id": integer leaf ID per row.
+  kind="response" (default): expected value / class / median survival time.
+  kind="proba": class probabilities ((N, C) matrix for Softmax, 1D float list for Binomial/Probit).
+  kind="dist": (mean, std) location-scale tuples for Heteroscedastic.
+  kind="survival": S(t) survival curve over times grid.
+  kind="hazard": Lambda(t) cumulative hazard curve over times grid.
+  kind="cif": F_c(t) cumulative incidence function for cause over times grid.
+  kind="risk": predicted risk score (higher score = shorter expected survival / higher risk).
+  kind="leaf_id": integer leaf ID per row.
+
+Regression "response" and "adjusted" predictions can emit one
+`LeafExtrapolationWarning` per call: a row is flagged when a linear or MARS
+leaf predicts farther from the leaf's target mean than the leaf's target
+range (a k-NN response stays within the leaf's target range). The message names up to three worst rows and the column that lies
+outside the leaf's training range. Predictions are never changed or clipped.
+Silence it with `warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)`.
 
 ### ModelStump.predict_adjusted
 

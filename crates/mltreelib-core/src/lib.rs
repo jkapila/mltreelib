@@ -15,6 +15,7 @@ pub mod cluster;
 pub mod criteria;
 pub mod ctree;
 pub mod encode;
+pub mod extrapolation;
 pub mod family;
 pub mod frame;
 pub mod gate;

@@ -3970,6 +3970,42 @@ pub struct PyModelTree {
     dropped_names: Vec<String>,
 }
 
+/// Raise the category `name` from `mltreelib._warnings` at the caller's line.
+fn emit_warning(py: Python<'_>, name: &str, msg: String) -> PyResult<()> {
+    let category = py.import("mltreelib._warnings")?.getattr(name)?;
+    py.import("warnings")?.call_method1("warn", (msg, category))?;
+    Ok(())
+}
+
+/// Predict-only warning for rows far outside their leaf's targets; values are untouched.
+fn warn_extrapolation(
+    py: Python<'_>,
+    tree: &ModelTree,
+    x: &[Vec<Option<f64>>],
+    preds: &[f64],
+) -> PyResult<()> {
+    match tree.extrapolation_warning(x, preds) {
+        Some(msg) => emit_warning(py, "LeafExtrapolationWarning", msg),
+        None => Ok(()),
+    }
+}
+
+/// TreeSHAP is wrong for oblique splits (refused) and row-dependent leaves (warned).
+fn check_shapley(py: Python<'_>, tree: &ModelTree) -> PyResult<()> {
+    if tree.has_oblique_splits() {
+        return Err(PyValueError::new_err(
+            "Shapley values are wrong for trees with oblique splits and are not supported (Spec 39).",
+        ));
+    }
+    emit_warning(
+        py,
+        "UnstableAPIWarning",
+        "Shapley values are experimental. They are wrong for leaves whose value depends on \
+         the row (linear, MARS, k-NN) and for oblique splits (Spec 39)."
+            .to_string(),
+    )
+}
+
 impl PyModelTree {
     fn tree(&self) -> PyResult<&ModelTree> {
         self.inner
@@ -5739,6 +5775,13 @@ impl PyModelTree {
     ///   kind="cif": F_c(t) cumulative incidence function for cause over times grid.
     ///   kind="risk": predicted risk score (higher score = shorter expected survival / higher risk).
     ///   kind="leaf_id": integer leaf ID per row.
+    ///
+    /// Regression "response" and "adjusted" predictions can emit one
+    /// `LeafExtrapolationWarning` per call: a row is flagged when a linear or MARS
+    /// leaf predicts farther from the leaf's target mean than the leaf's target
+    /// range (a k-NN response stays within the leaf's target range). The message names up to three worst rows and the column that lies
+    /// outside the leaf's training range. Predictions are never changed or clipped.
+    /// Silence it with `warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)`.
     #[pyo3(signature = (
         x, kind = "response", times = None, neighbors = None, cause = None,
         *, coverage = None, alpha = None, threshold = 0.5, on_missing_columns = "warn"
@@ -5873,9 +5916,15 @@ impl PyModelTree {
                     }
                 }
                 let preds = if let Some(k) = neighbors {
-                    t.predict_adjusted(&x, k)
+                    let preds = t.predict_adjusted(&x, k);
+                    warn_extrapolation(py, t, &x, &preds)?;
+                    preds
                 } else {
-                    t.predict(&x)
+                    let (preds, warning) = t.predict_checked(&x);
+                    if let Some(msg) = warning {
+                        emit_warning(py, "LeafExtrapolationWarning", msg)?;
+                    }
+                    preds
                 };
                 preds.into_py_any(py)
             }
@@ -5916,7 +5965,11 @@ impl PyModelTree {
                     ints.into_py_any(py)
                 }
             }
-            "adjusted" => t.predict_adjusted(&x, neighbors.unwrap_or(5)).into_py_any(py),
+            "adjusted" => {
+                let preds = t.predict_adjusted(&x, neighbors.unwrap_or(5));
+                warn_extrapolation(py, t, &x, &preds)?;
+                preds.into_py_any(py)
+            }
             "interval" => {
                 if coverage.is_some() && alpha.is_some() {
                     return Err(PyValueError::new_err("Supply either coverage or alpha"));
@@ -6178,6 +6231,7 @@ impl PyModelTree {
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
         let t = self.tree()?;
         let preds = t.predict_adjusted(&x, neighbors);
+        warn_extrapolation(py, t, &x, &preds)?;
         preds.into_py_any(py)
     }
 
@@ -6216,6 +6270,11 @@ impl PyModelTree {
             None => None,
         };
         let t = self.tree()?;
+        if t.has_oblique_splits() {
+            return Err(PyValueError::new_err(
+                "extract_rules does not support oblique splits: the rules would not match predict (Spec 39).",
+            ));
+        }
         let ruleset = t.extract_rules(
             x_coerced.as_deref(),
             y.as_deref(),
@@ -6809,9 +6868,13 @@ impl PyModelTree {
 
     /// Feature importance — supports `"gain"` (default, rpart split gain share),
     /// `"shapley"` (mean absolute TreeSHAP over rows), or `"permutation"` (score degradation).
+    ///
+    /// Experimental for `"shapley"`: it emits `UnstableAPIWarning`, is wrong for linear,
+    /// MARS and k-NN leaves, and raises ValueError for oblique splits.
     #[pyo3(signature = (method="gain", x=None, y=None, metric=None, n_repeats=None, seed=None))]
     fn feature_importance(
         &self,
+        py: Python<'_>,
         method: &str,
         x: Option<Vec<Vec<Option<f64>>>>,
         y: Option<Vec<Option<f64>>>,
@@ -6824,6 +6887,7 @@ impl PyModelTree {
             "gain" => Ok(t.feature_importances()),
             "shapley" => {
                 let x_data = x.ok_or_else(|| PyValueError::new_err("feature_importance(method='shapley') requires x"))?;
+                check_shapley(py, t)?;
                 Ok(t.shapley_importance(&x_data))
             }
             "permutation" => {
@@ -6854,10 +6918,14 @@ impl PyModelTree {
             .map_err(PyValueError::new_err)
     }
 
-    /// Exact TreeSHAP feature attributions for a single row prediction:
-    /// efficiency invariant: `base_value + \sum values == prediction`.
+    /// Experimental: TreeSHAP feature attributions for a single row prediction.
+    ///
+    /// The values are wrong for leaves whose value depends on the row (linear,
+    /// MARS, k-NN); every call emits `UnstableAPIWarning`. Trees with oblique
+    /// splits raise ValueError.
     fn shapley(&self, py: Python<'_>, row: Vec<Option<Bound<'_, PyAny>>>) -> PyResult<Py<PyDict>> {
         let t = self.tree()?;
+        check_shapley(py, t)?;
         let mut vocabs = self.vocabs.clone();
         let coerced = coerce_rows(vec![row], &self.params.dtypes, &mut vocabs, false)?;
         let row_f64 = coerced.into_iter().next().unwrap_or_default();
