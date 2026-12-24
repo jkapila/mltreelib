@@ -1,6 +1,7 @@
 import pickle
 import random
 import warnings
+from typing import Any
 
 import pytest
 from mltreelib import LeafExtrapolationWarning, ModelForest, ModelTree
@@ -8,7 +9,7 @@ from mltreelib import LeafExtrapolationWarning, ModelForest, ModelTree
 DTYPES = ["numeric", "categorical", "numeric"]
 
 
-def data(n=300, seed=0) -> tuple[list[list], list[float]]:
+def data(n=300, seed=0) -> tuple[list[list[Any]], list[float]]:
     rng = random.Random(seed)
     x = [
         [rng.uniform(-3, 3), rng.choice("abc"), rng.uniform(0, 1) if i % 9 else None]
