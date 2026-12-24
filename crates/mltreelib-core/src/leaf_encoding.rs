@@ -501,7 +501,8 @@ pub(crate) fn fit_encoded(
     // Indicator-like terms keep their 0/1 scale, so the penalty acts on the
     // contrast itself and shrinks a rarely seen level the most. Scaling them to
     // unit variance would shrink it the least.
-    inner.raw_cols = if scheme.per_level() {
+    // k-NN reads this as "keep tied neighbours".
+    inner.raw_cols = if scheme.per_level() || control.leaf == crate::leaf::LeafKind::Knn {
         (0..m).filter(|&d| source[d] >= width).collect()
     } else {
         Vec::new()

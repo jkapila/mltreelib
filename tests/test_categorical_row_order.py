@@ -91,3 +91,20 @@ def test_row_order_and_level_names_do_not_change_predictions(name, depth):
     # Renaming reverses the sorted order, hence every level code.
     renamed = [[a, {"a": "s", "b": "r", "c": "q", "d": "p"}[c]] for a, c in x]
     assert _predictions(renamed, y, 2, **params) == pytest.approx(first, rel=1e-6, abs=1e-9)
+
+
+@pytest.mark.parametrize("variant", ["uniform_knn", "distance_knn", "dwknn"])
+def test_knn_leaf_on_a_categorical_column_alone_keeps_tied_neighbours(variant):
+    r = random.Random(3)
+    rows = [["abc"[i % 3]] for i in range(300)]
+    y = [{"a": 1.0, "b": 5.0, "c": 9.0}[row[0]] + r.gauss(0, 2) for row in rows]
+
+    def run(seed):
+        order = list(range(len(y)))
+        random.Random(seed).shuffle(order)
+        model = ModelTree(leaf=variant, max_depth=0)
+        model.fit([rows[i] for i in order], [y[i] for i in order], dtypes=["categorical"])
+        return model.predict([["a"], ["b"], ["c"]])
+
+    first = run(0)
+    assert all(run(seed) == pytest.approx(first, rel=1e-10) for seed in range(1, 5))

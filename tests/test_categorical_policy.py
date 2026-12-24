@@ -149,10 +149,18 @@ def test_tree_wrappers_and_gains_use_the_column(name):
 @pytest.mark.parametrize("leaf", sorted(IGNORING_LEAVES))
 def test_one_warning_per_fit_for_forests_and_retrain(leaf):
     y = Y if leaf == "mars" else YB
-    for model in (M.ModelStump(leaf=leaf), ModelTree(leaf=leaf, max_depth=2)):
+    x = _x(NAMINGS[0])
+    tree = ModelTree(leaf=leaf, max_depth=2)
+    fits = [
+        lambda: M.ModelStump(leaf=leaf).fit(x, y, dtypes=DTYPES, col_names=NAMES),
+        lambda: tree.fit(x, y, dtypes=DTYPES, col_names=NAMES),
+        lambda: tree.retrain(x, y),
+        lambda: M.ModelForest(n_estimators=5, leaf=leaf).fit(x, y, dtypes=DTYPES, col_names=NAMES),
+    ]
+    for fit in fits:
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            model.fit(_x(NAMINGS[0]), y, dtypes=DTYPES, col_names=NAMES)
+            fit()
         assert sum(NOT_YET in str(w.message) for w in caught) == 1
 
 
@@ -174,6 +182,19 @@ COMPONENT = re.findall(
     (ROOT / "crates" / "mltreelib-py" / "src" / "component.rs").read_text(),
     re.MULTILINE,
 )
+
+
+def test_core_clustering_tree_refuses_categories_as_its_only_input():
+    text = [[c] for c in "ab" * 30]
+    _refuses(lambda: M.PredictiveClusteringTree().fit(text, col_names=["colour"]))
+    _refuses(lambda: M.PredictiveClusteringTree().fit([[c] for c in (0, 1) * 30], col_names=["colour"], dtypes=["categorical"]))
+
+
+@pytest.mark.parametrize("family", ["aft"])
+def test_aft_leaf_uses_the_column_inside_the_leaf(family):
+    out = _same_under_renaming(lambda n: ModelTree(leaf="linear", leaf_family=family, max_depth=0, events=EVENTS)
+                               .fit(_x(n), Y, dtypes=DTYPES).predict(_query(n), kind="risk"))
+    assert len({round(v, 6) for v in out}) == 3
 
 
 @pytest.mark.parametrize("kind", ANOMALY)
@@ -207,7 +228,7 @@ def test_every_cluster_kind_uses_or_refuses(kind):
 
 
 def test_component_kinds_are_listed():
-    assert {"pca", "svd", "whitening", "ica", "nmf", "fa"} <= set(COMPONENT)
+    assert {"pca", "truncated_svd", "whitening", "fastica", "nmf", "factor_analysis"} <= set(COMPONENT)
 
 
 @pytest.mark.parametrize("kind", COMPONENT)
@@ -215,7 +236,7 @@ def test_every_component_kind_refuses(kind):
     _text_and_declared(lambda x, d: M.ComponentModel(kind=kind).fit(x, dtypes=d))
 
 
-@pytest.mark.parametrize("kind", ["c50", "zeror", "oner"])
+@pytest.mark.parametrize("kind", [M.RuleModel().kind, *_BASELINES])
 def test_every_rule_kind_refuses(kind):
     _text_and_declared(lambda x, d: M.RuleModel(kind=kind).fit(x, YB, dtypes=d))
 

@@ -365,6 +365,9 @@ pub struct LeafKnnModel {
     /// Original training row IDs stored in this leaf.
     #[serde(default)]
     pub row_indices: Vec<usize>,
+    /// Set for encoded categorical columns, where many rows sit at one distance.
+    #[serde(default)]
+    pub keep_ties: bool,
 }
 
 /// Single nearest-neighbor contribution for query inspection.
@@ -375,6 +378,12 @@ pub struct KnnNeighbor {
     pub distance: f64,
     pub target: f64,
     pub weight: f64,
+}
+
+/// `k` widened to every neighbour at the same distance as the k-th, so that
+/// row order does not choose among them.
+fn with_ties(sorted: &[(usize, f64)], k: usize) -> usize {
+    k + sorted[k..].iter().take_while(|d| d.1 == sorted[k - 1].1).count()
 }
 
 /// Query-level k-NN explanation showing neighbors and exact aggregation.
@@ -404,6 +413,7 @@ impl LeafKnnModel {
         p: f64,
         family: LeafFamily,
         n_classes: usize,
+        keep_ties: bool,
     ) -> Self {
         let n_samples = rows.len();
         let n_feats = chosen_cols.len();
@@ -501,6 +511,7 @@ impl LeafKnnModel {
                     dists.push((j, d));
                 }
                 dists.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+                let kv = if keep_ties { with_ties(&dists, kv) } else { kv };
                 let top_kv = &dists[..kv];
 
                 // 1. Neighbor Compactness: mean distance to top_kv neighbors
@@ -547,6 +558,7 @@ impl LeafKnnModel {
             fallback_probs,
             n_classes: n_classes.max(2),
             row_indices: rows.to_vec(),
+            keep_ties,
         }
     }
 
@@ -574,14 +586,15 @@ impl LeafKnnModel {
         dists.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
 
         let eff_k = self.k.min(n_samples);
-        let top_k = &dists[..eff_k];
+        let used = if self.keep_ties { with_ties(&dists, eff_k) } else { eff_k };
+        let top_k = &dists[..used];
 
         let gamma = self.gamma.unwrap_or_else(|| {
             let med_d = top_k[eff_k / 2].1;
             1.0 / (med_d + 1e-4)
         });
 
-        let mut neighbors = Vec::with_capacity(eff_k);
+        let mut neighbors = Vec::with_capacity(used);
         let mut sum_weights = 0.0;
         for &(idx, d) in top_k {
             let obs_w = self.weights[idx].max(1e-6);

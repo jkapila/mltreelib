@@ -8198,7 +8198,7 @@ impl PyPredictiveClusteringTree {
         target_names: Option<Vec<String>>,
     ) -> PyResult<()> {
         let n_cols = x.first().map(|r| r.len()).unwrap_or(0);
-        let names = match col_names {
+        let names: Vec<String> = match col_names {
             Some(n) => n,
             None => (0..n_cols).map(|i| format!("col_{}", i)).collect(),
         };
@@ -8223,6 +8223,16 @@ impl PyPredictiveClusteringTree {
                 })
                 .collect(),
         };
+        // Without y the targets are the numeric columns; level codes are not numbers.
+        if y.as_ref().is_none_or(Vec::is_empty)
+            && !resolved_dtypes.is_empty()
+            && resolved_dtypes.iter().all(|&d| d == ColType::Categorical)
+        {
+            return Err(not_implemented(
+                "PredictiveClusteringTree without y and with no numeric column",
+                column_name(Some(&names), 0),
+            ));
+        }
 
         let mut vocabs = Vec::new();
         let coerced = coerce_rows(x, &resolved_dtypes, &mut vocabs, true)?;

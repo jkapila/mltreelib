@@ -2106,6 +2106,7 @@ raw_cols: &control.raw_cols,
             control.knn_p,
             family,
             n_classes,
+            !control.raw_cols.is_empty(),
         );
         return LeafModel {
             stats,
