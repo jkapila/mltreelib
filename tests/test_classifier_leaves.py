@@ -82,7 +82,7 @@ def test_categorical_columns():
     assert nb.predict_proba([["a", None]])[0] > 0.7
     lda = ModelStump(leaf="lda").fit(rows, y, **kinds)
     assert "Categorical columns not used by this leaf: x0" in lda.summary()
-    assert any("not used" in w for w in lda.report().to_dict()["diagnostics"]["warnings"])
+    assert any("x0 are not currently implemented for lda" in w for w in lda.report().to_dict()["diagnostics"]["warnings"])
     with pytest.raises(ValueError, match="no varying numeric"):
         ModelStump(leaf="lda").fit([[r[0]] for r in rows], y, dtypes=["categorical"])
 

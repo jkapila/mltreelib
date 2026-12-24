@@ -2935,7 +2935,7 @@ impl ModelTree {
         }
         let names = self.leaf_col_names(leaf);
         let name = |j: usize| names.get(j).cloned().unwrap_or_else(|| format!("x{j}"));
-        if let Some(message) = self.mars_categorical_warning() {
+        if let Some(message) = self.ignored_categorical_warning().filter(|_| self.params.leaf == LeafKind::Mars) {
             out.push_str(&format!("\n{message}\n"));
         }
         if let Some(e) = leaf.encoding.as_ref().filter(|e| !e.terms.is_empty()) {
@@ -2990,12 +2990,15 @@ impl ModelTree {
         })
     }
 
-    /// The warning naming the categorical columns that MARS leaves do not use,
-    /// or `None`.
-    pub fn mars_categorical_warning(&self) -> Option<String> {
-        if self.params.leaf != LeafKind::Mars {
-            return None;
-        }
+    /// The warning naming the categorical columns that MARS, ordinal and
+    /// discriminant leaves do not use yet, or `None`.
+    pub fn ignored_categorical_warning(&self) -> Option<String> {
+        use crate::leaf_classical::ClassifierKind;
+        let leaf = match self.params.leaf {
+            LeafKind::Mars => "mars",
+            LeafKind::Classifier(kind) if kind != ClassifierKind::NaiveBayes => kind.name(),
+            _ => return None,
+        };
         let columns: Vec<&str> = self
             .params
             .dtypes
@@ -3006,7 +3009,7 @@ impl ModelTree {
             .collect();
         (!columns.is_empty()).then(|| {
             format!(
-                "MARS leaves do not use categorical column(s) {}; the tree can still split on them. Use leaf=\"linear\" to model them inside the leaf",
+                "categorical column(s) {} are not currently implemented for {leaf} leaves and are not used inside them; the tree can still split on them",
                 columns.join(", ")
             )
         })
@@ -3014,7 +3017,7 @@ impl ModelTree {
 
     /// Every warning about how leaf models treat categorical columns.
     pub fn categorical_leaf_warnings(&self) -> Vec<String> {
-        self.pooled_level_warning().into_iter().chain(self.mars_categorical_warning()).collect()
+        self.pooled_level_warning().into_iter().chain(self.ignored_categorical_warning()).collect()
     }
 
     /// Names of the columns a leaf model reads: the data columns, then one per
@@ -3964,13 +3967,6 @@ impl ModelTree {
                     }
                     for note in &leaf.na_notes {
                         warnings.push(format!("Leaf {leaf_id}: {}", note.text(&self.col_names)));
-                    }
-                    if !model.skipped_categorical.is_empty() {
-                        warnings.push(format!(
-                            "Leaf {leaf_id}: {} categorical column(s) are not used by {} leaves",
-                            model.skipped_categorical.len(),
-                            model.kind.name()
-                        ));
                     }
                 }
             }

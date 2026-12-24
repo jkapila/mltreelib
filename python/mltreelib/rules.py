@@ -13,7 +13,7 @@ from mltreelib._core import ModelTree as _CoreModelTree
 from mltreelib._core import RuleSet as _CoreRuleSet
 from mltreelib._core import rules_oner as _rules_oner
 from mltreelib._core import rules_zeror as _rules_zeror
-from mltreelib._model_inputs import _numeric_rows
+from mltreelib._model_inputs import _numeric_rows, _refuse_categorical
 from mltreelib._tables import to_rows
 from mltreelib._warnings import quiet_predict
 from mltreelib.data.split import train_test_split
@@ -44,7 +44,10 @@ class RuleResult:
 
 
 class RuleModel:
-    """Unified Rule-Set Extraction and Pruning Model.
+    """Categorical columns: not currently implemented for a feature matrix
+    (``kind="oner"`` takes integer codes named in ``categorical``).
+
+    Unified Rule-Set Extraction and Pruning Model.
 
     Extracts, simplifies, and prunes transparent modular IF-THEN rules from decision trees
     using Quinlan's pessimistic error bound.
@@ -124,8 +127,16 @@ class RuleModel:
         x: Sequence[Sequence[Any]] | _CoreModelTree,
         y: Sequence[float] | None = None,
         col_names: Sequence[str] | None = None,
+        dtypes: Sequence[str] | None = None,
     ) -> RuleModel:
-        """Fit rule set on training data (X, y) or extract rules from an existing tree."""
+        """Fit rule set on training data (X, y) or extract rules from an existing tree.
+
+        Categorical columns in a feature matrix, by text or by `dtypes`, are not
+        currently implemented; `kind="oner"` takes integer codes named in
+        `categorical`. An existing tree keeps its own handling.
+        """
+        if not hasattr(x, "extract_rules"):
+            _refuse_categorical(f"RuleModel(kind='{self.kind}')", x, col_names, dtypes)
         if self.kind in _BASELINES:
             return self._fit_baseline(x, y, col_names)
         if hasattr(x, "extract_rules"):

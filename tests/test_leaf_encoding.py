@@ -191,9 +191,9 @@ def test_mars_leaf_names_the_categorical_columns_it_does_not_use(tmp_path):
     rows = [[float(i % 10), ["red", "green", "blue"][i % 3]] for i in range(60)]
     y = [float(i % 10 + i % 3) for i in range(60)]
     model = ModelTree(leaf="mars", max_depth=0)
-    with pytest.warns(UserWarning, match="do not use categorical column.*colour"):
+    with pytest.warns(UserWarning, match="colour are not currently implemented for mars"):
         model.fit(rows, y, dtypes=["numeric", "categorical"], col_names=["size", "colour"])
-    assert "do not use categorical column" in model.summary()
+    assert "colour are not currently implemented for mars" in model.summary()
     assert model.predict([[1.0, "red"]]) == model.predict([[1.0, None]])
     only = ModelTree(leaf="mars", max_depth=0)
     with pytest.warns(UserWarning):

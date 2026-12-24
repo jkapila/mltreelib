@@ -7481,6 +7481,7 @@ impl PyGritBot {
     }
 }
 
+/// Categorical columns: used as groups.
 #[pyclass(name = "DensityEstimationTree")]
 pub struct PyDensityEstimationTree {
     inner: mltreelib_core::anomaly::det::DensityEstimationTree,
@@ -7586,6 +7587,7 @@ impl PyDensityEstimationTree {
     }
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "ExtendedIsolationTree")]
 pub struct PyExtendedIsolationTree {
     inner: mltreelib_core::anomaly::eif_tree::ExtendedIsolationTree,
@@ -7679,6 +7681,11 @@ impl PyExtendedIsolationTree {
                 .collect(),
         };
 
+        // The forest cuts on values, so level codes would decide the scores.
+        if let Some(col) = resolved_dtypes.iter().position(|&d| d == ColType::Categorical) {
+            return Err(not_implemented("ExtendedIsolationTree", column_name(Some(&names), col)));
+        }
+
         let mut vocabs = Vec::new();
         let coerced = coerce_rows(x, &resolved_dtypes, &mut vocabs, true)?;
         self.vocabs = vocabs;
@@ -7724,6 +7731,49 @@ fn numeric_row(row: Vec<Option<f64>>) -> Vec<f64> {
         .collect()
 }
 
+fn not_implemented(method: &str, name: String) -> PyErr {
+    PyValueError::new_err(format!(
+        "{method}: categorical column '{name}' is not currently implemented; encode it first or use a kind that accepts categories"
+    ))
+}
+
+fn column_name(col_names: Option<&[String]>, col: usize) -> String {
+    col_names.and_then(|n| n.get(col).cloned()).unwrap_or_else(|| format!("x{col}"))
+}
+
+/// Extract a numeric input for `method`, naming the column when a declared
+/// categorical column or a text cell is what stands in the way.
+fn numeric_input<'py, T: for<'a> pyo3::FromPyObject<'a, 'py>>(
+    method: &str,
+    x: &Bound<'py, PyAny>,
+    col_names: Option<&[String]>,
+    dtypes: Option<&[String]>,
+) -> PyResult<T> {
+    let declared = dtypes.and_then(|d| {
+        d.iter().position(|s| matches!(s.to_lowercase().as_str(), "cat" | "categorical"))
+    });
+    if let Some(col) = declared {
+        return Err(not_implemented(method, column_name(col_names, col)));
+    }
+    x.extract::<T>().map_err(Into::into).or_else(|error: PyErr| {
+        for row in x.try_iter()? {
+            let row = row?;
+            let text = |cell: &Bound<'py, PyAny>| cell.is_instance_of::<pyo3::types::PyString>();
+            if text(&row) {
+                return Err(not_implemented(method, column_name(col_names, 0)));
+            }
+            if let Ok(cells) = row.try_iter() {
+                for (col, cell) in cells.enumerate() {
+                    if text(&cell?) {
+                        return Err(not_implemented(method, column_name(col_names, col)));
+                    }
+                }
+            }
+        }
+        Err(error)
+    })
+}
+
 fn numeric_rows(data: Vec<Vec<Option<f64>>>) -> PyResult<Vec<Vec<f64>>> {
     if let Some(first) = data.first() {
         if first.is_empty() || data.iter().any(|row| row.len() != first.len()) {
@@ -7742,6 +7792,7 @@ fn check_numeric_width(data: &[Vec<Option<f64>>], width: usize) -> PyResult<()> 
     Ok(())
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "HalfSpaceTree")]
 pub struct PyHalfSpaceTree {
     inner: mltreelib_core::anomaly::hs_tree::HalfSpaceTree,
@@ -7769,7 +7820,8 @@ impl PyHalfSpaceTree {
         }
     }
 
-    fn fit(&mut self, data: Vec<Vec<Option<f64>>>) -> PyResult<()> {
+    fn fit(&mut self, data: &Bound<'_, PyAny>) -> PyResult<()> {
+        let data: Vec<Vec<Option<f64>>> = numeric_input("HalfSpaceTree", data, None, None)?;
         self.inner.fit(&numeric_rows(data)?);
         Ok(())
     }
@@ -7796,6 +7848,7 @@ impl PyHalfSpaceTree {
     }
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "RandomCutTree")]
 pub struct PyRandomCutTree {
     inner: mltreelib_core::anomaly::rc_tree::RandomCutTree,
@@ -7822,7 +7875,8 @@ impl PyRandomCutTree {
         }
     }
 
-    fn fit(&mut self, data: Vec<Vec<Option<f64>>>) -> PyResult<()> {
+    fn fit(&mut self, data: &Bound<'_, PyAny>) -> PyResult<()> {
+        let data: Vec<Vec<Option<f64>>> = numeric_input("RandomCutTree", data, None, None)?;
         self.inner.fit(&numeric_rows(data)?);
         Ok(())
     }
@@ -7837,6 +7891,7 @@ impl PyRandomCutTree {
     }
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "ActiveAnomalyTree")]
 pub struct PyActiveAnomalyTree {
     inner: mltreelib_core::anomaly::aad_tree::ActiveAnomalyTree,
@@ -7864,7 +7919,8 @@ impl PyActiveAnomalyTree {
         }
     }
 
-    fn fit(&mut self, data: Vec<Vec<Option<f64>>>) -> PyResult<()> {
+    fn fit(&mut self, data: &Bound<'_, PyAny>) -> PyResult<()> {
+        let data: Vec<Vec<Option<f64>>> = numeric_input("ActiveAnomalyTree", data, None, None)?;
         self.inner.fit(&numeric_rows(data)?);
         Ok(())
     }
@@ -7892,6 +7948,7 @@ impl PyActiveAnomalyTree {
     }
 }
 
+/// Categorical columns: integer symbol ids are used; text is not currently implemented.
 #[pyclass(name = "ContextAnomalyTree")]
 pub struct PyContextAnomalyTree {
     inner: mltreelib_core::anomaly::context_tree::ContextAnomalyTree,
@@ -7918,7 +7975,8 @@ impl PyContextAnomalyTree {
         }
     }
 
-    fn fit(&mut self, sequences: Vec<Vec<Option<u64>>>) -> PyResult<()> {
+    fn fit(&mut self, sequences: &Bound<'_, PyAny>) -> PyResult<()> {
+        let sequences: Vec<Vec<Option<u64>>> = numeric_input("ContextAnomalyTree", sequences, None, None)?;
         self.inner.fit_with_gaps(&sequences);
         Ok(())
     }
@@ -7937,6 +7995,7 @@ impl PyContextAnomalyTree {
     }
 }
 
+/// Categorical columns: used: each level combination is its own group.
 #[pyclass(name = "TrieKNN")]
 pub struct PyTrieKnn {
     inner: mltreelib_core::trie_knn::TrieKnn,
@@ -8077,6 +8136,7 @@ impl PyTrieKnn {
     }
 }
 
+/// Categorical columns: used as split groups.
 #[pyclass(name = "PredictiveClusteringTree")]
 pub struct PyPredictiveClusteringTree {
     inner: mltreelib_core::cluster::PredictiveClusteringTree,
@@ -8227,6 +8287,7 @@ impl PyPredictiveClusteringTree {
     }
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "CLTree")]
 pub struct PyClTree {
     inner: mltreelib_core::cluster::ClTree,
@@ -8252,7 +8313,8 @@ impl PyClTree {
     }
 
     #[pyo3(signature = (data, col_names=None))]
-    fn fit(&mut self, data: Vec<Vec<Option<f64>>>, col_names: Option<Vec<String>>) -> PyResult<()> {
+    fn fit(&mut self, data: &Bound<'_, PyAny>, col_names: Option<Vec<String>>) -> PyResult<()> {
+        let data: Vec<Vec<Option<f64>>> = numeric_input("CLTree", data, col_names.as_deref(), None)?;
         self.inner.fit(&numeric_rows(data)?, col_names.as_deref());
         Ok(())
     }
@@ -8274,6 +8336,7 @@ impl PyClTree {
     }
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "HDBSCAN")]
 pub struct PyHdbscanTree {
     inner: mltreelib_core::cluster::HdbscanTree,
@@ -8339,7 +8402,8 @@ impl PyHdbscanTree {
         Ok(PyHdbscanTree { inner })
     }
 
-    fn fit(&mut self, data: Vec<Vec<Option<f64>>>) -> PyResult<()> {
+    fn fit(&mut self, data: &Bound<'_, PyAny>) -> PyResult<()> {
+        let data: Vec<Vec<Option<f64>>> = numeric_input("HDBSCAN", data, None, None)?;
         self.inner.fit(&numeric_rows(data)?);
         Ok(())
     }
@@ -8385,6 +8449,7 @@ impl PyHdbscanTree {
     }
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "UnsupervisedRandomForest")]
 pub struct PyUnsupervisedProximityForest {
     inner: mltreelib_core::cluster::UnsupervisedProximityForest,
@@ -8440,7 +8505,8 @@ impl PyUnsupervisedProximityForest {
     }
 
     #[pyo3(signature = (data, n_clusters=2))]
-    fn fit(&mut self, data: Vec<Vec<Option<f64>>>, n_clusters: usize) -> PyResult<()> {
+    fn fit(&mut self, data: &Bound<'_, PyAny>, n_clusters: usize) -> PyResult<()> {
+        let data: Vec<Vec<Option<f64>>> = numeric_input("UnsupervisedProximityForest", data, None, None)?;
         self.inner.fit(&numeric_rows(data)?, n_clusters);
         Ok(())
     }
@@ -8489,6 +8555,7 @@ impl PyUnsupervisedProximityForest {
 }
 
 /// Multivariate Adaptive Regression Splines (MARS / Friedman 1991, `earth` compatible).
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "MarsRegressor")]
 pub struct PyMarsRegressor {
     inner: mltreelib_core::mars::MarsRegressor,
@@ -8550,13 +8617,15 @@ impl PyMarsRegressor {
         Ok(PyMarsRegressor { inner: reg })
     }
 
-    #[pyo3(signature = (x, y, sample_weights = None))]
+    #[pyo3(signature = (x, y, sample_weights = None, dtypes = None))]
     fn fit(
         &mut self,
-        x: Vec<Vec<f64>>,
+        x: &Bound<'_, PyAny>,
         y: Vec<f64>,
         sample_weights: Option<Vec<f64>>,
+        dtypes: Option<Vec<String>>,
     ) -> PyResult<()> {
+        let x: Vec<Vec<f64>> = numeric_input("MarsRegressor", x, None, dtypes.as_deref())?;
         self.inner
             .fit_weighted(&x, &y, sample_weights.as_deref())
             .map_err(PyValueError::new_err)
@@ -8612,6 +8681,7 @@ impl PyMarsRegressor {
 }
 
 /// Generalized Additive Models (GAM) with Penalized B-Splines (P-Splines).
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "GamRegressor")]
 pub struct PyGamRegressor {
     inner: mltreelib_core::gam::GamRegressor,
@@ -8647,13 +8717,20 @@ impl PyGamRegressor {
         Ok(PyGamRegressor { inner: reg })
     }
 
-    #[pyo3(signature = (x, y, sample_weights = None))]
+    #[pyo3(signature = (x, y, sample_weights = None, dtypes = None))]
     fn fit(
         &mut self,
         x: &Bound<'_, pyo3::PyAny>,
         y: Vec<f64>,
         sample_weights: Option<Vec<f64>>,
+        dtypes: Option<Vec<String>>,
     ) -> PyResult<()> {
+        // A column of text is named; other bad shapes keep the message below.
+        if let Err(error) = numeric_input::<Vec<Vec<f64>>>("GamRegressor", x, None, dtypes.as_deref()) {
+            if error.to_string().contains("not currently implemented") {
+                return Err(error);
+            }
+        }
         let mat = if let Ok(vec2d) = x.extract::<Vec<Vec<f64>>>() {
             vec2d
         } else if let Ok(vec1d) = x.extract::<Vec<f64>>() {

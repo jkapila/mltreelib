@@ -234,7 +234,7 @@ def test_cluster_and_anomaly_reports_and_summaries() -> None:  # issue #25
 
     # Categorical-only and context anomaly inputs state explanation limits explicitly (F10)
     x_cat = [["a", "x"], ["a", "y"], ["b", "x"], ["c", "z"]] * 8
-    am_cat = AnomalyModel(kind="eif", contamination=0.1, max_depth=3, min_rows=4).fit(
+    am_cat = AnomalyModel(kind="det", contamination=0.1, max_depth=3, min_rows=4).fit(
         x_cat, col_names=["c1", "c2"], dtypes=["categorical", "categorical"]
     )
     assert "unavailable" in am_cat.summary().lower()
