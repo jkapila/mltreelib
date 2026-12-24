@@ -2973,6 +2973,17 @@ fn extract_leaf_control<'py>(
             "beta" => LeafFamily::Beta,
             other => return Err(PyValueError::new_err(format!("unrecognized leaf family '{other}'"))),
         };
+        // A shape inherited from the fitted tree does not carry over to another family.
+        if control.is_none() {
+            if ctrl.family != LeafFamily::NegativeBinomial {
+                ctrl.nb_alpha = None;
+                ctrl.extra.remove("nb_alpha");
+            }
+            if ctrl.family != LeafFamily::Beta {
+                ctrl.beta_phi = None;
+                ctrl.extra.remove("beta_phi");
+            }
+        }
     }
     if let Some(lc) = leaf_cols {
         ctrl.leaf_cols = match lc {

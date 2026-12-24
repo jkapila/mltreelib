@@ -8,6 +8,8 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 - **Fix:** Huber linear leaves no longer depend on the units of the data; small-scale targets gave wrong coefficients. Predictions change slightly.
 - **Fix:** `cdf` on negative binomial leaves used the Poisson distribution; it now uses each leaf's dispersion.
 - **Breaking:** `nb_alpha` and `beta_phi` raise for other leaf families, and `l1`, monotone or non-negative constraints raise for quantile, Huber and beta linear leaves (negative binomial: constraints). They were silently ignored. A negative binomial or beta leaf with too few rows to estimate its dispersion now falls back to a constant and says why.
+- **Rust API breaks:** `solve_quantile_lbfgs` is replaced by `solve_quantile_mm`; `solve_huber_regression` takes one iteration limit; `LinearModel` has a `dispersion_info` field.
+- `cdf` on a negative binomial leaf without a dispersion estimate (mean or fallback leaf) raises unless `nb_alpha` is set.
 - Add `fit_quantiles` (several taus in one call, crossing report, optional monotone rearrangement) and `enforce_quantile_order`.
 - `leaves()` gains `family_fit`: pinball loss, Huber constant and scale, negative binomial dispersion with a Poisson test, or beta precision. Summaries print dispersion and the reason a leaf has no linear fit.
 - `predict` emits one `LeafExtrapolationWarning` per call when a linear or MARS regression leaf predicts farther from the leaf's target mean than the leaf's target range, and names the column outside the leaf's training range. Predictions are unchanged. New snapshots store the column ranges; older snapshots still load.

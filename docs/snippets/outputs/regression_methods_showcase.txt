@@ -40,9 +40,9 @@ NNLS Non-Negative Linear Tree                | 4330.5     | 2392.7     | 1266.4 
 Expectile Linear Tree (tau=0.50)             | 4342.7     | 2468.4     | 1305.8     | 27.07  ms
 Median Leaf (0D L1 Location)                 | 4653.6     | 2543.6     | 1284.8     | 1.63   ms
 Huber Leaf (0D M-Location)                   | 4547.6     | 2608.8     | 1499.0     | 1.48   ms
-Quantile Linear (tau=0.10 Lower Risk)        | 4716.5     | 2315.5     | 913.6      | 114.01 ms
+Quantile Linear (tau=0.10 Lower Risk)        | 4716.4     | 2315.4     | 913.6      | 114.01 ms
 Quantile Linear (tau=0.50 Median)            | 4310.1     | 1712.0     | 466.4      | 60.69  ms
-Quantile Linear (tau=0.90 Upper Risk)        | 4735.9     | 3646.9     | 2934.5     | 108.07 ms
+Quantile Linear (tau=0.90 Upper Risk)        | 4735.9     | 3646.8     | 2934.5     | 108.07 ms
 MARS Quantile Knots (max_terms=15)           | 11184.4    | 8918.7     | 6679.1     | 14.78  ms
 Penalized B-Spline GAM                       | 6020.3     | 4213.9     | 2727.2     | 23.95  ms
 

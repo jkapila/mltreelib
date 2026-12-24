@@ -4,6 +4,32 @@
 
 The model tree: typed fit, split-search knobs, quantiles, training log. Guide: [Model](../model.md).
 
+## fit_quantiles
+
+```python
+fit_quantiles(X, y, taus, *, enforce_monotone=False, sample_weight=None, **model_params)
+```
+
+Fit one quantile model tree per tau and return :class:`QuantileCurves`.
+
+``model_params`` are ``ModelTree`` parameters, shared by every tau.
+
+## enforce_quantile_order
+
+```python
+enforce_quantile_order(preds_matrix, taus)
+```
+
+Orders predictions across quantile levels row by row (monotone rearrangement).
+
+## detect_quantile_crossings
+
+```python
+detect_quantile_crossings(preds_matrix, taus)
+```
+
+Detects row-level quantile crossing violations across multiple quantile predictions.
+
 ## ModelTree
 
 ```python
@@ -867,3 +893,32 @@ leaves fit different values than with `standardize=False`.
 ```python
 with_params(self, /, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, leaf_features=None, leaf_monotone=None, mars_degree=None, mars_terms=None, mars_penalty=None, tweedie_p=None, tobit_threshold=None)
 ```
+
+## QuantileCurves
+
+```python
+class QuantileCurves(models, enforce_monotone)
+```
+
+One quantile :class:`~mltreelib.ModelTree` per tau, in ascending tau order.
+
+Each tau is fitted on its own, so trees can differ between levels and the
+predicted curves can cross. ``crossings`` reports that on the raw
+predictions; with ``enforce_monotone=True`` ``predict`` reorders the values
+of each row so a larger tau never predicts lower (monotone rearrangement).
+
+### QuantileCurves.crossings
+
+```python
+crossings(self, X)
+```
+
+Crossing report of the unordered predictions on ``X``.
+
+### QuantileCurves.predict
+
+```python
+predict(self, X)
+```
+
+Return one list of predictions per tau, in the order of ``taus``.

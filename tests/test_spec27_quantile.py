@@ -2,6 +2,7 @@
 
 import random
 
+import numpy as np
 import pytest
 from mltreelib import (
     LeafControl,
@@ -156,3 +157,47 @@ def test_unsupported_options_are_errors(family, kwargs):
     model_args = dict(leaf="linear", leaf_family=family, max_depth=0, leaf_cols="all", **kwargs)
     with pytest.raises(ValueError):
         ModelTree(**model_args).fit([[0.0], [1.0], [2.0]], [0.0, 1.0, 2.0])
+
+
+def test_quantile_fit_is_optimal_with_several_features():
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(300, 6)) * [0.1, 1.0, 10.0, 1.0, 5.0, 0.5]
+    y = X @ rng.normal(size=6) + rng.standard_t(3, 300)
+    design = np.c_[np.ones(300), X]
+    for tau in (0.1, 0.5, 0.9):
+        model = ModelTree(
+            leaf="linear", leaf_family="quantile", tau=tau, max_depth=0, leaf_cols="all", l2=0.0
+        )
+        model.fit(X.tolist(), y.tolist())
+        leaf = model.leaves()[0]
+
+        def loss(beta, tau=tau):
+            r = y - design @ beta
+            return np.sum(np.where(r >= 0, tau, tau - 1) * r)
+
+        fit = np.r_[leaf["intercept"], leaf["coef"]]
+        # An optimal quantile plane interpolates as many rows as it has coefficients.
+        active = np.argsort(np.abs(y - design @ fit))[:7]
+        assert loss(fit) <= loss(np.linalg.solve(design[active], y[active])) * (1 + 1e-6)
+
+
+def test_zero_weight_rows_do_not_count_as_support():
+    X = [[float(i), float(i * i % 7)] for i in range(20)]
+    y = [float(i) for i in range(20)]
+    model = ModelTree(leaf="linear", leaf_family="quantile", max_depth=0, leaf_cols="all")
+    model.fit(X, y, w=[1.0, 1.0] + [0.0] * 18)
+    assert "minimum support rule" in model.summary()
+
+
+def test_quantile_standard_errors_follow_the_units_of_y():
+    X, y = _heteroscedastic(n=200)
+
+    def standard_errors(scale):
+        model = ModelTree(
+            leaf="linear", leaf_family="quantile", max_depth=0, leaf_cols="all", l2=0.0
+        )
+        model.fit(X, [v * scale for v in y])
+        row = next(line for line in model.summary().splitlines() if line.startswith("x0"))
+        return row.split()[3]  # t value: unit free
+
+    assert standard_errors(1e-6) == standard_errors(1.0) == standard_errors(1e6)

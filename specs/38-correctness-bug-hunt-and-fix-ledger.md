@@ -99,8 +99,9 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 | B-54 | — | quantile leaf | Quantile linear leaves stopped far from the optimum on large or small scales (absolute smoothing and steps); replaced with MM-IRLS on standardized data | Fixed | ☑ | ☑ | Spec 27 |
 | B-55 | — | huber leaf | Huber linear leaves depended on the units of the data (absolute floors and convergence checks); IRLS on standardized data | Fixed | ☑ | ☑ | Spec 27 |
 | B-56 | — | negative binomial | `cdf` on NB leaves returned the Poisson CDF; uses each leaf's alpha | Fixed | ☑ | ☑ | Spec 27 |
-| B-57 | — | leaf options | `nb_alpha`, `beta_phi`, `l1` and constraints were silently ignored by families that do not use them; now errors | Fixed | ☑ | ☑ | Spec 27 |
+| B-57 | — | leaf options | `nb_alpha`/`beta_phi` on other families, and `l1`/constraints on quantile, Huber and beta leaves (constraints on NB), were silently ignored; now errors. `tau`, `huber_delta` on other families and expectile `l1`/`leaf_monotone` are still ignored | Fixed | ☑ | ☑ | Spec 27 |
 | B-58 | — | showcase benchmark | Regression showcase passed intercept index 0 in groups (crashed) and fed expectile predictions into the quantile crossing check | Fixed | ☑ | ☑ | Spec 27 |
+| B-59 | — | non_negative | `non_negative=True` on poisson, binomial, gamma and expectile linear leaves silently fits Gaussian NNLS (poisson and gamma give identical coefficients) | Open | ☐ | ☐ | |
 
 New hunt findings become rows only after a reproduction or an independent check. A hunt finding becomes a row only after a reproduction or an independent check.
 

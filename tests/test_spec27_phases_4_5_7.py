@@ -230,3 +230,14 @@ def test_beta_precision_is_reported():
     assert info["dispersion_parameter"] == pytest.approx(20.0, rel=0.2)
     assert info["poisson_p_value"] is None
     assert "precision phi=" in model.summary()
+
+
+def test_negative_binomial_fit_survives_save_load_and_family_retrain(tmp_path):
+    X, y = _counts(0.3, n=200)
+    model = _count_model(X, y, nb_alpha=0.3)
+    model.save(str(tmp_path / "nb"))
+    loaded = ModelTree.load(str(tmp_path / "nb"))
+    assert loaded.leaves()[0]["family_fit"] == model.leaves()[0]["family_fit"]
+    assert loaded.cdf([[1.0]], 2.0) == model.cdf([[1.0]], 2.0)
+    model.retrain(X, y, leaf_family="poisson")
+    assert model.leaves()[0]["family_fit"] is None

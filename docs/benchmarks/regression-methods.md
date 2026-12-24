@@ -113,9 +113,9 @@ flowchart LR
 | **Huber Robust Linear Tree** | 4,316.8 | **1,315.0** | **88.5** | 25.2 ms |
 | **NNLS Non-Negative Linear Tree** | 4,330.5 | 2,392.7 | 1,266.4 | 1.8 ms |
 | **Expectile Linear Tree ($\tau=0.50$)** | 4,342.7 | 2,468.4 | 1,305.8 | 27.1 ms |
-| **Quantile Linear ($\tau=0.10$ Lower Risk)** | 4,716.5 | 2,315.5 | 913.6 | 114.0 ms |
+| **Quantile Linear ($\tau=0.10$ Lower Risk)** | 4,716.4 | 2,315.4 | 913.6 | 114.0 ms |
 | **Quantile Linear ($\tau=0.50$ Median)** | **4,310.1** | 1,712.0 | 466.4 | 60.7 ms |
-| **Quantile Linear ($\tau=0.90$ Upper Risk)** | 4,735.9 | 3,646.9 | 2,934.5 | 108.1 ms |
+| **Quantile Linear ($\tau=0.90$ Upper Risk)** | 4,735.9 | 3,646.8 | 2,934.5 | 108.1 ms |
 
 ### Multi-Tau Quantile Crossing Diagnostics
 
@@ -205,9 +205,8 @@ pred_shrunk = tree.predict(X_test)
 # 2. Fit a Smooth Penalized B-Spline GAM
 gam = GamRegressor(
     n_knots=8,
-    spline_order=3,
-    l2_penalty=1.0,
-    fit_intercept=True,
+    degree=3,
+    lambda_val=1.0,
 )
 gam.fit(X_train, y_train)
 pred_gam = gam.predict(X_test)

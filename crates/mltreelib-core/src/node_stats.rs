@@ -2493,8 +2493,8 @@ pub(crate) fn compute_quantile_summary<D: crate::solver::DesignMatrix>(
         );
     }
 
-    let mad_scale = crate::solver::problems::huber::weighted_mad_scale(&res_w).max(1e-6);
-    let bandwidth = (1.06 * mad_scale * (n as f64).powf(-0.2)).max(1e-4);
+    let mad_scale = crate::solver::problems::huber::weighted_mad_scale(&res_w);
+    let bandwidth = 1.06 * mad_scale * (n as f64).powf(-0.2);
     let df_residuals = n - p;
 
     let mut d0 = faer::Mat::<f64>::zeros(p, p);
@@ -2601,7 +2601,7 @@ pub(crate) fn compute_quantile_summary<D: crate::solver::DesignMatrix>(
             model.coef[i - 1]
         };
         let std_err = cov[(i, i)].sqrt();
-        let t_val = if std_err > 1e-12 {
+        let t_val = if std_err > 0.0 {
             estimate / std_err
         } else {
             0.0
