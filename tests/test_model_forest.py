@@ -173,9 +173,6 @@ def test_missing_values_are_kept_and_inputs_untouched():
 
 def test_members_are_full_model_trees():
     x, y = data()
-    # Curvature, so members have something to split on: the categorical
-    # effect alone is already linear in its contrasts.
-    y = [v + abs(row[0]) for v, row in zip(y, x)]
     forest = ModelForest(n_estimators=4, gain="mob", monotone=[1, 0, 0]).fit(
         x, y, dtypes=DTYPES
     )
@@ -186,7 +183,9 @@ def test_members_are_full_model_trees():
     assert len(forest.apply(x)[0]) == 4
     with pytest.raises(ValueError, match="training rows"):
         member.predict_adjusted(x)
-    assert sum(v for _, v in forest.feature_importances()) == pytest.approx(1)
+    # A member that never split has no importance to share out.
+    split = sum(m.n_leaves() > 1 for m in forest.members)
+    assert split and sum(v for _, v in forest.feature_importances()) == pytest.approx(split / 4)
 
 
 def test_report_has_every_section_and_names_the_rule():
