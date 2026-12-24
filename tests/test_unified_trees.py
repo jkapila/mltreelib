@@ -198,7 +198,7 @@ def test_unsupervised_json_restores_fitted_state(kind, tmp_path):
     model.save(path)
 
     snapshot = json.loads(path.read_text())
-    assert snapshot["category_levels"][0] == {"low": 0, "high": 1}
+    assert snapshot["category_levels"][0] == {"high": 0, "low": 1}
     model_class = type(model)
     expected = predict(model)
     for restored in (

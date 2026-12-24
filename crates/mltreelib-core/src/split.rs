@@ -3130,7 +3130,7 @@ impl<'a> Grower<'a> {
         scratch.level_survival.sort_by(|a, b| {
             let mean_a = if a.2 > 0.0 { a.4 / a.2 } else { 0.0 };
             let mean_b = if b.2 > 0.0 { b.4 / b.2 } else { 0.0 };
-            mean_b.partial_cmp(&mean_a).unwrap_or(std::cmp::Ordering::Equal)
+            mean_b.partial_cmp(&mean_a).unwrap_or(std::cmp::Ordering::Equal).then(a.0.total_cmp(&b.0))
         });
 
         st.group_ns += t0.elapsed().as_nanos() as u64;

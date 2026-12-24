@@ -4221,8 +4221,7 @@ fn model_persistence_error(error: mltreelib_core::PersistenceError) -> PyErr {
 /// Coerce raw cells to the core's rows — the three data handlers at the
 /// door. Integer/float columns take int/float cells; categorical columns
 /// take level values (a distinct value IS a level; string cells carry an
-/// internal identity vocabulary, first-seen codes — identity, never
-/// order). `None`/NaN = missing.
+/// internal identity vocabulary, codes in sorted name order). `None`/NaN = missing.
 fn coerce_rows(
     rows: Vec<Vec<Option<Bound<'_, PyAny>>>>,
     dtypes: &[ColType],
@@ -4231,21 +4230,21 @@ fn coerce_rows(
 ) -> PyResult<Vec<Vec<Option<f64>>>> {
     let n_cols = rows.first().map(|r| r.len()).unwrap_or(0);
     if building {
+        // Codes follow sorted level names, so row order never decides a
+        // level's identity (split ties and leaf baselines break by code).
         vocabs.clear();
         for j in 0..n_cols {
-            let cat = dtypes.get(j) == Some(&ColType::Categorical);
-            let has_str = cat
-                && rows.iter().any(|r| {
-                    r.get(j)
-                        .and_then(|c| c.as_ref())
-                        .map(|v| v.extract::<String>().is_ok())
-                        .unwrap_or(false)
-                });
-            vocabs.push(if has_str {
-                Some(std::collections::HashMap::new())
+            let levels: std::collections::BTreeSet<String> = if dtypes.get(j) == Some(&ColType::Categorical) {
+                rows.iter()
+                    .filter_map(|r| r.get(j).and_then(|c| c.as_ref()))
+                    .filter_map(|v| v.extract::<String>().ok())
+                    .collect()
             } else {
-                None
-            });
+                Default::default()
+            };
+            vocabs.push((!levels.is_empty()).then(|| {
+                levels.into_iter().enumerate().map(|(code, name)| (name, code as f64)).collect()
+            }));
         }
     }
     let mut out = Vec::with_capacity(rows.len());
@@ -4267,14 +4266,9 @@ fn coerce_rows(
                     } else if let Ok(s) = cell.extract::<String>() {
                         match vocabs.get_mut(j).and_then(|v| v.as_mut()) {
                             Some(vocab) => {
-                                if building {
-                                    let next = vocab.len() as f64;
-                                    Some(*vocab.entry(s).or_insert(next))
-                                } else {
-                                    // unseen level at predict: maps to missing (None)
-                                    // per AGENTS.md contract ("Unseen categorical levels map to missing")
-                                    vocab.get(&s).copied()
-                                }
+                                // unseen level at predict: maps to missing (None)
+                                // per AGENTS.md contract ("Unseen categorical levels map to missing")
+                                vocab.get(&s).copied()
                             }
                             None => {
                                 return Err(PyValueError::new_err(format!(
