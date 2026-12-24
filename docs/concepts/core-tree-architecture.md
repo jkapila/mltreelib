@@ -243,7 +243,7 @@ This prevents the tree from creating spurious subtrees where local regressions s
 2. **Chow Test Sample Size Floors**:
    The denominator degrees of freedom in the Chow test is $N - 2k$. If a partition contains fewer than $2k$ samples, the $F$-statistic is undefined. `mltreelib-core` automatically suppresses splits with insufficient degrees of freedom.
 3. **Boundary Discontinuity**:
-   While linear leaves provide continuous predictions within each partitioned hyper-rectangle, predictions across split boundaries are discontinuous step transitions. For smooth global transitions across boundaries, combine with hierarchical retrain or ensemble bagging.
+   While linear leaves provide continuous predictions within each partitioned hyper-rectangle, predictions across split boundaries are discontinuous step transitions. For smooth global transitions across boundaries, combine with hierarchical retrain or bagging ([`ModelForest`](../guides/advanced-modeling.md#5-average-many-trees-modelforest)).
 
 ---
 

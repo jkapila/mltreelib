@@ -1,6 +1,18 @@
 # Spec 28: `ModelForest` — The Bagging Family
 
-Status: proposed. Spec 36 selects a bounded, regression-first delivery slice and its evidence gates; this specification remains authoritative for the wider bagging family.
+Status: Phases 0 and 1 implemented (2026-12-24, unreleased). `ModelForest` supports `kind="bagging"` and `kind="rf"`. `extra_trees` and Phases 2 to 7 are not built. Spec 36 selected that slice; this specification remains authoritative for the wider bagging family.
+
+**Decision (2026-12-24, maintainer): predictions are never limited, clipped or clamped to the training range.** Linear leaves are meant to extrapolate. `predict` warns instead: at most one `LeafExtrapolationWarning` per forest call, naming member, row and column. The earlier `extrapolation_limit` option and the clipping steps are removed from this specification. The Cubist one-sign rule also limits predictions, so it is on hold until the maintainer decides.
+
+**As built.** Where these differ from the sketches below, this list is correct.
+
+- The task axis is `ModelTree`'s `task`, not a `mode` option. Every other member option is a `ModelTree` keyword with the same default (`max_depth=6`, `min_rows=15`, pruning on). The one exception is `split_eval="histogram"`.
+- `n_estimators=200`, `max_features="sqrt"` for `rf`, `bootstrap=True`, `random_state=0`.
+- `predict` is the plurality vote for classification; `predict_proba` is the mean class distribution.
+- `max_features` draws columns at every split, including MOB and ctree splits.
+- All members share one coding of string categories.
+- Members keep no training rows, so `predict_adjusted` raises on them.
+- Not built: `decision_path`, permutation importance, forest-level `extract_rules` and Shapley (use `members`; Shapley is unstable, Spec 39), survival and causal members, a feature mask per member.
 
 Family: bagging. Members are grown on resampled training data and combined by averaging or voting.
 
@@ -18,7 +30,7 @@ What it lacks:
 - No bootstrap or subsample sampler, and no per-tree seed derivation, so there is no reproducibility contract under parallel tree building.
 - No in-bag count tracking, no out-of-bag predictions, no OOB error.
 - No aggregation layer.
-- No committee loop, no Cubist smoothing constant, no SD-based split rule, no extrapolation clipping.
+- No committee loop, no Cubist smoothing constant, no SD-based split rule.
 - No forest facade. `python/mltreelib/anomaly.py` has `AnomalyTree`, `python/mltreelib/cluster.py` has `ClusterTree`, and there is no supervised ensemble surface at all.
 
 The design question this specification answers is not "which forest algorithm is best". It is:
@@ -193,7 +205,6 @@ Every optional operation is guarded by a trait query, so callers branch on capab
 | `supports_feature_importance` | yes | yes | yes | yes | yes |
 | `supports_rules` | yes | yes | yes | yes | yes |
 | `supports_smoothing` | no | no | no | yes | no |
-| `supports_extrapolation_limit` | no | no | no | yes | no |
 | `supports_composite_correction` | no | no | no | yes | no |
 | `supports_predict_interval` | no | no | no | no | no |
 | `supports_inference` | no | no | no | no | no |
@@ -222,7 +233,6 @@ forest = ModelForest(
     # kind-specific, validated per kind
     committee_size=5,
     smoothing=None,            # {"kind": "quinlan_backup", "k": 15.0} | {"kind": "cubist_shrink"}
-    extrapolation_limit=None,
     composite_neighbors=0,
 )
 
@@ -314,8 +324,8 @@ The Rust core owns numerical behaviour and persisted state. Python stays a thin 
 37. As a data scientist, I want the Quinlan backup smoothing with $k = 15$ available, so that boundary discontinuities are reduced as in M5.
 38. As a data scientist, I want the Cubist variance-shrink smoothing available as a separate named mode, so that the two algorithms are not conflated.
 39. As a data scientist, I want no parameter named `m0`, so that the smoothing semantics are unambiguous.
-40. As a data scientist, I want an extrapolation range limit, so that linear leaves cannot produce absurd values outside the training range.
-41. As a data scientist, I want the non-negative sign rule for leaves whose targets are all one sign, so that rates and prices stay non-negative.
+40. Removed (2026-12-24): predictions are never range-limited.
+41. As a data scientist, I want the non-negative sign rule for leaves whose targets are all one sign, so that rates and prices stay non-negative. *On hold (2026-12-24): it limits predictions.*
 42. As a data scientist, I want the composite k-NN correction with `composite_neighbors=0` as the default, so that the correction is opt-in as in the CRAN package.
 43. As a data scientist, I want the committee size default to be 5, so that it matches the published recommendation.
 44. As a data scientist, I want the SD-based split rule on residuals of the node's own linear model, so that the growth behaviour matches Cubist rather than textbook Quinlan.
@@ -325,7 +335,7 @@ The Rust core owns numerical behaviour and persisted state. Python stays a thin 
 45. As a data scientist, I want `kind="linear_forest"`, so that I get a forest whose members carry linear model leaves.
 46. As a data scientist, I want the split criterion evaluated under the linear leaf model rather than under CART impurity, so that the partition matches the leaf that will be fitted.
 47. As a data scientist, I want ridge regularisation on leaf coefficients, so that small leaves do not overfit.
-48. As a data scientist, I want extrapolation clipping on linear leaves, so that out-of-range predictions stay bounded.
+48. Removed (2026-12-24): predictions are never clipped; `predict` warns.
 
 ### Out-of-Bag and Diagnostics
 
@@ -399,7 +409,7 @@ This follows the Julia MLJ trait pattern. It is what keeps a `kind` switch from 
 
 Each kind has its own validated parameter set. The common set holds only parameters that mean the same thing across every kind: `n_estimators`, `max_depth`, `min_samples_split`, `min_samples_leaf`, `max_features`, `bootstrap`, `max_samples`, `random_state`.
 
-`committee` adds `committee_size`, `smoothing`, `extrapolation_limit`, `composite_neighbors`. Setting a parameter that does not belong to the selected kind is a validation error, not a stored no-op.
+`committee` adds `committee_size`, `smoothing`, `composite_neighbors`. Setting a parameter that does not belong to the selected kind is a validation error, not a stored no-op.
 
 ### Decision 7: The `committee` Kind Is in the Bagging Family
 
@@ -537,11 +547,11 @@ Gate: `cargo test` and Python tests pass. A bootstrap member's stored indices co
 
 1. Add the committee kind to `ensemble/forest.rs` with sequential member training and relabelled targets.
 2. Add `ensemble/smoothing.rs` with `QuinlanBackup` and `CubistShrink`.
-3. Add `ensemble/clamping.rs` with the extrapolation range limit and the sign rule.
+3. Removed (2026-12-24): no clamping. The sign rule is on hold.
 4. Add `ensemble/composite.rs` with the composite k-NN correction and the `composite_neighbors=0` default.
 5. Add the SD-based split rule as a `GainFn` variant, computed on residuals of the node's own linear model.
 6. Wire the committee kind with its own validated parameters.
-7. Add Rust tests for member relabelling, unweighted averaging, both smoothing modes, clamping, the sign rule, and composite correction.
+7. Add Rust tests for member relabelling, unweighted averaging, both smoothing modes, and composite correction.
 8. Add Python tests for the committee parameters and the report objective wording.
 
 Gate: `cargo test` and Python tests pass. Member predictions match the relabelling formula exactly and the aggregate is the unweighted mean.
@@ -551,8 +561,8 @@ Gate: `cargo test` and Python tests pass. Member predictions match the relabelli
 1. Add the `linear_forest` kind with linear leaf members.
 2. Add the split criterion evaluated under the linear leaf model rather than CART impurity.
 3. Add ridge regularisation on leaf coefficients and the small-leaf guard.
-4. Add extrapolation clipping for linear leaves.
-5. Add Rust tests for the split criterion under a linear leaf, coefficient recovery on synthetic data, and clipping bounds.
+4. Removed (2026-12-24): no clipping.
+5. Add Rust tests for the split criterion under a linear leaf and coefficient recovery on synthetic data.
 6. Add Python tests for the linear-leaf forest parameters.
 
 Gate: `cargo test` and Python tests pass. The linear-leaf split criterion selects the split that minimises the linear-leaf fit error.
@@ -561,7 +571,7 @@ Gate: `cargo test` and Python tests pass. The linear-leaf split criterion select
 
 1. Add `ensemble/report.rs` with the forest Objective, Learner, Controller, and Diagnostics sections and the trait table.
 2. Add the OOB optimism caveat to the report.
-3. Add warnings for never-OOB rows, empty leaves, and extrapolation clipping frequency.
+3. Add warnings for never-OOB rows and empty leaves.
 4. Add recursive forest feature selection with ranking-stability reporting.
 5. Add Rust tests for report section presence and for feature-selection stability on synthetic data.
 6. Add Python tests for the report structure.
@@ -619,7 +629,7 @@ Gate: the benchmark exists, its numbers are in the board, and the report states 
 - **Bagging seam.** Assert the aggregate equals the mean of member predictions, and the classification aggregate equals plurality vote over member labels.
 - **RF seam.** Assert the `max_features` subsetting reduces inter-member correlation relative to `bagging` with the same seed, and that `max_features="sqrt"` selects the documented count.
 - **ExtraTrees seam.** Assert thresholds are drawn randomly rather than optimised, and that the `extra_trees` kind defaults to full-sample sampling with no bootstrap.
-- **Committee seam.** Assert member 2 onwards is trained on $2y - \hat y_{m-1}$ and that the final prediction is the unweighted member average. Assert the smoothing modes differ in output and neither is named `m0`. Assert clamping bounds and the sign rule. Assert the composite correction changes predictions only when enabled.
+- **Committee seam.** Assert member 2 onwards is trained on $2y - \hat y_{m-1}$ and that the final prediction is the unweighted member average. Assert the smoothing modes differ in output and neither is named `m0`. Assert the composite correction changes predictions only when enabled.
 - **Linear-leaf forest seam.** Assert the split criterion under the linear leaf differs from CART impurity on data where the two disagree, and that leaf coefficients recover the truth on synthetic data.
 - **OOB seam.** Assert OOB membership matches in-bag multiplicities exactly. Assert rows never OOB produce a reported warning and a documented missing value, not a silent zero.
 - **Trait seam.** Assert every unsupported method raises a typed error naming the trait and kind. Assert no unsupported method silently returns a default.

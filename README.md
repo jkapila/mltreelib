@@ -146,7 +146,7 @@ A short outlook, not a commitment. Details and status are in [specs/README.md](s
 - **Pruning and defaults:** scale-free pruning and better defaults.
 - **Benchmarks:** broader suites with confidence intervals.
 - **Survival and uplift:** a real-data suite for both.
-- **Ensembles:** forest, boosting and meta estimators, after the single tree is settled.
+- **Ensembles:** bagging and random forests (`ModelForest`) are built; boosting and meta estimators are planned.
 
 ## Contributing
 

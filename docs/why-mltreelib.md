@@ -29,7 +29,7 @@ Most data scientists today meet modelling through a handful of library conventio
 
 ## What it is not for
 
-- **Maximum accuracy on large tabular benchmarks.** Boosted ensembles such as LightGBM, CatBoost and XGBoost are generally more accurate than a single tree, and the arena shows that. mltreelib is built for the cases where you must explain, constrain or defend the model. Ensembles (forest, boosting, meta) are planned and come after the single tree is settled.
+- **Maximum accuracy on large tabular benchmarks.** Boosted ensembles such as LightGBM, CatBoost and XGBoost are generally more accurate than a single tree, and the arena shows that. mltreelib is built for the cases where you must explain, constrain or defend the model. Bagging and random forests are available as `ModelForest`; boosting and meta-estimators are planned.
 - **Everything already covered by interpretable boosting or GAM libraries.** Interpretable boosting (for example EBM) is a strong alternative when you want additive explanations. mltreelib is the better fit when you want rules and per-leaf models in one tree.
 - **A finished product.** The package is at an early stage: APIs may change or break between releases, and drift monitoring, data tools and a metrics area are planned, not shipped. See the [roadmap](https://github.com/jkapila/mltreelib/blob/main/specs/README.md) and raise an issue before proposing a new feature.
 

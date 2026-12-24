@@ -4,6 +4,8 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- Add `ModelForest`: bagging (`kind="bagging"`) and random forest (`kind="rf"`) over complete `ModelTree` members, for regression and binary or multiclass classification, with out-of-bag scores, parallel fitting and save/load.
+- `col_sample` now applies to the MOB and ctree split searches too. They previously ignored it, so fits that set both can change.
 - `predict` emits one `LeafExtrapolationWarning` per call when a linear or MARS regression leaf predicts farther from the leaf's target mean than the leaf's target range, and names the column outside the leaf's training range. Predictions are unchanged. New snapshots store the column ranges; older snapshots still load.
 - Mark Shapley values experimental: `shapley` and `feature_importance(method="shapley")` emit `UnstableAPIWarning`. They are wrong for linear, MARS and k-NN leaves (Spec 39).
 - **Breaking:** `extract_rules`, `shapley` and Shapley importance now raise `ValueError` for trees with oblique splits. They returned wrong results.

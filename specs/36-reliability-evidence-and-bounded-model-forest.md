@@ -434,8 +434,8 @@ penalty; the docs show the support matrix.
 | S36-04 | Spec 34 results contract | Proposed | Survival, competing-risk, and uplift evidence pages with uncertainty and failure rows | Existing datasets first; licensed additions only |
 | S36-05 | Spec 20 native snapshot scope | Proposed | Public round-trips and explicit unsupported-engine inventory | Component format version is the confirmed follow-up |
 | S36-06 | Spec 27 phases 0/1 and delivered regression phases | Proposed | Coverage matrix, binned parity, and remaining phase gates | Panel work remains outside Spec36 under the existing Spec17 intent; ownership mismatch is recorded below |
-| S36-07 | Spec 28 Phase 0 | Proposed | Deterministic ensemble skeleton, sampler, aggregation, OOB, report, facade | Requires Spec 27 Phase 1 |
-| S36-08 | Spec 28 Phase 1 | Proposed | Regression bagging/RF, feature subset, exact OOB, missing/categorical reuse | No committee or wider family yet |
+| S36-07 | Spec 28 Phase 0 | Implemented (2026-12-24) | Deterministic ensemble skeleton, sampler, aggregation, OOB, report, facade | Requires Spec 27 Phase 1 |
+| S36-08 | Spec 28 Phase 1 | Implemented (2026-12-24) | Bagging/RF for regression and classification, per-split features, exact OOB, missing/categorical reuse | No committee or wider family yet; the matched-budget benchmark is not run |
 | S36-09 | Spec 28 Phase 2 | Deferred/gated | Committee only after explicit maintainer selection and matched member-relabel tests | Not required to close S36-01..08 |
 | S36-10 | Part E1 (2026-12-01) | Implemented (2026-12-24) | `ModelStump` versus `ModelTree(max_depth=0)` parity per leaf kind, predictions and summary | Needs the shared leaf catalogue and Spec 33 defaults |
 | S36-11 | Part E2 (2026-12-01) | Deferred/gated | Method values on `ClusterModel` and `AnomalyModel`; shared result shape; unknown method raises | Native Rust only; no new dependency |

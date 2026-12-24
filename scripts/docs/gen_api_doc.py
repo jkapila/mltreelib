@@ -59,7 +59,7 @@ PAGES = [
     (
         "model-tree.md",
         "ModelTree",
-        ["ModelTree", "ModelStump", "GrowthControl", "LeafControl"],
+        ["ModelTree", "ModelForest", "ModelStump", "GrowthControl", "LeafControl"],
         [],
         (
             "The model tree: typed fit, split-search knobs, quantiles, training "

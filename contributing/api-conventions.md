@@ -13,7 +13,7 @@ Plus standard knobs independent of growth and leaf: seeds, sample sizes and weig
 
 ## Names
 
-- Umbrella entry points are `ModelTree`, `ClusterModel`, `AnomalyModel`, `ComponentModel`, `RuleModel`. Docs and examples use these, imported from top-level `mltreelib`, never the backward-compatible aliases (`AnomalyTree`, `ClusterTree`) or submodule paths.
+- Umbrella entry points are `ModelTree`, `ModelForest`, `ClusterModel`, `AnomalyModel`, `ComponentModel`, `RuleModel`. Docs and examples use these, imported from top-level `mltreelib`, never the backward-compatible aliases (`AnomalyTree`, `ClusterTree`) or submodule paths.
 - One canonical name per concept. Do not add an alias without a reason; aliases created today's duplication. A rename is a public API change: open an issue and record it in the changelog.
 - Data helpers live in `mltreelib.data`; dataset loading and fetching in `mltreelib.datasets`.
 
