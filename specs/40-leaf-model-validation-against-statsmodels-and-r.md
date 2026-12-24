@@ -1,0 +1,126 @@
+# Spec 40: Leaf Model Validation Against statsmodels and R
+
+Status: Proposed
+
+Scope boundary: this spec owns the evidence that every leaf model computes what its name says, on the kinds of data people really have: categorical columns, missing values, weights, and columns of very different sizes. It adds no models. The contrast coding and row-order fixes land first and separately (Spec 38 ledger). Spec 39 owns Shapley values. Tree-level accuracy comparisons stay with the arena benchmarks.
+
+## Problem Statement
+
+Found on 2026-12-25 and verified:
+
+1. **Linear leaves used category codes as numbers.** A text column received integer codes in the order its values first appeared, and the leaf multiplied that code by one coefficient. On diamonds (price from carat and clarity, 53,940 rows) a flawless 1-carat stone was priced at 5,147 and the worst grade at 5,013. Contrast coding gives 7,042 and 1,528.
+2. **Row order changed the model.** Reshuffling the same rows changed linear-leaf predictions, and changed the splits of the default tree on credit-g in 7 of 7 reshuffles, for up to 42% of rows. Ties between categories were broken by the same codes.
+3. **Other silent errors surfaced in the same week:** quantile leaves far from the optimum on some scales, `non_negative` fitting least squares under a Poisson link, and wrong Shapley values for linear leaves.
+
+**Why the earlier comparison missed this.** A conformance suite against statsmodels already exists. It covers 8 families, 5 penalties and 7 solvers, and it is a good check of the solvers. Every case uses seeded numeric columns. None has a categorical column, a missing value or a weight, none changes the row order, and none uses R. It tested the optimiser, not the path from a user's table to a coefficient.
+
+On numeric data the core holds: gaussian, binomial and Poisson coefficients agree with statsmodels to a relative 1e-13, 3e-12 and 2e-9.
+
+## Solution
+
+A user can open one page and see, for each leaf model, what it was compared with, on which kinds of data, and how closely it agreed. A leaf that has not passed is marked experimental in the documentation. The same comparison runs before a release, so a later change cannot break a leaf unnoticed.
+
+## User Stories
+
+1. As an analyst, I want a linear leaf with a text column to give the same coefficients as R's `lm`, so that I can trust and explain it.
+2. As an analyst, I want the coefficient table to name each category and its baseline, so that I can read it like an R or statsmodels summary.
+3. As an analyst, I want the same model whatever the order of my rows, so that I can reproduce a result.
+4. As a risk reviewer, I want standard errors, t values and p values checked against a reference, so that I can cite them.
+5. As a user with weights, I want weighted fits checked, so that survey or exposure weights are honoured.
+6. As a user with missing values, I want each missing-value policy compared with an equivalent reference fit, so that I know what the model did with those rows.
+7. As a user of any leaf model, I want to know whether it is validated or experimental, so that I can choose with open eyes.
+8. As a user of columns with large or tiny values, I want results that do not depend on the units, so that rescaling a column does not change predictions.
+9. As a maintainer, I want a new leaf model to be refused by the checks until it has a reference comparison, so that this gap cannot reopen.
+10. As a maintainer, I want known disagreements listed with a reason, so that a difference in definition is not mistaken for a bug.
+
+## Implementation Decisions
+
+- **Reference tools only.** statsmodels and R run outside the package in a separate environment. Neither becomes a dependency. scikit-learn is not used. Reference numbers are stored with the tool, version, call and data they came from, so the normal test suite runs without either tool.
+- **Start from the data table, as a user does.** Each case passes raw values and column types through the public Python surface. The reference receives the same table through its own formula interface. No case prepares a design matrix for mltreelib by hand.
+- **Every leaf model and family is crossed with the same data conditions:** numeric only; one text column; several text columns; numeric and text; a text column with a rare level; a level absent from a leaf; an unseen level at prediction; missing numeric values; missing categories; weights; columns differing in size by a factor of a million; and reshuffled rows. A combination that is refused must raise a clear error, which is itself checked.
+- **What is compared:** coefficients by name, standard errors and test statistics where they are valid, log-likelihood or deviance, dispersion or scale, and predictions. Predictions are compared even when the parameters differ in form.
+- **Tolerance is set by the kind of solver.** Closed-form fits agree to about 1e-10 relative, iterative likelihood fits to 1e-6, and quantile fits by their loss, because the best coefficients may not be unique.
+- **Two references where possible.** When statsmodels and R disagree with each other, the case records both and states which definition mltreelib follows.
+- **Every `leaf_encoding` option is checked** against the matching reference coding: treatment and sum contrasts against both tools, the others against their formula.
+- **Validated or experimental.** A leaf that has not passed is marked experimental in its documentation. Whether it should also warn when used is open.
+
+### References
+
+| Leaf model or family | statsmodels | R |
+|---|---|---|
+| Gaussian linear | `OLS`, `WLS` | `lm` |
+| Binomial, probit, Poisson, gamma, Tweedie | `GLM` | `glm`; `statmod` for Tweedie |
+| Negative binomial | `NegativeBinomial` | `MASS::glm.nb` |
+| Beta | `BetaModel` | `betareg` |
+| Softmax | `MNLogit` | `nnet::multinom` |
+| Quantile | `QuantReg` | `quantreg::rq` |
+| Expectile | asymmetric least squares, by formula | `expectreg` |
+| Huber | `RLM` | `MASS::rlm` |
+| Tobit | by likelihood | `survival::survreg` |
+| Heteroscedastic | by likelihood | `nlme::gls` or by likelihood |
+| Survival families | where available | `survival::survreg` |
+| Ordinal logit and probit | `OrderedModel` | `MASS::polr` |
+| LDA and RDA | by formula | `MASS::lda`; `klaR::rda` |
+| Naive Bayes | by formula | `e1071::naiveBayes` |
+| MARS | none | `earth` |
+| Mean, median, k-NN | by formula | by formula |
+
+On the development machine R 4.3.3 has `MASS`, `survival`, `mgcv` and `nnet`. The other packages must be installed first.
+
+### Categorical data study
+
+Diamonds is the main worked example, because its clarity, cut and colour grades have a known quality order that no model is told. Healthcare expenses and credit-g join it: healthcare has few levels, and credit-g has 13 text columns on 1,000 rows, where contrasts overfit in small leaves.
+
+The study compares ways to use a category on held-out rows, and reports the overall error and the predicted price of the best and worst clarity grade at about 1 carat.
+
+First results on diamonds (2026-12-25; all 53,940 rows, all columns, means of 5 random 70/30 splits, default settings unless named). The last two columns are average predictions for held-out stones of 0.98 to 1.02 carats; the actual averages are 2,763 and 10,178. The contrast rows were built outside the library, with one contrast-coded model per leaf.
+
+| Method | RMSE | MAE | Worst grade (I1) | Best grade (IF) |
+|---|---:|---:|---:|---:|
+| One line, codes as numbers | 1,471 | 890 | 5,057 | 5,746 |
+| One line, average-price encoding | 1,316 | 812 | 5,236 | 6,655 |
+| One line, contrasts | 1,146 | 743 | 1,185 | 7,153 |
+| One line, contrasts that vary with carat | 853 | 480 | 2,420 | 8,737 |
+| One line, log price on log carat, contrasts | 803 | 403 | 2,384 | 8,213 |
+| Mean tree, depth 6, categories ordered by frequency | 1,057 | 576 | 3,192 | 10,508 |
+| Mean tree, depth 6, categories ordered by target mean | 863 | 485 | 3,936 | 9,342 |
+| Linear tree, depth 3, codes as numbers | 2,253 | 628 | 5,901 | 7,580 |
+| Linear tree, depth 3, contrasts | 1,875 | 348 | 2,181 | 10,312 |
+| Linear tree, depth 6, contrasts | 2,450 | 298 | 2,707 | 10,305 |
+| LightGBM random forest | 989 | 533 | 4,032 | 7,619 |
+| LightGBM boosting, 300 rounds | 536 | 273 | 2,698 | 10,319 |
+| CatBoost, 500 rounds | 530 | 279 | 2,836 | 10,114 |
+
+The linear-tree RMSE comes from records with impossible sizes (a dimension of 0, or a width or depth above 20 mm): 23 of 53,940 rows. With those rows left out of the scoring only, the contrast trees score 635 (depth 3) and 559 (depth 6), against 531 for LightGBM boosting. The predictions are not limited; the leaf warning is what points a user to such rows.
+
+Questions the study still has to answer: whether an interaction between a category and a numeric column belongs in the leaf or should be left to splits; merging categories with similar coefficients; shrinking category coefficients towards each other when a leaf has few rows; and whether the gain that scores splits should use the contrast-coded leaf model.
+
+### Order of work
+
+1. Contrast coding, `leaf_encoding` and the row-order fix (in progress, outside this spec).
+2. The comparison harness and the gaussian, binomial and Poisson families over all data conditions.
+3. The remaining linear families.
+4. Ordinal, discriminant and naive Bayes leaves, then MARS, k-NN and survival leaves.
+5. The results page, the experimental labels and the check that refuses an unvalidated leaf.
+
+Each wrong answer found is fixed, with its own ledger row, before the next step starts.
+
+## Testing Decisions
+
+- The stored reference numbers are ordinary tests. The full comparison against live tools is a separate command, run before a release.
+- Row-order, unit-change and category-renaming tests need no reference tool and cover every leaf: shuffling rows, multiplying a column by a constant, or renaming categories must not change predictions beyond rounding, apart from documented penalty effects.
+- Each comparison case must be shown to fail on a deliberately broken input, such as codes used as numbers, so that a passing case means something.
+- Prior art: the linear leaf conformance suite, which stays as the solver check.
+
+## Out of Scope
+
+- New leaf models, and `ModelMeta`, `ModelBoost` and `BayesModel`.
+- Matching the default settings of statsmodels or R. Cases set the options that make the two definitions equal.
+- Speed comparisons.
+
+## Further Notes
+
+Open questions for the maintainer:
+
+1. Should an experimental leaf also warn when used, as Shapley does, or is the documentation label enough?
+2. Should `ModelMeta` wait for the whole spec, or only for steps 1 to 3?

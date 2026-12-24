@@ -47,6 +47,7 @@ This directory tracks the architectural specifications, research blueprints, and
 | **37** | [`37-discoverability-search-indexing-and-launch.md`](37-discoverability-search-indexing-and-launch.md) | **Proposed** | — | Search indexing fix, per-page titles and descriptions, industry problem recipes, optional custom domain, and the evidence-first launch and backlink checklist. |
 | **38** | [`38-correctness-bug-hunt-and-fix-ledger.md`](38-correctness-bug-hunt-and-fix-ledger.md) | **Active** | — | Ledger of correctness defects from guide, blog and example hunts; a row closes only when fixed, tested and documented; gate hardening so prose cannot drift from output. |
 | **39** | [`39-shapley-values-for-row-dependent-leaves.md`](39-shapley-values-for-row-dependent-leaves.md) | **Proposed** | — | Correct Shapley attributions for linear leaves, errors for unsupported leaves and oblique splits; the methods stay experimental until then. |
+| **40** | [`40-leaf-model-validation-against-statsmodels-and-r.md`](40-leaf-model-validation-against-statsmodels-and-r.md) | **Proposed** | — | Every leaf model compared with statsmodels and R from the raw table: text columns, missing values, weights, scale and row order. Includes the diamonds study of categorical data. |
 
 ---
 
