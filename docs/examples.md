@@ -77,6 +77,7 @@ Timings use mltreelib 0.4.22 (commit 58c3bac, with local changes) on AMD Ryzen 9
 | [`survival_uplift_evaluation.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/survival_uplift_evaluation.py) | Held-out synthetic survival and randomized uplift evaluations | `uv run python examples/guides/survival_uplift_evaluation.py` | 0.83 s |
 | [`timeseries_forecasting.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/timeseries_forecasting.py) | End-to-end time series feature engineering and forecasting with ModelTree | `uv run python examples/guides/timeseries_forecasting.py` | 0.11 s |
 | [`two_controls_and_0d_showcase.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_controls_and_0d_showcase.py) | Two-control architecture, 0D leaf formulations, dual monotonicity, weights, and interaction constraints | `uv run python examples/guides/two_controls_and_0d_showcase.py` | 0.11 s |
+| [`two_stage_full_data.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_full_data.py) | Two stages on two tables: a churn classification tree on customers, then survival leaves on all their purchases | `uv run --with openpyxl --with matplotlib python examples/guides/two_stage_full_data.py` | not timed |
 | [`two_stage_survival.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py) | Customer segments, then a churn curve per segment: unsupervised or supervised segmentation? | `uv run --with openpyxl --with matplotlib python examples/guides/two_stage_survival.py` | not timed |
 | [`unified_task_facades.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/unified_task_facades.py) | Unified Task Facades Showcase: AnomalyModel, ClusterModel, RuleModel, ComponentModel | `uv run python examples/guides/unified_task_facades.py` | 0.11 s |
 | [`visualization.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/visualization.py) | Visualization for real work: graphviz tree diagrams + diagnostic plots | `uv run --with pygraphviz python examples/guides/visualization.py` | 1.67 s |
@@ -91,6 +92,7 @@ Timings use mltreelib 0.4.22 (commit 58c3bac, with local changes) on AMD Ryzen 9
 | [blog/uplift-modeling-with-causal-trees.md](blog/uplift-modeling-with-causal-trees.md) | 0.88 s |
 | [blog/why-credit-scoring-needs-glass-box-trees.md](blog/why-credit-scoring-needs-glass-box-trees.md) | 3.86 s |
 | [blog/zero-imputation-predictive-maintenance.md](blog/zero-imputation-predictive-maintenance.md) | 10.44 s |
+| [concepts/anomaly-trees.md](concepts/anomaly-trees.md) | not timed |
 | [concepts/clustering-trees.md](concepts/clustering-trees.md) | 0.75 s |
 | [concepts/components-and-rotations.md](concepts/components-and-rotations.md) | 0.25 s |
 | [concepts/constraints-and-honesty.md](concepts/constraints-and-honesty.md) | 0.53 s |

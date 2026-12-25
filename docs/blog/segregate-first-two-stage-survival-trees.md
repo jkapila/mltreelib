@@ -17,7 +17,7 @@ version: "0.4.22"
 
 **Customer segmentation** is useful only if the segments are still there next month. This case study builds eight segments two ways on a real online retailer's customers, puts a churn curve on each segment, and tests which version you can reuse.
 
-The honest result is mixed. The two segmentations predict churn equally well. The unsupervised one is more stable across snapshot dates (ARI 0.58 against 0.34) and only slightly more across training splits (0.90 against 0.83). It also has more even sizes and states its rules in natural units, so it is still the better base for reusable segments. The supervised one suits tiers defined by spend. If you only want the best churn prediction, skip segmenting and fit a single survival tree. Everything here is an association in past data, not a cause.
+The honest result is mixed. The two segmentations predict churn equally well. The unsupervised one is more stable across snapshot dates (ARI 0.58 against 0.34) and only slightly more across training splits (0.90 against 0.83). It also has more even sizes and states its rules in natural units, so it is still the better base for reusable segments. The supervised one suits tiers defined by spend. A single survival tree is included only as a comparison baseline. Everything here is an association in past data, not a cause.
 
 Companion post: [Customer churn prediction: who leaves, and when](churn-prediction-who-leaves-and-when.md) treats churn alone.
 
@@ -134,7 +134,7 @@ Use Seg-U when segments must be stable, explainable and reused across campaigns 
 
 - **Seg-U (RFM clustering tree):** reusable segments. Same accuracy, higher stability across snapshot dates, even sizes, rules in natural units.
 - **Seg-S (spend tree):** tiers defined by a value target, or segments that adapt to a particular outcome. Accept that they move more across snapshot dates.
-- **A single survival tree:** if the only goal is the best churn prediction, skip segmenting. It has the lowest IBS in Table 1, and its C-index is within one standard deviation of the best.
+- **A single survival tree** is a comparison baseline, not the recommended workflow. It has the lowest IBS in Table 1, and its C-index is within one standard deviation of the best.
 
 ## What are the limits?
 

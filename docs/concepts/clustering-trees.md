@@ -179,6 +179,8 @@ Background Noise Points Rejected: 232
 
 ---
 
+To segment with a classification tree first and then fit a survival curve per leaf, see [two stages with the full purchase data](../blog/churn-prediction-who-leaves-and-when.md#two-stages-with-the-full-purchase-data).
+
 ## Limitations
 
 1. **PCT target scaling.**
