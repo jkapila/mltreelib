@@ -1,7 +1,8 @@
 """Survival leaves compute what their names say."""
 
 import numpy as np
-from mltreelib import ModelTree
+import pytest
+from mltreelib import LeafControl, ModelForest, ModelStump, ModelTree
 
 
 def _aft(x, time, order):
@@ -19,14 +20,30 @@ def test_aft_linear_leaf_does_not_depend_on_row_order():
     np.testing.assert_allclose(_aft(x, time, rng.permutation(200)), sorted_rows, rtol=1e-10)
 
 
-def test_cure_leaf_does_not_count_the_cured_twice():
-    # 6 events, then 4 subjects followed past the last event: the curve ends at 0.4.
-    time = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 9.0, 9.0, 9.0, 9.0]
-    event = [1.0] * 6 + [0.0] * 4
-    tree = ModelTree(max_depth=0, leaf_family="cure")
-    tree.fit([[0.0]] * 10, time, event=event)
-    survival = np.array(tree.predict([[0.0]], kind="survival", times=[1.0, 3.0, 8.0]))
-    np.testing.assert_allclose(np.ravel(survival), [0.9, 0.7, 0.4], rtol=1e-12)
+@pytest.mark.parametrize(
+    "setting, name",
+    [
+        ({"leaf_family": "cure"}, "cure"),
+        ({"cure_fraction": 0.2}, "cure"),
+        ({"leaf_family": "spline"}, "spline"),
+        ({"spline_knots": 5}, "spline"),
+        ({"control": {"leaf_family": "spline"}}, "spline"),
+    ],
+)
+def test_cure_and_spline_leaves_are_refused(setting, name):
+    message = f"leaf_family='{name}' is not currently implemented"
+    if "leaf_family" in setting:
+        with pytest.raises(ValueError, match=message):
+            LeafControl(**setting)
+    for build in (ModelTree, ModelStump, ModelForest):
+        with pytest.raises(ValueError, match=message):
+            build(**setting)
+    x, t = [[float(i)] for i in range(20)], [1.0 + i for i in range(20)]
+    tree = ModelTree(leaf_family="survival")
+    tree.fit(x, t, event=[1.0] * 20)
+    if set(setting) <= {"leaf_family", "control"}:
+        with pytest.raises(ValueError, match=message):
+            tree.retrain(x, (t, [1.0] * 20), **setting)
 
 
 def test_aft_leaf_does_not_read_a_missing_value_as_zero():

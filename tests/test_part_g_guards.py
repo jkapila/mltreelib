@@ -60,7 +60,7 @@ def test_softmax_default_summary_names_multinomial():
     "family",
     ["binomial", "poisson", "probit", "gamma", "tweedie", "tobit", "softmax",
      "quantile", "huber", "expectile", "negative_binomial", "beta", "survival",
-     "heteroscedastic", "aft", "cure", "spline"],
+     "heteroscedastic"],
 )
 @pytest.mark.parametrize("solver", ["auto", "ccd"])
 def test_grouped_non_gaussian_rejected(family, solver):

@@ -768,6 +768,22 @@ impl crate::model_tree::ModelTreeParams {
     }
 }
 
+/// Cure and spline leaves are refused before any fit; saved models of either
+/// still load and predict.
+pub fn check_implemented(
+    family: LeafFamily,
+    cure_fraction: Option<f64>,
+    spline_knots: usize,
+) -> Result<(), String> {
+    if family == LeafFamily::Cure || cure_fraction.is_some() {
+        return Err("leaf_family='cure' is not currently implemented".into());
+    }
+    if family == LeafFamily::Spline || spline_knots != 3 {
+        return Err("leaf_family='spline' is not currently implemented".into());
+    }
+    Ok(())
+}
+
 impl LeafControl {
     /// Refuse settings that do not fit the categorical columns of this fit
     /// (those recorded in `classifier.categorical`).
@@ -880,6 +896,7 @@ impl LeafControl {
             }
             self.classifier.validate()?;
         }
+        check_implemented(self.family, self.cure_fraction, self.spline_knots)?;
         if self.family == LeafFamily::Aft {
             self.validate_aft()?;
         }
@@ -1811,61 +1828,6 @@ pub(crate) fn fit_leaf_model_unchecked(
             }
         }
 
-        // 2. Mixture Cure Rate model fitting
-        let mut cure = None;
-        if family == LeafFamily::Cure {
-            let cure_rate = control
-                .cure_fraction
-                .unwrap_or_else(|| current_s.clamp(0.0, 0.99));
-            let mut uncured = surv_stats.clone();
-            if control.cure_fraction.is_none() {
-                for s in &mut uncured.survival {
-                    *s = ((*s - cure_rate) / (1.0 - cure_rate)).max(0.0);
-                }
-                if let Some(i) = uncured.survival.iter().position(|&s| s <= 0.5) {
-                    uncured.median_time = uncured.times[i];
-                    uncured.median_reached = true;
-                }
-            }
-            cure = Some(crate::node_stats::CureModel {
-                cure_rate,
-                aft: None,
-                survival: Some(uncured),
-            });
-        }
-
-        // 3. Royston-Parmar Restricted Cubic Spline fitting
-        let mut spline = None;
-        if family == LeafFamily::Spline {
-            let chosen = chosen_cols_policy(
-                control.leaf_cols,
-                control.leaf_features.as_deref(),
-                active,
-                path,
-            );
-            let mut knots = Vec::new();
-            if !distinct_event_times.is_empty() {
-                let n_knots = control.spline_knots.max(3);
-                for k in 0..n_knots {
-                    let q = (k as f64 + 0.5) / n_knots as f64;
-                    let idx = ((distinct_event_times.len() - 1) as f64 * q).round() as usize;
-                    knots.push(distinct_event_times[idx].max(1e-6).ln());
-                }
-            }
-            let mut gamma = vec![0.0; knots.len().max(2)];
-            if !distinct_event_times.is_empty() {
-                gamma[0] = -1.0;
-                gamma[1] = 1.0;
-            }
-            let coef = vec![0.0; chosen.len()];
-            spline = Some(crate::node_stats::SplineSurvivalModel {
-                knots,
-                gamma,
-                coef,
-                cols: chosen,
-            });
-        }
-
         return LeafModel {
             stats,
             linear: None,
@@ -1876,8 +1838,8 @@ pub(crate) fn fit_leaf_model_unchecked(
             heteroscedastic: None,
             causal,
             aft,
-            cure,
-            spline,
+            cure: None,
+            spline: None,
             mars: None,
             mars_cols: None,
             knn: None,

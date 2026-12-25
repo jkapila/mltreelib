@@ -150,6 +150,7 @@ def test_a_leaf_without_a_fit_keeps_its_kaplan_meier_curve(time, event, reason):
         dict(leaf_na_policy="indicator"),
         dict(leaf_monotone=[1, 0]),
         dict(shrinkage=1.0),
+        dict(groups={"x": [0, 1]}, group_l2=1.0),
         dict(leaf_solver="lbfgs"),
         dict(non_negative=True),
     ],
