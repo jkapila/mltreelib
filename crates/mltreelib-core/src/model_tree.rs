@@ -533,7 +533,7 @@ impl ModelTreeParams {
     }
 
     /// Refuse the category settings where a splitter or target cannot honour them.
-    fn check_categories(&self, y: &[f64]) -> Result<(), String> {
+    fn check_categories(&mut self, y: &[f64]) -> Result<(), String> {
         if !(self.cat_smooth >= 0.0 && self.cat_smooth.is_finite()) {
             return Err("cat_smooth must be a finite number >= 0".to_string());
         }
@@ -557,6 +557,11 @@ impl ModelTreeParams {
         }
         if self.cat_order != CatOrder::TargetMean {
             return Ok(());
+        }
+        // Record the minimum this fit applies, so config() and report() show it.
+        // A snapshot without the field was grown without one.
+        if own.is_none() && self.min_level_rows.is_none() {
+            self.min_level_rows = Some(self.level_floor());
         }
         let survival = matches!(self.leaf_family, LeafFamily::Survival | LeafFamily::Aft | LeafFamily::Cure)
             || self.events.is_some()
@@ -4189,8 +4194,8 @@ impl ModelTree {
         cfg.insert("maxsurrogate".to_string(), self.params.maxsurrogate.to_string());
         cfg.insert("cat_order".to_string(), format!("{:?}", self.params.cat_order));
         cfg.insert("cat_search".to_string(), format!("{:?}", self.params.cat_search));
-        if self.params.level_floor() > 0 {
-            cfg.insert("min_level_rows".to_string(), self.params.level_floor().to_string());
+        if let Some(floor) = self.params.min_level_rows {
+            cfg.insert("min_level_rows".to_string(), floor.to_string());
         }
         if self.params.cat_order == CatOrder::TargetMean {
             cfg.insert("cat_smooth".to_string(), self.params.cat_smooth.to_string());

@@ -3812,6 +3812,12 @@ impl PyRuleSet {
 
 #[pymethods]
 impl PyRuleSet {
+    /// Columns whose rows may hold level names.
+    #[getter]
+    fn text_columns(&self) -> Vec<usize> {
+        (0..self.vocabs.len()).filter(|&j| self.vocabs[j].is_some()).collect()
+    }
+
     #[getter]
     fn default_prediction(&self) -> f64 {
         self.inner.default_prediction

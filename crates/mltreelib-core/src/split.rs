@@ -3215,7 +3215,7 @@ impl<'a> Grower<'a> {
             }
         };
 
-        let top = if k <= 12 { k } else { 32 };
+        let top = if k <= 12 { k } else { 32.min(k) };
         for i in 1..top.min(ke + 1) {
             eval_split(&(0..i).collect::<Vec<_>>(), &mut best);
         }

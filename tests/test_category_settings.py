@@ -7,7 +7,7 @@ import warnings
 
 import pytest
 from cat_cases import FIXTURE, run
-from mltreelib import GrowthControl, ModelForest, ModelStump, ModelTree
+from mltreelib import GrowthControl, ModelForest, ModelStump, ModelTree, RuleModel
 
 CAT = ["categorical"]
 
@@ -97,25 +97,32 @@ def test_the_minimum_is_ten_under_target_mean_unless_set():
 
 @pytest.mark.parametrize("name", ["classes", "causal", "survival", "generic", "family", "protected"])
 def test_the_minimum_applies_to_every_scan(name):
+    # z is rare and extreme, so without the minimum it is split off on the left.
     r = random.Random(1)
-    x = [[r.choice("abc") if i % 40 else "z", i % 2] for i in range(400)]
+    x = [[r.choice("abc") if i % 40 else "z", r.randint(0, 1)] for i in range(400)]
     big = [30 if row[0] == "z" else "abc".index(row[0]) for row in x]
+    lead = dict(cat_order=[3, 0, 1, 2])
     kw, y = {
-        "classes": (dict(task="classification"), [min(v, 2) for v in big]),
-        "causal": (dict(gain="causal", treatments=[float(row[1]) for row in x]),
+        "classes": (dict(lead, task="classification"), [2 if row[0] == "z" else int(row[0] == "b") for row in x]),
+        "causal": (dict(lead, gain="causal", treatments=[float(row[1]) for row in x],
+                        min_arm_rows=1, min_arm_events=0),
                    [float(v * row[1]) for v, row in zip(big, x)]),
         "survival": (dict(gain="logrank", events=[1] * len(x)), [40.0 - v for v in big]),
-        "generic": (dict(gain="tweedie"), big),
-        "family": (dict(leaf="linear", leaf_family="poisson", gain="deviance",
+        "generic": (dict(lead, gain="tweedie"), big),
+        "family": (dict(lead, leaf="linear", leaf_family="poisson", gain="deviance",
                         split_eval="exhaustive"), big),
-        "protected": (dict(fairness_penalty=0.01, protected_col=1), [int(v > 0) for v in big]),
+        "protected": (dict(lead, fairness_penalty=1e-6, protected_col=1),
+                      [int(row[0] in "za") for row in x]),
     }[name]
     dtypes = ["categorical", "float"]
-    for search in ("cumulative", "single_vs_rest", "both"):
-        tree = fit(x, y, dtypes=dtypes, max_depth=3, min_rows=2, cat_search=search,
-                   min_level_rows=15, **kw)
-        levels = [s["levels"] for s in tree.splits() if s["col"] == "x0"]
-        assert levels and not any("z" in left for left in levels)
+    # The causal scan orders by frequency, where only single_vs_rest can put z left.
+    searches = ("single_vs_rest",) if name == "causal" else ("cumulative", "single_vs_rest", "both")
+    for search in searches:
+        options = dict(dtypes=dtypes, max_depth=3, min_rows=2, cat_search=search, **kw)
+        for floor, expected in ((0, True), (15, False)):
+            tree = fit(x, y, min_level_rows=floor, **options)
+            levels = [s["levels"] for s in tree.splits() if s["col"] == "x0"]
+            assert levels and any("z" in left for left in levels) is expected, (search, floor)
 
 
 def test_row_order_renaming_and_target_shift_change_no_split():
@@ -206,6 +213,7 @@ def test_an_older_snapshot_loads_and_predicts_as_before():
     assert old.predict(x) == tree.predict(x)
     assert old.config()["min_level_rows"] is None and old.config()["cat_smooth"] == 0.0
     assert old.splits() == tree.splits()
+    assert "min_level_rows" not in str(old.report()) and "min_level_rows" in str(tree.report())
 
 
 ODD = ["red, dark", 'say "hi"', "[x]", " pad ", "{y}", "plain name", "it's"]
@@ -221,6 +229,16 @@ def test_rules_predict_as_the_tree_through_a_round_trip(levels):
         rules = model.extract_rules(simplify="none")
         assert rules.predict(x) == pytest.approx(tree.predict(x), rel=1e-12)
         assert str(rules) == str(tree.extract_rules(simplify="none"))
+
+
+@pytest.mark.parametrize("levels", [["1", "2", "3"], ["red, dark", "blue", "green"]])
+def test_a_rule_model_takes_level_names_through_its_round_trip(levels):
+    x, y = rows((levels[2], 20, 0), (levels[0], 20, 9), (levels[1], 20, 4))
+    tree = fit(x, y, max_depth=2)
+    model = RuleModel("tree", simplify="none").fit(tree)
+    for rules in (model, RuleModel.from_json(model.to_json())):
+        assert rules.predict(x) == tree.predict(x)
+        assert rules.rule_metrics(x, y)["rmse"] == 0.0
 
 
 def test_names_appear_wherever_a_split_is_read():
