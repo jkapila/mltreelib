@@ -4,7 +4,6 @@ import json
 import warnings
 
 import pytest
-
 from mltreelib import LeafFallbackWarning, ModelForest, ModelStump, ModelTree
 
 X = [[float(i), "abcdefgh"[i]] for i in range(8)]

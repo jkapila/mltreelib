@@ -3,7 +3,6 @@
 import random
 
 import pytest
-
 from mltreelib import ModelTree
 
 ENCODINGS = ("contrast", "one_hot", "sum", "target", "m_estimate", "count", "woe")

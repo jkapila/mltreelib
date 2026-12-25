@@ -161,6 +161,7 @@ Model Report: ModelTree Report
   Selected Kind:     Auto
   Random Seed:       42
   Missing Policy:    native_routing
+  Fallback Reason:   1 of 3 leaves predict their mean instead of a linear model: 1 have one target value (leaves 2)
   Knobs:
     - alpha: 0
     - bonferroni: false
@@ -205,6 +206,8 @@ Model Report: ModelTree Report
     - n_leaves            : 3.000000
     - n_nodes             : 5.000000
     - n_train_rows        : 60.000000
+  Warnings:
+    [WARNING] Leaf 2 constant: every training row has the same target value
 
 ==============================================================================
 ```
