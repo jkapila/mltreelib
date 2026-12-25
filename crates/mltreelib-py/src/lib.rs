@@ -3106,7 +3106,7 @@ fn extract_leaf_control<'py>(
 ///
 /// - `leaf='linear'`: leaf model kind. Classifier kinds are `"ordinal_logit"`, `"ordinal_probit"`,
 ///   `"lda"`, `"rda"` and `"naive_bayes"`.
-///   The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="survival"` or `"tobit"`, are experimental.
+///   The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="tobit"`, are experimental.
 ///   Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
 ///   The tobit fit can stop short of the best likelihood on some data.
 /// - `lda_shrinkage=None` (Ledoit-Wolf), `rda_lambda=0.5`, `rda_gamma=0.1`, `bayes_smoothing=1.0`,
@@ -3134,7 +3134,8 @@ fn extract_leaf_control<'py>(
 /// - `shrinkage=0.0`: hierarchical leaf shrinkage (0 is off).
 /// - `max_classes=256`: histogram class cap for integer targets.
 /// - `leaf_na_policy='drop_fallback'`: missing-value handling inside leaves.
-/// - `aft_dist='weibull'`, `cure_fraction=None`, `spline_knots=3`: survival leaf options.
+/// - `aft_dist='weibull'`: error distribution of `leaf_family="aft"` leaves. `cure_fraction` and
+///   `spline_knots` belong to cure and spline leaves, which are not currently implemented.
 ///
 /// With `standardize=True`, `l1` and `l2` keep their sum-form meaning (loss plus penalty) on
 /// unit-variance columns, so they differ from the same values on raw columns, and penalized
@@ -4223,7 +4224,7 @@ fn gain_name(gain: &GainFn) -> &'static str {
 
 /// A decision tree with a model in each leaf.
 ///
-/// The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="survival"` or `"tobit"`, are experimental.
+/// The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="tobit"`, are experimental.
 /// Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
 /// The tobit fit can stop short of the best likelihood on some data.
 ///
@@ -4891,9 +4892,9 @@ impl PyModelTree {
     ///     bayes_smoothing: naive Bayes additive smoothing (default 1.0).
     ///     bayes_var_smoothing: naive Bayes variance floor as a share of the largest variance (default 1e-9).
     ///     leaf_family: "gaussian" (default), "binomial" (logit link), "poisson" (log link),
-    ///        "probit", "gamma", "tweedie", "tobit", "softmax", "survival", or "heteroscedastic".
+    ///        "probit", "gamma", "tweedie", "tobit", "softmax", "survival", "aft", or "heteroscedastic".
     ///     The "mars", "knn", ordinal, "lda", "rda" and "naive_bayes" leaves, and
-    ///         leaf_family "survival" and "tobit", are experimental.
+    ///         leaf_family "tobit", are experimental.
     ///         Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
     ///         The tobit fit can stop short of the best likelihood on some data.
     ///     tau: quantile in (0, 1) for leaf="quantile".
@@ -6164,6 +6165,7 @@ impl PyModelTree {
     ///     l1: optional lasso penalty override.
     ///     l2: optional ridge penalty override.
     ///     leaf_digest: optional bool whether to keep leaf t-digests.
+    ///     aft_dist: optional "weibull", "lognormal" or "loglogistic" for leaf_family="aft".
     ///     tau: optional quantile tau when leaf is "quantile" (default 0.5).
     ///
     /// Only the rows that reach a leaf refit it; the splits stay. A leaf that

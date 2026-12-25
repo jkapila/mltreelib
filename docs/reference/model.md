@@ -48,7 +48,9 @@ regularization fully off (`l1=l2=0`) on raw scales is a known blowup mode —
 keep the ridge unless you standardize your inputs.
 
 !!! warning "Leaf status"
-    These leaves are experimental: ordinal, LDA, RDA, naive Bayes, MARS, k-NN, survival (`leaf_family="survival"`) and tobit (`leaf_family="tobit"`). Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. For `tobit`, the fit can also stop short of the best likelihood on some data.
+    These leaves are experimental: ordinal, LDA, RDA, naive Bayes, MARS, k-NN and tobit (`leaf_family="tobit"`). Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. For `tobit`, the fit can also stop short of the best likelihood on some data.
+
+    Survival leaves are not in this list: Kaplan-Meier leaves agree with R's `survfit` to 1e-15, and AFT leaves (`leaf_family="aft"`) agree with R's `survreg`. `"cure"` and `"spline"` leaves are not currently implemented.
 
 ## Split search — per dtype, raw data in
 
@@ -105,7 +107,7 @@ Each model either uses a categorical column, warns that it leaves it out, or ref
 | Model, kind or leaf | Categorical columns |
 |---|---|
 | Tree splits (`ModelTree`, `ModelStump`, `ModelForest`, all gains) | Used: levels are grouped |
-| Linear leaves, every `leaf_family` | Used: encoded per leaf (`leaf_encoding`, default treatment contrasts). Survival, AFT, cure and spline `response` is one value per leaf; AFT `risk` and `survival` still follow the category inside the leaf, while survival, cure and spline leaves read no columns there, so categories act through the splits |
+| Linear leaves, every `leaf_family` | Used: encoded per leaf (`leaf_encoding`, default treatment contrasts). AFT `response`, `risk` and `survival` follow the category inside the leaf. Survival leaves read no columns there, so categories act through the splits |
 | k-NN leaf | Used: one indicator per level. All neighbours tied at the k-th distance are kept |
 | Constant leaves (mean, median, quantile, expectile, Huber, prob, odds, log-odds) | Used through the splits |
 | `naive_bayes` leaf | Used: smoothed counts per level |

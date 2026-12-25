@@ -38,7 +38,7 @@ class ModelTree(*args, growth_control=None, leaf_control=None, **kwargs)
 
 A decision tree with a model in each leaf.
 
-The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="survival"` or `"tobit"`, are experimental.
+The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="tobit"`, are experimental.
 Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
 The tobit fit can stop short of the best likelihood on some data.
 
@@ -417,7 +417,7 @@ Return the 4-section ModelReport for this fitted ModelTree.
 ### ModelTree.retrain
 
 ```python
-retrain(self, /, x, y, control=None, w=None, mode='internal', leaf_features=None, retrain_cols=None, col_names=None, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, huber_delta=None, event=None, n_classes=None, leaf_encoding=None)
+retrain(self, /, x, y, control=None, w=None, mode='internal', leaf_features=None, retrain_cols=None, col_names=None, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, huber_delta=None, event=None, n_classes=None, leaf_encoding=None, aft_dist=None)
 ```
 
 Retrain all leaf models on new or existing data without altering tree topology or splits.
@@ -437,7 +437,13 @@ Args:
     l1: optional lasso penalty override.
     l2: optional ridge penalty override.
     leaf_digest: optional bool whether to keep leaf t-digests.
+    aft_dist: optional "weibull", "lognormal" or "loglogistic" for leaf_family="aft".
     tau: optional quantile tau when leaf is "quantile" (default 0.5).
+
+Only the rows that reach a leaf refit it; the splits stay. A leaf that
+receives no rows keeps its old model, with a ``LeafFallbackWarning``,
+when the leaf kind and family are unchanged; when either changes,
+``retrain`` raises and changes nothing.
 
 Returns: updated ModelTree (self for internal mode, or new ModelTree for external mode).
 
@@ -1126,7 +1132,7 @@ Defaults and meaning of every parameter:
 
 - `leaf='linear'`: leaf model kind. Classifier kinds are `"ordinal_logit"`, `"ordinal_probit"`,
   `"lda"`, `"rda"` and `"naive_bayes"`.
-  The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="survival"` or `"tobit"`, are experimental.
+  The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="tobit"`, are experimental.
   Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
   The tobit fit can stop short of the best likelihood on some data.
 - `lda_shrinkage=None` (Ledoit-Wolf), `rda_lambda=0.5`, `rda_gamma=0.1`, `bayes_smoothing=1.0`,
@@ -1154,7 +1160,8 @@ Defaults and meaning of every parameter:
 - `shrinkage=0.0`: hierarchical leaf shrinkage (0 is off).
 - `max_classes=256`: histogram class cap for integer targets.
 - `leaf_na_policy='drop_fallback'`: missing-value handling inside leaves.
-- `aft_dist='weibull'`, `cure_fraction=None`, `spline_knots=3`: survival leaf options.
+- `aft_dist='weibull'`: error distribution of `leaf_family="aft"` leaves. `cure_fraction` and
+  `spline_knots` belong to cure and spline leaves, which are not currently implemented.
 
 With `standardize=True`, `l1` and `l2` keep their sum-form meaning (loss plus penalty) on
 unit-variance columns, so they differ from the same values on raw columns, and penalized
