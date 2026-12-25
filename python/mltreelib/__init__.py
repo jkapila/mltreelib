@@ -75,6 +75,7 @@ from mltreelib._warnings import (
     LeafExtrapolationWarning,
     LeafFallbackWarning,
     UnstableAPIWarning,
+    UpliftWarning,
 )
 from mltreelib.components import ComponentModel, ComponentResult
 from mltreelib.forest import ModelForest
@@ -193,6 +194,7 @@ __all__ = [
     "TrieKNN",
     "UnstableAPIWarning",
     "UnsupervisedRandomForest",
+    "UpliftWarning",
     "VariableScaler",
     "WoEEncoder",
     "calendar_features",
