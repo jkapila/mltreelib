@@ -109,13 +109,13 @@ def compare(name, target, binary, splits):
                 predicted = [p[1] if isinstance(p, (list, tuple)) else p for p in predicted]
                 results.setdefault(label, []).append(score(predicted, test))
         booster = lgb.train(
-            {"objective": "binary" if binary else "regression", "verbose": -1, "seed": seed},
+            {"objective": "binary" if binary else "regression", "verbose": -1, "seed": seed, "num_threads": 4},
             lgb.Dataset(matrix[train], y_train, categorical_feature=at),
             200,
         )
         results.setdefault("lightgbm", []).append(score(booster.predict(matrix[test]), test))
         cat = (CatBoostClassifier if binary else CatBoostRegressor)(
-            iterations=300, verbose=0, random_seed=seed, cat_features=at, allow_writing_files=False
+            iterations=300, verbose=0, random_seed=seed, cat_features=at, allow_writing_files=False, thread_count=4
         )
         cat.fit([cat_rows[i] for i in train], y_train)
         held_out = [cat_rows[i] for i in test]

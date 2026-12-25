@@ -5,13 +5,14 @@ coefficients (one per category level, against a baseline level), and its error o
 held-out 30%. "effect" is the coefficient times the spread of its column in the leaf, so
 terms with different units compare. It ends with the category levels that lose the most.
 
-With LightGBM and CatBoost installed it also fits both, twice each (200 and 300 trees), and
-compares error, size, settings and most used columns:
-- "LightGBM" and "CatBoost" keep their own defaults. LightGBM then grows leaf by leaf with no
-  depth limit and 20 rows per leaf; CatBoost has no row limit.
-- "LightGBM depth" and "CatBoost depth" grow to depth 6 and take the row limit of our tree
-  (--min-rows, default 15). CatBoost silently ignores that limit in its default symmetric
-  trees, so this one uses grow_policy="Depthwise".
+First it compares models on the same rows. Each comes twice: "own" keeps the library's
+defaults, "same" uses one depth (--depth) and one minimum of rows per leaf (--min-rows) for
+all of them. Without --depth, the row minimum alone stops the "same" trees.
+- ours: ModelStump (one linear model), ModelTree with linear and with average leaves, and
+  ModelForest (bagging, linear leaves);
+- LightGBM and CatBoost, if installed. CatBoost silently ignores a row minimum in its default
+  symmetric trees, so "same" uses grow_policy="Depthwise"; its depth cannot pass 16.
+Everything after the comparison describes the linear ModelTree with the "same" limits.
 
 Usage:
     uv run --with pyarrow --with numpy --with lightgbm --with catboost python examples/guides/leaf_outputs.py
@@ -24,13 +25,15 @@ values is fitted with a logistic model, any other numeric target with least squa
 """
 
 import argparse
+import itertools
 import math
 import random
 import re
 import statistics
+import time
 import warnings
 
-from mltreelib import ModelTree, load_dataset
+from mltreelib import ModelForest, ModelStump, ModelTree, load_dataset
 
 # The target is the last column of the other datasets in datasets/MANIFEST.md.
 TARGETS = {
@@ -62,10 +65,61 @@ def tree_nodes(tree):
     return nodes
 
 
-def booster_fits(rows, y, train, dtypes, binary, seed, min_rows):
-    """Fit LightGBM and CatBoost where installed: name, predictor, size, settings, column importance."""
-    fits = []
-    floor = min_rows or 15  # 15 is the ModelTree default
+def between(counts):
+    low, high = min(counts), max(counts)
+    return f"{low}" if low == high else f"{low} to {high}"
+
+
+def our_fits(x, y, dtypes, names, binary, args):
+    """Fit our models: name, limits, model, predictor, size, settings, column importance, warnings."""
+    family = {"leaf_family": "binomial"} if binary else {}
+    same = {"max_depth": args.depth, "min_rows": args.min_rows}
+    forest = {"kind": "bagging", "n_estimators": args.trees}
+    plan = [("ModelStump", "own", ModelStump, {}, {})]
+    for limits, kind in (({}, "own"), (same, "same")):
+        plan += [
+            ("linear tree", kind, ModelTree, {"leaf_encoding": args.encoding}, limits),
+            ("average tree", kind, ModelTree, {"leaf": "mean"}, limits),
+            ("linear forest", kind, ModelForest, forest | {"leaf_encoding": args.encoding}, limits),
+        ]
+    for name, kind, make, options, limits in plan:
+        model = make(**options, **limits, **family)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            start = time.perf_counter()
+            model.fit(x, y, dtypes=dtypes, col_names=names)
+            seconds = time.perf_counter() - start
+        members = model.members if make is ModelForest else [model]
+        config = members[0].config()
+        keys = ["max_depth", "min_rows", "minprob", "leaf", "leaf_encoding", "l2", "prune", "cp_alpha"]
+        if make is ModelStump:
+            keys = ["leaf", "leaf_encoding", "l2"]
+        leaves = [member.leaves() for member in members]
+        numbers = sum(len(leaf["cols"] or []) + 1 for tree in leaves for leaf in tree)
+        size = f"{between([len(tree) for tree in leaves])} leaves, {numbers} fitted numbers"
+        gain = {}  # a stump has no splits
+        if make is ModelForest:
+            gain = dict(model.feature_importances())
+        elif make is ModelTree:
+            gain = dict(model.feature_importance())
+
+        def predict(ids_x, model=model):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                out = model.predict_proba(ids_x) if binary else model.predict(ids_x)
+            return [p[1] if isinstance(p, (list, tuple)) else p for p in out]
+
+        settings = (options if make is ModelForest else {}) | {k: config[k] for k in keys}
+        yield {
+            "name": name, "limits": kind, "model": model, "predict": predict, "seconds": seconds,
+            "trees": len(members), "size": size, "settings": settings,
+            "gain": [gain.get(column, 0.0) for column in names],
+            "warnings": sorted({str(w.message) for w in caught}),
+        }  # fmt: skip
+
+
+def booster_fits(rows, x, y, dtypes, binary, args):
+    """The same for LightGBM and CatBoost, where installed. `rows` is the whole table, for its levels."""
     categorical = [j for j, kind in enumerate(dtypes) if kind == "categorical"]
     try:
         import lightgbm
@@ -73,60 +127,59 @@ def booster_fits(rows, y, train, dtypes, binary, seed, min_rows):
     except ImportError:
         print("LightGBM not compared: add --with lightgbm --with numpy")
     else:
-        codes = {j: {} for j in categorical}
-        for row in rows:
-            for j, seen in codes.items():
-                if row[j] is not None:
-                    seen.setdefault(row[j], len(seen))
-        table = np.array(
-            [[math.nan if v is None else codes[j][v] if j in codes else v for j, v in enumerate(r)] for r in rows], float
-        )
-        def fit_lightgbm(name, **limits):
-            params = {"objective": "binary" if binary else "regression", "verbose": -1, "seed": seed, "num_threads": 4}
-            data = lightgbm.Dataset(table[train], [y[i] for i in train], categorical_feature=categorical)
-            booster = lightgbm.train(params | limits, data, 200)
+        codes = {j: {v: k for k, v in enumerate(sorted({r[j] for r in rows if r[j] is not None}, key=str))} for j in categorical}
+
+        def table(cells):
+            return np.array(
+                [[math.nan if v is None else codes[j][v] if j in codes else v for j, v in enumerate(r)] for r in cells], float
+            )
+
+        # LightGBM also limits the number of leaves (31), so "same" lifts that to what depth and rows allow.
+        most = max(2, len(y) // args.min_rows)
+        depth = -1 if args.depth is None else max(1, args.depth)
+        most = min(most, 131072, 2**depth if depth > 0 else most)
+        same = {"max_depth": depth, "min_data_in_leaf": args.min_rows, "num_leaves": most}
+        for kind, limits in (("own", {}), ("same", same)):
+            params = {"objective": "binary" if binary else "regression", "verbose": -1, "seed": args.seed, "num_threads": 4}
+            start = time.perf_counter()
+            booster = lightgbm.train(params | limits, lightgbm.Dataset(table(x), y, categorical_feature=categorical), 200)
+            seconds = time.perf_counter() - start
             used = dict(re.findall(r"\[(\w+): (.*)\]", booster.model_to_string()))
             keys = ("max_depth", "min_data_in_leaf", "num_leaves", "learning_rate", "lambda_l2", "cat_smooth", "cat_l2")
-            leaves = sum(tree["num_leaves"] for tree in booster.dump_model()["tree_info"])
-            size = f"{booster.num_trees()} trees, {leaves} leaves"
-            gain = list(booster.feature_importance("gain"))
-            fits.append((name, lambda ids: booster.predict(table[ids]), size, {k: used.get(k) for k in keys}, gain))
-
-        fit_lightgbm("LightGBM")
-        fit_lightgbm("LightGBM depth", max_depth=6, num_leaves=64, min_data_in_leaf=floor)
+            yield {
+                "name": "LightGBM", "limits": kind, "predict": lambda cells, b=booster: b.predict(table(cells)),
+                "seconds": seconds, "trees": booster.num_trees(),
+                "size": f"{between([tree['num_leaves'] for tree in booster.dump_model()['tree_info']])} leaves",
+                "settings": {k: used.get(k) for k in keys}, "gain": list(booster.feature_importance("gain")),
+            }  # fmt: skip
     try:
         from catboost import CatBoostClassifier, CatBoostRegressor
     except ImportError:
         print("CatBoost not compared: add --with catboost")
     else:
-        cells = [
-            ["missing" if v is None and j in categorical else math.nan if v is None else v for j, v in enumerate(r)] for r in rows
-        ]
-        def fit_catboost(name, note, **limits):
+
+        def text(cells):
+            return [["missing" if v is None and j in categorical else math.nan if v is None else v for j, v in enumerate(r)] for r in cells]
+
+        depth = 16 if args.depth is None else min(16, max(1, args.depth))
+        same = {"depth": depth, "grow_policy": "Depthwise", "min_data_in_leaf": args.min_rows}
+        for kind, limits in (("own", {}), ("same", same)):
             cat = (CatBoostClassifier if binary else CatBoostRegressor)(
-                iterations=300,
-                verbose=0,
-                random_seed=seed,
-                cat_features=categorical,
-                allow_writing_files=False,
-                thread_count=4,
-                **limits,
-            )
-            cat.fit([cells[i] for i in train], [y[i] for i in train])
+                iterations=300, verbose=0, random_seed=args.seed, cat_features=categorical,
+                allow_writing_files=False, thread_count=4, **limits,
+            )  # fmt: skip
+            start = time.perf_counter()
+            cat.fit(text(x), y)
+            seconds = time.perf_counter() - start
             used = cat.get_all_params()
-
-            def predict(ids):
-                x = [cells[i] for i in ids]
-                return cat.predict_proba(x)[:, 1] if binary else cat.predict(x)
-
-            settings = {"grow_policy": used["grow_policy"], "min_data_in_leaf": note}
-            settings |= {k: used.get(k) for k in ("learning_rate", "depth", "l2_leaf_reg", "max_ctr_complexity", "one_hot_max_size")}
-            size = f"{cat.tree_count_} trees, {sum(cat.get_tree_leaf_counts())} leaves"
-            fits.append((name, predict, size, settings, list(cat.get_feature_importance())))
-
-        fit_catboost("CatBoost", "no limit")
-        fit_catboost("CatBoost depth", floor, grow_policy="Depthwise", min_data_in_leaf=floor)
-    return fits
+            settings = {"depth": used["depth"], "min_data_in_leaf": args.min_rows if limits else "ignored"}
+            settings |= {k: used.get(k) for k in ("grow_policy", "learning_rate", "l2_leaf_reg", "max_ctr_complexity")}
+            yield {
+                "name": "CatBoost", "limits": kind, "seconds": seconds, "trees": cat.tree_count_,
+                "predict": lambda cells, m=cat: m.predict_proba(text(cells))[:, 1] if binary else m.predict(text(cells)),
+                "size": f"{between(cat.get_tree_leaf_counts())} leaves",
+                "settings": settings, "gain": list(cat.get_feature_importance()),
+            }  # fmt: skip
 
 
 def shorten_number(value):
@@ -172,8 +225,9 @@ def main():
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("dataset", nargs="?", default="churn")
     parser.add_argument("--target", help="target column (default: see above)")
-    parser.add_argument("--depth", type=int, default=3)
-    parser.add_argument("--min-rows", type=int, help="fewest rows in a leaf (default 15), not applied to the models with their own defaults")
+    parser.add_argument("--depth", type=int, help="depth of the 'same' trees (default: no limit)")
+    parser.add_argument("--min-rows", type=int, default=15, help="fewest rows in a leaf of the 'same' trees")
+    parser.add_argument("--trees", type=int, default=50, help="trees in the forests (the library default is 200)")
     parser.add_argument("--encoding", default="contrast", help="leaf_encoding: contrast, one_hot, sum, target, ...")
     parser.add_argument("--terms", type=int, default=12, help="coefficients to print per leaf, strongest first")
     parser.add_argument("--leaves", type=int, default=8, help="leaves to describe, largest share of the error first")
@@ -203,19 +257,6 @@ def main():
     cut = int(0.7 * len(y))
     train, test = order[:cut], order[cut:]
 
-    def fit(leaf):
-        family = {"leaf_family": "binomial"} if binary else {}
-        if args.min_rows:
-            family["min_rows"] = args.min_rows
-        model = ModelTree(max_depth=args.depth, leaf=leaf, leaf_encoding=args.encoding, **family)
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            model.fit([rows[i] for i in train], [y[i] for i in train], dtypes=dtypes, col_names=names)
-            x = [rows[i] for i in test]
-            predicted = model.predict_proba(x) if binary else model.predict(x)
-        predicted = [p[1] if isinstance(p, (list, tuple)) else p for p in predicted]
-        return model, dict(zip(test, predicted)), sorted({str(w.message) for w in caught})
-
     def loss(i, p):
         if binary:
             return -math.log(max(p if y[i] else 1 - p, 1e-15))
@@ -225,39 +266,36 @@ def main():
         mean = sum(loss(i, predicted[i]) for i in ids) / len(ids)
         return mean if binary else math.sqrt(mean)
 
-    tree, predicted, messages = fit("linear")
     print(f"{args.dataset}: {len(y)} rows, {len(names)} columns ({dtypes.count('categorical')} categorical)")
     print(f"Predicting {about} on {len(test)} held-out rows")
-    average, by_average, _ = fit("mean")
-    config = tree.config()
-    keys = ("max_depth", "leaf", "leaf_family", "leaf_encoding", "l1", "l2", "min_rows", "minprob", "min_gain", "prune", "cp_alpha", "split_eval")
-    models = []
-    for name, model, keep in (("linear leaves", tree, keys), ("average leaves", average, ())):
-        numbers = sum(len(leaf["cols"] or []) + 1 for leaf in model.leaves())
-        fitted_size = f"1 tree, {model.n_leaves()} leaves ({min(leaf['n'] for leaf in model.leaves())}+ rows), {numbers} fitted numbers"
-        by_column = dict(model.feature_importance())
-        gain = [by_column.get(column, 0.0) for column in names]
-        models.append((name, None, fitted_size, {k: config[k] for k in keep}, gain))
-        in_sample = model.predict_proba([rows[i] for i in train]) if binary else model.predict([rows[i] for i in train])
-        in_sample = {i: p[1] if isinstance(p, (list, tuple)) else p for i, p in zip(train, in_sample)}
-        held_out = predicted if model is tree else by_average
-        models[-1] = (name, lambda ids, a=in_sample, b=held_out: [a[i] if i in a else b[i] for i in ids], *models[-1][2:])
-    models += booster_fits(rows, y, train, dtypes, binary, args.seed, args.min_rows)
-    print(f"\n  {'model':<16}{'held-out':>10}{'training':>10}  what was fitted")
-    for name, predict, size, *_ in models:
-        errors = [score(ids, dict(zip(ids, predict(ids)))) for ids in (test, train)]
-        print(f"  {name:<16}{errors[0]:>10.4g}{errors[1]:>10.4g}  {size}")
+    depth = "no depth limit" if args.depth is None else f"depth {args.depth}"
+    print(f"'same' limits: {depth}, at least {args.min_rows} rows in a leaf\n")
+    x_train, y_train, x_test = [rows[i] for i in train], [y[i] for i in train], [rows[i] for i in test]
+    print(f"  {'model':<14}{'limits':<7}{'held-out':>9}{'training':>10}{'fit s':>7}{'trees':>7}  each tree has", flush=True)
+    fits = []
+    for fit in itertools.chain(
+        our_fits(x_train, y_train, dtypes, names, binary, args), booster_fits(rows, x_train, y_train, dtypes, binary, args)
+    ):
+        fit["held_out"] = dict(zip(test, fit["predict"](x_test)))
+        errors = score(test, fit["held_out"]), score(train, dict(zip(train, fit["predict"](x_train))))
+        row = f"  {fit['name']:<14}{fit['limits']:<7}{errors[0]:>9.4g}{errors[1]:>10.4g}{fit['seconds']:>7.1f}{fit['trees']:>7}  {fit['size']}"
+        print(row, flush=True)
+        fits.append(fit)
     print("\n  settings")
-    for name, *_, settings, _ in models:
-        if settings:
-            print(f"  {name:<16}" + ", ".join(f"{k}={shorten_number(v)}" for k, v in settings.items() if v is not None))
+    for fit in fits:
+        shown = ", ".join(f"{k}={shorten_number(v)}" for k, v in fit["settings"].items())
+        print(f"  {fit['name']:<14}{fit['limits']:<7}{shown}")
     print("\n  most used columns (ours: splits only, not the lines in the leaves)")
-    for name, *_, gain in models:
-        if sum(gain) > 0:
-            top = sorted(zip(gain, names), reverse=True)[:5]
-            print(f"  {name:<16}" + ", ".join(f"{column} {value / sum(gain):.0%}" for value, column in top))
-    print()
-    for message in messages:
+    for fit in fits:
+        if sum(fit["gain"]) > 0:
+            top = sorted(zip(fit["gain"], names), reverse=True)[:5]
+            shown = ", ".join(f"{column} {value / sum(fit['gain']):.0%}" for value, column in top)
+            print(f"  {fit['name']:<14}{fit['limits']:<7}{shown}")
+    chosen = next(fit for fit in fits if (fit["name"], fit["limits"]) == ("linear tree", "same"))
+    by_average = next(fit["held_out"] for fit in fits if (fit["name"], fit["limits"]) == ("average tree", "same"))
+    tree, predicted = chosen["model"], chosen["held_out"]
+    print("\nFrom here on: the linear tree with the 'same' limits\n")
+    for message in chosen["warnings"]:
         print("warning:", message[:300])
 
     where = dict(zip(test, tree.apply([rows[i] for i in test])))
