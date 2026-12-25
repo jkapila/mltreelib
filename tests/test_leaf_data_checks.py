@@ -208,7 +208,7 @@ def test_the_23_impossible_diamonds_are_found_at_fit():
 def test_class_probabilities_do_not_move_either(cls, options):
     x, _ = _data()
     x[0][0] = 90.0
-    y = [int(a > 1.5) for a, _ in x]
+    y = ["big" if a > 1.5 else "small" for a, _ in x]
     on, off = (_fit(cls, x, y, data_check=mode, **options) for mode in ("warn", "off"))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", LeafDataWarning)
