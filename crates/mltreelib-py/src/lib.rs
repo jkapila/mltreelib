@@ -4068,7 +4068,107 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
     d.set_item("beta_phi", p.beta_phi)?;
     d.set_item("group_l2", p.group_l2)?;
     d.set_item("standardize", p.standardize)?;
+    d.set_item("gain", gain_name(&p.gain))?;
+    match &p.cat_order {
+        CatOrder::FrequencyDesc => d.set_item("cat_order", "frequency_desc")?,
+        CatOrder::TargetMean => d.set_item("cat_order", "target_mean")?,
+        CatOrder::Explicit(levels) => d.set_item("cat_order", levels.clone())?,
+    }
+    d.set_item(
+        "cat_search",
+        match p.cat_search {
+            CatSearch::Cumulative => "cumulative",
+            CatSearch::SingleVsRest => "single_vs_rest",
+            CatSearch::Both => "both",
+        },
+    )?;
+    d.set_item(
+        "leaf_na_policy",
+        match p.leaf_na_policy {
+            mltreelib_core::leaf::LeafNaPolicy::DropFallback => "drop_fallback",
+            mltreelib_core::leaf::LeafNaPolicy::ImputeLocal => "impute_local",
+            mltreelib_core::leaf::LeafNaPolicy::Indicator => "indicator",
+        },
+    )?;
+    d.set_item(
+        "preselect",
+        match p.preselect {
+            mltreelib_core::preselect::Preselect::None => "none",
+            mltreelib_core::preselect::Preselect::Winnow => "winnow",
+            mltreelib_core::preselect::Preselect::Boruta => "boruta",
+            mltreelib_core::preselect::Preselect::ShadowMax => "shadowmax",
+            mltreelib_core::preselect::Preselect::Variance => "variance",
+            mltreelib_core::preselect::Preselect::MutualInfo => "mutual_info",
+            mltreelib_core::preselect::Preselect::UniTree => "unitree",
+        },
+    )?;
+    d.set_item("treatments", p.treatments.clone())?;
+    d.set_item("train_groups", p.train_groups)?;
+    d.set_item("train_ids", p.train_ids)?;
+    d.set_item("fairness_penalty", p.fairness_penalty)?;
+    d.set_item("protected_col", p.protected_col)?;
+    d.set_item(
+        "fairness_metric",
+        match p.fairness_metric {
+            mltreelib_core::model_tree::FairnessMetric::DemographicParity => "demographic_parity",
+            mltreelib_core::model_tree::FairnessMetric::EqualizedOdds => "equalized_odds",
+        },
+    )?;
+    d.set_item("sporf_d", p.sporf_d)?;
+    d.set_item("sporf_projections", p.sporf_projections)?;
+    d.set_item("extratrees", p.extratrees)?;
+    d.set_item("ebm_fast", p.ebm_fast)?;
+    d.set_item(
+        "aft_dist",
+        match p.aft_dist {
+            mltreelib_core::node_stats::AftDist::Weibull => "weibull",
+            mltreelib_core::node_stats::AftDist::LogNormal => "lognormal",
+            mltreelib_core::node_stats::AftDist::LogLogistic => "loglogistic",
+        },
+    )?;
+    d.set_item("cure_fraction", p.cure_fraction)?;
+    d.set_item("spline_knots", p.spline_knots)?;
     Ok(d.into())
+}
+
+/// The name `gain=` accepts for a split rule.
+fn gain_name(gain: &GainFn) -> &'static str {
+    match gain {
+        GainFn::Sse => "sse",
+        GainFn::Deviance => "deviance",
+        GainFn::FriedmanMse => "friedman_mse",
+        GainFn::AbsoluteError => "absolute_error",
+        GainFn::Huber => "huber",
+        GainFn::Poisson => "poisson",
+        GainFn::Entropy => "entropy",
+        GainFn::Gini => "gini",
+        GainFn::GainRatio => "gain_ratio",
+        GainFn::Sdr => "sdr",
+        GainFn::Twoing => "twoing",
+        GainFn::Causal => "causal",
+        GainFn::LogRank => "logrank",
+        GainFn::LogRankWeighted { scheme: LogRankWeight::TaroneWare } => "tarone_ware",
+        GainFn::LogRankWeighted { .. } => "peto",
+        GainFn::GrayTest { .. } => "gray",
+        GainFn::SurvivalBrier => "survival_brier",
+        GainFn::PseudoValue => "pseudo_value",
+        GainFn::Rmst => "rmst",
+        GainFn::AftDeviance => "aft_deviance",
+        GainFn::Tweedie { .. } => "tweedie",
+        GainFn::Heteroscedastic => "heteroscedastic",
+        GainFn::Tobit { .. } => "tobit",
+        GainFn::Cv => "cv",
+        GainFn::Martingale => "martingale",
+        GainFn::Mob => "mob",
+        GainFn::Ctree => "ctree",
+        GainFn::EnergyDistance => "energy_distance",
+        GainFn::Mmd { .. } => "mmd",
+        GainFn::Wasserstein2 => "wasserstein",
+        GainFn::FairConstrained { .. } => "fair",
+        GainFn::Hellinger => "hellinger",
+        GainFn::MaxStat => "maxstat",
+        GainFn::Custom(_) => "custom",
+    }
 }
 
 #[pyclass(name = "ModelTree", module = "mltreelib._core")]
