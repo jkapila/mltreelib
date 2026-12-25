@@ -18,6 +18,7 @@ from pathlib import Path
 import mltreelib as M
 import pytest
 from mltreelib import ModelTree
+from mltreelib.rules import _BASELINES
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "crates" / "mltreelib-core" / "src"
@@ -177,11 +178,12 @@ def _text_and_declared(fit):
 
 ANOMALY = M.AnomalyModel._snapshot_engines
 CLUSTER = M.ClusterModel._snapshot_engines
-COMPONENT = re.findall(
-    r'^            "(\w+)"',
+_COMPONENT_ARMS = re.findall(
+    r'^            ("\w+"(?: \| "\w+")*) =>',
     (ROOT / "crates" / "mltreelib-py" / "src" / "component.rs").read_text(),
     re.MULTILINE,
 )
+COMPONENT = [kind for arm in _COMPONENT_ARMS for kind in re.findall(r'"(\w+)"', arm)]
 
 
 def test_core_clustering_tree_refuses_categories_as_its_only_input():

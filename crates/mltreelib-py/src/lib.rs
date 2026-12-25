@@ -5931,6 +5931,9 @@ impl PyModelTree {
                     .map_err(PyValueError::new_err)?;
                 b.vocabs = vocabs;
             }
+            if let Some(t) = slf.borrow().inner.as_ref() {
+                warn_categorical_leaves(slf.py(), t)?;
+            }
             Ok(slf.clone().unbind())
         }
     }
