@@ -5,11 +5,12 @@ Simulated trials with a known effect. The split tests are prototyped here in num
 
     uv run --no-sync python benchmarks/suites/uplift_designs.py SECTION [--trials N]
 
-Sections: now (the spec's first table, old against new defaults), built (acceptance of the library), check, tests (Q1, Q2), trees (Q2 error,
+Sections: now (the spec's first table, old against new defaults), built (acceptance of the library), below (its real-split part), check, tests (Q1, Q2), trees (Q2 error,
 Q3), final (the recommended design), se (Q4), honesty (Q4), arms and minarm (Q5), corrected (Q6), warn (Q7), hillstrom (Q8). Every section is seeded.
 """
 
 import argparse
+import json
 import math
 import os
 import random
@@ -942,12 +943,32 @@ def built_fit(case, n, p, gap, trial, **kw):
 
 
 def one_built(job):
-    """(any split, a split on column 0 near 0.5 at the root, extra splits on column 0, on other columns)."""
-    splits = built_fit(*job)[2].splits()
-    cols = [(str(s["col"]).lstrip("x"), s["threshold"]) for s in splits]
-    root = bool(cols) and cols[0][0] == "0" and abs(cols[0][1] - 0.5) < 0.1
-    rest = cols[1:] if root else cols
-    return bool(cols), root, any(c == "0" for c, _ in rest), any(c != "0" for c, _ in rest)
+    """(any split, root on column 0 near 0.5, any split where the true effect is the same all over the node)."""
+    case, n, p, gap, trial = job
+    X, rows, tree = built_fit(*job)
+    model = json.loads(tree.to_json())["model"]
+    nodes = model["nodes"]
+    splits = tree.splits()
+    root = bool(splits) and str(splits[0]["col"]).lstrip("x") == "0" and abs(splits[0]["threshold"] - 0.5) < 0.1
+    if not splits or gap == 0:
+        return bool(splits), root, bool(splits)
+    # The effect the model can see: a row without column 0 has the average of both sides.
+    truth = effect("binary" if case.startswith("binary") else "base", X, gap)
+    hidden = np.array([row[0] is None for row in rows])
+    truth = np.where(hidden, truth.min() + gap / 2, truth)
+    leaf = np.asarray(tree.apply(rows))
+    wrong = []
+
+    def below(i):
+        node = nodes[i]
+        if node["split"] is None:
+            return [node["leaf_id"]]
+        ids = below(node["left"]) + below(node["right"])
+        wrong.append(np.ptp(truth[np.isin(leaf, ids)]) < 1e-9)
+        return ids
+
+    below(model["root"])
+    return True, root, any(wrong)
 
 
 def one_built_warn(job):
@@ -976,6 +997,19 @@ def one_built_cover(job):
     return out
 
 
+def sec_below(trials):
+    """A real difference exists: is it found, and is anything invented below it?"""
+    R = min(trials or 1000, 500)
+    print(f"\nReal root split, {R} trials: any split | root on column 0 near 0.5 | a split where the true effect does not change")
+    for case, n, gap in (
+        ("base", 1000, 1.0), ("base", 4000, 0.2), ("base", 4000, 0.5), ("base", 4000, 1.0), ("base", 4000, 2.0),
+        ("base", 20000, 0.2), ("base", 20000, 1.0), ("crossover", 4000, 1.0), ("binary", 4000, 0.1),
+        ("treated10", 4000, 0.5), ("prognostic", 4000, 1.0), ("missing", 4000, 1.0), ("weights", 4000, 1.0),
+        ("cat 12", 4000, 1.0),
+    ):
+        r = np.array(pmap(one_built, [(case, n, 5, gap, s) for s in range(R)]), float)
+        print(f"  {case:12} n={n:5} gap={gap:<4}" + "".join(f"{v:8.1%}" for v in r.mean(0)), flush=True)
+
 def sec_built(trials):
     N = trials or 1000
     print(f"Library defaults (depth 6). Share of trials with any split when there is no effect, {N} trials")
@@ -986,16 +1020,7 @@ def sec_built(trials):
     for case, n, p in cells:
         r = np.array(pmap(one_built, [(case, n, p, 0.0, s) for s in range(N)]), float)
         print(f"  {case:28} n={n:5} p={p:2} {r[:, 0].mean():6.1%}", flush=True)
-    R = min(N, 500)
-    print(f"\nReal root split, {R} trials: any split | root on column 0 near 0.5 | extra on column 0 | extra on other columns")
-    for case, n, gap in (
-        ("base", 1000, 1.0), ("base", 4000, 0.2), ("base", 4000, 0.5), ("base", 4000, 1.0), ("base", 4000, 2.0),
-        ("base", 20000, 0.2), ("base", 20000, 1.0), ("crossover", 4000, 1.0), ("binary", 4000, 0.1),
-        ("treated10", 4000, 0.5), ("prognostic", 4000, 1.0), ("missing", 4000, 1.0), ("weights", 4000, 1.0),
-        ("cat 12", 4000, 1.0),
-    ):
-        r = np.array(pmap(one_built, [(case, n, 5, gap, s) for s in range(R)]), float)
-        print(f"  {case:12} n={n:5} gap={gap:<4}" + "".join(f"{v:8.1%}" for v in r.mean(0)), flush=True)
+    sec_below(trials)
     print(f"\nWarning 'treatment is related to' on randomised trials, {N} trials")
     for case, n, p in [(c, n, p) for c, p in (("base", 5), ("treated10", 5), ("missing", 5), ("cat 3", 5), ("cat 50 zipf", 5), ("cat 12 missing", 5), ("base", 20), ("weights", 5)) for n in (1000, 4000)]:
         r = pmap(one_built_warn, [(case, n, p, 0.0, s) for s in range(N)])
