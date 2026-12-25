@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from mltreelib import LeafControl, ModelForest, ModelStump, ModelTree
 
-LEAVES = ["mean", "linear", "mars", "knn"]
+LEAVES = ["mean", "linear", "knn"]
 
 
 def _data(k=3, n=300, seed=4):
@@ -229,3 +229,20 @@ def test_retrain_keeps_an_unsmoothed_tree_unsmoothed():
     tree = _fit(x, y, leaf="mean", prune="none", min_rows=5, class_smooth=0)
     tree.retrain(x, y, leaf="mean")
     np.testing.assert_allclose(_proba(tree, [[0.0]])[0], [0.75, 0.25, 0.0])
+
+
+@pytest.mark.parametrize("k", [2, 3])
+def test_mars_softmax_leaves_are_refused(k):
+    x, y = _data(k)
+    message = "leaf='mars' with leaf_family='softmax' is not currently implemented"
+    options = dict(leaf="mars", leaf_family="softmax")
+    for build in (ModelTree, LeafControl, ModelStump, ModelForest):
+        with pytest.raises(ValueError, match=message):
+            build(**options).fit(x, y)
+    tree = ModelTree(leaf="mean", leaf_family="softmax", gain="gini", max_depth=2)
+    tree.fit(x, y)
+    with pytest.raises(ValueError, match=message):
+        tree.retrain(x, y, leaf="mars")
+    if k == 3:
+        with pytest.raises(ValueError, match=message):
+            _fit(x, y, leaf="mars")

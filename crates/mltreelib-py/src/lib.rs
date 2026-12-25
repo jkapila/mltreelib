@@ -3440,7 +3440,7 @@ impl PyLeafControl {
         };
         let inner = &control.inner;
         mltreelib_core::leaf::check_class_smooth(inner.class_smooth).map_err(PyValueError::new_err)?;
-        mltreelib_core::leaf::check_implemented(inner.family, inner.cure_fraction, inner.spline_knots)
+        mltreelib_core::leaf::check_implemented(inner.family, inner.leaf, inner.cure_fraction, inner.spline_knots)
             .map_err(PyValueError::new_err)?;
         if strict_solver {
             control.inner.validate_solver().map_err(PyValueError::new_err)?;
@@ -5645,7 +5645,7 @@ impl PyModelTree {
             params.apply_leaf_control(inherit_leaf_inputs(ctrl, &params));
         }
         mltreelib_core::leaf::check_class_smooth(params.class_smooth).map_err(PyValueError::new_err)?;
-        mltreelib_core::leaf::check_implemented(params.leaf_family, params.cure_fraction, params.spline_knots)
+        mltreelib_core::leaf::check_implemented(params.leaf_family, params.leaf, params.cure_fraction, params.spline_knots)
             .map_err(PyValueError::new_err)?;
         if strict_solver {
             mltreelib_core::leaf::LeafControl::from(&params)

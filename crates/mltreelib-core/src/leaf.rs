@@ -790,7 +790,7 @@ pub fn check_class_smooth_applies(
 ) -> Result<(), String> {
     check_class_smooth(value)?;
     let applies = family == LeafFamily::Softmax
-        && matches!(leaf, LeafKind::Linear | LeafKind::Mean | LeafKind::Mars | LeafKind::Knn);
+        && matches!(leaf, LeafKind::Linear | LeafKind::Mean | LeafKind::Knn);
     if !applies && value.is_some_and(|m| m != 0.0) {
         return Err(format!(
             "class_smooth with leaf={leaf:?} and leaf_family={family:?} is not currently implemented"
@@ -803,6 +803,7 @@ pub fn check_class_smooth_applies(
 /// still load and predict.
 pub fn check_implemented(
     family: LeafFamily,
+    leaf: LeafKind,
     cure_fraction: Option<f64>,
     spline_knots: usize,
 ) -> Result<(), String> {
@@ -811,6 +812,10 @@ pub fn check_implemented(
     }
     if family == LeafFamily::Spline || spline_knots != 3 {
         return Err("leaf_family='spline' is not currently implemented".into());
+    }
+    // A MARS leaf of this family only ever reported the class shares.
+    if family == LeafFamily::Softmax && leaf == LeafKind::Mars {
+        return Err("leaf='mars' with leaf_family='softmax' is not currently implemented".into());
     }
     Ok(())
 }
@@ -927,7 +932,7 @@ impl LeafControl {
             }
             self.classifier.validate()?;
         }
-        check_implemented(self.family, self.cure_fraction, self.spline_knots)?;
+        check_implemented(self.family, self.leaf, self.cure_fraction, self.spline_knots)?;
         check_class_smooth(self.class_smooth)?;
         if self.family == LeafFamily::Aft {
             self.validate_aft()?;
