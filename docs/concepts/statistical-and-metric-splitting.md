@@ -503,19 +503,19 @@ Running the standalone suite via `uv run python benchmarks/suites/statistical_an
 ==============================================================================================
 Phase        | Criterion / Model                | Target     | Split / Cut          | Test Error   | Metric / Cost 
 ----------------------------------------------------------------------------------------------
-Baseline     | Standard CART (SSE)              | Scalar     | fair_merit           | Test MSE=10.119 | R²: 0.841     
-Phase 12A    | MOB (Parameter Instability)      | Scalar     | tier_flag            | Test MSE=7.994 | p=0.00e+00    
-Phase 12B    | CTree (Permutation Rank)         | Scalar     | tier_flag            | Test MSE=7.994 | p=0.00e+00    
+Baseline     | Standard CART (SSE)              | Scalar     | fair_merit           | Test MSE=10.630 | R²: 0.833     
+Phase 12A    | MOB (Parameter Instability)      | Scalar     | tier_flag            | Test MSE=9.735 | p=0.00e+00    
+Phase 12B    | CTree (Permutation Rank)         | Scalar     | tier_flag            | Test MSE=9.735 | p=0.00e+00    
 Phase 12C.1  | Energy Distance (Székely)        | 5D Vector  | score                | Vec MSE=0.143 | d=5 dims      
 Phase 12C.2  | MMD (Kernel RKHS)                | 5D Vector  | score                | Vec MSE=0.143 | RBF Kernel    
-Phase 12D.1  | Wasserstein-2 Optimal Transport  | 20-Quantile| score                | W2 Loss=0.748 | 20 quantiles  
-Phase 12D.2  | Demographic Parity Fair Tree     | Scalar     | fair_merit           | Test MSE=0.645 | DP Gap: 9.27  
-Phase 12E.1  | Hellinger Distance (Skew Invariant) | Binary Rare | score             | Bal Acc=1.000 | Tail Prev 5%  
-Phase 12E.2  | MaxStat Rank Statistic           | Scalar     | fair_merit           | Test MSE=10.119 | R²: 0.841     
-Phase 12F    | SPORF Oblique Projection         | Scalar     | -1.00*score -1.0...  | Test MSE=7.982 | 2D Hyperplane 
-Phase 12G    | Equalized Odds Fair Tree         | Scalar     | fair_merit           | Test MSE=0.033 | EO Gap: 0.00  
-Phase 12H    | ExtraTrees (Randomized Splits)   | Scalar     | tier_flag            | Test MSE=7.994 | 1 eval / feat 
-Phase 12I    | EBM FAST Interaction Tree        | Scalar     | Pair: score&tier_... | Test MSE=0.048 | Score: 0.148  
+Phase 12D.1  | Wasserstein-2 Optimal Transport  | 20-Quantile Curve | score                | W2 Loss=0.748 | 20 quantiles  
+Phase 12D.2  | Demographic Parity Fair Tree     | Scalar     | fair_merit           | Test MSE=1.396 | DP Gap: 8.93  
+Phase 12E.1  | Hellinger Distance (Skew Invariant) | Binary Rare | score                | Bal Acc=1.000 | Tail Prev 5%  
+Phase 12E.2  | MaxStat Rank Statistic           | Scalar     | fair_merit           | Test MSE=10.630 | R²: 0.833     
+Phase 12F    | SPORF Oblique Projection         | Scalar     | -1.00*score -1.00... | Test MSE=11.716 | 2D Hyperplane 
+Phase 12G    | Equalized Odds Fair Tree         | Scalar     | fair_merit           | Test MSE=0.815 | EO Gap: 0.02  
+Phase 12H    | ExtraTrees (Uniform Cut)         | Scalar     | tier_flag            | Test MSE=9.735 | 1 eval / feat 
+Phase 12I    | EBM FAST Interaction Tree        | Scalar     | Pair: score&tier_... | Test MSE=0.495 | Score: 0.148  
 ==============================================================================================
 ```
 
