@@ -56,7 +56,7 @@ def _query(naming):
 
 
 def _rust_variants(path, name):
-    body = re.search(rf"pub enum {name} \{{(.*?)\n\}}", (CORE / path).read_text(), re.DOTALL).group(1)
+    body = re.search(rf"pub enum {name} \{{(.*?)\n\}}", (CORE / path).read_text(), re.DOTALL).group(1)  # ty: ignore[unresolved-attribute, missing-union-attribute]
     return re.findall(r"^    ([A-Z]\w*)", body, re.MULTILINE)
 
 
@@ -141,7 +141,7 @@ def test_tree_wrappers_and_gains_use_the_column(name):
         else:
             model = ModelTree(leaf="mean", max_depth=4, gain=name)
         model.fit(_x(naming), Y, dtypes=DTYPES, col_names=NAMES)
-        return model.predict(_query(naming))
+        return model.predict(_query(naming))  # ty: ignore[missing-union-attribute]
 
     red, green, blue = _same_under_renaming(run)
     assert blue > green > red
@@ -219,7 +219,9 @@ def test_every_cluster_kind_uses_or_refuses(kind):
     if kind in ("pct", "predictive", "clus"):
         def run(naming):
             model = M.ClusterModel(kind=kind).fit(_x(naming), y=[[v] for v in Y], dtypes=DTYPES)
-            return model._inner.predict_prototype(_query(naming))
+            inner = model._inner
+            assert inner is not None
+            return inner.predict_prototype(_query(naming))
 
         red, green, blue = _flat(_same_under_renaming(run))
         assert blue > green > red
