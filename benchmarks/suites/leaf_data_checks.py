@@ -8,7 +8,8 @@ of the training IQR; ``wide4`` and ``wide2`` further raise the scale to the leaf
 1%-99% width over 4 or 2, for long-tailed columns; ``wide4_table`` adds the same
 test against the whole training table. ``decile`` is ``ancestor_rsd`` with the
 scale never below half the leaf's 10%-90% width, which up to a tenth of bad
-values cannot stretch; ``decile_floor`` also applies the floor. Nothing in the library changes and no
+values stretch less than they do the 1%-99% width (about a tenth of a leaf or
+more and it widens too); ``decile_floor`` also applies the floor. Nothing in the library changes and no
 value is repaired.
 
     uv run --no-sync python benchmarks/suites/leaf_data_checks.py
@@ -50,6 +51,13 @@ TARGETS = {
     "houses": "LnMedianHouseValue",
     "bank-marketing": "SubscribeTermDeposit",
 }
+# Not used while the rules were designed; run with --datasets to check a choice.
+HELD_BACK = {
+    "heloc": "RiskPerformance",
+    "physiochemical_protein": "ResidualSize",
+    "credit_card_clients_default": "DefaultOnPaymentNextMonth",
+    "superconductivity": "critical_temp",
+}
 # name@time: train on the earliest rows, test on the latest.
 TIME_COL = {"miami_housing": "month_sold", "online_shoppers_intention": "Month"}
 # Rows that are wrong on their face: (columns at fault, row mask). Other flagged rows are
@@ -79,7 +87,7 @@ class Data:
         base = name.split("@")[0]
         d = load_dataset(base)
         cols = dict(d["columns"])
-        target = TARGETS[base]
+        target = {**TARGETS, **HELD_BACK}[base]
         y = cols.pop(target)
         if d["dtypes"][target] == "categorical":
             rare = min(Counter(y).items(), key=lambda kv: (kv[1], kv[0]))[0]
@@ -236,6 +244,7 @@ def run_splits(data, depth, args, totals):
                             t["bad_col"] += int((flags[:, at].any(axis=1) & b).sum())
                             t["good"] += int((~b).sum())
                             t["good_flagged"] += int((hit & ~b).sum())
+        totals["leaves", data.name, depth]["n"] = len(fit.med)
         flat_cells(fit, data, te, depth, args, totals)
         if data.name.startswith("Food_Delivery"):
             pred = np.array(fit.model.predict([data.rows[i] for i in te]))
@@ -264,20 +273,21 @@ def run_splits(data, depth, args, totals):
 
 def flat_cells(fit, data, te, depth, args, totals):
     """Held-out cells whose leaf has equal quartiles: flagged as they are (noise), and
-    flagged once replaced by a value far outside the training data (silence)."""
+    flagged once replaced by the column's training maximum (silence)."""
     leaf = np.array(fit.model.apply([data.rows[i] for i in te]))
     Z = data.Z[te]
     flat = (fit.iqr[leaf] <= 0) & np.isfinite(Z)
-    lo, hi = np.nanmin(data.Z, axis=0), np.nanmax(data.Z, axis=0)
-    absurd = hi + 10 * np.where(hi > lo, hi - lo, np.maximum(np.abs(hi), 1))
+    top = np.nanmax(data.Z[data.split(0)[0]], axis=0)
     med = fit.med[leaf]
+    odd = flat & (top != med)  # the maximum must differ from what the leaf sees
     for rule in RULES:
         scale = fit.scale[rule][leaf]
         t = totals["flat", depth, rule]
         with np.errstate(invalid="ignore", over="ignore"):
             t["cells"] += int(flat.sum())
             t["flagged"] += int((flat & (np.abs(Z - med) / scale > args.default_k)).sum())
-            t["found"] += int((flat & (np.abs(absurd - med) / scale > args.default_k)).sum())
+            t["odd"] += int(odd.sum())
+            t["found"] += int((odd & (np.abs(top - med) / scale > args.default_k)).sum())
 
 
 def plant(data, args):
@@ -365,7 +375,7 @@ def main():
             a = totals[name, depth, "pred", args.rule, args.default_k, "all"]
             top = sorted((k for k in p if k.startswith("col:")), key=lambda k: -p[k])[:3]
             print(
-                f"{name:40} d{depth} rows={len(data.y):6} fit={per_10k(f):7.1f} pred={per_10k(p):7.1f} "
+                f"{name:40} d{depth} rows={len(data.y):6} leaves={totals['leaves', name, depth]['n']:3} fit={per_10k(f):7.1f} pred={per_10k(p):7.1f} "
                 f"pred_allcols={per_10k(a):7.1f} cells={per_10k(p, 'cells', 'ncells'):6.2f} "
                 f"flat={p['flat_flags']} tiny={p['tiny_flags']} of {p['cells']} "
                 f"top={', '.join(f'{k[4:]}:{p[k]}' for k in top)}",
@@ -388,7 +398,7 @@ def main():
             if t["cells"]:
                 print(
                     f"  d{depth} {rule:12} cells={t['cells']} flagged per 10,000: {per_10k(t, 'flagged', 'cells'):6.1f}  "
-                    f"absurd value found: {t['found'] / t['cells']:.3f}"
+                    f"column maximum found: {t['found'] / t['odd']:.3f} of {t['odd']}"
                 )
 
     names = [n for n in args.datasets if n != "diamonds"]
