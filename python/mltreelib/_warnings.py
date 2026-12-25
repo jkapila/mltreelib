@@ -3,8 +3,14 @@
 import warnings
 
 
-class LeafExtrapolationWarning(UserWarning):
-    """A regression prediction is far outside its leaf's training targets."""
+class LeafDataWarning(UserWarning):
+    """A value does not fit its leaf: at fit, or in a row being predicted."""
+
+
+class LeafExtrapolationWarning(LeafDataWarning):
+    """A regression prediction is far outside its leaf's training targets.
+
+    A call also reports its data check in this one warning."""
 
 
 class LeafFallbackWarning(UserWarning):
@@ -16,10 +22,12 @@ class UnstableAPIWarning(UserWarning):
 
 
 def quiet_predict(model, rows, **kwargs):
-    """Predict for internal use (rule fidelity), without the user-facing leaf warning."""
+    """Predict for internal use (rule fidelity): no leaf warning, no data check."""
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", LeafExtrapolationWarning)
+        warnings.simplefilter("ignore", LeafDataWarning)
+        if hasattr(model, "data_checks"):  # "error" must not stop internal use
+            kwargs.setdefault("data_check", "off")
         return model.predict(rows, **kwargs)
 
 
-__all__ = ["LeafExtrapolationWarning", "LeafFallbackWarning", "UnstableAPIWarning"]
+__all__ = ["LeafDataWarning", "LeafExtrapolationWarning", "LeafFallbackWarning", "UnstableAPIWarning"]

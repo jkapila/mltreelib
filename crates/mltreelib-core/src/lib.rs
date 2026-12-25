@@ -16,6 +16,7 @@ pub mod criteria;
 pub mod ctree;
 pub mod encode;
 pub mod ensemble;
+pub mod datacheck;
 pub mod extrapolation;
 pub mod family;
 pub mod frame;

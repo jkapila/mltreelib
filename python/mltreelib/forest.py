@@ -73,9 +73,17 @@ class ModelForest:
         self._forest.fit(x, y, w, dtypes, col_names, sample_weight)
         return self
 
-    def predict(self, x):
-        """Mean member prediction, or the voted class labels."""
-        return self._forest.predict(x)
+    def predict(self, x, *, data_check=None):
+        """Mean member prediction, or the voted class labels.
+
+        ``data_check`` overrides the model's setting for this call.
+        """
+        return self._forest.predict(x, data_check=data_check)
+
+    def data_checks(self, x=None, *, all_columns=False):
+        """Values of ``x`` that do not fit their leaf, and the training columns
+        to look at; see ``ModelTree.data_checks``."""
+        return self._forest.data_checks(x, all_columns=all_columns)
 
     def predict_proba(self, x):
         """P(class 1) per row for two classes, else one probability per class."""

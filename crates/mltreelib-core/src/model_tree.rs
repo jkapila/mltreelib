@@ -32,6 +32,7 @@ use std::time::Instant;
 use crate::criteria::GainFn;
 use crate::family::LeafFamily;
 use crate::gate::{GateNote, SplitTest};
+use crate::datacheck::{Checked, DataRecord};
 use crate::extrapolation::column_ranges;
 use crate::leaf::{fit_leaf_model, LeafCols, LeafKind};
 pub use crate::leaf::{LeafControl, LeafNaPolicy, LeafSolver};
@@ -413,6 +414,15 @@ pub struct ModelTreeParams {
     /// How linear, MARS and k-NN leaves encode categorical columns.
     #[serde(default)]
     pub leaf_encoding: crate::leaf_encoding::LeafEncoding,
+    /// What a prediction does with a value that does not fit its leaf.
+    #[serde(default)]
+    pub data_check: crate::datacheck::DataCheck,
+    /// Distance from the leaf median, in scales, beyond which a value is reported.
+    #[serde(default = "crate::datacheck::default_check_k", with = "crate::persistence::float")]
+    pub data_check_k: f64,
+    /// Hold a leaf model's inputs within this many scales of the leaf median (None = off).
+    #[serde(default, with = "crate::persistence::float")]
+    pub input_limit: Option<f64>,
     /// Settings of the classifier leaves.
     #[serde(default)]
     pub classifier: crate::leaf_classical::ClassifierParams,
@@ -559,6 +569,9 @@ impl Default for ModelTreeParams {
             shrinkage: 0.0,
             leaf_na_policy: LeafNaPolicy::DropFallback,
             leaf_encoding: Default::default(),
+            data_check: Default::default(),
+            data_check_k: crate::datacheck::default_check_k(),
+            input_limit: None,
             classifier: Default::default(),
             target_vectors: None,
             fairness_penalty: 0.0,
@@ -721,6 +734,9 @@ pub struct ModelTree {
     /// Training range of every column (empty in older snapshots).
     #[serde(default)]
     pub(crate) col_ranges: Vec<crate::extrapolation::ColRange>,
+    /// What each leaf normally sees (absent in older snapshots).
+    #[serde(default)]
+    pub(crate) data_profile: Option<crate::datacheck::DataProfile>,
 }
 
 impl ModelTree {
@@ -813,6 +829,12 @@ impl ModelTree {
             if r.len() != d {
                 return Err("row width != number of column names".to_string());
             }
+        }
+        if !(params.data_check_k > 0.0 && params.data_check_k.is_finite()) {
+            return Err("data_check_k must be a positive finite number".to_string());
+        }
+        if params.input_limit.is_some_and(|l| !(l >= 0.0 && l.is_finite())) {
+            return Err("input_limit must be a finite number >= 0, or None".to_string());
         }
         if params.min_rows == 0 {
             return Err("min_rows must be >= 1".to_string());
@@ -1346,8 +1368,10 @@ impl ModelTree {
             trace,
             training_memory: None,
             col_ranges: column_ranges(&cols, &wv, 0..yv.len(), 0..d),
+            data_profile: None,
         };
         tree.assign_leaf_ids();
+        tree.record_data_profile(&cols, &wv);
 
         let n_train = yv.len();
         let mut col_stds = vec![1.0; d];
@@ -1734,6 +1758,7 @@ impl ModelTree {
         }
         self.params.n_classes = control.n_classes.or(self.params.n_classes);
         self.params.apply_leaf_control(control);
+        self.record_data_profile(&cols, &wv);
 
         let d_new = data_col_names.len();
         let n_new = yv.len();
@@ -1960,15 +1985,39 @@ impl ModelTree {
                 .leaf
                 .as_ref()
                 .expect("tree invariant: leaf holds a model");
-            (leaf.predict(row), idx)
+            (leaf.predict(&self.leaf_input(idx, row)), idx)
         })
     }
 
     /// `predict` plus the extrapolation warning text, routing each row once.
     pub fn predict_checked(&self, x: &[Vec<Option<f64>>]) -> (Vec<f64>, Option<String>) {
+        let out = self.predict_reported(x, false);
+        (out.preds, out.extrapolation)
+    }
+
+    /// `predict_checked` with the held values and, with `check`, the far values
+    /// and unseen levels.
+    pub fn predict_reported(&self, x: &[Vec<Option<f64>>], check: bool) -> Checked {
         let (preds, nodes): (Vec<f64>, Vec<usize>) = self.predict_routed(x).unzip();
-        let warning = self.extrapolation_warning_at(x, &preds, |i| nodes[i]);
-        (preds, warning)
+        Checked {
+            extrapolation: self.extrapolation_warning_at(x, &preds, |i| nodes[i]),
+            records: if check { self.data_records_at(x, |i| nodes[i], false) } else { Vec::new() },
+            limited: self.limited_records_at(x, |i| nodes[i]),
+            preds,
+        }
+    }
+
+    /// The records of `predict_checked` for methods that return something other
+    /// than `predict`'s response: `(far and unseen, limited)`.
+    pub fn check_rows(&self, x: &[Vec<Option<f64>>], check: bool) -> (Vec<DataRecord>, Vec<DataRecord>) {
+        if !check && self.params.input_limit.is_none() {
+            return Default::default();
+        }
+        let nodes: Vec<usize> = x.iter().map(|row| self.leaf_index(row)).collect();
+        (
+            if check { self.data_records_at(x, |i| nodes[i], false) } else { Vec::new() },
+            self.limited_records_at(x, |i| nodes[i]),
+        )
     }
 
     /// Predict multi-dimensional vector targets for row-major `x` (when trained on vector targets).
@@ -1998,11 +2047,11 @@ impl ModelTree {
         }
         Ok(x.iter()
             .map(|row| {
-                let node = &self.nodes[self.leaf_index(row)];
-                node.leaf
+                let idx = self.leaf_index(row);
+                self.nodes[idx].leaf
                     .as_ref()
                     .expect("tree invariant: leaf holds a model")
-                    .predict_proba_row(row)
+                    .predict_proba_row(&self.leaf_input(idx, row))
             })
             .collect())
     }
@@ -2014,9 +2063,9 @@ impl ModelTree {
         }
         Ok(x.iter()
             .map(|row| {
-                let node = &self.nodes[self.leaf_index(row)];
-                let leaf = node.leaf.as_ref().expect("tree invariant: leaf holds a model");
-                leaf.predict_survival_row_with_x(times, leaf.survival_x(row).as_deref())
+                let idx = self.leaf_index(row);
+                let leaf = self.nodes[idx].leaf.as_ref().expect("tree invariant: leaf holds a model");
+                leaf.predict_survival_row_with_x(times, leaf.survival_x(&self.leaf_input(idx, row)).as_deref())
             })
             .collect())
     }
@@ -2028,9 +2077,9 @@ impl ModelTree {
         }
         Ok(x.iter()
             .map(|row| {
-                let node = &self.nodes[self.leaf_index(row)];
-                let leaf = node.leaf.as_ref().expect("tree invariant: leaf holds a model");
-                leaf.predict_hazard_row_with_x(times, leaf.survival_x(row).as_deref())
+                let idx = self.leaf_index(row);
+                let leaf = self.nodes[idx].leaf.as_ref().expect("tree invariant: leaf holds a model");
+                leaf.predict_hazard_row_with_x(times, leaf.survival_x(&self.leaf_input(idx, row)).as_deref())
             })
             .collect())
     }
@@ -2058,9 +2107,10 @@ impl ModelTree {
         }
         Ok(x.iter()
             .map(|row| {
-                let node = &self.nodes[self.leaf_index(row)];
-                let leaf_model = node.leaf.as_ref().expect("tree invariant: leaf holds a model");
-                if let (Some(aft), Some(x)) = (&leaf_model.aft, leaf_model.survival_x(row)) {
+                let idx = self.leaf_index(row);
+                let leaf_model = self.nodes[idx].leaf.as_ref().expect("tree invariant: leaf holds a model");
+                let row = self.leaf_input(idx, row);
+                if let (Some(aft), Some(x)) = (&leaf_model.aft, leaf_model.survival_x(&row)) {
                     -aft.predict_median(&x)
                 } else if let Some(cure) = &leaf_model.cure {
                     -(1.0 - cure.cure_rate)
@@ -2077,11 +2127,11 @@ impl ModelTree {
     pub fn predict_uplift(&self, x: &[Vec<Option<f64>>]) -> Result<Vec<f64>, String> {
         Ok(x.iter()
             .map(|row| {
-                let node = &self.nodes[self.leaf_index(row)];
-                node.leaf
+                let idx = self.leaf_index(row);
+                self.nodes[idx].leaf
                     .as_ref()
                     .expect("tree invariant: leaf holds a model")
-                    .predict_uplift_row(row)
+                    .predict_uplift_row(&self.leaf_input(idx, row))
             })
             .collect())
     }
@@ -2090,11 +2140,11 @@ impl ModelTree {
     pub fn predict_dist(&self, x: &[Vec<Option<f64>>]) -> Result<Vec<(f64, f64)>, String> {
         Ok(x.iter()
             .map(|row| {
-                let node = &self.nodes[self.leaf_index(row)];
-                node.leaf
+                let idx = self.leaf_index(row);
+                self.nodes[idx].leaf
                     .as_ref()
                     .expect("tree invariant: leaf holds a model")
-                    .predict_dist_row(row)
+                    .predict_dist_row(&self.leaf_input(idx, row))
             })
             .collect())
     }

@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use mltreelib_core::datacheck::DataCheck;
 use mltreelib_core::ensemble::{oob::OobScore, ForestKind, ForestParams, MaxFeatures, ModelForest};
 
 use super::*;
@@ -12,6 +13,8 @@ pub struct PyModelForest {
     template: PyModelTree,
     params: ForestParams,
     inner: Option<ModelForest>,
+    /// The old-snapshot notice was given.
+    data_check_noted: bool,
 }
 
 fn parse_max_features(value: &Bound<'_, PyAny>) -> PyResult<MaxFeatures> {
@@ -49,6 +52,7 @@ impl PyModelForest {
         let mut tree = tree.borrow_mut(py);
         // Predicting can add codes for unseen categories.
         self.template.vocabs = std::mem::take(&mut tree.vocabs);
+        self.template.new_levels = std::mem::take(&mut tree.new_levels);
         Ok(tree.hand_off.take().expect("set above"))
     }
 
@@ -83,7 +87,21 @@ impl PyModelForest {
             template,
             params: forest.params.clone(),
             inner: Some(forest),
+            data_check_noted: false,
         }
+    }
+
+    /// The data check of a call that does not return the numeric response.
+    fn check_call(&mut self, py: Python<'_>, x: &[Vec<Option<f64>>], mode: DataCheck) -> PyResult<()> {
+        let forest = self.inner.as_ref().ok_or_else(|| PyValueError::new_err("ModelForest is not fitted"))?;
+        let tree = &forest.members[0];
+        datacheck::note_old_snapshot(py, tree, mode, &mut self.data_check_noted)?;
+        let on = mode != DataCheck::Off;
+        let (mut records, limited) = py.detach(|| forest.check_rows(x, on, false));
+        if on && tree.has_data_profile() {
+            datacheck::add_new_levels(&forest.members, &mut records, std::mem::take(&mut self.template.new_levels), x, false);
+        }
+        datacheck::report_prediction(py, tree, &self.template.vocabs, mode, x.len(), None, &records, &limited)
     }
 
     fn warn_never_oob(&self, py: Python<'_>) -> PyResult<()> {
@@ -152,6 +170,7 @@ impl PyModelForest {
                 n_jobs,
             },
             inner: None,
+            data_check_noted: false,
         })
     }
 
@@ -176,8 +195,14 @@ impl PyModelForest {
         let Prepared { names, x, y, w, params: tree, vocabs, class_labels, class_values, dropped_indices, dropped_names } = *prepared;
         let params = self.params.clone();
         // Members fit in parallel; a Python gain callable re-acquires the GIL.
-        let mut forest = py
-            .detach(move || ModelForest::fit(names, &x, &y, &w, tree, params))
+        let check = tree.data_check != DataCheck::Off;
+        let n_rows = x.len();
+        let (mut forest, records) = py
+            .detach(move || {
+                let forest = ModelForest::fit(names, &x, &y, &w, tree, params)?;
+                let records = if check { forest.check_rows(&x, true, false).0 } else { Vec::new() };
+                Ok::<_, String>((forest, records))
+            })
             .map_err(PyValueError::new_err)?;
         forest.options = self.template.params.clone();
         forest.set_metadata(&category_levels(&vocabs), class_labels.as_deref(), class_values.as_deref());
@@ -185,6 +210,9 @@ impl PyModelForest {
             warn_categorical_leaves(py, member)?;
         }
         warn_constant_leaves(py, &forest.members.iter().collect::<Vec<_>>())?;
+        if check {
+            datacheck::report_fit(py, &forest.members[0], &vocabs, n_rows, &records, &forest.data_patterns)?;
+        }
         self.template.inner = Some(forest.members[0].clone());
         self.template.vocabs = vocabs;
         self.template.dropped_indices = dropped_indices;
@@ -194,8 +222,19 @@ impl PyModelForest {
     }
 
     /// Mean member prediction, or the plurality vote's class labels.
-    fn predict(&mut self, py: Python<'_>, x: Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
+    #[pyo3(signature = (x, *, data_check = None))]
+    fn predict(&mut self, py: Python<'_>, x: Bound<'_, PyAny>, data_check: Option<&str>) -> PyResult<Py<PyAny>> {
         let x = self.rows(py, x)?;
+        let mode = datacheck::mode_of(data_check, &self.forest()?.members[0].params)?;
+        let tree = &self.forest()?.members[0];
+        // 0/1 targets without labels return numbers, and that path reports below.
+        if tree.class_values.is_some() || tree.class_labels.is_some() {
+            self.check_call(py, &x, mode)?;
+        } else {
+            let forest = self.inner.as_ref().expect("checked above");
+            datacheck::note_old_snapshot(py, &forest.members[0], mode, &mut self.data_check_noted)?;
+        }
+        let levels = std::mem::take(&mut self.template.new_levels);
         let forest = self.forest()?;
         let tree = &forest.members[0];
         if tree.class_values.is_some() || tree.class_labels.is_some() {
@@ -208,16 +247,50 @@ impl PyModelForest {
             let labels = tree.class_labels.as_ref().expect("checked above");
             return votes.into_iter().map(|i| labels[i].clone()).collect::<Vec<_>>().into_py_any(py);
         }
-        let (preds, warning) = py.detach(|| forest.predict_checked(&x));
-        if let Some(msg) = warning {
-            emit_warning(py, "LeafExtrapolationWarning", msg)?;
+        let on = mode != DataCheck::Off;
+        let mut out = py.detach(|| forest.predict_reported(&x, on));
+        let tree = &forest.members[0];
+        if on && tree.has_data_profile() {
+            datacheck::add_new_levels(&forest.members, &mut out.records, levels, &x, false);
         }
-        preds.into_py_any(py)
+        datacheck::report_prediction(py, tree, &self.template.vocabs, mode, x.len(), out.extrapolation, &out.records, &out.limited)?;
+        out.preds.into_py_any(py)
+    }
+
+    /// Values that do not fit their leaf, as ``ModelTree.data_checks``; a cell
+    /// counts when at least half the members using its column report it.
+    #[pyo3(signature = (x = None, *, all_columns = false))]
+    fn data_checks<'py>(
+        &mut self,
+        py: Python<'py>,
+        x: Option<Bound<'py, PyAny>>,
+        all_columns: bool,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        if !self.forest()?.members[0].has_data_profile() {
+            return Err(PyValueError::new_err(
+                "this model was saved by a version without the leaf data check; refit it",
+            ));
+        }
+        let records = match x {
+            Some(x) => {
+                let rows = self.rows(py, x)?;
+                let forest = self.inner.as_ref().expect("checked above");
+                let mut records = py.detach(|| forest.check_rows(&rows, true, all_columns)).0;
+                let levels = std::mem::take(&mut self.template.new_levels);
+                datacheck::add_new_levels(&forest.members, &mut records, levels, &rows, all_columns);
+                records
+            }
+            None => Vec::new(),
+        };
+        let forest = self.forest()?;
+        datacheck::checks_to_py(py, &forest.members[0], &self.template.vocabs, &records, &forest.data_patterns)
     }
 
     /// P(class 1) per row for two classes, else one probability per class.
     fn predict_proba(&mut self, py: Python<'_>, x: Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
         let x = self.rows(py, x)?;
+        let mode = self.classification()?.members[0].params.data_check;
+        self.check_call(py, &x, mode)?;
         let forest = self.classification()?;
         let proba = py
             .detach(|| forest.predict_proba(&x))

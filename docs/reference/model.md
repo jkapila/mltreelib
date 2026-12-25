@@ -116,6 +116,27 @@ Each model either uses a categorical column, warns that it leaves it out, or ref
 
 See [Categorical columns in linear leaves](../concepts/piecewise-linear-and-cubist.md#categorical-columns-in-linear-leaves).
 
+## Leaf data checks
+
+At `fit`, `ModelTree`, `ModelStump` and `ModelForest` record what each leaf normally sees in every column. The check reads your data. It does not repair, drop, fill or recode it, and with the default settings it changes no prediction.
+
+**A value is reported** when `|value - leaf median| / scale > data_check_k` (default 10). The scale is the largest of the leaf's interquartile range, half its 10% to 90% range, and a tenth of the column's interquartile range. A leaf whose interquartile range is 0 uses the range of the nearest node above it, then the column's standard deviation. Only columns that the leaf's model or path reads are checked. Missing values are never reported. Sample weights do not weight these quantiles; rows with weight 0 are left out. A forest reports a cell when at least half of the members that use the column report it.
+
+**Levels** that a leaf never saw are reported too. Prediction for them does not change.
+
+**At `fit`** the warning also names columns to look at: one value repeated among the far values (at least 20 rows and 0.1% of the column), or at least 5% of a column far out. This column check uses the whole column, with the interquartile range as scale.
+
+| Setting | Effect |
+|---|---|
+| `data_check="warn"` | One `LeafDataWarning` per call. At prediction it merges with the [extrapolation warning](../guides/regression.md#check-predictions-far-from-the-leafs-data) into one `LeafExtrapolationWarning`, a subclass of `LeafDataWarning`. |
+| `data_check="error"` | Prediction raises `ValueError` for far values. Unseen levels are not refused, and `fit` only warns. |
+| `data_check="off"` | No data check. The extrapolation warning stays. |
+| `input_limit=L` | The leaf model reads the value held at `L` scales from the median. Rows still follow the split their own value selects. `extract_rules` is refused. |
+
+`predict(x, data_check=...)` overrides the setting for one call. `data_checks(x)` returns `{"rows": [...], "columns": [...]}` with one record per cell, and `all_columns=True` also checks columns the leaf does not read.
+
+**Limits.** A wrong value that is common looks normal: 10% of planted zeros in an area column of a housing table are within 10 scales and are not reported. Long-tailed columns report many honest rows. With a 30% holdout on the Taiwanese bankruptcy data, 29% of rows are reported, so `"error"` refuses 29% of them. Snapshots saved by older versions load and predict as before; they skip the check and say so once.
+
 ## Leaves that cannot train their model
 
 A linear, MARS, k-NN or classifier leaf can be too thin to fit: every training row has the same target value, there are too few rows for the number of terms (a categorical column counts one term per level, less the baseline), no column is usable, or the solver fails. Such a leaf predicts the weighted mean of its training target (classifier leaves: class frequencies; quantile and Huber leaves: their own location estimate).

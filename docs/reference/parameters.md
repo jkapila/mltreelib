@@ -154,6 +154,9 @@ Defines the parametric or non-parametric local model fitted within each terminal
 | **`mars_degree`** | `int` | `1` | `[1, 3]` | Maximum interaction degree for MARS spline hinge functions within leaves. |
 | **`mars_terms`** | `int` | `10` | `[2, 50]` | Maximum number of basis terms retained in leaf spline models. |
 | **`mars_penalty`** | `float` | `2.0` | `[0.0, 10.0]` | Generalized cross-validation (GCV) penalty per knot for MARS leaf models. |
+| **`data_check`** | `str` | `"warn"` | `"warn"`, `"error"`, `"off"` | What to do with a value that does not fit its leaf. `"warn"` gives one warning per call. `"error"` also refuses such rows at prediction; `fit` still only warns. `"off"` skips the check. See [leaf data checks](model.md#leaf-data-checks). |
+| **`data_check_k`** | `float` | `10.0` | `> 0` | A value is reported when it is more than this many scales from the leaf's median. |
+| **`input_limit`** | `float \| None` | `None` | `>= 0` | Holds a value within this many scales of the leaf's median before the leaf model reads it. This changes predictions. Every held row is reported. |
 
 ---
 

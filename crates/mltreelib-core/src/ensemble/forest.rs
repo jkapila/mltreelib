@@ -6,6 +6,8 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use super::{aggregation, derive_seed, oob, sampler};
+use crate::datacheck::{column_patterns, Checked, DataRecord, Pattern};
+use crate::extrapolation::UNCHANGED;
 use crate::family::LeafFamily;
 use crate::model_tree::{ModelTree, ModelTreeParams};
 use crate::solver::groups::GroupKind;
@@ -109,6 +111,9 @@ pub struct ModelForest {
     pub(crate) oob_score: Option<oob::OobScore>,
     #[serde(skip)]
     pub(crate) fit_time_sec: Option<f64>,
+    /// Columns the data check reported over the training rows.
+    #[serde(default)]
+    pub data_patterns: Vec<Pattern>,
 }
 
 /// Run `f` inside a pool of `n_jobs` threads, so nested column scans obey it too.
@@ -137,6 +142,23 @@ fn outputs(member: &ModelTree, x: &[Vec<Option<f64>>]) -> Result<Vec<Vec<f64>>, 
     } else {
         Ok(member.predict(x).into_iter().map(|v| vec![v]).collect())
     }
+}
+
+/// The column check once for the whole forest, over the training rows.
+fn patterns_of(
+    members: &[ModelTree],
+    col_names: &[String],
+    x: &[Vec<Option<f64>>],
+    y: &[Option<f64>],
+    w: &[f64],
+) -> Vec<Pattern> {
+    let used = (0..col_names.len())
+        .filter(|&j| members.iter().any(|m| m.reads_column(j)))
+        .collect();
+    let cols: Vec<Vec<Option<f64>>> =
+        (0..col_names.len()).map(|j| x.iter().map(|row| row[j]).collect()).collect();
+    let w: Vec<f64> = w.iter().zip(y).map(|(&w, y)| if y.is_some() { w } else { 0.0 }).collect();
+    column_patterns(&cols, &w, &used, members[0].params.data_check_k)
 }
 
 impl ModelForest {
@@ -268,6 +290,8 @@ impl ModelForest {
                 member
             })
             .collect();
+        let members: Vec<ModelTree> = members;
+        let data_patterns = patterns_of(&members, &col_names, x, y, w);
         let oob_predictions = totals.finish();
         let oob_score = oob::score(&oob_predictions, y, w, classification);
         Ok(Self {
@@ -280,6 +304,7 @@ impl ModelForest {
             oob_predictions,
             oob_score,
             fit_time_sec: Some(start.elapsed().as_secs_f64()),
+            data_patterns,
         })
     }
 
@@ -326,35 +351,108 @@ impl ModelForest {
 
     /// `predict` plus at most one extrapolation warning for the whole forest.
     pub fn predict_checked(&self, x: &[Vec<Option<f64>>]) -> (Vec<f64>, Option<String>) {
-        let per_member = self.each_member(|m| {
-            let (preds, nodes): (Vec<f64>, Vec<usize>) = m.predict_routed(x).unzip();
-            let flagged = m.flagged_rows(x, &preds, |i| nodes[i]);
-            (preds, flagged)
-        });
-        let (preds, flags): (Vec<_>, Vec<_>) = per_member.into_iter().unzip();
+        let out = self.predict_reported(x, false);
+        (out.preds, out.extrapolation)
+    }
+
+    /// `predict_checked` with the data check of the whole forest.
+    pub fn predict_reported(&self, x: &[Vec<Option<f64>>], check: bool) -> Checked {
+        let per_member = self.each_member(|m| m.predict_checked_member(x));
         let mut rows = std::collections::BTreeSet::new();
         let mut worst: Option<(f64, usize, usize, usize)> = None;
-        for (b, member_flags) in flags.iter().enumerate() {
-            rows.extend(member_flags.iter().map(|f| f.1));
-            if let Some(&(distance, i, node)) = member_flags.first() {
+        let mut flagging = 0;
+        for (b, (_, _, flags)) in per_member.iter().enumerate() {
+            flagging += usize::from(!flags.is_empty());
+            rows.extend(flags.iter().map(|f| f.1));
+            if let Some(&(distance, i, node)) = flags.first() {
                 if worst.is_none_or(|w| distance > w.0) {
                     worst = Some((distance, b, i, node));
                 }
             }
         }
-        let warning = worst.map(|(_, b, i, node)| {
+        let preds: Vec<Vec<f64>> = per_member.iter().map(|m| m.0.clone()).collect();
+        let extrapolation = worst.map(|(_, b, i, node)| {
             format!(
                 "{} of {} rows have a member prediction far from its leaf's training targets \
-                 ({} of {} members). Farthest, member {b}:\n  {}\nPredictions are unchanged; \
-                 check these rows.",
+                 ({flagging} of {} members). Farthest, member {b}:\n  {}{UNCHANGED}",
                 rows.len(),
                 x.len(),
-                flags.iter().filter(|f| !f.is_empty()).count(),
                 self.members.len(),
                 self.members[b].flag_text(&x[i], preds[b][i], i, node),
             )
         });
-        (aggregation::mean(&preds), warning)
+        let nodes: Vec<&[usize]> = per_member.iter().map(|m| m.1.as_slice()).collect();
+        let (records, limited) = self.records_of(x, &nodes, check, false);
+        Checked { preds: aggregation::mean(&preds), extrapolation, records, limited }
+    }
+
+    /// Far values, unseen levels and held values of `x` for the forest. A cell
+    /// counts when at least half the members that use its column report it; a
+    /// held value counts when any member holds it.
+    fn records_of(
+        &self,
+        x: &[Vec<Option<f64>>],
+        nodes: &[&[usize]],
+        check: bool,
+        all_columns: bool,
+    ) -> (Vec<DataRecord>, Vec<DataRecord>) {
+        // (row, column, unseen) -> members reporting it, and the farthest record.
+        let mut cells: std::collections::BTreeMap<(usize, usize, bool), (usize, DataRecord)> =
+            Default::default();
+        let mut limited = std::collections::BTreeMap::new();
+        let per_member: Vec<(Vec<DataRecord>, Vec<DataRecord>)> = self
+            .members
+            .par_iter()
+            .enumerate()
+            .map(|(b, member)| {
+                let of = nodes[b];
+                let far = if check { member.data_records_at(x, |i| of[i], all_columns) } else { Vec::new() };
+                (far, member.limited_records_at(x, |i| of[i]))
+            })
+            .collect();
+        for (b, (far, held)) in per_member.into_iter().enumerate() {
+            for mut r in far {
+                r.member = Some(b);
+                let cell = cells.entry((r.row, r.col, r.unseen)).or_insert_with(|| (0, r.clone()));
+                cell.0 += 1;
+                if r.score > cell.1.score {
+                    cell.1 = r;
+                }
+            }
+            for r in held {
+                limited.entry((r.row, r.col)).or_insert(r);
+            }
+        }
+        let records = cells
+            .into_iter()
+            .filter(|&((row, col, _), (count, _))| {
+                let users = if all_columns {
+                    self.members.len()
+                } else {
+                    (0..self.members.len())
+                        .filter(|&b| self.members[b].uses_column(nodes[b][row], col))
+                        .count()
+                };
+                2 * count >= users
+            })
+            .map(|(_, (_, r))| r)
+            .collect();
+        (records, limited.into_values().collect())
+    }
+
+    /// `records_of` with each row routed here, by row then column.
+    pub fn check_rows(
+        &self,
+        x: &[Vec<Option<f64>>],
+        check: bool,
+        all_columns: bool,
+    ) -> (Vec<DataRecord>, Vec<DataRecord>) {
+        if !check && self.members[0].params.input_limit.is_none() {
+            return Default::default();
+        }
+        let nodes = self.each_member(|m| x.iter().map(|row| m.leaf_index(row)).collect::<Vec<_>>());
+        let nodes: Vec<&[usize]> = nodes.iter().map(Vec::as_slice).collect();
+        self.records_of(x, &nodes, check, all_columns)
     }
 
     fn member_proba(&self, x: &[Vec<Option<f64>>]) -> Result<Vec<Vec<Vec<f64>>>, String> {
