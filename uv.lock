@@ -718,7 +718,7 @@ wheels = [
 
 [[package]]
 name = "mltreelib"
-version = "0.4.22"
+version = "0.4.23"
 source = { editable = "." }
 
 [package.optional-dependencies]

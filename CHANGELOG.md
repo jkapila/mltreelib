@@ -2,7 +2,24 @@
 
 This file records user-visible changes. [GitHub Releases](https://github.com/jkapila/mltreelib/releases) provides source archives. Tags under `archive/` mark historical snapshots. [PyPI](https://pypi.org/project/mltreelib/#history) lists published Python packages.
 
-## Unreleased
+## v0.4.23
+
+### Summary
+
+A correctness release. Many default trees and predictions change, so refit saved models and compare before you replace them. This is a patch number with breaking changes; pin `mltreelib==0.4.22` to keep the old behaviour.
+
+What changes for you:
+
+- **Text or categorical columns:** linear and k-NN leaves encode the categories instead of reading their codes as numbers, and row order no longer changes the result.
+- **Columns with missing values:** splits on them are scored against all rows of the node, so they are chosen more fairly.
+- **Three or more classes:** pruning no longer depends on how the classes are numbered, trees are usually larger, and probabilities are smoothed (`class_smooth=0` turns that off).
+- **Uplift trees:** new defaults test the difference in effect, and `ModelTree(gain="causal")` can return one leaf when it finds no reliable difference.
+- **Survival:** AFT leaves now handle censored rows. `cure` and `spline` leaves, which gave wrong curves, raise "not currently implemented".
+- **New:** `ModelForest`, `ModelStump`, classifier leaves, leaf data checks and `fit_quantiles`. Classifier leaves, `ModelForest` and Shapley values are the newest parts; the documentation says what has been checked against a reference.
+
+Methods that used to give an arbitrary result for some input now raise an error that says so. Each one is listed below.
+
+### Changes
 
 - **Fix:** softmax trees read class numbers as numbers in places. `majority_class`, `entropy` and `gini` in `leaves()` and `leaf_stats()` now come from the leaf's class shares (natural logarithm, as for yes/no leaves); k-NN leaves name their most frequent class, not the mean class number, in the printed tree and rules; `to_dot` prints `class=` instead of `yval=`. Saved models keep the statistics they stored. Predictions do not change. Yes/no and number trees do not change.
 - **Breaking:** `shapley` and `feature_importance(method="shapley")` on a softmax tree now raise "not currently implemented": they averaged class numbers.
