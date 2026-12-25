@@ -165,6 +165,9 @@ Kept here so that none is lost. Each stays until it is fixed, decided or dropped
 | O22 | Survival times are compared with an absolute 1e-9 tolerance. | `leaf.rs` and `split.rs`. Not tested with tiny time units. | Later |
 | O23 | AFT leaves read a missing value in a training row as 0 when they compute `scale`. The fix of this version covers prediction only. | 10% of x missing, x about N(3, 1): `scale` 0.605, against 0.310 on the complete rows. | Fixed in v0.4.23 |
 | O24 | MARS knot spacing now follows the total weight, so weights times a constant can give another model. This is new with the integer-weight fix; the GCV score used the total weight before. | 300 rows, weights 1 to 3, all times 0.1: predictions move by up to 0.043. | Maintainer: keep, or normalise for spacing |
+| O25 | With three or more classes, `gain="ctree"` and `gain="maxstat"` use the class numbers as numbers, so renumbering the classes changes the tree. | 600 rows, 3 classes, one text column: the tree differs over three renumberings. Older than v0.4.23. | Maintainer decides: class indicators or refuse |
+| O26 | `mob` with three or more classes still depends on the numbering when a text column is a candidate: levels are ordered by a projection that depends on which class is left out. | Same data, `gain="mob"`. Numeric columns are invariant. | Next version |
+| O27 | `gain="deviance"` with three or more classes raises `PanicException` (`split.rs`, unreachable arm) on every path except linear leaves with `split_eval="exhaustive"`. | Older than v0.4.23. | Fix or refuse; maintainer decides |
 
 ### Checks not done
 
