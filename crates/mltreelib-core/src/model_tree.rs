@@ -2290,7 +2290,7 @@ impl ModelTree {
                 let idx = self.leaf_index(row);
                 let leaf_model = self.nodes[idx].leaf.as_ref().expect("tree invariant: leaf holds a model");
                 let row = self.leaf_input(idx, row);
-                if let (Some(aft), Some(x)) = (&leaf_model.aft, leaf_model.survival_x(&row)) {
+                if let Some((aft, x)) = leaf_model.aft.as_ref().zip(leaf_model.survival_x(&row)).filter(|(a, x)| a.observes(x)) {
                     -aft.predict_median(&x)
                 } else if let Some(cure) = &leaf_model.cure {
                     -(1.0 - cure.cure_rate)

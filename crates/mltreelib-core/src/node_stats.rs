@@ -720,6 +720,12 @@ pub struct AftModel {
 }
 
 impl AftModel {
+    /// Whether `x` holds a value for every column of the model. A row that does
+    /// not gets the leaf's own survival curve: nothing is filled in.
+    pub fn observes(&self, x: &[f64]) -> bool {
+        self.cols.iter().all(|&c| x.get(c).is_some_and(|v| !v.is_nan()))
+    }
+
     pub fn linear_predictor(&self, x: &[f64]) -> f64 {
         let mut eta = self.intercept;
         for (k, &col) in self.cols.iter().enumerate() {
@@ -1330,12 +1336,12 @@ impl LeafModel {
         let row = self.design_row(x);
         match &self.encoding {
             Some(e) if row[e.width..].iter().any(Option::is_none) => None,
-            _ => Some(row.iter().map(|v| v.unwrap_or(0.0)).collect()),
+            _ => Some(row.iter().map(|v| v.unwrap_or(f64::NAN)).collect()),
         }
     }
 
     pub fn predict_survival_row_with_x(&self, times: &[f64], x: Option<&[f64]>) -> Vec<f64> {
-        if let (Some(aft), Some(x_row)) = (&self.aft, x) {
+        if let Some((aft, x_row)) = self.aft.as_ref().zip(x).filter(|(a, x)| a.observes(x)) {
             return times
                 .iter()
                 .map(|&t| aft.predict_survival(x_row, t))
@@ -1380,7 +1386,7 @@ impl LeafModel {
     }
 
     pub fn predict_hazard_row_with_x(&self, times: &[f64], x: Option<&[f64]>) -> Vec<f64> {
-        if let (Some(aft), Some(x_row)) = (&self.aft, x) {
+        if let Some((aft, x_row)) = self.aft.as_ref().zip(x).filter(|(a, x)| a.observes(x)) {
             return times
                 .iter()
                 .map(|&t| aft.predict_cumulative_hazard(x_row, t))
