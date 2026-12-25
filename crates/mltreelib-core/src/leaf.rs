@@ -812,6 +812,39 @@ impl LeafControl {
         Ok(())
     }
 
+    /// AFT leaves honour `l2` and `standardize`; other leaf settings are refused.
+    fn validate_aft(&self) -> Result<(), String> {
+        let refuse = |what: &str| Err(format!("{what} with leaf_family='aft' is not currently implemented"));
+        if !matches!(self.leaf, LeafKind::Linear | LeafKind::Mean) {
+            return refuse("a leaf other than 'linear' or 'mean'");
+        }
+        if self.leaf_na_policy != LeafNaPolicy::DropFallback {
+            return refuse("leaf_na_policy other than 'drop_fallback'");
+        }
+        if self.leaf != LeafKind::Linear {
+            return Ok(());
+        }
+        if self.l1 != 0.0 {
+            return refuse("l1");
+        }
+        if self.non_negative || self.non_negative_intercept {
+            return refuse("non_negative");
+        }
+        if self.group_l2 > 0.0 || self.groups.as_ref().is_some_and(|g| !g.is_empty()) {
+            return refuse("groups");
+        }
+        if self.effective_leaf_monotone().iter().any(|&sign| sign != 0) {
+            return refuse("leaf_monotone");
+        }
+        if self.shrinkage != 0.0 {
+            return refuse("shrinkage");
+        }
+        if self.solver != LeafSolver::Auto {
+            return refuse("an explicit leaf_solver");
+        }
+        Ok(())
+    }
+
     /// Check that an explicitly selected optimizer applies to this leaf.
     pub fn validate_solver(&self) -> Result<(), String> {
         if let LeafKind::Classifier(kind) = self.leaf {
@@ -846,6 +879,9 @@ impl LeafControl {
                 ));
             }
             self.classifier.validate()?;
+        }
+        if self.family == LeafFamily::Aft {
+            self.validate_aft()?;
         }
         if self.nb_alpha.is_some() && self.family != LeafFamily::NegativeBinomial {
             return Err("nb_alpha applies only to leaf_family=\"negative_binomial\"".into());
@@ -1733,70 +1769,46 @@ pub(crate) fn fit_leaf_model_unchecked(
             median_reached: found_median,
         };
 
-        // 1. Parametric AFT Model fitting
+        // 1. Parametric AFT: censored maximum likelihood.
         let mut aft = None;
+        let mut aft_reason = None;
+        let mut center = median_time;
         if family == LeafFamily::Aft {
-            let dist = control.aft_dist;
-            let chosen = chosen_cols_policy(
-                control.leaf_cols,
-                control.leaf_features.as_deref(),
-                active,
-                path,
-            );
-            let p = chosen.len();
-            let log_times: Vec<f64> = records.iter().map(|r| r.0.max(1e-6).ln()).collect();
-            let mut alpha = 0.0;
-            let mut beta = vec![0.0; p];
-            let mut sum_w = 0.0;
-            for (idx, r) in records.iter().enumerate() {
-                alpha += r.2 * log_times[idx];
-                sum_w += r.2;
-            }
-            if sum_w > 0.0 {
-                alpha /= sum_w;
-            }
-            if control.leaf == LeafKind::Linear && p > 0 {
-                let (any_missing, dim) = compute_leaf_design(cols, rows, &chosen);
-                let mut g = Gram::new(dim);
-                let mut row = vec![0.0; dim];
-                for (&(.., r), &target) in records.iter().zip(&log_times) {
-                    design_row(&mut row, cols, r, &chosen, any_missing);
-                    g.add_row(&row, target, w[r]);
-                }
-                let lin = fit_linear(
-                    &g,
-                    &chosen,
-                    any_missing,
-                    control.effective_leaf_monotone(),
-                    control.l1,
-                    control.l2,
-                );
-                alpha = lin.intercept;
-                beta = lin.coef;
-            }
-            let mut res_sq = 0.0;
-            for (&(.., r), &log_time) in records.iter().zip(&log_times) {
-                let mut pred = alpha;
-                for j in 0..p {
-                    let c = chosen[j];
-                    let v = cols[c][r].unwrap_or(0.0);
-                    pred += beta[j] * v;
-                }
-                let diff = log_time - pred;
-                res_sq += w[r] * diff * diff;
-            }
-            let scale = if sum_w > 0.0 {
-                (res_sq / sum_w).sqrt().max(0.05)
-            } else {
-                1.0
+            let chosen = match control.leaf {
+                LeafKind::Linear => chosen_cols_policy(
+                    control.leaf_cols,
+                    control.leaf_features.as_deref(),
+                    active,
+                    path,
+                ),
+                _ => Vec::new(),
             };
-            aft = Some(crate::node_stats::AftModel {
-                dist,
-                intercept: alpha,
-                coef: beta,
-                cols: chosen,
-                scale,
-            });
+            // Rows with a gap are left out of this fit; nothing is filled in.
+            let complete: Vec<(&(f64, f64, f64, usize), Vec<f64>)> = records
+                .iter()
+                .filter_map(|rec| Some((rec, chosen.iter().map(|&c| cols[c][rec.3]).collect::<Option<Vec<f64>>>()?)))
+                .collect();
+            let aft_rows: Vec<crate::aft::AftRow> = complete
+                .iter()
+                .map(|(rec, x)| crate::aft::AftRow { time: rec.0, event: rec.1 > 0.0, weight: rec.2, x })
+                .collect();
+            match crate::aft::fit_aft(&aft_rows, chosen.len(), control.aft_dist, control.l2, control.standardize) {
+                Ok(fit) => {
+                    let model = crate::node_stats::AftModel {
+                        dist: control.aft_dist,
+                        intercept: fit.intercept,
+                        coef: fit.coef,
+                        cols: chosen,
+                        scale: fit.scale,
+                        censored_fit: true,
+                    };
+                    if model.cols.is_empty() {
+                        center = model.predict_median(&[]);
+                    }
+                    aft = Some(model);
+                }
+                Err(why) => aft_reason = Some(ConstantReason::Other(why)),
+            }
         }
 
         // 2. Mixture Cure Rate model fitting
@@ -1857,7 +1869,7 @@ pub(crate) fn fit_leaf_model_unchecked(
         return LeafModel {
             stats,
             linear: None,
-            center: Some(median_time),
+            center: Some(center),
             family,
             softmax: None,
             survival: Some(surv_stats),
@@ -1878,7 +1890,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             col_ranges: Vec::new(),
             classifier: None,
             encoding: None,
-            constant_reason: None,
+            constant_reason: aft_reason,
         };
     }
 

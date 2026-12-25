@@ -2656,6 +2656,28 @@ fn inherit_leaf_inputs(
     control
 }
 
+fn parse_aft_dist(name: &str) -> PyResult<mltreelib_core::node_stats::AftDist> {
+    use mltreelib_core::node_stats::AftDist;
+    match name.to_lowercase().as_str() {
+        "weibull" => Ok(AftDist::Weibull),
+        "lognormal" | "log_normal" => Ok(AftDist::LogNormal),
+        "loglogistic" | "log_logistic" => Ok(AftDist::LogLogistic),
+        other => Err(PyValueError::new_err(format!(
+            "unrecognized aft_dist '{other}', expected 'weibull', 'lognormal', or 'loglogistic'"
+        ))),
+    }
+}
+
+/// `retrain(aft_dist=...)`: only AFT leaves have a distribution to choose.
+fn set_retrain_aft_dist(ctrl: &mut mltreelib_core::leaf::LeafControl, aft_dist: Option<&str>) -> PyResult<()> {
+    let Some(name) = aft_dist else { return Ok(()) };
+    if ctrl.family != LeafFamily::Aft {
+        return Err(PyValueError::new_err("aft_dist applies only to leaf_family=\"aft\""));
+    }
+    ctrl.aft_dist = parse_aft_dist(name)?;
+    Ok(())
+}
+
 fn extract_leaf_control<'py>(
     _py: Python<'py>,
     control: Option<Bound<'py, PyAny>>,
@@ -2853,12 +2875,7 @@ fn extract_leaf_control<'py>(
                 }
                 if let Some(item) = dict.get_item("aft_dist")? {
                     let s = item.extract::<String>()?;
-                    c.aft_dist = match s.to_lowercase().as_str() {
-                        "weibull" => mltreelib_core::node_stats::AftDist::Weibull,
-                        "lognormal" | "log_normal" => mltreelib_core::node_stats::AftDist::LogNormal,
-                        "loglogistic" | "log_logistic" => mltreelib_core::node_stats::AftDist::LogLogistic,
-                        other => return Err(PyValueError::new_err(format!("unrecognized aft_dist '{other}' in control dict"))),
-                    };
+                    c.aft_dist = parse_aft_dist(&s)?;
                 }
                 if let Some(item) = dict.get_item("cure_fraction")? {
                     c.cure_fraction = item.extract::<Option<f64>>()?;
@@ -3312,12 +3329,7 @@ impl PyLeafControl {
         let mono = leaf_monotone.or(monotone).unwrap_or_default();
         let knn_var = mltreelib_core::knn::KnnVariant::from_str(knn_variant).map_err(PyValueError::new_err)?;
         let knn_met = mltreelib_core::knn::DistanceMetric::from_str(knn_metric, Some(knn_p)).map_err(PyValueError::new_err)?;
-        let aft_dist_enum = match aft_dist.to_lowercase().as_str() {
-            "weibull" => mltreelib_core::node_stats::AftDist::Weibull,
-            "lognormal" | "log_normal" => mltreelib_core::node_stats::AftDist::LogNormal,
-            "loglogistic" | "log_logistic" => mltreelib_core::node_stats::AftDist::LogLogistic,
-            other => return Err(PyValueError::new_err(format!("unrecognized aft_dist '{other}', expected 'weibull', 'lognormal', or 'loglogistic'"))),
-        };
+        let aft_dist_enum = parse_aft_dist(aft_dist)?;
         let control = Self {
             inner: mltreelib_core::leaf::LeafControl {
                 leaf: kind,
@@ -6140,7 +6152,8 @@ impl PyModelTree {
         huber_delta = None,
         event = None,
         n_classes = None,
-        leaf_encoding = None
+        leaf_encoding = None,
+        aft_dist = None
     ))]
     fn retrain<'py>(
         slf: &Bound<'py, PyModelTree>,
@@ -6163,6 +6176,7 @@ impl PyModelTree {
         event: Option<Vec<f64>>,
         n_classes: Option<usize>,
         leaf_encoding: Option<&str>,
+        aft_dist: Option<&str>,
     ) -> PyResult<Py<PyModelTree>> {
         let (x, _table_names) = (x.rows, x.names);
         let is_external = match mode.unwrap_or("internal") {
@@ -6224,6 +6238,7 @@ impl PyModelTree {
                 if let Some(name) = leaf_encoding {
                     ctrl.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(name).map_err(PyValueError::new_err)?;
                 }
+                set_retrain_aft_dist(&mut ctrl, aft_dist)?;
                 if events_vec.is_some() {
                     ctrl.events = events_vec.clone();
                 }
@@ -6285,6 +6300,7 @@ impl PyModelTree {
                 if let Some(name) = leaf_encoding {
                     ctrl.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(name).map_err(PyValueError::new_err)?;
                 }
+                set_retrain_aft_dist(&mut ctrl, aft_dist)?;
                 if events_vec.is_some() {
                     ctrl.events = events_vec.clone();
                 }

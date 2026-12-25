@@ -717,13 +717,17 @@ pub struct AftModel {
     pub cols: Vec<usize>,
     #[serde(with = "crate::persistence::float")]
     pub scale: f64,
+    /// Fitted by censored maximum likelihood. False for models saved before
+    /// v0.4.23, which keep their old predictions.
+    #[serde(default)]
+    pub censored_fit: bool,
 }
 
 impl AftModel {
     /// Whether `x` holds a value for every column of the model. A row that does
     /// not gets the leaf's own survival curve: nothing is filled in.
     pub fn observes(&self, x: &[f64]) -> bool {
-        self.cols.iter().all(|&c| x.get(c).is_some_and(|v| !v.is_nan()))
+        !self.censored_fit || self.cols.iter().all(|&c| x.get(c).is_some_and(|v| !v.is_nan()))
     }
 
     pub fn linear_predictor(&self, x: &[f64]) -> f64 {
@@ -751,6 +755,17 @@ impl AftModel {
     }
 
     pub fn predict_cumulative_hazard(&self, x: &[f64], t: f64) -> f64 {
+        if self.censored_fit {
+            if t <= 0.0 {
+                return 0.0;
+            }
+            let z = (t.ln() - self.linear_predictor(x)) / self.scale;
+            return match self.dist {
+                AftDist::Weibull => z.exp(),
+                AftDist::LogNormal => -crate::aft::normal_log_survival(z),
+                AftDist::LogLogistic => crate::aft::softplus(z),
+            };
+        }
         let s = self.predict_survival(x, t).max(1e-15);
         -s.ln()
     }
@@ -1139,7 +1154,17 @@ impl LeafModel {
     }
 
     pub fn predict(&self, x: &[Option<f64>]) -> f64 {
+        if let Some(median) = self.aft_median(x) {
+            return median;
+        }
         self.predict_design(&self.design_row(x))
+    }
+
+    /// The AFT model's median for a row it can score.
+    fn aft_median(&self, x: &[Option<f64>]) -> Option<f64> {
+        let aft = self.aft.as_ref().filter(|a| a.censored_fit)?;
+        let x = self.survival_x(x).filter(|x| aft.observes(x))?;
+        Some(aft.predict_median(&x))
     }
 
     fn predict_design(&self, x: &[Option<f64>]) -> f64 {
@@ -1231,7 +1256,7 @@ impl LeafModel {
     /// Column-major prediction for training-row scoring, without allocating
     /// or copying a row for every candidate leaf.
     pub(crate) fn predict_columns(&self, cols: &[Vec<Option<f64>>], r: usize) -> f64 {
-        if self.encoding.is_some() {
+        if self.encoding.is_some() || self.aft.is_some() {
             let row: Vec<Option<f64>> = cols.iter().map(|c| c.get(r).copied().flatten()).collect();
             return self.predict(&row);
         }

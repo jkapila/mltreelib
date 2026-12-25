@@ -149,6 +149,7 @@ pub fn constant_leaf_warning(trees: &[&ModelTree]) -> Option<String> {
         LeafKind::Mars => ("their mean", "a MARS model".to_string()),
         LeafKind::Knn => ("their mean", "a k-NN model".to_string()),
         LeafKind::Classifier(kind) => ("class frequencies", format!("a {} model", kind.name())),
+        _ if trees[0].params.leaf_family == LeafFamily::Aft => ("their Kaplan-Meier curve", "an AFT model".to_string()),
         _ => ("their mean", "a linear model".to_string()),
     };
     let counts: Vec<String> = groups.iter().map(|(g, n)| format!("{n} {g}")).collect();
