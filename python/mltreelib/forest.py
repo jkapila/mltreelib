@@ -8,7 +8,7 @@ from mltreelib._core import ModelTree, _ModelForest
 class ModelForest:
     """Bagging or random forest whose members are complete ``ModelTree``s.
 
-    ``kind="bagging"`` averages trees fitted on bootstrap samples.
+    ``kind="bagging"`` (default) averages trees fitted on bootstrap samples.
     ``kind="rf"`` also draws ``max_features`` columns afresh at every split
     (``"sqrt"`` by default; ``"log2"``, ``"all"``, an int or a fraction).
     Every other keyword is a ``ModelTree`` option and applies to each member,
@@ -33,7 +33,7 @@ class ModelForest:
 
     def __init__(
         self,
-        kind="rf",
+        kind="bagging",
         n_estimators=200,
         max_features=None,
         bootstrap=True,

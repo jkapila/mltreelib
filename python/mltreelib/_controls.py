@@ -64,6 +64,7 @@ _LEAF_FIELDS = frozenset(
         "solver",
         "leaf_solver",
         "leaf_cols",
+        "leaf_encoding",
         "l1",
         "l2",
         "leaf_digest",

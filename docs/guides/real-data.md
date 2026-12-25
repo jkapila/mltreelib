@@ -25,7 +25,7 @@ For the full TabArena collection, see the [dataset manifest](https://github.com/
 
 ## 1. Secondary example: bank churn
 
-Use [OpenML 46911](https://www.openml.org/d/46911) at `datasets/Bank_Customer_Churn.parquet` to compare three interfaces on the same mixed feature schema. The script fits a churn classifier, a cluster tree and an anomaly tree. Only the classifier uses churn labels.
+Use [OpenML 46911](https://www.openml.org/d/46911) at `datasets/Bank_Customer_Churn.parquet` to compare three interfaces on the same table. The script fits a churn classifier, a cluster tree and an anomaly tree. The anomaly tree (`kind="eif"`) uses the numeric columns only. Only the classifier uses churn labels.
 
 ```bash
 uv run python examples/guides/real_data_workflow.py

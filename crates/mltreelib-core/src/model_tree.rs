@@ -79,6 +79,84 @@ pub enum ModelTask {
     Classification,
 }
 
+/// Final leaves only: a linear model the solver could not finish is dropped,
+/// so the leaf predicts its constant, and every constant leaf says why.
+fn settle_constant_leaves(nodes: &mut [Node], params: &ModelTreeParams) {
+    use crate::node_stats::ConstantReason;
+    use crate::leaf::LeafSolverDiagnostic as Diagnostic;
+    use LeafFamily as F;
+    let linear_family = matches!(
+        params.leaf_family,
+        F::Gaussian | F::Binomial | F::Probit | F::Poisson | F::Gamma | F::Tweedie | F::Tobit
+            | F::Quantile | F::Huber | F::Expectile | F::NegativeBinomial | F::Beta
+    );
+    if params.leaf != LeafKind::Linear || !linear_family {
+        return;
+    }
+    for leaf in nodes.iter_mut().filter_map(|n| n.leaf.as_mut()) {
+        let broken = leaf.linear.as_ref().is_some_and(|m| {
+            !m.intercept.is_finite() || m.coef.iter().chain(&m.na_coef).any(|c| !c.is_finite())
+        });
+        if broken {
+            leaf.linear = None;
+            leaf.center = leaf.center.filter(|c| c.is_finite()).or(Some(leaf.stats.mean));
+        }
+        if leaf.linear.is_none() && leaf.constant_reason.is_none() {
+            leaf.constant_reason = Some(match &leaf.solver_used {
+                Diagnostic::Failed { reason, .. } | Diagnostic::Rejected { reason, .. } => {
+                    ConstantReason::SolverFailed(reason.clone())
+                }
+                _ if leaf.stats.std == 0.0 => ConstantReason::OneValue,
+                _ => ConstantReason::SolverFailed("no linear model was returned".into()),
+            });
+        }
+    }
+}
+
+/// One message for a fit: how many leaves predict a constant instead of their
+/// model, and why. Leaf ids are listed for a single tree.
+pub fn constant_leaf_warning(trees: &[&ModelTree]) -> Option<String> {
+    let (mut total, mut ids, mut groups) = (0usize, Vec::new(), Vec::<(String, usize)>::new());
+    for tree in trees {
+        for (leaf, _, id, _) in tree.leaf_entries() {
+            total += 1;
+            let Some(reason) = leaf.constant_reason() else { continue };
+            ids.push(id);
+            let group = reason.group();
+            match groups.iter_mut().find(|g| g.0 == group) {
+                Some(g) => g.1 += 1,
+                None => groups.push((group, 1)),
+            }
+        }
+    }
+    if ids.is_empty() {
+        return None;
+    }
+    let (instead, model) = match trees[0].params.leaf {
+        LeafKind::Mars => ("their mean", "a MARS model".to_string()),
+        LeafKind::Knn => ("their mean", "a k-NN model".to_string()),
+        LeafKind::Classifier(kind) => ("class frequencies", format!("a {} model", kind.name())),
+        _ => ("their mean", "a linear model".to_string()),
+    };
+    let counts: Vec<String> = groups.iter().map(|(g, n)| format!("{n} {g}")).collect();
+    let mut message = format!(
+        "{} of {total} leaves predict {instead} instead of {model}: {}",
+        ids.len(),
+        counts.join(", ")
+    );
+    if let [_] = trees {
+        const SHOWN: usize = 10;
+        let mut shown = ids.iter().take(SHOWN).map(ToString::to_string).collect::<Vec<_>>().join(", ");
+        if ids.len() > SHOWN {
+            shown.push_str(&format!(" and {} more", ids.len() - SHOWN));
+        }
+        message.push_str(&format!(" (leaves {shown})"));
+    } else {
+        message.push_str(&format!(" (across {} trees)", trees.len()));
+    }
+    Some(message)
+}
+
 /// A class label that can round-trip through the Python binding and model JSON.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum ClassValue {
@@ -332,6 +410,9 @@ pub struct ModelTreeParams {
     pub shrinkage: f64,
     /// Missing value strategy at leaf level: DropFallback (default), ImputeLocal, or Indicator.
     pub leaf_na_policy: LeafNaPolicy,
+    /// How linear, MARS and k-NN leaves encode categorical columns.
+    #[serde(default)]
+    pub leaf_encoding: crate::leaf_encoding::LeafEncoding,
     /// Settings of the classifier leaves.
     #[serde(default)]
     pub classifier: crate::leaf_classical::ClassifierParams,
@@ -477,6 +558,7 @@ impl Default for ModelTreeParams {
             knn_p: 2.0,
             shrinkage: 0.0,
             leaf_na_policy: LeafNaPolicy::DropFallback,
+            leaf_encoding: Default::default(),
             classifier: Default::default(),
             target_vectors: None,
             fairness_penalty: 0.0,
@@ -951,6 +1033,7 @@ impl ModelTree {
 
         let dtypes = &params.dtypes;
         params.classifier.set_categories(&cols, |c| dtypes.get(c) == Some(&crate::split::ColType::Categorical));
+        LeafControl::from(&params).validate_leaf_encoding()?;
         if params.leaf_family == LeafFamily::Softmax && params.n_classes.is_none() {
             let max_c = yv.iter().map(|&y| y as usize).max().unwrap_or(1);
             params.n_classes = Some(max_c + 1);
@@ -1105,7 +1188,13 @@ impl ModelTree {
         let histogram_codes = histogram_cuts.as_ref().map(|cuts| {
             crate::split::histogram_codes(&cols, cuts, &active_cols, &params)
         });
+        let scan_design = (params.split_eval == SplitEval::Exhaustive
+            && params.leaf == LeafKind::Linear
+            && params.leaf_family == LeafFamily::Gaussian
+            && !params.classifier.categorical.is_empty())
+        .then(|| crate::leaf_encoding::scan_design(&cols, &yv, &wv, &params.classifier.categorical));
         let mut grower = Grower {
+            scan_design,
             cols: &cols,
             col_names: &col_names,
             y: &yv,
@@ -1166,7 +1255,7 @@ impl ModelTree {
         // Destructure to release the borrows on params/active_cols before
         // moving them into the tree.
         let Grower {
-            nodes,
+            mut nodes,
             profiles,
             cat_parts,
             sur_parts,
@@ -1208,6 +1297,7 @@ impl ModelTree {
                 }
             }
         }
+        settle_constant_leaves(&mut nodes, &params);
         if params.verbose > 0 {
             // Per-depth summary from the node profiles.
             let mut by_depth: std::collections::BTreeMap<usize, (usize, usize, usize, u64)> =
@@ -1532,6 +1622,7 @@ impl ModelTree {
             let max_c = yv.iter().map(|&y| y as usize).max().unwrap_or(1);
             control.n_classes = Some(max_c + 1);
         }
+        control.validate_leaf_encoding()?;
 
         // Group valid row indices by leaf node index
         let mut leaf_rows_map: std::collections::HashMap<usize, Vec<usize>> =
@@ -1619,6 +1710,7 @@ impl ModelTree {
                 self.nodes[i].leaf = Some(leaf_model);
             }
         }
+        settle_constant_leaves(&mut self.nodes, &self.params);
 
         // 4. Remap split columns in tree and update col_names
         for node in self.nodes.iter_mut() {
@@ -1923,11 +2015,8 @@ impl ModelTree {
         Ok(x.iter()
             .map(|row| {
                 let node = &self.nodes[self.leaf_index(row)];
-                let f64_row: Vec<f64> = row.iter().map(|v| v.unwrap_or(0.0)).collect();
-                node.leaf
-                    .as_ref()
-                    .expect("tree invariant: leaf holds a model")
-                    .predict_survival_row_with_x(times, Some(&f64_row))
+                let leaf = node.leaf.as_ref().expect("tree invariant: leaf holds a model");
+                leaf.predict_survival_row_with_x(times, leaf.survival_x(row).as_deref())
             })
             .collect())
     }
@@ -1940,11 +2029,8 @@ impl ModelTree {
         Ok(x.iter()
             .map(|row| {
                 let node = &self.nodes[self.leaf_index(row)];
-                let f64_row: Vec<f64> = row.iter().map(|v| v.unwrap_or(0.0)).collect();
-                node.leaf
-                    .as_ref()
-                    .expect("tree invariant: leaf holds a model")
-                    .predict_hazard_row_with_x(times, Some(&f64_row))
+                let leaf = node.leaf.as_ref().expect("tree invariant: leaf holds a model");
+                leaf.predict_hazard_row_with_x(times, leaf.survival_x(row).as_deref())
             })
             .collect())
     }
@@ -1974,9 +2060,8 @@ impl ModelTree {
             .map(|row| {
                 let node = &self.nodes[self.leaf_index(row)];
                 let leaf_model = node.leaf.as_ref().expect("tree invariant: leaf holds a model");
-                let f64_row: Vec<f64> = row.iter().map(|v| v.unwrap_or(0.0)).collect();
-                if let Some(aft) = &leaf_model.aft {
-                    -aft.predict_median(&f64_row)
+                if let (Some(aft), Some(x)) = (&leaf_model.aft, leaf_model.survival_x(row)) {
+                    -aft.predict_median(&x)
                 } else if let Some(cure) = &leaf_model.cure {
                     -(1.0 - cure.cure_rate)
                 } else if let Some(surv) = &leaf_model.survival {
@@ -2928,7 +3013,22 @@ impl ModelTree {
         if self.params.leaf == LeafKind::Linear {
             out.push_str(&format!("\nSolver: {}\n", leaf.convergence_text()));
         }
-        let name = |j: usize| self.col_names.get(j).cloned().unwrap_or_else(|| format!("x{j}"));
+        let names = self.leaf_col_names(leaf);
+        let name = |j: usize| names.get(j).cloned().unwrap_or_else(|| format!("x{j}"));
+        if let Some(message) = self.ignored_categorical_warning().filter(|_| self.params.leaf == LeafKind::Mars) {
+            out.push_str(&format!("\n{message}\n"));
+        }
+        if let Some(e) = leaf.encoding.as_ref().filter(|e| !e.terms.is_empty()) {
+            let baselines = e.baselines(&self.col_names, &self.category_levels);
+            out.push_str(&format!("\nCategorical encoding: {}", e.scheme.name()));
+            if !baselines.is_empty() {
+                out.push_str(&format!(" (baseline {})", baselines.join(", ")));
+            }
+            out.push('\n');
+            if e.scheme.uses_target() {
+                out.push_str("Columns marked '~' are built from the target: they have no valid standard error, t or p value.\n");
+            }
+        }
         if let Some(fb) = &leaf.na_fallback {
             let m = &fb.model;
             out.push_str(&format!(
@@ -2949,6 +3049,66 @@ impl ModelTree {
         Ok(out)
     }
 
+    /// The warning for categorical columns with more levels in a leaf than it
+    /// gives terms to, or `None`.
+    pub fn pooled_level_warning(&self) -> Option<String> {
+        use crate::leaf_encoding::{TermLevel, MAX_LEAF_LEVELS};
+        let mut columns: Vec<&str> = self
+            .leaves()
+            .iter()
+            .filter_map(|(leaf, _)| leaf.encoding.as_ref())
+            .flat_map(|e| e.terms.iter().filter(|t| t.level == TermLevel::Other))
+            .map(|t| self.col_names[t.col].as_str())
+            .collect();
+        columns.sort_unstable();
+        columns.dedup();
+        (!columns.is_empty()).then(|| {
+            format!(
+                "categorical column(s) {} have more than {MAX_LEAF_LEVELS} levels in a leaf; the rarest share one '[other]' term",
+                columns.join(", ")
+            )
+        })
+    }
+
+    /// The warning naming the categorical columns that MARS, ordinal and
+    /// discriminant leaves do not use yet, or `None`.
+    pub fn ignored_categorical_warning(&self) -> Option<String> {
+        use crate::leaf_classical::ClassifierKind;
+        let leaf = match self.params.leaf {
+            LeafKind::Mars => "mars",
+            LeafKind::Classifier(kind) if kind != ClassifierKind::NaiveBayes => kind.name(),
+            _ => return None,
+        };
+        let columns: Vec<&str> = self
+            .params
+            .dtypes
+            .iter()
+            .zip(&self.col_names)
+            .filter(|(&dtype, _)| dtype == ColType::Categorical)
+            .map(|(_, name)| name.as_str())
+            .collect();
+        (!columns.is_empty()).then(|| {
+            format!(
+                "categorical column(s) {} are not currently implemented for {leaf} leaves and are not used inside them; the tree can still split on them",
+                columns.join(", ")
+            )
+        })
+    }
+
+    /// Every warning about how leaf models treat categorical columns.
+    pub fn categorical_leaf_warnings(&self) -> Vec<String> {
+        self.pooled_level_warning().into_iter().chain(self.ignored_categorical_warning()).collect()
+    }
+
+    /// Names of the columns a leaf model reads: the data columns, then one per
+    /// categorical term (`colour[blue]`).
+    pub fn leaf_col_names(&self, leaf: &LeafModel) -> Vec<String> {
+        match &leaf.encoding {
+            Some(e) => e.names(&self.col_names, &self.category_levels),
+            None => self.col_names.clone(),
+        }
+    }
+
     fn leaf_summary_core(&self, leaf_id: usize) -> Result<String, String> {
         let entries = self.leaf_entries();
         for (leaf_model, n_rows, id, node_idx) in entries {
@@ -2956,8 +3116,9 @@ impl ModelTree {
                 let title = format!("Leaf Node {} (Leaf ID {}) [n={}]", node_idx, id, n_rows);
                 let bar = "======================================================================";
                 let sub = "----------------------------------------------------------------------";
+                let names = self.leaf_col_names(leaf_model);
                 let col_label = |idx: usize| -> String {
-                    self.col_names
+                    names
                         .get(idx)
                         .cloned()
                         .unwrap_or_else(|| format!("x{}", idx))
@@ -3407,7 +3568,7 @@ impl ModelTree {
                         if let Some(txt) = lm.summary.as_ref().and_then(|s| {
                             s.to_penalized_format(
                                 &format!("{title} [{:?}, link={link_name}, scale={resp_scale}]", leaf_model.family),
-                                &self.col_names,
+                                &names,
                             )
                         }) {
                             return Ok(txt + &dispersion_line);
@@ -3424,7 +3585,7 @@ impl ModelTree {
                         if let Some(s) = &lm.summary {
                             return Ok(s.to_r_format(
                                 &format!("{title} [{:?}, link={link_name}, scale={resp_scale}]", leaf_model.family),
-                                &self.col_names,
+                                &names,
                             ) + &dispersion_line);
                         }
                     }
@@ -3521,6 +3682,13 @@ impl ModelTree {
                         format!("\nNo linear fit: {reason}")
                     }
                     _ => String::new(),
+                };
+                let why = match &leaf_model.constant_reason {
+                    Some(reason) => {
+                        let what = if val == leaf_model.stats.mean { "the mean " } else { "" };
+                        format!("\nConstant leaf: predicts {what}{val:.4}. No linear model: {}.", reason.text())
+                    }
+                    None => why,
                 };
                 return Ok(format!(
                     "{bar}\n{title}\n{sub}\n{kind_label}: value={val:.4} (n={n_fit}, std={:.4}, median={:.4}, {extra_diag}){why}\n{bar}",
@@ -3751,6 +3919,7 @@ impl ModelTree {
         }
         cfg.insert("leaf_cols".to_string(), format!("{:?}", self.params.leaf_cols));
         cfg.insert("leaf_na_policy".to_string(), format!("{:?}", self.params.leaf_na_policy));
+        cfg.insert("leaf_encoding".to_string(), self.params.leaf_encoding.name().to_string());
         cfg.insert("leaf_solver".to_string(), format!("{:?}", self.params.leaf_solver));
         cfg.insert("l1".to_string(), format!("{}", self.params.l1));
         cfg.insert("l2".to_string(), format!("{}", self.params.l2));
@@ -3858,7 +4027,7 @@ impl ModelTree {
         let mut converged = if linear_leaves.is_empty() || linear_leaves.values().any(Option::is_none) {
             None
         } else { Some(linear_leaves.values().all(|s| s.as_ref().unwrap().converged)) };
-        let mut warnings = Vec::new();
+        let mut warnings = self.categorical_leaf_warnings();
         for (idx, ok) in self.reachable().into_iter().enumerate() {
             if !ok {
                 continue;
@@ -3875,6 +4044,9 @@ impl ModelTree {
                     }
                     _ => {}
                 }
+                if let Some(reason) = &leaf.constant_reason {
+                    warnings.push(format!("Leaf {leaf_id} constant: {}", reason.text()));
+                }
                 if let Some(model) = &leaf.classifier {
                     if let Some(reason) = &model.fallback_reason {
                         warnings.push(format!("Leaf {leaf_id} fallback: {reason}"));
@@ -3885,13 +4057,6 @@ impl ModelTree {
                     }
                     for note in &leaf.na_notes {
                         warnings.push(format!("Leaf {leaf_id}: {}", note.text(&self.col_names)));
-                    }
-                    if !model.skipped_categorical.is_empty() {
-                        warnings.push(format!(
-                            "Leaf {leaf_id}: {} categorical column(s) are not used by {} leaves",
-                            model.skipped_categorical.len(),
-                            model.kind.name()
-                        ));
                     }
                 }
             }
@@ -3934,7 +4099,7 @@ impl ModelTree {
                 iteration_budget: None,
                 evaluation_budget: None,
                 missing_policy: "native_routing".to_string(),
-                fallback_reason: None,
+                fallback_reason: constant_leaf_warning(&[self]),
             },
             crate::report::DiagnosticsSection {
                 linear_leaves,
@@ -4017,6 +4182,8 @@ pub(crate) struct Grower<'a> {
     /// Tail bounds (lower, upper) for extrema protection.
     pub(crate) tail_bounds: Option<(f64, f64)>,
     pub(crate) max_depth_seen: usize,
+    /// Set when the exhaustive linear scan meets categorical leaf columns.
+    pub(crate) scan_design: Option<crate::leaf_encoding::ScanDesign>,
 }
 
 enum GrowOp {

@@ -169,3 +169,15 @@ def test_evaluation_curves_in_metrics_and_plots():
         plots.plot_roc(y_str, scores, pos_label="missing")
     with pytest.raises(ValueError, match="2 distinct classes"):
         plots.plot_roc(["a", "b", "c"] * 10, scores[:30])
+
+
+def test_permutation_importance_accepts_the_rows_predict_accepts():
+    x = [[c, float(i % 5)] for i in range(20) for c in ("red", "blue")]
+    y = [(c == "red") * 10.0 + v for c, v in x]
+    model = ModelTree(max_depth=2, min_rows=1).fit(x, y, dtypes=["categorical", "numeric"])
+    model.predict(x)
+    direct = model.permutation_importance(x, y)
+    assert dict(direct)["x0"] > 0
+    assert model.feature_importance(method="permutation", x=x, y=y) == direct
+    # An unseen level and a missing cell are rows predict takes too.
+    model.permutation_importance([["green", None], *x], [0.0, *y])

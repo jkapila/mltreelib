@@ -161,6 +161,7 @@ Model Report: ModelTree Report
   Selected Kind:     Auto
   Random Seed:       42
   Missing Policy:    native_routing
+  Fallback Reason:   1 of 3 leaves predict their mean instead of a linear model: 1 have one target value (leaves 2)
   Knobs:
     - alpha: 0
     - bonferroni: false
@@ -177,6 +178,7 @@ Model Report: ModelTree Report
     - l2: 0.5
     - leaf: Linear
     - leaf_cols: All
+    - leaf_encoding: contrast
     - leaf_na_policy: DropFallback
     - leaf_solver: Auto
     - max_bins: 256
@@ -204,6 +206,8 @@ Model Report: ModelTree Report
     - n_leaves            : 3.000000
     - n_nodes             : 5.000000
     - n_train_rows        : 60.000000
+  Warnings:
+    [WARNING] Leaf 2 constant: every training row has the same target value
 
 ==============================================================================
 ```
@@ -255,8 +259,8 @@ for leaf in ["prob", "linear", "ordinal_logit", "lda", "rda", "naive_bayes"]:
 leaf           depth  log loss  accuracy
 prob               0    0.4063    0.8593
 prob               2    0.3165    0.8799
-linear             0    0.3118    0.8675
-linear             2    0.2180    0.9212
+linear             0    0.3135    0.8676
+linear             2    0.2263    0.9189
 ordinal_logit      0    0.3429    0.8657
 ordinal_logit      2    0.2541    0.9205
 lda                0    0.3445    0.8624
@@ -267,4 +271,4 @@ naive_bayes        0    0.3000    0.8891
 naive_bayes        2    0.2610    0.9211
 ```
 
-On these splits the linear leaf has the lowest log loss at depth 2. The classifier leaves follow, and the constant leaf is last. With no splits (depth 0), naive Bayes has the lowest log loss. The comparison is not like for like: the linear leaf reads the 4 categorical columns as their codes, naive Bayes reads them as categories, and the other classifier leaves skip them.
+On these splits the linear leaf has the lowest log loss at depth 2. The classifier leaves follow, and the constant leaf is last. With no splits (depth 0), naive Bayes has the lowest log loss. The comparison is not like for like: the linear leaf encodes the 4 categorical columns as contrasts, naive Bayes reads them as categories, and the other classifier leaves skip them.

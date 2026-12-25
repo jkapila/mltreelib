@@ -267,6 +267,20 @@ pub(crate) fn write_snapshot(path: &Path, data: &[u8]) -> io::Result<()> {
 fn valid_leaf(leaf: &LeafModel, width: usize) -> bool {
     use crate::node_stats::{AftModel, LinearModel, SurvivalStats};
 
+    let data_width = width;
+    let width = width + leaf.encoding.as_ref().map_or(0, |e| e.terms.len());
+    if leaf.encoding.as_ref().is_some_and(|e| {
+        e.width != data_width
+            || e.terms.iter().any(|t| t.col >= data_width)
+            || e.columns.iter().any(|c| c.col >= data_width || c.levels.len() != c.values.len())
+            || e.columns.iter().map(|c| c.values.first().map_or(0, Vec::len)).sum::<usize>() != e.terms.len()
+            || e.columns.iter().any(|c| {
+                let n = c.values.first().map_or(0, Vec::len);
+                c.values.iter().chain(c.missing.iter()).any(|row| row.len() != n)
+            })
+    }) {
+        return false;
+    }
     let cols = |chosen: &[usize]| chosen.iter().all(|&index| index < width);
     let coefficient_shape =
         |chosen: &[usize], coef: &[f64]| chosen.len() == coef.len() && cols(chosen);

@@ -1,6 +1,7 @@
 //! Leaves: what a leaf model is ([`LeafKind`]), which columns it may use
 //! ([`LeafCols`]), and fitting / evaluating it on a node's rows.
 
+use crate::node_stats::ConstantReason;
 use crate::family::LeafFamily;
 use crate::model_tree::Grower;
 use crate::node_stats::{
@@ -499,6 +500,8 @@ pub struct LeafControl {
     pub leaf_monotone: Vec<i8>,
     /// Legacy combined monotone constraints (-1, 0, +1).
     pub monotone: Vec<i8>,
+    /// How linear, MARS and k-NN leaves encode categorical columns.
+    pub leaf_encoding: crate::leaf_encoding::LeafEncoding,
     /// Specific column subset for leaf models. If Some, overrides leaf_cols policy.
     pub leaf_features: Option<Vec<usize>>,
     /// Settings of the classifier leaves.
@@ -568,6 +571,9 @@ pub struct LeafControl {
     /// Fit linear leaves on centred, unit-variance columns and report coefficients in
     /// original units; penalties then act on the standardized scale (default true).
     pub standardize: bool,
+    /// Positions of `chosen` that standardizing leaves as they are (the term
+    /// columns of a categorical encoding; set by the encoder).
+    pub raw_cols: Vec<usize>,
 }
 
 impl Default for LeafControl {
@@ -583,6 +589,7 @@ impl Default for LeafControl {
             leaf_monotone: Vec::new(),
             monotone: Vec::new(),
             leaf_features: None,
+            leaf_encoding: Default::default(),
             classifier: Default::default(),
             extra: std::collections::HashMap::new(),
             events: None,
@@ -616,6 +623,7 @@ impl Default for LeafControl {
             groups: None,
             group_l2: 0.0,
             standardize: true,
+            raw_cols: Vec::new(),
         }
     }
 }
@@ -673,6 +681,7 @@ impl From<&crate::model_tree::ModelTreeParams> for LeafControl {
             leaf_monotone,
             monotone: p.monotone.clone(),
             leaf_features: None,
+            leaf_encoding: p.leaf_encoding,
             classifier: p.classifier.clone(),
             extra,
             events: p.events.clone(),
@@ -706,6 +715,7 @@ impl From<&crate::model_tree::ModelTreeParams> for LeafControl {
             groups: p.groups.clone(),
             group_l2: p.group_l2,
             standardize: p.standardize,
+            raw_cols: Vec::new(),
         }
     }
 }
@@ -717,6 +727,7 @@ impl crate::model_tree::ModelTreeParams {
         self.leaf_solver = control.solver;
         self.leaf_family = control.family;
         self.leaf_cols = control.leaf_cols;
+        self.leaf_encoding = control.leaf_encoding;
         self.classifier = control.classifier;
         self.l1 = control.l1;
         self.l2 = control.l2;
@@ -750,6 +761,49 @@ impl crate::model_tree::ModelTreeParams {
 }
 
 impl LeafControl {
+    /// Refuse settings that do not fit the categorical columns of this fit
+    /// (those recorded in `classifier.categorical`).
+    pub fn validate_leaf_encoding(&self) -> Result<(), String> {
+        use crate::leaf_encoding::LeafEncoding;
+        if !matches!(self.leaf, LeafKind::Linear | LeafKind::Mars | LeafKind::Knn) {
+            return Ok(());
+        }
+        let categorical: Vec<usize> = self
+            .classifier
+            .categorical
+            .iter()
+            .map(|&(c, _)| c)
+            .filter(|c| self.leaf_features.as_ref().is_none_or(|f| f.contains(c)))
+            .collect();
+        if categorical.is_empty() {
+            return Ok(());
+        }
+        let encoding = self.leaf_encoding;
+        let name = encoding.name();
+        if encoding.uses_target()
+            && matches!(self.family, LeafFamily::Softmax | LeafFamily::Survival | LeafFamily::Aft | LeafFamily::Cure | LeafFamily::Spline)
+        {
+            return Err(format!("leaf_encoding='{name}' needs a numeric or 0/1 target; use 'contrast' for this leaf_family"));
+        }
+        if encoding == LeafEncoding::Woe && !matches!(self.family, LeafFamily::Binomial | LeafFamily::Probit) {
+            return Err("leaf_encoding='woe' needs a binary target (leaf_family 'binomial' or 'probit')".into());
+        }
+        if self.leaf != LeafKind::Linear {
+            return Ok(());
+        }
+        if encoding == LeafEncoding::OneHot && self.l1 == 0.0 && self.l2 == 0.0 {
+            return Err("leaf_encoding='one_hot' is not identified next to an intercept without a penalty: set l2 > 0 or use 'contrast'".into());
+        }
+        if self.non_negative {
+            return Err("non_negative does not apply to categorical leaf columns (the sign would depend on the baseline)".into());
+        }
+        let monotone = self.effective_leaf_monotone();
+        if let Some(c) = categorical.iter().find(|&&c| monotone.get(c).is_some_and(|&m| m != 0)) {
+            return Err(format!("leaf_monotone does not apply to categorical column {c}: a category has no order"));
+        }
+        Ok(())
+    }
+
     /// Check that an explicitly selected optimizer applies to this leaf.
     pub fn validate_solver(&self) -> Result<(), String> {
         if let LeafKind::Classifier(kind) = self.leaf {
@@ -1133,7 +1187,7 @@ pub fn fit_leaf_model(
     Ok(leaf)
 }
 
-fn fit_leaf_model_unchecked(
+pub(crate) fn fit_leaf_model_unchecked(
     cols: &[Vec<Option<f64>>],
     y: &[f64],
     w: &[f64],
@@ -1144,6 +1198,12 @@ fn fit_leaf_model_unchecked(
 ) -> LeafModel {
     if let LeafKind::Classifier(kind) = control.leaf {
         return fit_classifier_leaf(kind, cols, y, w, rows, path, active, control);
+    }
+    if matches!(control.leaf, LeafKind::Linear | LeafKind::Mars | LeafKind::Knn) && !control.classifier.categorical.is_empty() {
+        let chosen = chosen_cols_policy(control.leaf_cols, control.leaf_features.as_deref(), active, path);
+        if let Some(leaf) = crate::leaf_encoding::fit_encoded(cols, y, w, rows, &chosen, control) {
+            return leaf;
+        }
     }
     let stats = if control.leaf_digest {
         let yv: Vec<f64> = rows.iter().map(|&r| y[r]).collect();
@@ -1252,6 +1312,7 @@ fn fit_leaf_model_unchecked(
                     groups: control.groups.clone(),
                     group_l2: control.group_l2,
                     standardize: control.standardize,
+                    raw_cols: &control.raw_cols,
                 },
             ))
             .ok()?;
@@ -1476,6 +1537,7 @@ fn fit_leaf_model_unchecked(
                             &design_ctx.rows,
                             &design_ctx.chosen,
                         )
+                        .keep_raw(&design_ctx.chosen, &control.raw_cols)
                     });
                     let view = match &std {
                         Some(s) => view.with_scaling(s.clone()),
@@ -1585,6 +1647,8 @@ fn fit_leaf_model_unchecked(
             na_notes,
             col_ranges: Vec::new(),
             classifier: None,
+            encoding: None,
+            constant_reason: None,
         };
     }
 
@@ -1845,6 +1909,8 @@ fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            encoding: None,
+            constant_reason: None,
         };
     }
 
@@ -1949,6 +2015,8 @@ fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            encoding: None,
+            constant_reason: None,
         };
     }
 
@@ -1992,7 +2060,13 @@ fn fit_leaf_model_unchecked(
         } else if family == LeafFamily::Poisson {
             reg.params.glm = crate::mars::MarsGlmFamily::Poisson;
         }
-        let _ = reg.fit_weighted(&x_mat, &y_vec, Some(&w_vec));
+        let fitted = reg.fit_weighted(&x_mat, &y_vec, Some(&w_vec)).map(|_| ());
+        let constant_reason = reg.model.is_none().then(|| match fitted {
+            _ if stats.std == 0.0 => ConstantReason::OneValue,
+            _ if chosen.is_empty() => ConstantReason::NoColumn,
+            Err(why) => ConstantReason::SolverFailed(why.to_string()),
+            Ok(()) => ConstantReason::SolverFailed("no basis was fitted".into()),
+        });
         return LeafModel {
             stats,
             linear: None,
@@ -2016,6 +2090,8 @@ fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            encoding: None,
+            constant_reason,
         };
     }
 
@@ -2041,7 +2117,9 @@ fn fit_leaf_model_unchecked(
             control.knn_p,
             family,
             n_classes,
+            !control.raw_cols.is_empty(),
         );
+        let constant_reason = chosen.is_empty().then_some(ConstantReason::NoColumn);
         return LeafModel {
             stats,
             linear: None,
@@ -2065,6 +2143,8 @@ fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            encoding: None,
+            constant_reason,
         };
     }
 
@@ -2077,6 +2157,13 @@ fn fit_leaf_model_unchecked(
                 && stats.mean == 0.0)
             || (family == LeafFamily::Tobit && stats.mean <= 0.0))
     {
+        let constant_reason = (control.leaf == LeafKind::Linear).then(|| {
+            if stats.std == 0.0 {
+                ConstantReason::OneValue
+            } else {
+                ConstantReason::Other("every target is at or below the censoring threshold".into())
+            }
+        });
         return LeafModel {
             center: Some(stats.mean),
             stats,
@@ -2100,14 +2187,26 @@ fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            encoding: None,
+            constant_reason,
         };
     }
     let mut na_fallback: Option<NaFallback> = None;
     let mut na_notes: Vec<LeafNaNote> = Vec::new();
+    let mut constant_reason: Option<ConstantReason> = None;
     let linear = if control.leaf == LeafKind::Linear {
         let design_ctx = prepare_leaf_design(cols, w, rows, path, active, control);
         na_notes = design_ctx.notes.clone();
         if !design_ctx.valid {
+            let terms = design_ctx.chosen.len();
+            constant_reason = Some(if stats.std == 0.0 {
+                ConstantReason::OneValue
+            } else if terms == 0 {
+                ConstantReason::NoColumn
+            } else {
+                let complete = rows.iter().filter(|&&r| design_ctx.chosen.iter().all(|&c| cols[c][r].is_some()));
+                ConstantReason::TooFewRows { rows: complete.count(), terms }
+            });
             if matches!(family, LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::NegativeBinomial | LeafFamily::Beta)
                 && !design_ctx.chosen.is_empty()
             {
@@ -2136,6 +2235,7 @@ fn fit_leaf_model_unchecked(
                 || family == LeafFamily::NegativeBinomial
                 || family == LeafFamily::Beta;
             let lm = if is_special_linear && actual_rows.len() < chosen.len() + 1 {
+                constant_reason = Some(ConstantReason::TooFewRows { rows: actual_rows.len(), terms: chosen.len() });
                 solver_used = LeafSolverDiagnostic::Rejected {
                     solver: control.solver,
                     reason: format!(
@@ -2168,6 +2268,7 @@ fn fit_leaf_model_unchecked(
                         groups: control.groups.clone(),
                         group_l2: control.group_l2,
                         standardize: control.standardize,
+                        raw_cols: &control.raw_cols,
                     }),
                 ) {
                     Ok(output) => {
@@ -2259,6 +2360,7 @@ fn fit_leaf_model_unchecked(
                             groups: control.groups.clone(),
                             group_l2: control.group_l2,
                             standardize: control.standardize,
+                            raw_cols: &control.raw_cols,
                         }),
                     ) {
                         if let Some(m2) = out.linear {
@@ -2402,6 +2504,8 @@ fn fit_leaf_model_unchecked(
         na_notes,
         col_ranges: Vec::new(),
         classifier: None,
+        encoding: None,
+        constant_reason,
     }
 }
 
@@ -2470,7 +2574,10 @@ impl<'a> Grower<'a> {
     pub(crate) fn node_rss(&self, rows: &[usize], path: &[usize]) -> (f64, usize) {
         let leaf = self.make_leaf(rows, path);
         let k = match self.params.leaf {
-            LeafKind::Linear => self.leaf_design(rows, path).2,
+            LeafKind::Linear => {
+                let extra = leaf.encoding.as_ref().map_or(0, |e| e.terms.len() as isize - e.columns.len() as isize);
+                self.leaf_design(rows, path).2.saturating_add_signed(extra)
+            }
             LeafKind::Mars => leaf.mars.as_ref().map(|m| m.n_terms()).unwrap_or(1),
             LeafKind::Classifier(_) => leaf.classifier.as_ref().map_or(1, |c| c.n_params()),
             _ => 1,

@@ -2784,7 +2784,8 @@ fn family_numeric_deviance_scan_matches_weighted_brute_force_with_missing_direct
 fn family_categorical_linear_deviance_refits_link_models() {
     use mltreelib_core::family::LeafFamily;
     // Category separates two opposite x effects; global linear logit cannot
-    // represent the interaction. Codes are not silently one-hot encoded.
+    // represent the interaction. The split is on the category itself; the leaves
+    // encode only what varies inside them.
     let mut x = Vec::new();
     let mut y = Vec::new();
     let mut w = Vec::new();

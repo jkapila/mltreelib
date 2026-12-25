@@ -1,3 +1,5 @@
+import pytest
+
 """Tests for the base anomaly trees in mltreelib:
 - DensityEstimationTree (DET)
 - ExtendedIsolationTree (EIF)
@@ -34,22 +36,10 @@ def test_density_estimation_tree():
     )
 
 
-def test_extended_isolation_tree_categorical():
+def test_extended_isolation_tree_refuses_categorical():
     eif = ExtendedIsolationTree(max_depth=6, extension_level=1, seed=42)
-    # Cluster with numeric variation and categorical values 0 / 1
-    x = [[i * 0.05, "cat_a" if i % 2 == 0 else "cat_b"] for i in range(50)]
-    # Outlier with extreme numeric and unseen/rare categorical
-    x.append([100.0, "cat_c"])
-
-    eif.fit(x, col_names=["val", "grp"], dtypes=["float", "cat"])
-
-    path_normal = eif.path_length([[1.0, "cat_a"]])[0]
-    path_outlier = eif.path_length([[100.0, "cat_c"]])[0]
-    assert path_outlier < path_normal, "Outlier isolates in fewer tree steps"
-
-    score_normal = eif.anomaly_score([[1.0, "cat_a"]])[0]
-    score_outlier = eif.anomaly_score([[100.0, "cat_c"]])[0]
-    assert score_outlier > score_normal, "Outlier anomaly score must be higher"
+    with pytest.raises(ValueError, match="categorical column 'grp' is not currently implemented"):
+        eif.fit([[0.0, 1], [1.0, 2]], col_names=["val", "grp"], dtypes=["float", "cat"])
 
 
 def test_half_space_tree():

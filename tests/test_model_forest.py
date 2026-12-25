@@ -186,6 +186,15 @@ def test_members_are_full_model_trees():
     assert sum(v for _, v in forest.feature_importances()) == pytest.approx(1)
 
 
+def test_importances_sum_to_one_when_only_some_members_split():
+    x = [[float(i)] for i in range(20)]
+    y = [0.0] * 19 + [50.0]
+    forest = ModelForest(n_estimators=20, max_depth=1, min_rows=1, leaf="mean", prune="none").fit(x, y)
+    split = sum(m.n_leaves() > 1 for m in forest.members)
+    assert 0 < split < 20
+    assert sum(v for _, v in forest.feature_importances()) == pytest.approx(1)
+
+
 def test_report_has_every_section_and_names_the_rule():
     x, y = data()
     text = (
@@ -202,8 +211,8 @@ def test_report_has_every_section_and_names_the_rule():
     [
         ({"kind": "boost"}, "kind must be"),
         ({"kind": "bagging", "max_features": "sqrt"}, "max_features"),
-        ({"col_sample": 0.5}, "max_features"),
-        ({"max_features": 9}, "max_features"),
+        ({"kind": "rf", "col_sample": 0.5}, "max_features"),
+        ({"kind": "rf", "max_features": 9}, "max_features"),
         ({"max_samples": 1.5}, "max_samples"),
         ({"n_estimators": 0}, "n_estimators"),
         ({"honesty": True}, "bootstrap"),
@@ -214,6 +223,10 @@ def test_invalid_requests(options, message):
     x, y = data(60)
     with pytest.raises(ValueError, match=message):
         ModelForest(**options).fit(x, y, dtypes=DTYPES)
+
+
+def test_default_kind_is_bagging():
+    assert ModelForest().config()["kind"] == "bagging"
 
 
 def test_unfitted_and_no_oob():

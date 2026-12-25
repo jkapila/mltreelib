@@ -117,23 +117,25 @@ impl HashingEncoder {
 fn level_sums(
     values: &[Option<String>],
     y: &[Option<f64>],
-) -> Result<(f64, usize, HashMap<String, (f64, usize)>), String> {
-    if values.len() != y.len() {
+    w: Option<&[f64]>,
+) -> Result<(f64, f64, HashMap<String, (f64, f64)>), String> {
+    if values.len() != y.len() || w.is_some_and(|w| w.len() != y.len()) {
         return Err("values and y length mismatch".into());
     }
     let mut total = 0.0;
-    let mut n = 0usize;
-    let mut per: HashMap<String, (f64, usize)> = HashMap::new();
-    for (v, t) in values.iter().zip(y) {
+    let mut n = 0.0;
+    let mut per: HashMap<String, (f64, f64)> = HashMap::new();
+    for (i, (v, t)) in values.iter().zip(y).enumerate() {
         if let (Some(v), Some(t)) = (v, t) {
             if t.is_nan() {
                 continue;
             }
-            total += t;
-            n += 1;
-            let e = per.entry(v.clone()).or_insert((0.0, 0));
-            e.0 += t;
-            e.1 += 1;
+            let weight = w.map_or(1.0, |w| w[i]);
+            total += weight * t;
+            n += weight;
+            let e = per.entry(v.clone()).or_insert((0.0, 0.0));
+            e.0 += weight * t;
+            e.1 += weight;
         }
     }
     Ok((total, n, per))
@@ -166,17 +168,21 @@ impl TargetEncoder {
     }
 
     pub fn fit(&mut self, values: &[Option<String>], y: &[Option<f64>]) -> Result<&mut Self, String> {
-        let (total, n, per) = level_sums(values, y)?;
-        if n == 0 {
+        self.fit_weighted(values, y, None)
+    }
+
+    pub(crate) fn fit_weighted(&mut self, values: &[Option<String>], y: &[Option<f64>], weights: Option<&[f64]>) -> Result<&mut Self, String> {
+        let (total, n, per) = level_sums(values, y, weights)?;
+        if n == 0.0 {
             return Err("no observed targets to fit".into());
         }
-        let global = total / n as f64;
+        let global = total / n;
         self.prior = Some(global);
         self.encodings = per
             .into_iter()
             .map(|(k, (s, c))| {
-                let w = c as f64 / (c as f64 + self.smoothing);
-                (k, w * (s / c as f64) + (1.0 - w) * global)
+                let w = c / (c + self.smoothing);
+                (k, w * (s / c) + (1.0 - w) * global)
             })
             .collect();
         Ok(self)
@@ -239,15 +245,15 @@ impl CatBoostEncoder {
 
     /// Store the prior-smoothed full means (used by `transform` on new data).
     pub fn fit(&mut self, values: &[Option<String>], y: &[Option<f64>]) -> Result<&mut Self, String> {
-        let (total, n, per) = level_sums(values, y)?;
-        if n == 0 {
+        let (total, n, per) = level_sums(values, y, None)?;
+        if n == 0.0 {
             return Err("no observed targets to fit".into());
         }
-        let global = total / n as f64;
+        let global = total / n;
         self.global = Some(global);
         self.encodings = per
             .into_iter()
-            .map(|(k, (s, c))| (k, (s + self.prior * global) / (c as f64 + 1.0)))
+            .map(|(k, (s, c))| (k, (s + self.prior * global) / (c + 1.0)))
             .collect();
         Ok(self)
     }
@@ -326,8 +332,9 @@ fn class_stats(
     values: &[Option<String>],
     y: &[Option<f64>],
     n_classes: usize,
+    w: Option<&[f64]>,
 ) -> Result<ClassStats, String> {
-    if values.len() != y.len() {
+    if values.len() != y.len() || w.is_some_and(|w| w.len() != y.len()) {
         return Err("values and y length mismatch".into());
     }
     if n_classes < 2 {
@@ -337,7 +344,7 @@ fn class_stats(
     let mut level_counts: HashMap<String, Vec<f64>> = HashMap::new();
     let mut level_total: HashMap<String, f64> = HashMap::new();
     let mut n_obs = 0.0;
-    for (v, t) in values.iter().zip(y) {
+    for (i, (v, t)) in values.iter().zip(y).enumerate() {
         if let (Some(v), Some(t)) = (v, t) {
             if t.is_nan() {
                 continue;
@@ -348,11 +355,12 @@ fn class_stats(
                 ));
             }
             let j = *t as usize;
-            class_totals[j] += 1.0;
+            let weight = w.map_or(1.0, |w| w[i]);
+            class_totals[j] += weight;
             let c = level_counts.entry(v.clone()).or_insert_with(|| vec![0.0; n_classes]);
-            c[j] += 1.0;
-            *level_total.entry(v.clone()).or_insert(0.0) += 1.0;
-            n_obs += 1.0;
+            c[j] += weight;
+            *level_total.entry(v.clone()).or_insert(0.0) += weight;
+            n_obs += weight;
         }
     }
     if n_obs == 0.0 {
@@ -399,7 +407,7 @@ impl TfidfEncoder {
         n_classes: usize,
     ) -> Result<&mut Self, String> {
         self.n_classes = n_classes;
-        self.stats = Some(class_stats(values, y, n_classes)?);
+        self.stats = Some(class_stats(values, y, n_classes, None)?);
         Ok(self)
     }
 
@@ -489,7 +497,17 @@ impl WoEEncoder {
         y: &[Option<f64>],
         n_classes: usize,
     ) -> Result<&mut Self, String> {
-        let mut s = class_stats(values, y, n_classes)?;
+        self.fit_weighted(values, y, n_classes, None)
+    }
+
+    pub(crate) fn fit_weighted(
+        &mut self,
+        values: &[Option<String>],
+        y: &[Option<f64>],
+        n_classes: usize,
+        weights: Option<&[f64]>,
+    ) -> Result<&mut Self, String> {
+        let mut s = class_stats(values, y, n_classes, weights)?;
         s.n_levels = s.level_counts.len().max(1);
         self.stats = Some(s);
         Ok(self)
@@ -726,11 +744,18 @@ impl CountEncoder {
     }
 
     pub fn fit(&mut self, values: &[Option<String>]) -> &mut Self {
+        self.fit_weighted(values, None)
+    }
+
+    /// `weights`, when given, has one entry per value.
+    pub(crate) fn fit_weighted(&mut self, values: &[Option<String>], weights: Option<&[f64]>) -> &mut Self {
         self.counts.clear();
         self.n_obs = 0.0;
-        for v in values.iter().flatten() {
-            *self.counts.entry(v.clone()).or_insert(0.0) += 1.0;
-            self.n_obs += 1.0;
+        for (i, v) in values.iter().enumerate() {
+            let Some(v) = v else { continue };
+            let weight = weights.map_or(1.0, |w| w[i]);
+            *self.counts.entry(v.clone()).or_insert(0.0) += weight;
+            self.n_obs += weight;
         }
         self.fitted = true;
         self
@@ -774,17 +799,17 @@ impl LeaveOneOutEncoder {
     }
 
     pub fn fit(&mut self, values: &[Option<String>], y: &[Option<f64>]) -> Result<&mut Self, String> {
-        let (total, n, per) = level_sums(values, y)?;
-        if n == 0 {
+        let (total, n, per) = level_sums(values, y, None)?;
+        if n == 0.0 {
             return Err("no observed targets to fit".into());
         }
-        self.global = Some(total / n as f64);
+        self.global = Some(total / n);
         self.means = per
             .iter()
-            .map(|(k, (s, c))| (k.clone(), s / *c as f64))
+            .map(|(k, (s, c))| (k.clone(), s / c))
             .collect();
         self.sums = per.iter().map(|(k, (s, _))| (k.clone(), *s)).collect();
-        self.counts = per.iter().map(|(k, (_, c))| (k.clone(), *c as f64)).collect();
+        self.counts = per.iter().map(|(k, (_, c))| (k.clone(), *c)).collect();
         Ok(self)
     }
 
@@ -847,15 +872,19 @@ impl MEstimatorEncoder {
     }
 
     pub fn fit(&mut self, values: &[Option<String>], y: &[Option<f64>]) -> Result<&mut Self, String> {
-        let (total, n, per) = level_sums(values, y)?;
-        if n == 0 {
+        self.fit_weighted(values, y, None)
+    }
+
+    pub(crate) fn fit_weighted(&mut self, values: &[Option<String>], y: &[Option<f64>], weights: Option<&[f64]>) -> Result<&mut Self, String> {
+        let (total, n, per) = level_sums(values, y, weights)?;
+        if n == 0.0 {
             return Err("no observed targets to fit".into());
         }
-        let global = total / n as f64;
+        let global = total / n;
         self.global = Some(global);
         self.enc = per
             .into_iter()
-            .map(|(k, (s, c))| (k, (s + self.m * global) / (c as f64 + self.m)))
+            .map(|(k, (s, c))| (k, (s + self.m * global) / (c + self.m)))
             .collect();
         Ok(self)
     }

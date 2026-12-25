@@ -21,8 +21,8 @@ Evaluates:
 - Snapshot write and restore persistence round-trip.
 """
 
-from pathlib import Path
 import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -34,7 +34,6 @@ from mltreelib import (
     GritBot,
     UnsupervisedRandomForest,
 )
-from mltreelib.data import xy
 
 
 def compute_spearman_rank_corr(x, y):
@@ -86,12 +85,10 @@ def main():
         "housing",
     ]
     all_cols = num_cols + cat_cols
-    dtypes = ["float"] * len(num_cols) + ["cat"] * len(cat_cols)
 
     from mltreelib.data import Dataset
 
     cols_dict = df.to_dict("list")
-    data_mixed = Dataset(cols_dict, features=all_cols).x
     data_num = Dataset(cols_dict, features=num_cols).x
 
     # Min-max normalize numeric data to [0, 1] for fixed-window and non-negative algorithms
@@ -113,11 +110,11 @@ def main():
     # 1. Extended Isolation Forest (EIF) via AnomalyModel
     t0 = time.perf_counter()
     eif = AnomalyModel(kind="eif", max_depth=8, seed=42)
-    eif.fit(data_mixed, col_names=all_cols, dtypes=dtypes)
+    eif.fit(data_num, col_names=num_cols)
     t_fit = (time.perf_counter() - t0) * 1000.0
 
     t0 = time.perf_counter()
-    eif_scores = eif.score_samples(data_mixed)
+    eif_scores = eif.score_samples(data_num)
     t_score = (time.perf_counter() - t0) * 1000.0
     scores["EIF (Oblique)"] = eif_scores
     timings.append({
@@ -132,7 +129,7 @@ def main():
     # Test snapshot write API for AnomalyModel
     eif_snap = eif.snapshot()
     restored_eif = AnomalyModel.from_snapshot(eif_snap)
-    assert len(restored_eif.score_samples(data_mixed[:5])) == 5
+    assert len(restored_eif.score_samples(data_num[:5])) == 5
 
     # 2. Density Estimation Tree (DET) via AnomalyModel
     t0 = time.perf_counter()

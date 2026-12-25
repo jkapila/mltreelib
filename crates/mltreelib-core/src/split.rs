@@ -456,7 +456,7 @@ impl<'a> Grower<'a> {
         let mut pgram = Gram::new(dim);
         let mut prow = vec![0.0; dim];
         for &r in rows {
-            design_row(&mut prow, self.cols, r, chosen, true);
+            design_row(&mut prow, self.scan_cols(), r, chosen, true);
             pgram.add_row(&prow, self.y[r], self.w[r]);
         }
         let mut scratch = SolveScratch::new(dim);
@@ -476,7 +476,7 @@ impl<'a> Grower<'a> {
         // the node's mean design row.
         let mut mean_row = vec![0.0; dim];
         for &r in rows {
-            design_row(&mut prow, self.cols, r, chosen, true);
+            design_row(&mut prow, self.scan_cols(), r, chosen, true);
             for (m, v) in mean_row.iter_mut().zip(&prow) {
                 *m += *v;
             }
@@ -486,6 +486,20 @@ impl<'a> Grower<'a> {
             *v *= inv_n;
         }
         (parent_sse, mean_row)
+    }
+
+    /// The columns a linear leaf's Gram scan reads: level codes are replaced
+    /// by contrast columns.
+    fn scan_cols(&self) -> &[Vec<Option<f64>>] {
+        self.scan_design.as_ref().map_or(self.cols, |d| &d.0)
+    }
+
+    fn scan_chosen(&self, path: &[usize]) -> Vec<usize> {
+        let chosen = self.chosen_cols(path);
+        match &self.scan_design {
+            Some((_, of)) => chosen.iter().flat_map(|&c| of[c].iter().copied()).collect(),
+            None => chosen,
+        }
     }
 
     /// Columns the split search may use at this node: active, allowed by the
@@ -585,7 +599,7 @@ impl<'a> Grower<'a> {
                     if self.params.leaf_family == crate::family::LeafFamily::Gaussian
                         && self.params.leaf == LeafKind::Linear =>
                 {
-                    let chosen = self.chosen_cols(path);
+                    let chosen = self.scan_chosen(path);
                     let dim = 1 + 2 * chosen.len();
                     let (parent_sse, mean_row) = self.parent_stats(rows, &chosen, dim);
                     Some(ParentPre { parent_sse, mean_row })
@@ -1069,6 +1083,8 @@ impl<'a> Grower<'a> {
                     }
                 }
             }
+            // A level seen only on zero-weight rows is not there.
+            by_level.retain(|_, e| e.1 > 0.0);
             if by_level.len() < 2 {
                 st.group_ns = t0.elapsed().as_nanos() as u64;
                 return (None, st);
@@ -1082,7 +1098,7 @@ impl<'a> Grower<'a> {
             match &self.params.cat_order {
                 CatOrder::FrequencyDesc => {
                     scratch.level_moments.sort_by(|a, b| {
-                        b.1.cmp(&a.1)
+                        b.2.total_cmp(&a.2)
                             .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                     });
                 }
@@ -1102,7 +1118,7 @@ impl<'a> Grower<'a> {
                     scratch.level_moments.sort_by(|a, b| {
                         rank(a.0)
                             .cmp(&rank(b.0))
-                            .then(b.1.cmp(&a.1))
+                            .then(b.2.total_cmp(&a.2))
                             .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                     });
                 }
@@ -1349,6 +1365,7 @@ impl<'a> Grower<'a> {
                     }
                 }
             }
+            by_level.retain(|_, e| e.1 > 0.0);
             if by_level.len() < 2 {
                 st.group_ns = t0.elapsed().as_nanos() as u64;
                 return (None, st);
@@ -1361,7 +1378,7 @@ impl<'a> Grower<'a> {
             match &self.params.cat_order {
                 CatOrder::FrequencyDesc => {
                     levels.sort_by(|a, b| {
-                        b.1.cmp(&a.1)
+                        b.2.total_cmp(&a.2)
                             .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                     });
                 }
@@ -1379,7 +1396,7 @@ impl<'a> Grower<'a> {
                     levels.sort_by(|a, b| {
                         rank(a.0)
                             .cmp(&rank(b.0))
-                            .then(b.1.cmp(&a.1))
+                            .then(b.2.total_cmp(&a.2))
                             .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                     });
                 }
@@ -1395,7 +1412,7 @@ impl<'a> Grower<'a> {
                 for c in 0..nc { h_parent[c] += h[c]; }
             }
             let total_w: f64 = h_parent.iter().sum();
-            let total_n = rows.len();
+            let total_n = mn + levels.iter().map(|level| level.1).sum::<usize>();
 
             let mut best: Option<(f64, Vec<f64>, bool)> = None;
             let mut h_l = vec![0.0; nc];
@@ -1522,17 +1539,19 @@ impl<'a> Grower<'a> {
         let mut levels: Vec<(f64, Vec<(f64, f64)>)> = by_level
             .into_iter()
             .map(|(b, ys)| (f64::from_bits(b), ys))
+            .filter(|(_, ys)| ys.iter().any(|&(_, w)| w > 0.0))
             .collect();
         if levels.len() < 2 {
             st.group_ns = t0.elapsed().as_nanos() as u64;
             return (None, st);
         }
         // Level order (deterministic: ties by level code ascending).
+        let weight = |p: &[(f64, f64)]| p.iter().map(|&(_, w)| w).sum::<f64>();
         match &self.params.cat_order {
             CatOrder::FrequencyDesc => {
                 levels.sort_by(|a, b| {
-                    b.1.len()
-                        .cmp(&a.1.len())
+                    weight(&b.1)
+                        .total_cmp(&weight(&a.1))
                         .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                 });
             }
@@ -1562,7 +1581,7 @@ impl<'a> Grower<'a> {
                 levels.sort_by(|a, b| {
                     rank(a.0)
                         .cmp(&rank(b.0))
-                        .then(b.1.len().cmp(&a.1.len()))
+                        .then(weight(&b.1).total_cmp(&weight(&a.1)))
                         .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                 });
             }
@@ -3130,7 +3149,7 @@ impl<'a> Grower<'a> {
         scratch.level_survival.sort_by(|a, b| {
             let mean_a = if a.2 > 0.0 { a.4 / a.2 } else { 0.0 };
             let mean_b = if b.2 > 0.0 { b.4 / b.2 } else { 0.0 };
-            mean_b.partial_cmp(&mean_a).unwrap_or(std::cmp::Ordering::Equal)
+            mean_b.partial_cmp(&mean_a).unwrap_or(std::cmp::Ordering::Equal).then(a.0.total_cmp(&b.0))
         });
 
         st.group_ns += t0.elapsed().as_nanos() as u64;
@@ -3237,7 +3256,7 @@ impl<'a> Grower<'a> {
         let m = self.min_child(rows.len());
         let t0 = Instant::now();
 
-        let chosen = self.chosen_cols(path);
+        let chosen = self.scan_chosen(path);
         let dim = 1 + 2 * chosen.len();
         let mut row_buf = vec![0.0; dim];
 
@@ -3265,7 +3284,7 @@ impl<'a> Grower<'a> {
         // step at a time.
         let mut groups: Vec<(f64, Gram, usize, usize)> = Vec::new();
         for (idx, &(v, r)) in pairs.iter().enumerate() {
-            design_row(&mut row_buf, self.cols, r, &chosen, true);
+            design_row(&mut row_buf, self.scan_cols(), r, &chosen, true);
             match groups.last_mut() {
                 Some((gv, g, _, e)) if *gv == v => {
                     g.add_row(&row_buf, self.y[r], self.w[r]);
@@ -3281,7 +3300,7 @@ impl<'a> Grower<'a> {
         let mut miss = Gram::new(dim);
         for &r in rows {
             if self.cols[j][r].is_none() {
-                design_row(&mut row_buf, self.cols, r, &chosen, true);
+                design_row(&mut row_buf, self.scan_cols(), r, &chosen, true);
                 miss.add_row(&row_buf, self.y[r], self.w[r]);
             }
         }
@@ -3330,7 +3349,7 @@ impl<'a> Grower<'a> {
             right.gram.sub(g);
             if fine {
                 for &(_, r) in &pairs[*start..*end] {
-                    design_row(&mut row_buf, self.cols, r, &chosen, true);
+                    design_row(&mut row_buf, self.scan_cols(), r, &chosen, true);
                     let w = self.w[r];
                     left.move_row(&row_buf, w, 1);
                     right.move_row(&row_buf, w, -1);
@@ -3541,17 +3560,21 @@ impl<'a> Grower<'a> {
                 _ => groups.push((v, vec![r])),
             }
         }
+        if categorical {
+            groups.retain(|(_, rs)| rs.iter().any(|&r| self.w[r] > 0.0));
+        }
         if groups.len() < 2 {
             return (None, st);
         }
         if categorical {
+            let weight = |rs: &[usize]| rs.iter().map(|&r| self.w[r]).sum::<f64>();
             let target_mean = |rs: &[usize]| {
                 let sw: f64 = rs.iter().map(|&r| self.w[r]).sum();
                 rs.iter().map(|&r| self.w[r] * self.y[r]).sum::<f64>() / sw
             };
             match &self.params.cat_order {
                 CatOrder::FrequencyDesc => groups.sort_by(|a, b| {
-                    b.1.len().cmp(&a.1.len()).then(a.0.total_cmp(&b.0))
+                    weight(&b.1).total_cmp(&weight(&a.1)).then(a.0.total_cmp(&b.0))
                 }),
                 CatOrder::TargetMean => groups.sort_by(|a, b| {
                     target_mean(&b.1).total_cmp(&target_mean(&a.1))
@@ -3560,7 +3583,7 @@ impl<'a> Grower<'a> {
                 CatOrder::Explicit(order) => groups.sort_by(|a, b| {
                     let rank = |v| order.iter().position(|&o| o == v).unwrap_or(usize::MAX);
                     rank(a.0).cmp(&rank(b.0))
-                        .then(b.1.len().cmp(&a.1.len())).then(a.0.total_cmp(&b.0))
+                        .then(weight(&b.1).total_cmp(&weight(&a.1))).then(a.0.total_cmp(&b.0))
                 }),
             }
         }

@@ -10,7 +10,11 @@ from tempfile import NamedTemporaryFile
 from typing import Any
 
 from mltreelib._core import ComponentModel as _CoreComponentModel
-from mltreelib._model_inputs import _extract_unsupervised_x, _numeric_rows
+from mltreelib._model_inputs import (
+    _extract_unsupervised_x,
+    _numeric_rows,
+    _refuse_categorical,
+)
 from mltreelib.report import ModelReport
 
 __all__ = ["ComponentModel", "ComponentResult"]
@@ -55,6 +59,8 @@ class ComponentModel:
     - ``"fa"`` or ``"factor_analysis"``: Exploratory Factor Analysis via Principal Axis Factoring (PAF / Minres),
       estimating shared communalities h^2 and uniquenesses psi = 1 - h^2 with Bartlett/Thomson scoring
       and Schmid-Leiman hierarchical bifactor decomposition.
+
+    Categorical columns: not currently implemented for any kind (``fit`` raises).
 
     Parameters
     ----------
@@ -133,9 +139,15 @@ class ComponentModel:
         self._n_features: int | None = None
         self._feature_names: list[str] | None = None
 
-    def fit(self, x: Sequence[Sequence[Any]]) -> ComponentModel:
-        """Fit the component analysis model on input rows."""
-        rows, names, _ = _extract_unsupervised_x(x)
+    def fit(
+        self, x: Sequence[Sequence[Any]], dtypes: Sequence[str] | None = None
+    ) -> ComponentModel:
+        """Fit the component analysis model on input rows.
+
+        Categorical columns, by text or by `dtypes`, are not currently implemented.
+        """
+        rows, names, dts = _extract_unsupervised_x(x, dtypes=dtypes)
+        _refuse_categorical(f"kind='{self.kind}'", rows, names, dts)
         dense = _clean_dense_rows(rows)
         self._n_features = len(dense[0]) if dense else 0
         self._feature_names = names

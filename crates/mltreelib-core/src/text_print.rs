@@ -75,11 +75,7 @@ impl ModelTree {
                         Some(ci) => format!(
                             "{} in {{{}}}",
                             self.col_names[sp.col],
-                            self.cat_parts[ci]
-                                .iter()
-                                .map(|v| fmt_cut(*v))
-                                .collect::<Vec<_>>()
-                                .join(",")
+                            self.level_set(sp.col, ci)
                         ),
                         None => format!("{} <= {}", self.col_names[sp.col], fmt_cut(sp.threshold)),
                     },
@@ -102,11 +98,7 @@ impl ModelTree {
             if let (Some(sp), Some(l), Some(r)) = (nd.split, nd.left, nd.right) {
                 let (el, er) = match sp.cat {
                     Some(ci) => {
-                        let set = self.cat_parts[ci]
-                            .iter()
-                            .map(|v| fmt_cut(*v))
-                            .collect::<Vec<_>>()
-                            .join(",");
+                        let set = self.level_set(sp.col, ci);
                         (format!("in {{{set}}}"), format!("not in {{{set}}}"))
                     }
                     None => {
@@ -120,6 +112,22 @@ impl ModelTree {
         }
         s += "}\n";
         s
+    }
+}
+
+impl ModelTree {
+    /// The levels of categorical split `ci`, by name when the column has names.
+    fn level_set(&self, col: usize, ci: usize) -> String {
+        let levels = self.category_levels.get(col).and_then(Option::as_ref);
+        self.cat_parts[ci]
+            .iter()
+            .map(|v| {
+                levels
+                    .and_then(|l| l.iter().find(|(_, code)| *code == v))
+                    .map_or_else(|| fmt_cut(*v), |(name, _)| name.clone())
+            })
+            .collect::<Vec<_>>()
+            .join(",")
     }
 }
 
@@ -172,11 +180,7 @@ impl std::fmt::Display for ModelTree {
                 let name = &t.col_names[sp.col];
                 let (ll, rl) = match sp.cat {
                     Some(ci) => {
-                        let set = t.cat_parts[ci]
-                            .iter()
-                            .map(|v| fmt_cut(*v))
-                            .collect::<Vec<_>>()
-                            .join(",");
+                        let set = t.level_set(sp.col, ci);
                         (format!("{name} in {{{set}}}"), format!("{name} not-in {{{set}}}"))
                     }
                     None => {

@@ -121,11 +121,25 @@ pub fn compute_node_scores(
                 let e = y_val - pred;
                 let mut psi = Vec::with_capacity(k);
                 psi.push(wt * e); // intercept score
+                let row: Vec<Option<f64>> = cols.iter().map(|c| c[r]).collect();
+                let row = leaf.design_row(&row);
                 for &c in &lm.cols {
-                    let x_val = cols[c][r].unwrap_or(0.0);
+                    let x_val = row[c].unwrap_or(0.0);
                     psi.push(wt * e * x_val);
                 }
                 scores.push(psi);
+            }
+            // A term held by a row or two has a score that is zero up to
+            // rounding, which would make the covariance singular.
+            if let Some(e) = &leaf.encoding {
+                let size: Vec<f64> = (0..k).map(|j| scores.iter().map(|s| s[j] * s[j]).sum()).collect();
+                let keep: Vec<usize> = (0..k)
+                    .filter(|&j| j == 0 || lm.cols[j - 1] < e.width || size[j] > 1e-8 * size[0])
+                    .collect();
+                if keep.len() < k {
+                    let scores = scores.iter().map(|s| keep.iter().map(|&j| s[j]).collect()).collect();
+                    return (scores, keep.len());
+                }
             }
             return (scores, k);
         }

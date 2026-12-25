@@ -12,7 +12,7 @@
 //!    With characteristic kernels (RBF), distinguishes any difference in
 //!    distribution (including identical means with orthogonal covariances).
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 use crate::criteria::{GainFn, KernelKind};
 use crate::model_tree::{Grower, NodeProfile, Split};
@@ -286,8 +286,8 @@ impl<'a> Grower<'a> {
                     }
                 }
                 ColType::Categorical => {
-                    let mut cat_map: HashMap<u64, Vec<usize>> = HashMap::new();
-                    let mut cat_orig: HashMap<u64, f64> = HashMap::new();
+                    let mut cat_map: BTreeMap<u64, Vec<usize>> = BTreeMap::new();
+                    let mut cat_orig: BTreeMap<u64, f64> = BTreeMap::new();
                     for (idx, &r) in rows.iter().enumerate() {
                         if let Some(v) = self.cols[col_idx][r] {
                             let key = v.to_bits();
@@ -479,8 +479,8 @@ impl<'a> Grower<'a> {
                     }
                 }
                 ColType::Categorical => {
-                    let mut cat_map: HashMap<u64, Vec<usize>> = HashMap::new();
-                    let mut cat_orig: HashMap<u64, f64> = HashMap::new();
+                    let mut cat_map: BTreeMap<u64, Vec<usize>> = BTreeMap::new();
+                    let mut cat_orig: BTreeMap<u64, f64> = BTreeMap::new();
                     for (idx, &r) in rows.iter().enumerate() {
                         if let Some(x) = self.cols[col_idx][r] {
                             let bits = x.to_bits();
@@ -707,8 +707,8 @@ impl<'a> Grower<'a> {
                     }
                 }
                 ColType::Categorical => {
-                    let mut cat_map: HashMap<u64, Vec<usize>> = HashMap::new();
-                    let mut cat_orig: HashMap<u64, f64> = HashMap::new();
+                    let mut cat_map: BTreeMap<u64, Vec<usize>> = BTreeMap::new();
+                    let mut cat_orig: BTreeMap<u64, f64> = BTreeMap::new();
                     for (idx, &r) in rows.iter().enumerate() {
                         if let Some(v) = self.cols[col_idx][r] {
                             let key = v.to_bits();

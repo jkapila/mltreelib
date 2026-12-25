@@ -16,6 +16,7 @@ from mltreelib._model_inputs import (
     _extract_unsupervised_x,
     _numeric_cell,
     _numeric_rows,
+    _refuse_categorical,
 )
 from mltreelib._unsupervised_snapshot import _UnsupervisedSnapshot
 from mltreelib.components import ComponentModel
@@ -38,14 +39,22 @@ class AnomalyModel(_UnsupervisedSnapshot):
     """Unified Tree and Component-Based Anomaly Detector.
 
     Wraps multiple tree-based and component reconstruction anomaly engines:
-    - ``"eif"`` or ``"isolation"``: Extended Isolation Tree (oblique hyperplanes, mixed types).
-    - ``"det"`` or ``"density"``: Density Estimation Tree (piecewise constant density, mixed types).
+    - ``"eif"`` or ``"isolation"``: Extended Isolation Tree (oblique hyperplanes).
+      Categorical columns: not currently implemented (``fit`` raises).
+    - ``"det"`` or ``"density"``: Density Estimation Tree (piecewise constant density).
+      Categorical columns: used as groups.
     - ``"hst"`` or ``"half_space"``: Streaming Half-Space Tree (mass-based scoring).
+      Categorical columns: not currently implemented.
     - ``"rct"`` or ``"random_cut"``: Random Cut Tree (co-displacement scoring).
+      Categorical columns: not currently implemented.
     - ``"active"``: Active Anomaly Tree with expert feedback adaptation.
+      Categorical columns: not currently implemented.
     - ``"context"``: Variable-Order Context Anomaly Tree for discrete sequences.
+      Categorical columns: integer symbol ids are used; text is not currently implemented.
     - ``"pca"``: Principal Component Analysis subspace reconstruction error.
+      Categorical columns: not currently implemented.
     - ``"nmf"``: Non-negative Matrix Factorization additive reconstruction error.
+      Categorical columns: not currently implemented.
 
     Parameters
     ----------
@@ -211,6 +220,17 @@ class AnomalyModel(_UnsupervisedSnapshot):
         )
         if len(x) == 0:
             raise ValueError("AnomalyTree requires at least one training row.")
+        if self.kind not in ("det", "density", "density_estimation"):
+            # Context sequences are symbols already, so only text is refused there.
+            # The isolation forest reads any text as a level, numbers included.
+            _refuse_categorical(
+                f"kind='{self.kind}'",
+                x,
+                col_names,
+                dtypes,
+                any_text=self.kind in ("eif", "isolation", "extended_isolation"),
+                declared=self.kind not in ("context", "sequence"),
+            )
         self._n_features = len(x[0])
         self._feature_names = col_names
         k = self.kind

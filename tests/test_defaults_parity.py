@@ -24,3 +24,10 @@ def test_leaf_control_defaults_equal_constructor_defaults():
 def test_documented_headline_defaults():
     cfg = ModelTree().config()
     assert (cfg["max_depth"], cfg["min_rows"]) == (6, 15)
+
+
+def test_config_shows_the_split_rule_and_category_settings():
+    cfg = ModelTree().config()
+    names = ("gain", "cat_order", "cat_search", "leaf_na_policy")
+    assert [cfg[n] for n in names] == ["sse", "frequency_desc", "cumulative", "drop_fallback"]
+    assert ModelTree(gain="friedman_mse", cat_order="target_mean").config()["gain"] == "friedman_mse"

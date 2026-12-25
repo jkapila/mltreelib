@@ -93,8 +93,9 @@ pub fn compute_ctree_test_categorical(
     let mut level_w: BTreeMap<u64, f64> = BTreeMap::new();
     let mut level_sy: BTreeMap<u64, f64> = BTreeMap::new();
 
+    // A level seen only on zero-weight rows is not there (nor in `df`).
     for &r in rows {
-        if let Some(v) = col[r] {
+        if let Some(v) = col[r].filter(|_| w[r] > 0.0) {
             let key = v.to_bits();
             let wt = w[r];
             *level_w.entry(key).or_insert(0.0) += wt;
@@ -302,7 +303,7 @@ impl<'a> Grower<'a> {
             ColType::Categorical => {
                 let mut groups: BTreeMap<u64, (f64, f64, usize, f64)> = BTreeMap::new();
                 for &r in rows {
-                    if let Some(v) = self.cols[best_col][r] {
+                    if let Some(v) = self.cols[best_col][r].filter(|_| self.w[r] > 0.0) {
                         let key = v.to_bits();
                         let entry = groups.entry(key).or_insert((0.0, 0.0, 0, v));
                         entry.0 += self.w[r];

@@ -51,6 +51,8 @@ impl LeafModel {
             .flat_map(|m| m.cols.iter().copied())
             .chain(self.mars_cols.iter().flatten().copied())
             .collect();
+        // Term columns of an encoded leaf have no range to leave.
+        used.retain(|&c| c < cols.len() && self.encoding.as_ref().is_none_or(|e| c < e.width));
         used.sort_unstable();
         used.dedup();
         self.col_ranges = column_ranges(cols, w, rows.iter().copied(), used);
@@ -65,6 +67,7 @@ impl LeafModel {
         ) {
             return false;
         }
+        let row = self.design_row(row);
         let get = |j: usize| row.get(j).copied().flatten();
         if self.knn.is_some() {
             true
@@ -168,7 +171,8 @@ impl ModelTree {
             return "No column explanation is available for this leaf.".into();
         }
         let get = |j: usize| row.get(j).copied().flatten();
-        let linear = leaf.route_linear(get);
+        let design = leaf.design_row(row);
+        let linear = leaf.route_linear(|j| design.get(j).copied().flatten());
         // (column, value, leaf range, contribution)
         let mut best: Option<(usize, f64, &ColRange, f64)> = None;
         for range in &leaf.col_ranges {

@@ -16,7 +16,11 @@ from mltreelib._core import PredictiveClusteringTree as _PCT
 from mltreelib._core import UnsupervisedRandomForest as _URF
 from mltreelib._core import adjusted_rand_index as _adjusted_rand_index
 from mltreelib._core import cluster_silhouette as _cluster_silhouette
-from mltreelib._model_inputs import _extract_unsupervised_x, _numeric_rows
+from mltreelib._model_inputs import (
+    _extract_unsupervised_x,
+    _numeric_rows,
+    _refuse_categorical,
+)
 from mltreelib._unsupervised_snapshot import _UnsupervisedSnapshot
 from mltreelib.report import ModelReport, build_report
 
@@ -38,9 +42,13 @@ class ClusterModel(_UnsupervisedSnapshot):
 
     Wraps divisive and density-based tree clustering engines under a consistent API:
     - ``"pct"`` or ``"predictive"``: Predictive Clustering Trees (unsupervised or multi-target supervised, rules).
+      Categorical columns: used as split groups; without ``y`` at least one numeric column is needed.
     - ``"cltree"`` or ``"density"``: CLTree (density-based spatial clustering tree with bounding boxes).
+      Categorical columns: not currently implemented.
     - ``"hdbscan"`` or ``"hierarchical"``: HDBSCAN mutual reachability MST hierarchy.
+      Categorical columns: not currently implemented.
     - ``"urf"`` or ``"proximity"``: Unsupervised Random Forest proximity-based clustering.
+      Categorical columns: not currently implemented.
     - ``"pca"``: PCA component subspace clustering.
 
     Parameters
@@ -206,6 +214,15 @@ class ClusterModel(_UnsupervisedSnapshot):
         )
         if len(x) == 0:
             raise ValueError("ClusterTree requires at least one training row.")
+        if self.kind not in ("pct", "predictive", "clus"):
+            _refuse_categorical(f"kind='{self.kind}'", x, col_names, dtypes)
+        elif y is None:
+            # PCT splits on categories as groups. With no y it clusters on the
+            # numeric columns, so it needs at least one of them.
+            text = [any(isinstance(row[c], str) for row in x) for c in range(len(x[0]))]
+            declared = [dtypes is not None and str(d).lower() in ("cat", "categorical") for d in dtypes or []]
+            if all(t or (c < len(declared) and declared[c]) for c, t in enumerate(text)):
+                _refuse_categorical(f"kind='{self.kind}' without y and with no numeric column", x, col_names, dtypes)
         self._n_features = len(x[0])
         self._feature_names = col_names
         k = self.kind

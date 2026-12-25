@@ -1,7 +1,7 @@
 """Comprehensive Showcase of mltreelib Base Anomaly Trees on Real Benchmark Data.
 
 Demonstrates all base anomaly tree paradigms on real data (credit-g):
-1. ExtendedIsolationTree (EIF): Oblique hyperplane cuts + native categorical projection.
+1. ExtendedIsolationTree (EIF): Oblique hyperplane cuts on the numeric columns.
 2. DensityEstimationTree (DET): Integrated Squared Error density and log-density anomaly scoring.
 3. HalfSpaceTree (HST): Streaming mass scoring and online point insertion.
 4. RandomCutTree (RCT): Collusive Displacement (CoDisp) for masked outliers.
@@ -20,7 +20,6 @@ from mltreelib import (
     HalfSpaceTree,
     RandomCutTree,
 )
-from mltreelib.data import xy
 
 
 def main():
@@ -50,13 +49,11 @@ def main():
     ]
 
     all_cols = num_cols + cat_cols
-    dtypes = ["float"] * len(num_cols) + ["cat"] * len(cat_cols)
 
     from mltreelib.data import Dataset
 
     # Convert dataframe to rows with proper types
     cols_dict = df.to_dict("list")
-    data_mixed = Dataset(cols_dict, features=all_cols).x
     data_num = Dataset(cols_dict, features=num_cols).x
 
     print("=" * 80)
@@ -67,14 +64,14 @@ def main():
     print("=" * 80)
 
     # ---------------------------------------------------------
-    # 1. Extended Isolation Tree (EIF) with Categoricals
+    # 1. Extended Isolation Tree (EIF), numeric columns only
     # ---------------------------------------------------------
-    print("\n[1] Extended Isolation Tree (EIF) - Oblique Cuts with Native Categoricals")
+    print("\n[1] Extended Isolation Tree (EIF) - Oblique Cuts on Numeric Columns")
     eif = ExtendedIsolationTree(max_depth=10, extension_level=2, seed=42)
-    eif.fit(data_mixed, col_names=all_cols, dtypes=dtypes)
+    eif.fit(data_num, col_names=num_cols)
 
-    scores_eif = eif.anomaly_score(data_mixed)
-    path_lens = eif.path_length(data_mixed)
+    scores_eif = eif.anomaly_score(data_num)
+    path_lens = eif.path_length(data_num)
 
     top_eif_idx = sorted(
         range(len(scores_eif)), key=lambda i: scores_eif[i], reverse=True

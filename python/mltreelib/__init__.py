@@ -70,7 +70,11 @@ from mltreelib._core import (
     windowed_transform,
     winnow,
 )
-from mltreelib._warnings import LeafExtrapolationWarning, UnstableAPIWarning
+from mltreelib._warnings import (
+    LeafExtrapolationWarning,
+    LeafFallbackWarning,
+    UnstableAPIWarning,
+)
 from mltreelib.components import ComponentModel, ComponentResult
 from mltreelib.forest import ModelForest
 from mltreelib.metrics_report import MetricsReport, survival_threshold, uplift_threshold
@@ -161,6 +165,7 @@ __all__ = [
     "JamesSteinEncoder",
     "LeafControl",
     "LeafExtrapolationWarning",
+    "LeafFallbackWarning",
     "LeaveOneOutEncoder",
     "MEstimatorEncoder",
     "MarsRegressor",
