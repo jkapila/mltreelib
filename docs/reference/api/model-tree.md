@@ -36,6 +36,14 @@ Detects row-level quantile crossing violations across multiple quantile predicti
 class ModelTree(*args, growth_control=None, leaf_control=None, **kwargs)
 ```
 
+A decision tree with a model in each leaf.
+
+The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="survival"` or `"tobit"`, are experimental.
+Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+The tobit fit can stop short of the best likelihood on some data.
+
+Every parameter is described in the parameter reference.
+
 ### ModelTree.apply
 
 ```python
@@ -1073,6 +1081,19 @@ class GrowthControl(**options)
 Options for splitting, stopping, pruning, and routing a model tree.
 
 Omitted options inherit the ModelTree defaults.
+
+``alpha`` is the least share of the node's total sample weight that each child
+of a split must hold. It does not change the gain. The ``"mob"`` and
+``"ctree"`` searches and the vector-target gains do not use it.
+
+``split_test`` is ``"none"``, ``"chow"`` (F test on the chosen split,
+Gaussian only), ``"mob"`` or ``"ctree"`` (a test-based split search that
+replaces the gain search), or ``"effect"`` (causal trees only, their
+default). ``"mob"`` does not currently use sample weights as row counts.
+
+``cat_search`` is ``"cumulative"``, ``"single_vs_rest"`` or ``"both"``. With
+the squared-error gains, ``"single_vs_rest"`` stops at the first acceptable
+level.
 
 ### GrowthControl.config
 

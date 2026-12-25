@@ -4206,6 +4206,13 @@ fn gain_name(gain: &GainFn) -> &'static str {
     }
 }
 
+/// A decision tree with a model in each leaf.
+///
+/// The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="survival"` or `"tobit"`, are experimental.
+/// Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+/// The tobit fit can stop short of the best likelihood on some data.
+///
+/// Every parameter is described in the parameter reference.
 #[pyclass(name = "ModelTree", module = "mltreelib._core")]
 #[derive(Clone)]
 pub struct PyModelTree {

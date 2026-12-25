@@ -126,6 +126,19 @@ class GrowthControl:
     """Options for splitting, stopping, pruning, and routing a model tree.
 
     Omitted options inherit the ModelTree defaults.
+
+    ``alpha`` is the least share of the node's total sample weight that each child
+    of a split must hold. It does not change the gain. The ``"mob"`` and
+    ``"ctree"`` searches and the vector-target gains do not use it.
+
+    ``split_test`` is ``"none"``, ``"chow"`` (F test on the chosen split,
+    Gaussian only), ``"mob"`` or ``"ctree"`` (a test-based split search that
+    replaces the gain search), or ``"effect"`` (causal trees only, their
+    default). ``"mob"`` does not currently use sample weights as row counts.
+
+    ``cat_search`` is ``"cumulative"``, ``"single_vs_rest"`` or ``"both"``. With
+    the squared-error gains, ``"single_vs_rest"`` stops at the first acceptable
+    level.
     """
 
     __slots__ = ("_options",)
