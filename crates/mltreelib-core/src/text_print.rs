@@ -218,6 +218,7 @@ impl std::fmt::Display for ModelTree {
                 w = width
             )?;
         }
+        write!(f, "{}", self.effect_table())?;
         Ok(())
     }
 }

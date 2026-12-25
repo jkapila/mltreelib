@@ -677,6 +677,23 @@ pub struct CausalStats {
     pub tau_linear: Option<LinearModel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tau_se: Option<f64>,
+    /// Welch degrees of freedom of `tau_se`.
+    #[serde(default, with = "crate::persistence::float", skip_serializing_if = "Option::is_none")]
+    pub tau_df: Option<f64>,
+    /// Estimated on rows that did not choose the splits: an interval is valid.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub honest: bool,
+    /// An arm has fewer than the default events or non-events (0/1 outcome).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub few_events: bool,
+}
+
+impl CausalStats {
+    /// 95% interval of the leaf's average effect; only for honest leaves.
+    pub fn interval(&self) -> Option<(f64, f64)> {
+        let half = self.tau_se? * crate::uplift::t95(self.tau_df?);
+        self.honest.then_some((self.tau - half, self.tau + half))
+    }
 }
 
 /// Parametric distribution for Accelerated Failure Time (AFT) models.

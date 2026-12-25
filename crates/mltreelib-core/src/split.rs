@@ -9,6 +9,7 @@ use std::time::Instant;
 
 use rayon::prelude::*;
 
+use crate::gate::SplitTest;
 use crate::criteria::{beats, gain_of, GainFn, LogRankWeight};
 use crate::leaf::{LeafCols, LeafKind};
 use crate::model_tree::{Grower, NodeProfile, Split};
@@ -349,9 +350,66 @@ pub enum SplitEval {
     Exhaustive,
 }
 
+/// Treated and control running sums of a causal child (`swg`: doubly robust scores).
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct ArmSums {
+    n_t: usize,
+    n_c: usize,
+    sw_t: f64,
+    swy_t: f64,
+    sw_c: f64,
+    swy_c: f64,
+    ev_t: usize,
+    ev_c: usize,
+    swg: f64,
+}
+
+impl ArmSums {
+    fn add(&mut self, o: &Self) {
+        self.n_t += o.n_t;
+        self.n_c += o.n_c;
+        self.sw_t += o.sw_t;
+        self.swy_t += o.swy_t;
+        self.sw_c += o.sw_c;
+        self.swy_c += o.swy_c;
+        self.ev_t += o.ev_t;
+        self.ev_c += o.ev_c;
+        self.swg += o.swg;
+    }
+
+    fn plus(&self, o: &Self) -> Self {
+        let mut out = *self;
+        out.add(o);
+        out
+    }
+
+    fn minus(&self, o: &Self) -> Self {
+        Self {
+            n_t: self.n_t - o.n_t,
+            n_c: self.n_c - o.n_c,
+            sw_t: self.sw_t - o.sw_t,
+            swy_t: self.swy_t - o.swy_t,
+            sw_c: self.sw_c - o.sw_c,
+            swy_c: self.swy_c - o.swy_c,
+            ev_t: self.ev_t - o.ev_t,
+            ev_c: self.ev_c - o.ev_c,
+            swg: self.swg - o.swg,
+        }
+    }
+
+    fn effect(&self, scored: bool) -> f64 {
+        if scored {
+            self.swg / (self.sw_t + self.sw_c)
+        } else {
+            self.swy_t / self.sw_t - self.swy_c / self.sw_c
+        }
+    }
+}
+
 /// Work of one column scan, merged into the node profile.
 #[derive(Clone, Copy, Debug, Default)]
 struct ScanStats {
+    searched: Option<crate::uplift::Searched>,
     group_ns: u64,
     scan_ns: u64,
     candidates: usize,
@@ -369,8 +427,8 @@ pub(crate) struct SplitScratch {
     pub pairs_yw: Vec<(f64, f64)>,
     pub missing_yws: Vec<(f64, f64)>,
     pub level_moments: Vec<(f64, usize, f64, f64, f64, f64, f64, f64, f64, f64)>, // (level, n, sw, swy, swy2, sw_prot, s1_y1, s0_y1, s1_y0, s0_y0)
-    pub pairs_causal: Vec<(f64, f64, f64, f64)>,        // (v, y, w, treat)
-    pub level_causal: Vec<(f64, usize, f64, f64, f64, f64)>, // (level, n, sw_t, swy_t, sw_c, swy_c)
+    pub pairs_causal: Vec<(f64, usize)>, // (value, row)
+    pub(crate) level_causal: Vec<(f64, ArmSums)>,
     pub pairs_survival: Vec<(f64, f64, f64, f64)>,      // (v, y, w, event)
     pub level_survival: Vec<(f64, usize, f64, f64, f64)>, // (level, n, sw, s_events, s_resid)
     pub h_parent: Vec<f64>,
@@ -678,6 +736,7 @@ impl<'a> Grower<'a> {
             prof.group_ns += st.group_ns;
             prof.scan_ns += st.scan_ns;
             prof.candidates += st.candidates;
+            prof.searched.extend(st.searched);
             prof.scan_paths.push(self.scan_path(j).to_string());
             if st.realized_bins > 0 {
                 prof.realized_bins.push((j, st.realized_bins));
@@ -2305,6 +2364,65 @@ impl<'a> Grower<'a> {
         (best, st)
     }
 
+    /// The running sums one row adds to a causal child. `None`: the row has no
+    /// doubly robust score (outside the overlap limits) and is left out.
+    fn arm_row(&self, treat: &[f64], r: usize, center: f64) -> Option<ArmSums> {
+        let w = self.w[r];
+        let mut out = ArmSums::default();
+        if let Some(scores) = &self.params.effect_scores {
+            if scores[r].is_nan() {
+                return None;
+            }
+            out.swg = w * scores[r];
+        }
+        let event = usize::from(self.params.effect_event == Some(self.y[r]));
+        let wy = w * (self.y[r] - center);
+        if treat.get(r).copied().unwrap_or(0.0) > 0.0 {
+            (out.n_t, out.sw_t, out.swy_t, out.ev_t) = (1, w, wy, event);
+        } else {
+            (out.n_c, out.sw_c, out.swy_c, out.ev_c) = (1, w, wy, event);
+        }
+        Some(out)
+    }
+
+    /// Weighted mean outcome of a node: sums are taken around it, so the outcome's
+    /// origin and unit cannot decide a tie.
+    fn node_center(&self, rows: &[usize]) -> f64 {
+        let (mut sw, mut swy) = (0.0, 0.0);
+        for &r in rows {
+            sw += self.w[r];
+            swy += self.w[r] * self.y[r];
+        }
+        if sw > 0.0 { swy / sw } else { 0.0 }
+    }
+
+    /// May a causal child hold these rows?
+    fn causal_child(&self, s: &ArmSums, min_rows: usize, total_w: f64) -> bool {
+        let tested = self.params.split_test == SplitTest::Effect;
+        let floor = self.params.min_arm_rows.max(if tested { 2 } else { 1 });
+        if s.n_t + s.n_c < min_rows || s.n_t < floor || s.n_c < floor || s.sw_t <= 0.0 || s.sw_c <= 0.0 {
+            return false;
+        }
+        if self.params.alpha > 0.0 && s.sw_t + s.sw_c < self.params.alpha * total_w {
+            return false;
+        }
+        let k = self.params.min_arm_events;
+        self.params.effect_event.is_none()
+            || k == 0
+            || (s.ev_t >= k && s.n_t - s.ev_t >= k && s.ev_c >= k && s.n_c - s.ev_c >= k)
+    }
+
+    fn causal_gain(&self, l: &ArmSums, r: &ArmSums) -> f64 {
+        let scored = self.params.effect_scores.is_some();
+        let (wl, wr) = (l.sw_t + l.sw_c, r.sw_t + r.sw_c);
+        let mut gain = (wl * wr / (wl + wr)) * (l.effect(scored) - r.effect(scored)).powi(2);
+        if self.params.imbalance_penalty > 0.0 {
+            gain -= self.params.imbalance_penalty
+                * (1.0 / (l.n_t + l.n_c) as f64 + 1.0 / (r.n_t + r.n_c) as f64);
+        }
+        gain
+    }
+
     /// Fast O(1) causal split scan maximizing treatment effect divergence between partitions.
     fn scan_column_causal(
         &self,
@@ -2316,150 +2434,84 @@ impl<'a> Grower<'a> {
         let Some(treat) = self.treatments else {
             return (None, st);
         };
-        let m = self.min_child(rows.len()) as f64;
         let t0 = Instant::now();
 
         scratch.pairs_causal.clear();
         let grid = self.grid_for(j);
         let q = grid.filter(|&p| p > 0.0).map(|p| 1.0 / p);
-
-        let (mut tn_t, mut tn_c) = (0usize, 0usize);
-        let (mut tsw_t, mut tswy_t) = (0.0, 0.0);
-        let (mut tsw_c, mut tswy_c) = (0.0, 0.0);
-
+        let center = self.node_center(rows);
+        let (mut total, mut missing) = (ArmSums::default(), ArmSums::default());
         for &r in rows {
-            if let Some(v_raw) = self.cols[j][r] {
-                let v = match q {
-                    Some(inv) => (v_raw * inv).round() / inv,
-                    None => v_raw,
-                };
-                let (y, w) = (self.y[r], self.w[r]);
-                let tr = treat.get(r).copied().unwrap_or(0.0);
-                scratch.pairs_causal.push((v, y, w, tr));
-                if tr > 0.0 {
-                    tn_t += 1;
-                    tsw_t += w;
-                    tswy_t += w * y;
-                } else {
-                    tn_c += 1;
-                    tsw_c += w;
-                    tswy_c += w * y;
+            let Some(row) = self.arm_row(treat, r, center) else { continue };
+            total.add(&row);
+            match self.cols[j][r] {
+                Some(v_raw) => {
+                    let v = match q {
+                        Some(inv) => (v_raw * inv).round() / inv,
+                        None => v_raw,
+                    };
+                    scratch.pairs_causal.push((v, r));
                 }
+                None => missing.add(&row),
             }
         }
 
         let n_pairs = scratch.pairs_causal.len();
-        if n_pairs < 2 || tsw_t <= 0.0 || tsw_c <= 0.0 {
+        if n_pairs < 2 {
             return (None, st);
         }
-
+        let m = self.min_child(total.n_t + total.n_c);
+        let total_w = total.sw_t + total.sw_c;
+        let directions = if missing.n_t + missing.n_c > 0 { 2 } else { 1 };
+        let mut searched = crate::uplift::Searched { cuts: 0, directions, ordered: true };
         scratch.pairs_causal.sort_unstable_by(|a, b| a.0.partial_cmp(&b.0).expect("NaN in predictors"));
-
-        let (mut mn_t, mut mn_c) = (0usize, 0usize);
-        let (mut msw_t, mut mswy_t) = (0.0, 0.0);
-        let (mut msw_c, mut mswy_c) = (0.0, 0.0);
-        if rows.len() > n_pairs {
-            for &r in rows {
-                if self.cols[j][r].is_none() {
-                    let (y, w) = (self.y[r], self.w[r]);
-                    let tr = treat.get(r).copied().unwrap_or(0.0);
-                    if tr > 0.0 {
-                        mn_t += 1;
-                        msw_t += w;
-                        mswy_t += w * y;
-                    } else {
-                        mn_c += 1;
-                        msw_c += w;
-                        mswy_c += w * y;
-                    }
-                }
-            }
-        }
 
         st.group_ns += t0.elapsed().as_nanos() as u64;
         let t1 = Instant::now();
 
-        let (mut ln_t, mut ln_c) = (0usize, 0usize);
-        let (mut lsw_t, mut lswy_t) = (0.0, 0.0);
-        let (mut lsw_c, mut lswy_c) = (0.0, 0.0);
+        let mut left = ArmSums::default();
         let mut best: Option<(f64, Split)> = None;
-        let total_w = tsw_t + tsw_c + msw_t + msw_c;
-
         for k in 0..n_pairs {
-            let (v, y, w, tr) = scratch.pairs_causal[k];
-            if tr > 0.0 {
-                ln_t += 1;
-                lsw_t += w;
-                lswy_t += w * y;
-            } else {
-                ln_c += 1;
-                lsw_c += w;
-                lswy_c += w * y;
+            let (v, r) = scratch.pairs_causal[k];
+            if let Some(row) = self.arm_row(treat, r, center) {
+                left.add(&row);
             }
-            let is_boundary = k + 1 < n_pairs && scratch.pairs_causal[k + 1].0 != v;
-            if !is_boundary {
+            if k + 1 >= n_pairs || scratch.pairs_causal[k + 1].0 == v {
                 continue;
             }
             let threshold = match grid {
                 Some(_) => v,
                 None => (v + scratch.pairs_causal[k + 1].0) / 2.0,
             };
-            let (rn_t, rn_c) = (tn_t - ln_t, tn_c - ln_c);
-            let (rsw_t, rswy_t) = (tsw_t - lsw_t, tswy_t - lswy_t);
-            let (rsw_c, rswy_c) = (tsw_c - lsw_c, tswy_c - lswy_c);
+            let right = total.minus(&left).minus(&missing);
             st.candidates += 1;
 
             for missing_left in [true, false] {
-                let (aln_t, aln_c, alsw_t, alswy_t, alsw_c, alswy_c) = if missing_left {
-                    (ln_t + mn_t, ln_c + mn_c, lsw_t + msw_t, lswy_t + mswy_t, lsw_c + msw_c, lswy_c + mswy_c)
+                let (l, r) = if missing_left {
+                    (left.plus(&missing), right)
                 } else {
-                    (ln_t, ln_c, lsw_t, lswy_t, lsw_c, lswy_c)
+                    (left, right.plus(&missing))
                 };
-                let (arn_t, arn_c, arsw_t, arswy_t, arsw_c, arswy_c) = if missing_left {
-                    (rn_t, rn_c, rsw_t, rswy_t, rsw_c, rswy_c)
-                } else {
-                    (rn_t + mn_t, rn_c + mn_c, rsw_t + msw_t, rswy_t + mswy_t, rsw_c + msw_c, rswy_c + mswy_c)
-                };
-                let aln = aln_t + aln_c;
-                let arn = arn_t + arn_c;
-                if (aln as f64) < m || (arn as f64) < m {
+                if !self.causal_child(&l, m, total_w) || !self.causal_child(&r, m, total_w) {
                     continue;
                 }
-                let alsw = alsw_t + alsw_c;
-                let arsw = arsw_t + arsw_c;
-                if self.params.alpha > 0.0 && (alsw < self.params.alpha * total_w || arsw < self.params.alpha * total_w) {
-                    continue;
+                if missing_left || directions == 2 {
+                    searched.cuts += 1;
                 }
-                // Both child sides must have positive treated and control masses
-                if alsw_t <= 0.0 || alsw_c <= 0.0 || arsw_t <= 0.0 || arsw_c <= 0.0 {
-                    continue;
-                }
-                let tau_l = (alswy_t / alsw_t) - (alswy_c / alsw_c);
-                let tau_r = (arswy_t / arsw_t) - (arswy_c / arsw_c);
-                let mut gain = (alsw * arsw / (alsw + arsw)) * (tau_l - tau_r).powi(2);
-                if self.params.imbalance_penalty > 0.0 {
-                    gain -= self.params.imbalance_penalty * (1.0 / aln as f64 + 1.0 / arn as f64);
-                }
+                let gain = self.causal_gain(&l, &r);
                 if gain <= self.params.min_gain {
                     continue;
                 }
                 if best.as_ref().map(|(g, ..)| beats(gain, *g)).unwrap_or(true) {
                     best = Some((
                         gain,
-                        Split {
-                            col: j,
-                            threshold,
-                            missing_left,
-                            gain,
-                            cat: None,
-                            sur: None,
-                            oblique: None,
-                        },
+                        Split { col: j, threshold, missing_left, gain, cat: None, sur: None, oblique: None },
                     ));
                 }
             }
         }
 
+        st.searched = Some(searched);
         st.scan_ns += t1.elapsed().as_nanos() as u64;
         (best, st)
     }
@@ -2477,38 +2529,15 @@ impl<'a> Grower<'a> {
         };
         let t0 = Instant::now();
 
-        let mut by_level: std::collections::HashMap<u64, (usize, f64, f64, f64, f64)> =
-            std::collections::HashMap::new();
-        let (mut mn_t, mut mn_c) = (0usize, 0usize);
-        let (mut msw_t, mut mswy_t) = (0.0, 0.0);
-        let (mut msw_c, mut mswy_c) = (0.0, 0.0);
-
+        let center = self.node_center(rows);
+        let mut by_level: std::collections::HashMap<u64, ArmSums> = std::collections::HashMap::new();
+        let (mut total, mut missing) = (ArmSums::default(), ArmSums::default());
         for &r in rows {
-            let (y, w) = (self.y[r], self.w[r]);
-            let tr = treat.get(r).copied().unwrap_or(0.0);
+            let Some(row) = self.arm_row(treat, r, center) else { continue };
+            total.add(&row);
             match self.cols[j][r] {
-                Some(v) => {
-                    let e = by_level.entry(v.to_bits()).or_insert((0, 0.0, 0.0, 0.0, 0.0));
-                    e.0 += 1;
-                    if tr > 0.0 {
-                        e.1 += w;
-                        e.2 += w * y;
-                    } else {
-                        e.3 += w;
-                        e.4 += w * y;
-                    }
-                }
-                None => {
-                    if tr > 0.0 {
-                        mn_t += 1;
-                        msw_t += w;
-                        mswy_t += w * y;
-                    } else {
-                        mn_c += 1;
-                        msw_c += w;
-                        mswy_c += w * y;
-                    }
-                }
+                Some(v) => by_level.entry(v.to_bits()).or_default().add(&row),
+                None => missing.add(&row),
             }
         }
         if by_level.len() < 2 {
@@ -2517,86 +2546,53 @@ impl<'a> Grower<'a> {
         }
 
         scratch.level_causal.clear();
-        for (b, (n, sw_t, swy_t, sw_c, swy_c)) in by_level {
-            scratch.level_causal.push((f64::from_bits(b), n, sw_t, swy_t, sw_c, swy_c));
-        }
-
+        scratch.level_causal.extend(by_level.into_iter().map(|(b, s)| (f64::from_bits(b), s)));
+        // Frequency order; ties go by the rows' own sums, so level names (and so
+        // codes) decide only between levels with identical sums.
         scratch.level_causal.sort_by(|a, b| {
-            b.1.cmp(&a.1)
-                .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
+            let (x, y) = (&a.1, &b.1);
+            (y.n_t + y.n_c)
+                .cmp(&(x.n_t + x.n_c))
+                .then(y.n_t.cmp(&x.n_t))
+                .then((y.swy_t + y.swy_c).total_cmp(&(x.swy_t + x.swy_c)))
+                .then(y.swy_t.total_cmp(&x.swy_t))
+                .then(a.0.total_cmp(&b.0))
         });
 
         st.group_ns += t0.elapsed().as_nanos() as u64;
         let t1 = Instant::now();
 
         let k = scratch.level_causal.len();
-        let m = self.min_child(rows.len()) as f64;
-        let (mut tsw_t, mut tswy_t) = (0.0, 0.0);
-        let (mut tsw_c, mut tswy_c) = (0.0, 0.0);
-        for &(_, _, sw_t, swy_t, sw_c, swy_c) in scratch.level_causal.iter() {
-            tsw_t += sw_t;
-            tswy_t += swy_t;
-            tsw_c += sw_c;
-            tswy_c += swy_c;
-        }
-        let total_w = tsw_t + tsw_c + msw_t + msw_c;
-
+        let m = self.min_child(total.n_t + total.n_c);
+        let total_w = total.sw_t + total.sw_c;
+        let directions = if missing.n_t + missing.n_c > 0 { 2 } else { 1 };
+        let mut searched = crate::uplift::Searched {
+            cuts: 0,
+            directions,
+            ordered: matches!(self.params.cat_search, CatSearch::Cumulative),
+        };
         let mut best: Option<(f64, Vec<usize>, bool)> = None;
 
         let mut eval_split = |left_indices: &[usize], best: &mut Option<(f64, Vec<usize>, bool)>| {
-            let mut lsw_t = 0.0;
-            let mut lswy_t = 0.0;
-            let mut lsw_c = 0.0;
-            let mut lswy_c = 0.0;
-            let mut ln = 0usize;
+            let mut left = ArmSums::default();
             for &idx in left_indices {
-                let (_, n, sw_t, swy_t, sw_c, swy_c) = scratch.level_causal[idx];
-                ln += n;
-                lsw_t += sw_t;
-                lswy_t += swy_t;
-                lsw_c += sw_c;
-                lswy_c += swy_c;
+                left.add(&scratch.level_causal[idx].1);
             }
-            let rn = rows.len().saturating_sub(ln + mn_t + mn_c);
-            if (ln as f64) < m || (rn as f64) < m {
-                return;
-            }
-            let rsw_t = tsw_t - lsw_t;
-            let rswy_t = tswy_t - lswy_t;
-            let rsw_c = tsw_c - lsw_c;
-            let rswy_c = tswy_c - lswy_c;
+            let right = total.minus(&left).minus(&missing);
             st.candidates += 1;
-
             for missing_left in [true, false] {
-                let (alsw_t, alswy_t, alsw_c, alswy_c) = if missing_left {
-                    (lsw_t + msw_t, lswy_t + mswy_t, lsw_c + msw_c, lswy_c + mswy_c)
+                let (l, r) = if missing_left {
+                    (left.plus(&missing), right)
                 } else {
-                    (lsw_t, lswy_t, lsw_c, lswy_c)
+                    (left, right.plus(&missing))
                 };
-                let (arsw_t, arswy_t, arsw_c, arswy_c) = if missing_left {
-                    (rsw_t, rswy_t, rsw_c, rswy_c)
-                } else {
-                    (rsw_t + msw_t, rswy_t + mswy_t, rsw_c + msw_c, rswy_c + mswy_c)
-                };
-                let aln = if missing_left { ln + mn_t + mn_c } else { ln };
-                let arn = if missing_left { rn } else { rn + mn_t + mn_c };
-                if (aln as f64) < m || (arn as f64) < m {
+                if !self.causal_child(&l, m, total_w) || !self.causal_child(&r, m, total_w) {
                     continue;
                 }
-                let alsw = alsw_t + alsw_c;
-                let arsw = arsw_t + arsw_c;
-                if self.params.alpha > 0.0 && (alsw < self.params.alpha * total_w || arsw < self.params.alpha * total_w) {
-                    continue;
+                if missing_left || directions == 2 {
+                    searched.cuts += 1;
                 }
-                if alsw_t <= 0.0 || alsw_c <= 0.0 || arsw_t <= 0.0 || arsw_c <= 0.0 {
-                    continue;
-                }
-                let tau_l = (alswy_t / alsw_t) - (alswy_c / alsw_c);
-                let tau_r = (arswy_t / arsw_t) - (arswy_c / arsw_c);
-                let mut gain = (alsw * arsw / (alsw + arsw)) * (tau_l - tau_r).powi(2);
-                if self.params.imbalance_penalty > 0.0 {
-                    gain -= self.params.imbalance_penalty * (1.0 / aln as f64 + 1.0 / arn as f64);
-                }
+                let gain = self.causal_gain(&l, &r);
                 if gain <= self.params.min_gain {
                     continue;
                 }
@@ -2606,43 +2602,25 @@ impl<'a> Grower<'a> {
             }
         };
 
-        match self.params.cat_search {
-            CatSearch::Cumulative => {
-                for i in 1..k {
-                    let left_idx: Vec<usize> = (0..i).collect();
-                    eval_split(&left_idx, &mut best);
-                }
+        if matches!(self.params.cat_search, CatSearch::Cumulative | CatSearch::Both) {
+            for i in 1..k {
+                let left_idx: Vec<usize> = (0..i).collect();
+                eval_split(&left_idx, &mut best);
             }
-            CatSearch::SingleVsRest => {
-                for i in 0..k {
-                    eval_split(&[i], &mut best);
-                }
-            }
-            CatSearch::Both => {
-                for i in 1..k {
-                    let left_idx: Vec<usize> = (0..i).collect();
-                    eval_split(&left_idx, &mut best);
-                }
-                for i in 0..k {
-                    eval_split(&[i], &mut best);
-                }
+        }
+        if matches!(self.params.cat_search, CatSearch::SingleVsRest | CatSearch::Both) {
+            for i in 0..k {
+                eval_split(&[i], &mut best);
             }
         }
 
+        st.searched = Some(searched);
         st.scan_ns += t1.elapsed().as_nanos() as u64;
         let Some((gain, left_indices, missing_left)) = best else {
             return (None, st);
         };
         let left_levels: Vec<f64> = left_indices.iter().map(|&idx| scratch.level_causal[idx].0).collect();
-        let split = Split {
-            col: j,
-            threshold: 0.0,
-            missing_left,
-            gain,
-            cat: None,
-            sur: None,
-            oblique: None,
-        };
+        let split = Split { col: j, threshold: 0.0, missing_left, gain, cat: None, sur: None, oblique: None };
         (Some((gain, split, Some(left_levels))), st)
     }
 

@@ -42,6 +42,7 @@ pub mod index;
 pub mod schema;
 pub mod timefeat;
 pub mod transform;
+pub mod uplift;
 pub mod trie_knn;
 pub mod mars;
 pub mod gam;

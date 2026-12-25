@@ -3912,13 +3912,12 @@ fn causal_linear_honors_design_controls_scale_and_honesty() {
     let na_ind_pred = t_ind.predict_uplift(&[vec![None]]).unwrap()[0];
     assert!((na_ind_pred - (-9.0)).abs() < 1e-6, "Indicator should recover missing-row CATE -9.0, got {na_ind_pred}");
 
-    // Empty-arm under Indicator falls back to constant tau (no spurious 0-row linear arm).
+    // A fit with one arm has no effect to estimate and is refused.
     let tr_all_treated = vec![1.0; raw_x.len()];
     let mut p_empty_arm = base_p.clone();
     p_empty_arm.treatments = Some(tr_all_treated);
     p_empty_arm.leaf_na_policy = mltreelib_core::leaf::LeafNaPolicy::Indicator;
-    let t_empty = ModelTree::fit(&x, &y, p_empty_arm).unwrap();
-    assert!(t_empty.leaves()[0].0.causal.as_ref().unwrap().tau_linear.is_none());
+    assert!(ModelTree::fit(&x, &y, p_empty_arm).unwrap_err().contains("both treated and control"));
 
     // 5. Weights: poison x < 0 rows with wrong CATE (+100) and zero their weights -> recovers exact 2x+1.
     let mut y_poison = y.clone();
@@ -4298,7 +4297,7 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
     assert!(s_surv.contains("median_time=not reached"), "{s_surv}");
     assert!(s_surv.contains("non-informative censoring"), "{s_surv}");
 
-    // 8. Causal leaf: tau_se, Neyman 95% CI, honesty estimation mode
+    // 8. Causal leaf: standard error, and an interval only for an honest leaf
     let tr_c: Vec<f64> = (0..40).map(|i| (i % 2) as f64).collect();
     let x_c: Vec<Vec<Option<f64>>> = (0..40).map(|i| vec![Some((i % 10) as f64)]).collect();
     let y_c: Vec<Option<f64>> = x_c.iter().zip(&tr_c).map(|(r, &t)| Some(r[0].unwrap() + 3.0 * t)).collect();
@@ -4315,9 +4314,9 @@ fn faithful_family_summaries_cover_all_leaf_types_and_gam() {
     };
     let t_causal = ModelTree::fit(&x_c, &y_c, p_causal).unwrap();
     let s_causal = t_causal.leaf_summary(0).unwrap();
-    assert!(s_causal.contains("tau_se="), "{s_causal}");
-    assert!(s_causal.contains("Neyman weighted 95% CI"), "{s_causal}");
-    assert!(s_causal.contains("honest estimation sample"), "{s_causal}");
+    assert!(s_causal.contains("standard error="), "{s_causal}");
+    assert!(s_causal.contains("95% interval ["), "{s_causal}");
+    assert!(s_causal.contains("did not choose the splits"), "{s_causal}");
 
     // 9. Standalone GAM summary
     let mut gam = mltreelib_core::gam::GamRegressor::new(6, None);

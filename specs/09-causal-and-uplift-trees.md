@@ -1,5 +1,7 @@
 # Spec 09: Causal and Uplift Trees
 
+Status: Active (partial). Built: causal splits, mean and linear leaves, honesty, and, through [Spec 43](43-trustworthy-uplift-trees.md), the effect test, leaf uncertainty and a doubly robust estimate for single trees. Not built: R-learner, instrumental variables, regression discontinuity, difference-in-differences, uplift forests.
+
 ## Problem Statement
 
 When analyzing interventions—such as marketing campaigns, clinical trials, discount pricing, or policy changes—practitioners need to estimate Heterogeneous Treatment Effects (HTE) or the Conditional Average Treatment Effect (CATE): $\tau(X) = E[Y(1) - Y(0) \mid X]$.

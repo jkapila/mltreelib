@@ -162,7 +162,7 @@ MARS and k-NN leaves, and raises ValueError for oblique splits.
 ### ModelTree.fit
 
 ```python
-fit(self, /, x, y=None, w=None, dtypes=None, control=None, id_col=None, group_col=None, col_names=None, event=None, treatment=None, n_classes=None, sample_weight=None, row_weights=None, col_weights=None, feature_weights=None, train_groups=None, train_ids=None, fairness_penalty=None, protected_col=None, protected_attribute=None, fairness_metric=None, sporf_d=None, sporf_projections=None, extratrees=None, ebm_fast=None, y_missing='warn')
+fit(self, /, x, y=None, w=None, dtypes=None, control=None, id_col=None, group_col=None, col_names=None, event=None, treatment=None, n_classes=None, sample_weight=None, row_weights=None, col_weights=None, feature_weights=None, train_groups=None, train_ids=None, fairness_penalty=None, protected_col=None, protected_attribute=None, fairness_metric=None, sporf_d=None, sporf_projections=None, extratrees=None, ebm_fast=None, y_missing='warn', propensity=None)
 ```
 
 Fit the tree on row-major data using the selected leaf family.

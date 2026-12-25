@@ -71,6 +71,9 @@ m.predict([["paris", 1.5], ["london", 3.5]])
 
 ## Significance gates & Honesty
 
+Uplift trees (`gain="causal"`) use their own test by default, `split_test="effect"`, and report treated rows, control rows, effect and standard error for every leaf; an interval only with `honesty=True`. See [uplift-tree settings](parameters.md#uplift-trees-gaincausal). The outcome tests below raise for them.
+
+
 - **`split_test="chow"`**: A Chow structural break F-test gates node splitting.
   The candidate split must demonstrate statistically significant parameter
   heterogeneity over the pooled node model at `split_alpha` (e.g. 0.05),

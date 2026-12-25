@@ -633,14 +633,14 @@ def test_faithful_family_summaries_and_knn_query_gam_python() -> None:
     ss = ms.leaf_summary(0)
     assert "AtRisk" in ss and "95% CI (Greenwood)" in ss and "median_time=not reached" in ss
 
-    # Causal: tau_se, Neyman 95% CI, honesty mode
+    # Causal: standard error, and an interval only for an honest leaf
     tr_c = [float(i % 2) for i in range(40)]
     x_c = [[float(i % 10)] for i in range(40)]
     y_c = [r[0] + 3.0 * t for r, t in zip(x_c, tr_c)]
     mc = ModelTree(gain="causal", leaf="mean", honesty=True, honesty_fraction=0.5, max_depth=0, min_rows=5, prune="none")
     mc.fit(x_c, (y_c, tr_c))
     sc = mc.leaf_summary(0)
-    assert "tau_se=" in sc and "Neyman weighted 95% CI" in sc and "honest estimation sample" in sc
+    assert "standard error=" in sc and "95% interval [" in sc and "did not choose the splits" in sc
 
     # Standalone GAM summary
     gam = GamRegressor(n_knots=6)
