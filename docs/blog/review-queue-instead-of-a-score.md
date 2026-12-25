@@ -9,7 +9,7 @@ keywords:
   - seismic-bumps
 date: "2026-11-28"
 updated: "2026-12-24"
-version: "0.4.22"
+version: "0.4.23"
 ---
 
 # How Do You Build an Anomaly Detection Review Queue at a Fixed Reviewer Budget?

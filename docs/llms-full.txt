@@ -14,7 +14,7 @@ mltreelib is a tree-based machine learning library with a Rust core (`mltreelib-
 ---
 date: "2026-10-28"
 updated: "2026-12-02"
-version: "0.4.22"
+version: "0.4.23"
 ---
 
 # Quickstart
@@ -232,7 +232,7 @@ dot_code = model_tree.to_dot()
 ---
 date: "2026-10-29"
 updated: "2026-11-25"
-version: "0.4.22"
+version: "0.4.23"
 ---
 
 # Installation

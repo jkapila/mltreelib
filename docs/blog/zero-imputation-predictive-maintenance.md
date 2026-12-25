@@ -11,7 +11,7 @@ keywords:
   - telemetry missingness
 date: "2026-11-16"
 updated: "2026-12-24"
-version: "0.4.22"
+version: "0.4.23"
 ---
 
 # How Do You Run Predictive Maintenance Without Imputing Missing Telemetry? 76,000 Scania Trucks
