@@ -145,6 +145,28 @@ pub fn compute_node_scores(
         }
     }
 
+    // Softmax targets are class codes: one residual per class present, less one.
+    // The test statistic does not depend on which class is left out.
+    if leaf.family == crate::family::LeafFamily::Softmax {
+        let mut total = 0.0;
+        let mut counts: std::collections::BTreeMap<u64, f64> = std::collections::BTreeMap::new();
+        for &r in rows {
+            total += w[r];
+            *counts.entry(y[r].to_bits()).or_insert(0.0) += w[r];
+        }
+        let shares: Vec<(u64, f64)> = counts.into_iter().skip(1).map(|(c, n)| (c, n / total)).collect();
+        let scores = rows
+            .iter()
+            .map(|&r| {
+                shares
+                    .iter()
+                    .map(|&(c, share)| w[r] * (f64::from(y[r].to_bits() == c) - share))
+                    .collect()
+            })
+            .collect();
+        return (scores, shares.len());
+    }
+
     // Mean / constant leaf fallback
     let center = leaf.center.unwrap_or_else(|| {
         let (mut swy, mut sw) = (0.0, 0.0);

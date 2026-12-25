@@ -57,9 +57,36 @@ impl<'a> Grower<'a> {
         if d > 0.0 && t > 0.0 { -2.0 * (d * (d / t).ln() - d) } else { 0.0 }
     }
 
+    /// `-2 sum_k n_k ln(n_k / n)` over the weighted class counts of a softmax
+    /// node, and the number of classes present. Targets are class codes, so
+    /// nothing may be computed from their values.
+    fn class_deviance(&self, rows: &[usize]) -> (f64, usize) {
+        let mut counts: std::collections::BTreeMap<u64, f64> = std::collections::BTreeMap::new();
+        for &r in rows {
+            if self.w[r] > 0.0 {
+                *counts.entry(self.y[r].to_bits()).or_insert(0.0) += self.w[r];
+            }
+        }
+        let total: f64 = counts.values().sum();
+        let deviance = -2.0 * counts.values().map(|&c| c * (c / total).ln()).sum::<f64>();
+        (deviance, counts.len())
+    }
+
+    /// Softmax trees are scored from class counts. Naive Bayes leaves keep the
+    /// score of their own probabilities: with counts their trees did clearly
+    /// worse held out.
+    fn scores_classes(&self) -> bool {
+        self.params.leaf_family == crate::family::LeafFamily::Softmax
+            && self.params.leaf
+                != crate::leaf::LeafKind::Classifier(crate::leaf_classical::ClassifierKind::NaiveBayes)
+    }
+
     /// Cost of the whole training set as one leaf, before any penalty: the
     /// reference that the scale-free `cp` is a fraction of (as in rpart).
     pub(crate) fn root_prune_cost(&self, rows: &[usize]) -> f64 {
+        if self.scores_classes() {
+            return self.class_deviance(rows).0;
+        }
         if self.params.leaf_family != crate::family::LeafFamily::Gaussian {
             let leaf = self.make_leaf_for_scan(rows, &[]);
             let deviance = self.prune_deviance(rows, &leaf);
@@ -73,6 +100,14 @@ impl<'a> Grower<'a> {
         let n = rows.len() as f64;
         if n <= 1.0 {
             return 0.0;
+        }
+        if self.scores_classes() {
+            let (deviance, classes) = self.class_deviance(rows);
+            match self.params.prune {
+                PruneCost::Cp => return deviance + self.cp_penalty,
+                PruneCost::Bic => return deviance + classes.saturating_sub(1) as f64 * n.ln(),
+                _ => {}
+            }
         }
         if self.params.leaf_family != crate::family::LeafFamily::Gaussian
             && matches!(self.params.prune, PruneCost::Cp | PruneCost::Bic)

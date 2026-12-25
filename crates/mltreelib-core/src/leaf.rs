@@ -2599,6 +2599,12 @@ impl<'a> Grower<'a> {
                     let probs = model.proba(|c| self.cols[c][r]);
                     -2.0 * probs[self.y[r] as usize].max(1e-15).ln()
                 }
+                // The target is a class code: score its probability.
+                _ if leaf.family == LeafFamily::Softmax => {
+                    let row: Vec<Option<f64>> = self.cols.iter().map(|c| c[r]).collect();
+                    let p = leaf.predict_proba_row(&row).get(self.y[r] as usize).copied();
+                    -2.0 * p.unwrap_or(0.0).max(1e-15).ln()
+                }
                 _ => leaf.family.deviance(self.y[r], leaf.predict_columns(self.cols, r)),
             };
             if !loss.is_finite() {

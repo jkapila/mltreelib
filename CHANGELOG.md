@@ -4,6 +4,7 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- **Breaking fix:** pruning of trees for three or more classes (`prune="cp"`, the default, and `"bic"`) scored each node from the class *numbers*, not the classes: the same data numbered differently gave another tree, sometimes a single leaf. Nodes are now scored from their class counts, so default trees change and are usually larger. Larger trees give more zero probabilities, so held-out log-loss can rise where accuracy does not fall. Naive Bayes leaves keep their own score. `gain="mob"`/`split_test="mob"` and `gain="deviance"` on linear leaves with exhaustive search had the same fault. Refit such models.
 - **Fix:** `retrain` with survival leaves gave every later person another person's event flag when it skipped a row (missing time or zero weight). Refit such models. An event list of the wrong length now raises.
 - **Breaking:** a leaf that receives no rows in `retrain` no longer stays as it was in silence. With the same leaf kind and family it keeps its model and gives a `LeafFallbackWarning`; with a new kind or family `retrain` raises and changes nothing.
 - **Fix:** `retrain` no longer warns that survival or mean leaves "predict their mean instead of a linear model", and a classification tree fitted on text labels can take survival leaves.
