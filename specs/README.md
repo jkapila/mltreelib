@@ -16,7 +16,7 @@ This directory tracks the architectural specifications, research blueprints, and
 | **06** | [`06-cat-split-repro-and-fix.md`](06-cat-split-repro-and-fix.md) | **Completed** | `v0.4.3` | Categorical split partition fix and `ta_diamonds` repro harness. |
 | **07** | [`07-tree-growth-simplification-and-allocation-elimination.md`](07-tree-growth-simplification-and-allocation-elimination.md) | **Completed** | `v0.4.4` | `SplitScratch` buffers, categorical scalar moments, and flat queue tree growth. |
 | **08** | [`08-softmax-survival-heteroscedastic-stump-leaves.md`](08-softmax-survival-heteroscedastic-stump-leaves.md) | **Completed** | `v0.4.6` / `v0.4.8` | Softmax multiclass leaves, Nelson-Aalen survival leaves, and Gaussian NLL heteroscedastic leaves. |
-| **09** | [`09-causal-and-uplift-trees.md`](09-causal-and-uplift-trees.md) | **Active** | `v0.4.7` (partial) | Causal trees, uplift modeling, and honest treatment effect estimation. |
+| **09** | [`09-causal-and-uplift-trees.md`](09-causal-and-uplift-trees.md) | **Active** | `v0.4.7` (partial) | Causal trees, uplift modeling, and honest treatment effect estimation. Spec 43 added the effect test, leaf uncertainty and the doubly robust correction. |
 | **10** | [`10-survival-and-competing-risks-trees.md`](10-survival-and-competing-risks-trees.md) | **Completed** | `v0.4.9` | Log-rank, Tarone-Ware, Peto, Martingale, Gray's test, Aalen-Johansen CIF, and Simplex Invariant. |
 | **11** | [`11-gamlss-multiparameter-distributional-leaves.md`](11-gamlss-multiparameter-distributional-leaves.md) | **Planned** | — | GAMLSS multi-parameter leaves (location, scale, shape, and skewness). |
 | **12** | [`12-exotic-statistical-and-metric-splitting-criteria.md`](12-exotic-statistical-and-metric-splitting-criteria.md) | **Completed** | `v0.4.9` | MOB score tests, CTree permutation tests, Equalized Odds, ExtraTrees, EBM FAST, MMD, Energy, and Wasserstein. |
@@ -50,7 +50,7 @@ This directory tracks the architectural specifications, research blueprints, and
 | **40** | [`40-leaf-model-validation-against-statsmodels-and-r.md`](40-leaf-model-validation-against-statsmodels-and-r.md) | **Proposed** | — | Every leaf model compared with statsmodels and R from the raw table: text columns, missing values, weights, scale and row order. Includes the diamonds study of categorical data. |
 | **41** | [`41-leaf-data-checks.md`](41-leaf-data-checks.md) | **Completed** | Unreleased | The fitted tree reports input values that do not belong in their leaf, at fit and prediction. Predictions are unchanged by default; users can refuse such rows or limit how far a value may go. |
 | **42** | [`42-focus-on-the-outcome-that-matters.md`](42-focus-on-the-outcome-that-matters.md) | **Parked** | — | One `focus` setting names the class or value range the user cares about. It guides ties, reports and explanations without changing predictions; an opt-in level weights the fit. Built with Spec 39. |
-| **43** | [`43-trustworthy-uplift-trees.md`](43-trustworthy-uplift-trees.md) | **Accepted** | — | Safer uplift defaults, treated and control counts with a margin of error per leaf, small-group warnings, and an opt-in correction for non-random treatment. |
+| **43** | [`43-trustworthy-uplift-trees.md`](43-trustworthy-uplift-trees.md) | **Completed** | unreleased | Safer uplift defaults, treated and control counts with a margin of error per leaf, small-group warnings, and an opt-in correction for non-random treatment. |
 
 ---
 

@@ -42,7 +42,7 @@ flowchart LR
     class UnbiasedModel causalBox;
 ```
 
-This snippet loads the Hillstrom CSV, wraps it in a `Dataset` with `outcome="visit"` and `treatment="treat"`, and makes a stratified 60% / 20% / 20% split (`train`, `val`, `test`). It fits an honest causal tree at `max_depth=4` (`min_rows=250`, `prune="none"`, `honesty=True`, `seed=42`). With `leaf="mean"`, each leaf estimates the difference of means ($\bar{Y}_1 - \bar{Y}_0$); with `leaf="linear"`, each leaf fits covariate-adjusted treated and control linear models on the honest estimation sample so $\hat{\tau}(x) = \hat{\mu}_1(x) - \hat{\mu}_0(x)$ varies smoothly across covariates. It then calls `uplift_threshold` on `val` to pick the score cutoff and prints `MetricsReport("uplift", ...)` on `test`.
+This snippet loads the Hillstrom CSV, wraps it in a `Dataset` with `outcome="visit"` and `treatment="treat"`, and makes a stratified 60% / 20% / 20% split (`train`, `val`, `test`). It fits an honest causal tree at `max_depth=4` (`min_rows=250`, `prune="none"`, `honesty=True`, `seed=42`). With `leaf="mean"`, each leaf estimates the difference of means ($\bar{Y}_1 - \bar{Y}_0$); with `leaf="linear"`, each leaf fits covariate-adjusted treated and control linear models on the honest estimation sample so $\hat{\tau}(x) = \hat{\mu}_1(x) - \hat{\mu}_0(x)$ varies smoothly across covariates. A split is also kept only if the children's effects differ by more than chance allows (`split_test="effect"`, the default for uplift trees; see [section 6](#6-how-far-to-trust-a-leaf)), so this tree has fewer leaves than its depth allows. It then calls `uplift_threshold` on `val` to pick the score cutoff and prints `MetricsReport("uplift", ...)` on `test`.
 
 <!-- run -->
 ```python
@@ -92,7 +92,7 @@ Metrics report: uplift
 
 Inputs
 ------
-  threshold  -0.01564
+  threshold  -0.9885
 
 Rows per argument (n_missing = None/NaN):
   argument      n  n_missing
@@ -106,77 +106,77 @@ Overview
   n_treated               4278
   n_control               4261
   ate                  0.05314
-  qini_coef              37.54
-  qini_norm            0.07497
-  auuc                   299.9
-  top_decile_uplift    0.06752
-  top_quintile_uplift  0.07457
+  qini_coef              43.14
+  qini_norm            0.08614
+  auuc                   311.8
+  top_decile_uplift    0.08808
+  top_quintile_uplift  0.09918
 
 Qini curve points:
-  population_fraction     qini
-                    0        0
-            0.0001171        0
-            0.0002342        0
-            0.0003513        0
-            0.0004684        0
-            0.0005855        0
-            0.0007027     -0.2
-            0.0008198     -0.4
-            0.0009369  -0.3333
-             0.001054     -0.5
-             0.001171  -0.4286
-             0.001288   -0.375
-             0.001405  -0.3333
-             0.001522     -0.3
-              0.00164  -0.2727
-             0.001757  -0.3636
-             0.001874  -0.4545
-             0.001991  -0.4167
-             0.002108      0.5
-             0.002225   0.5385
+  population_fraction    qini
+                    0       0
+            0.0001171       0
+            0.0002342       1
+            0.0003513       1
+            0.0004684       1
+            0.0005855       1
+            0.0007027       1
+            0.0008198    0.25
+            0.0009369     0.4
+             0.001054     0.5
+             0.001171  0.5714
+             0.001288   1.429
+             0.001405     1.5
+             0.001522   1.375
+              0.00164   1.444
+             0.001757   1.333
+             0.001874   1.222
+             0.001991   1.111
+             0.002108       1
+             0.002225     1.1
   ... 8515 rows omitted; full table in .tables['qini_curve']
-               0.9995    226.3
-               0.9996    226.4
-               0.9998    226.3
-               0.9999    227.2
-                    1    227.3
+               0.9995   226.9
+               0.9996     227
+               0.9998   227.1
+               0.9999   227.2
+                    1   227.3
 
 Cumulative gain points:
   population_fraction    gain
                     0       0
             0.0001171       0
-            0.0002342       0
-            0.0003513       0
-            0.0004684      -1
-            0.0005855      -1
-            0.0007027    -1.2
-            0.0008198    -1.4
-            0.0009369  -1.333
-             0.001054    -1.5
-             0.001171  -1.429
-             0.001288  -1.375
-             0.001405  -1.333
-             0.001522    -1.3
-              0.00164  -1.273
-             0.001757  -1.364
-             0.001874  -1.455
-             0.001991  -1.417
-             0.002108     1.5
-             0.002225   1.705
+            0.0002342       1
+            0.0003513     1.5
+            0.0004684       2
+            0.0005855   1.667
+            0.0007027       2
+            0.0008198  0.5833
+            0.0009369   1.067
+             0.001054     1.5
+             0.001171   1.905
+             0.001288   3.929
+             0.001405     4.5
+             0.001522   3.575
+              0.00164   4.044
+             0.001757   3.333
+             0.001874   2.794
+             0.001991   2.361
+             0.002108       2
+             0.002225   2.322
   ... 8515 rows omitted; full table in .tables['cumulative_gain']
-               0.9995   451.7
-               0.9996     452
-               0.9998   451.7
+               0.9995   452.7
+               0.9996     453
+               0.9998   453.2
                0.9999   453.5
                     1   453.7
 
 Policy
 ------
-  threshold  -0.01564
+  threshold  -0.9885
 
 Policy comparison (selected: tau_pred > threshold; 95% normal CI):
   policy      n_selected  n_treated  n_control    value   ci_low  ci_high
-  selected          8296       4158       4138  0.05281  0.03901  0.06662
+  selected          8539       4278       4261  0.05314  0.03914  0.06714
   treat_all         8539       4278       4261  0.05314  0.03914  0.06714
   treat_none           0          0          0        0      n/a      n/a
 
@@ -184,21 +184,21 @@ Uplift by decile
 ----------------
 Uplift by predicted-effect decile (decile 1 = highest):
   decile    n  n_treated  n_control  mean_tau_pred  mean_treated  mean_control    uplift
-       1  853        431        422         0.1124        0.1508       0.08294   0.06787
-       2  854        445        409        0.08946        0.1551       0.07335   0.08171
-       3  854        412        442        0.08023        0.1772       0.09502   0.08216
-       4  854        441        413        0.06509        0.2177        0.1114    0.1063
-       5  854        426        428        0.06228        0.2136        0.1121    0.1015
-       6  854        424        430        0.03101        0.1061       0.08837   0.01776
-       7  854        439        415        0.02068        0.1162       0.08193   0.03425
-       8  854        417        437        0.01189        0.1007       0.08924   0.01147
-       9  854        424        430       0.007747        0.1651        0.1256   0.03951
-      10  854        419        435      -0.003709        0.1146        0.1264  -0.01188
+       1  853        418        435        0.07272         0.189        0.1011   0.08785
+       2  854        460        394        0.07272         0.213        0.1041     0.109
+       3  854        424        430        0.07272        0.1722           0.1   0.07217
+       4  854        429        425        0.07272        0.1772        0.1059   0.07127
+       5  854        426        428        0.07272        0.1925        0.1028   0.08968
+       6  854        406        448        0.03638        0.1453       0.09821   0.04711
+       7  854        417        437        0.01152        0.1055       0.08009   0.02542
+       8  854        439        415        0.01152        0.1162       0.08916   0.02702
+       9  854        447        407        0.01152       0.09843        0.1155  -0.01705
+      10  854        412        442        0.01152        0.1068       0.09276   0.01404
 ```
 
 **What to read in the output:** `MetricsReport("uplift", ...)` reports four sections. `Overview` gives the overall ATE, Qini coefficient, normalized Qini, AUUC, top-decile uplift, and top-quintile uplift. `Policy` compares the validation-selected cutoff (`tau_pred > threshold`) against `treat_all` and `treat_none` by multiplying the treated-minus-control difference in the selected group by the selected population fraction, with approximate 95% normal confidence intervals. `Uplift by decile` ranks customers from highest predicted effect (decile 1) to lowest (decile 10) and shows the observed treated and control visit rates in each decile. If treatment has a cost, pass `cost=...` to both `uplift_threshold` and `MetricsReport`.
 
-The decile uplift is not monotone: decile 1 (predicted highest) shows 0.068, below deciles 2 to 5 (up to 0.106 in decile 4), and decile 10 is slightly negative (-0.012). Each decile has about 430 treated and 430 control customers, so the differences carry sampling noise. Read this as a weak ranking, not a clean ordering of customers by effect.
+The tree gives few distinct predictions, so many customers tie and the order inside a tie carries no information. The five highest deciles show observed uplift from 0.071 to 0.109; the five lowest, from -0.017 to 0.047. Each decile has about 430 treated and 430 control customers, so neighbouring differences are sampling noise. Read this as two or three groups, not ten ordered segments.
 
 ![Hillstrom Qini curve and decile uplift](../assets/guides/real-uplift-qini.svg)
 
@@ -208,17 +208,17 @@ To plot the Qini curve and decile uplift directly from `mltreelib.plots`, call `
 
 ## 3. Interpret the held-out results
 
-The stratified seeded split contains 25,615 training, 8,539 validation and 8,539 test rows. An honest causal tree at depth 4 ranks customers. `uplift_threshold` selects the policy threshold (`-0.01564`) on validation data, and `MetricsReport` estimates incremental visits on the randomized test set. This example assumes zero treatment cost because campaign costs are not in the data.
+The stratified seeded split contains 25,615 training, 8,539 validation and 8,539 test rows. An honest causal tree at depth 4 ranks customers. `uplift_threshold` selects the policy threshold (`-0.9885`, below every score) on validation data, and `MetricsReport` estimates incremental visits on the randomized test set. This example assumes zero treatment cost because campaign costs are not in the data.
 
 | Test policy | Selected | Treated / control | Incremental visits per eligible customer | Approximate 95% interval |
 |---|---:|---:|---:|---:|
-| Validation-selected policy | 8,296 | 4,158 / 4,138 | 0.05281 | 0.03901 to 0.06662 |
+| Validation-selected policy | 8,539 | 4,278 / 4,261 | 0.05314 | 0.03914 to 0.06714 |
 | Treat all | 8,539 | 4,278 / 4,261 | 0.05314 | 0.03914 to 0.06714 |
 | Treat none | 0 | 0 / 0 | 0 | — |
 
 ![Hillstrom randomized held-out policy comparison](../assets/guides/real-uplift.svg)
 
-The validation-selected policy emails 8,296 of the 8,539 test customers. It yields 0.05281 incremental visits per eligible customer (95% CI 0.03901 to 0.06662), compared with 0.05314 (95% CI 0.03914 to 0.06714) for treat-all. With overlapping confidence intervals and a lower point estimate, this run supplies **no evidence that targeting improves on treat-all** at zero treatment cost. The interval is a normal approximation conditional on the selected population and excludes model-selection uncertainty. The data is from a historical campaign; repeat evaluation in a new experiment, include costs and use the outcome the business actually values before applying a policy.
+The validation-selected policy is treat-all: every estimated effect is positive, so validation finds no group worth leaving out at zero treatment cost. This run supplies **no evidence that targeting improves on treat-all**. The interval is a normal approximation conditional on the selected population and excludes model-selection uncertainty. The data is from a historical campaign; repeat evaluation in a new experiment, include costs and use the outcome the business actually values before applying a policy.
 
 **Next:** check the same kind of policy comparison on a simulated trial, because the Hillstrom data cannot show both potential outcomes for each customer.
 
@@ -240,7 +240,7 @@ uv run python examples/guides/survival_uplift_evaluation.py
 
 Within the selected subgroup, the script compares observed treated and control outcomes. It subtracts the cost and multiplies by the selected fraction to report value per person in the whole test population. The selected policy's approximate 95% interval is [0.6438, 0.7706]. It uses a normal approximation conditional on the selected fraction; it does not include model-selection uncertainty. Randomized assignment and independent test data support this comparison. Check arm counts and use a suitable uncertainty method for the actual design.
 
-Synthetic truth is available here: the selected policy's true net value is 0.7252 per person and PEHE is 0.2347. Real records do not reveal both potential outcomes, so individual-effect error and PEHE cannot be calculated directly from ordinary real-world outcomes. For real-world evaluation, `MetricsReport("uplift", ...)` and `uplift_threshold(...)` provide the policy table and decile breakdown directly.
+Synthetic truth is available here: the selected policy's true net value is 0.7252 per person and PEHE is 0.2063. Real records do not reveal both potential outcomes, so individual-effect error and PEHE cannot be calculated directly from ordinary real-world outcomes. For real-world evaluation, `MetricsReport("uplift", ...)` and `uplift_threshold(...)` provide the policy table and decile breakdown directly.
 
 **Next:** the worked example also uses a simulation with a known effect, to check numerical effect recovery, which real Hillstrom outcomes cannot provide.
 
@@ -265,18 +265,18 @@ Script:
 1. CAUSAL TREE ON NIE & WAGER (2021) / CAUSALML SETUP B
 ======================================================================
 Dataset Size: N_train=2000, N_test=1000, P=6 features
-Causal Tree: Leaves=10, Max Depth=4
+Causal Tree: Leaves=9, Max Depth=4
 True Average Treatment Effect (ATE):     0.8177
-Estimated Average Treatment Effect (ATE):0.8030
-ATE Absolute Error:                      0.0147
-PEHE (Heterogeneity Precision):          0.5848
+Estimated Average Treatment Effect (ATE):0.8161
+ATE Absolute Error:                      0.0015
+PEHE (Heterogeneity Precision):          0.5244
   [Pass] Exact Leaf Arithmetic Assertion: All leaf CATEs match raw group differences within 1e-9.
 
 ======================================================================
 2. STRUCTURAL CATE STEP RECOVERY & SLEEPING DOG IDENTIFICATION
 ======================================================================
 Left regime (x0 < 0) - True tau = +10.0 | Estimated tau = +10.0095
-Right regime (x0 >= 0) - True tau = -5.0 | Estimated tau = -5.1823
+Right regime (x0 >= 0) - True tau = -5.0 | Estimated tau = -5.0751
   [Pass] Exact Leaf Arithmetic Assertion: All leaf CATEs match raw group differences within 1e-9.
   [Pass] Successfully differentiated persuasive units (+10.0) from sleeping dogs (-5.0).
 ```
@@ -311,10 +311,8 @@ $$\hat{\tau}_L = \bar{Y}_{L, \text{treated}} - \bar{Y}_{L, \text{control}}, \qua
 
 The split search maintains running sums of $(W_i, W_i Y_i)$ for treated and control rows separately. Evaluated in $O(1)$ scalar updates per candidate threshold with zero vector allocations.
 
-#### Admissibility Condition
-A split is admissible only if both children satisfy:
-$$N_{L, \text{treated}} \ge 1, \quad N_{L, \text{control}} \ge 1, \quad N_{R, \text{treated}} \ge 1, \quad N_{R, \text{control}} \ge 1$$
-This permits a treated-minus-control sample difference in each child. It does not establish a causal effect, and one observation per arm is not enough to support a stable decision.
+#### Which splits are admissible and kept
+By default each child needs at least 20 treated and 20 control rows (`min_arm_rows`) and, for a two-valued outcome, 5 rows of each value in each arm (`min_arm_events`). The split with the largest gain must then pass the effect test, or the node becomes a leaf. These are floors against noise; they do not establish a causal effect.
 
 A causal interpretation requires assumptions about the data and intervention. Random treatment assignment supports exchangeability. Observational data requires conditional exchangeability given pre-treatment covariates, treatment overlap, and a defensible account of confounding. Consistency and the absence of relevant interference also matter. Honesty reduces reuse of outcomes for split selection and estimation, but it does not remove confounding. See [Athey and Imbens (2016)](https://www.pnas.org/doi/10.1073/pnas.1510489113).
 
@@ -340,8 +338,8 @@ baseline_preds = tree.predict(X_test, kind="response")
 
 On the standard **Nie & Wager (2021) / CausalML Setup B** benchmark:
 - **Precision in Estimating Heterogeneous Effects (PEHE)**:
-  $$\text{PEHE} = \sqrt{\frac{1}{N}\sum_{i=1}^N (\hat{\tau}_i - \tau_i)^2} = 0.5848$$
-- **ATE Estimation Error**: $|0.8177 - 0.8030| = 0.0147$.
+  $$\text{PEHE} = \sqrt{\frac{1}{N}\sum_{i=1}^N (\hat{\tau}_i - \tau_i)^2} = 0.5244$$
+- **ATE Estimation Error**: $|0.8177 - 0.8161| = 0.0015$.
 - **Exact Leaf Verification**: For every terminal leaf, the predicted CATE matches the raw sample difference $\bar{Y}_{1} - \bar{Y}_{0}$ to machine precision ($< 10^{-9}$).
 
 ---
@@ -365,7 +363,8 @@ rows = [
 y = [12.0, 10.0, 20.0, 11.0, 11.5, 9.5, 21.0, 10.5]
 arm = [1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0]
 
-tree = ModelTree(gain="causal", max_depth=2, min_rows=3)
+# Eight rows only show the bookkeeping: the floors and the test are switched off.
+tree = ModelTree(gain="causal", max_depth=2, min_rows=3, min_arm_rows=1, split_test="none")
 tree.fit(rows, (y, arm), id_col="customer_id", col_names=["customer_id", "age", "active"])
 print("Split columns:", [s["col"] for s in tree.splits()])
 print("Leaf samples:", tree.leaf_samples(rows, id_col="customer_id", col_names=["customer_id", "age", "active"]))
@@ -376,6 +375,93 @@ print("Leaf samples:", tree.leaf_samples(rows, id_col="customer_id", col_names=[
 Split columns: ['age']
 Leaf samples: {0: ['c1', 'c2', 'c5', 'c6'], 1: ['c3', 'c4', 'c7', 'c8']}
 ```
+
+## 6. How far to trust a leaf
+
+An uplift tree is used to decide whom to treat, so it should say nothing when there is nothing to say. With `gain="causal"` a split is kept only when the children's treatment effects differ by more than the search over cut points and columns can produce by chance (`split_test="effect"`, level `split_alpha=0.05`). The test is on the effect, not on the outcome.
+
+The case that shows the difference is a campaign that helps one half of the customers and hurts the other half by the same amount. The second half are the "sleeping dogs": they were fine until contacted. The average effect and the average outcome of both halves are the same, so a tree that looks at outcomes, or prunes by squared error, sees nothing.
+
+<!-- run -->
+```python
+import random
+
+from mltreelib import ModelTree
+
+rng = random.Random(0)
+x = [[rng.random(), rng.random()] for _ in range(4000)]
+treated = [int(rng.random() < 0.5) for _ in x]
+outcome = [(1.0 if a <= 0.5 else -1.0) * (t - 0.5) + rng.gauss(0, 1) for (a, _), t in zip(x, treated)]
+
+old = {"split_test": "none", "prune": "cp", "min_arm_rows": 0, "min_arm_events": 0}  # before this release
+for name, settings in (("earlier defaults", old), ("defaults", {})):
+    tree = ModelTree(gain="causal", **settings).fit(x, (outcome, treated), col_names=["age", "other"])
+    print(f"{name}: {tree.n_leaves()} leaves")
+
+tree = ModelTree(gain="causal", honesty=True).fit(x, (outcome, treated), col_names=["age", "other"])
+print(tree.leaf_summary(0))
+```
+
+<!-- output -->
+```text
+earlier defaults: 1 leaves
+defaults: 2 leaves
+======================================================================
+Leaf Node 0 (Leaf ID 0) [n=968]
+----------------------------------------------------------------------
+Causal leaf model
+  treated rows 484, control rows 514 (leaf rows 968)
+  mean_treated=0.5468, mean_control=-0.4795
+  effect: tau=1.0263, standard error=0.0636, 95% interval [0.9016, 1.1510]
+  standard error: unequal variances (Welch)
+  interval: Welch t, from rows that did not choose the splits
+======================================================================
+```
+
+Every leaf reports its treated and control rows, the effect and the standard error, in `leaves()` (`n_treated`, `n_control`, `effect`, `effect_se`, `effect_ci`), in `summary()` and under the printed tree. The standard error allows the two arms different variances (Welch); with sample weights it is the weighted sandwich version. A **95% interval is given only with `honesty=True`**, using Student's t. Without it the same rows chose the split and estimate the effect, and in simulation such "95%" intervals held the true effect in only 35% to 87% of leaves. Honesty costs power: fewer rows choose the splits.
+
+What the default does not promise, all measured by [`benchmarks/suites/uplift_designs.py`](https://github.com/jkapila/mltreelib/blob/main/benchmarks/suites/uplift_designs.py):
+
+- A level of 0.05 means that about 1 tree in 20 still splits when there is no difference.
+- It misses real differences that are small for the sample size. The test needs more rows than the old default, which split nearly always, real or not.
+
+### When treatment was not given at random
+
+If the fit warns that *treatment is related to* some column, the customers who were treated differ from those who were not, and the leaf effects can be biased. `correction="doubly_robust"` replaces each row's outcome by a cross-fitted doubly robust score (our own logistic model for the treatment probability and regression trees for the outcome, seeded) and applies the same test to the scores. Known probabilities can be passed as `fit(..., propensity=p)`.
+
+<!-- run -->
+```python
+import warnings
+
+rng = random.Random(1)
+x = [[rng.random(), rng.random()] for _ in range(4000)]
+treated = [int(rng.random() < 0.2 + 0.6 * b) for _, b in x]  # the campaign targeted high spend
+outcome = [3 * b + t + rng.gauss(0, 1) for (_, b), t in zip(x, treated)]  # true effect: 1 for everyone
+
+for correction in (None, "doubly_robust"):
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        model = ModelTree(gain="causal", correction=correction, max_depth=0)
+        model.fit(x, (outcome, treated), col_names=["age", "spend"])
+    leaf = model.leaves()[0]
+    print(f"correction={correction}: effect {leaf['effect']:.2f} (standard error {leaf['effect_se']:.3f})")
+    for warning in seen:
+        print("  ", warning.message)
+```
+
+<!-- output -->
+```text
+correction=None: effect 1.61 (standard error 0.040)
+   treatment is related to spend: the effects can be biased. If these columns explain who was treated, fit with correction='doubly_robust' or pass propensity= to fit
+correction=doubly_robust: effect 1.04 (standard error 0.033)
+```
+
+Rows with a treatment probability outside `overlap_limits` (default 0.05 to 0.95) are left out of the **effect estimate**, counted in a warning, and still predicted. The effect then describes the remaining customers, not all of them.
+
+Two limits matter more than the method:
+
+- **The correction is only as good as its two models.** In simulation, with a wrong model for who was treated (and a right one for the outcome), the average stayed unbiased but false segments rose to 15%. With both models wrong the bias returned.
+- **Nothing corrects for a cause that is not in the data.** If a salesperson chose whom to contact by something you did not record, no setting here removes that bias. Run a randomised holdout.
 
 ## Next steps and references
 

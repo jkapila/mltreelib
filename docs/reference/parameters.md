@@ -81,11 +81,29 @@ Replaces heuristic gain thresholds with formal statistical hypothesis testing (a
 
 | Parameter | Type | Default | Options | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **`split_test`** | `str` | `"none"` | `"none"`, `"f_test"`, `"permutation"` | Formal statistical test evaluated on prospective splits. Halts recursion when null hypothesis of independence cannot be rejected. |
+| **`split_test`** | `str` | `"none"`; `"effect"` for `gain="causal"` | `"none"`, `"effect"`, `"chow"`, `"mob"`, `"ctree"` | A test a split must pass, otherwise the node becomes a leaf. `"effect"` tests the difference in treatment effect between the children and needs `gain="causal"`. `"chow"`, `"mob"` and `"ctree"` test the outcome and raise for causal trees. |
 | **`split_alpha`** | `float` | `0.05` | `(0.0, 1.0)` | Significance level threshold ($p < \alpha$) required to accept a split candidate. |
 | **`bonferroni`** | `bool` | `False` | `True`, `False` | Applies Bonferroni multiplicity correction ($p < \alpha / P$) adjusting for the number of tested feature candidates. Eliminates selection bias toward high-cardinality features. |
 | **`preselect`** | `str` | `"none"` | `"none"`, `"variance"`, `"correlation"` | Heuristic screening step executed before split scans to discard uninformative columns. |
 | **`min_relevance`** | `float \| None` | `None` | `[0.0, 1.0]` | Minimum correlation/mutual information required to include a feature in split search. |
+
+### Uplift trees (`gain="causal"`)
+
+With `gain="causal"` some defaults differ from other trees. A setting you pass always wins, and `config()` shows the values in use. A saved model keeps the settings it was fitted with.
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `split_test` | `"effect"` | Welch z of the difference between the children's effects, corrected for the number of cut points searched and for the number of columns, at `split_alpha`. `"none"` turns the test off. |
+| `leaf` | `"mean"` | Treated mean minus control mean. |
+| `prune` | `"none"` | The test is the stopping rule. The default `cp_alpha` would remove most splits of a two-valued outcome. |
+| `honesty` | `False` | `True` gives each leaf a 95% interval and costs power. |
+| `min_arm_rows` | `20` | Least treated rows and least control rows in each child. |
+| `min_arm_events` | `5` | For a two-valued outcome, least rows of each value in each arm of each child. |
+| `correction` | `"none"` | `"doubly_robust"`: cross-fitted augmented inverse-probability scores, for treatment that was not given at random. Needs average leaves. |
+| `overlap_limits` | `(0.05, 0.95)` | With the correction, rows whose treatment probability is outside are left out of the effect estimate, and counted in a warning. |
+| `propensity` (argument of `fit`) | `None` | Known treatment probability per row; implies the correction. |
+
+A causal fit warns with `UpliftWarning`, once per kind: leaves with few treated or control rows or events; treatment related to the columns (a logistic model on all columns, or a cut of one column, each at level 0.01); no reliable difference in effect found; rows outside the overlap limits. `retrain` is not currently implemented for causal trees.
 
 ---
 
