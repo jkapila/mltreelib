@@ -132,3 +132,6 @@
 - id: tune-knn-leaves
   script: benchmarks/hpo/tune_knn_leaves.py
   publish: false
+- id: uplift-designs
+  script: benchmarks/suites/uplift_designs.py
+  publish: false
