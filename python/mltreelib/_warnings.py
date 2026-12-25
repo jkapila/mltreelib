@@ -17,6 +17,11 @@ class LeafFallbackWarning(UserWarning):
     """A leaf could not train its model and predicts a constant; ``fit`` says why."""
 
 
+class UpliftWarning(UserWarning):
+    """A causal fit whose effects need care: thin leaves, non-random treatment,
+    no reliable difference, or rows left out of the effect."""
+
+
 class UnstableAPIWarning(UserWarning):
     """An experimental method whose results can be wrong."""
 
@@ -30,4 +35,4 @@ def quiet_predict(model, rows, **kwargs):
         return model.predict(rows, **kwargs)
 
 
-__all__ = ["LeafDataWarning", "LeafExtrapolationWarning", "LeafFallbackWarning", "UnstableAPIWarning"]
+__all__ = ["LeafDataWarning", "LeafExtrapolationWarning", "LeafFallbackWarning", "UnstableAPIWarning", "UpliftWarning"]

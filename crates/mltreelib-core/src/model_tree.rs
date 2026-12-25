@@ -82,6 +82,18 @@ pub enum ModelTask {
 
 /// Final leaves only: a linear model the solver could not finish is dropped,
 /// so the leaf predicts its constant, and every constant leaf says why.
+fn is_zero(v: &usize) -> bool {
+    *v == 0
+}
+
+fn default_overlap() -> [f64; 2] {
+    [0.05, 0.95]
+}
+
+fn is_default_overlap(v: &[f64; 2]) -> bool {
+    *v == default_overlap()
+}
+
 fn settle_constant_leaves(nodes: &mut [Node], params: &ModelTreeParams) {
     use crate::node_stats::ConstantReason;
     use crate::leaf::LeafSolverDiagnostic as Diagnostic;
@@ -261,6 +273,28 @@ pub struct ModelTreeParams {
     pub prune: PruneCost,
     /// Split significance gate (statistical stopping) — see [`SplitTest`].
     pub split_test: SplitTest,
+    /// Causal trees: fewest treated and fewest control rows in a child (0 = one).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub min_arm_rows: usize,
+    /// Causal trees, 0/1 outcome: fewest events and non-events per arm in a child.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub min_arm_events: usize,
+    /// Causal trees: correct the effect for treatment that was not random
+    /// (cross-fitted doubly robust scores).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub doubly_robust: bool,
+    /// Known treatment probability per row; implies the correction.
+    #[serde(skip)]
+    pub propensity: Option<Vec<f64>>,
+    /// Treatment probabilities outside these limits are left out of the effect.
+    #[serde(default = "default_overlap", skip_serializing_if = "is_default_overlap")]
+    pub overlap_limits: [f64; 2],
+    /// Doubly robust score per training row (NaN = outside the limits).
+    #[serde(skip)]
+    pub effect_scores: Option<Vec<f64>>,
+    /// The larger value of a two-valued outcome (causal event floor).
+    #[serde(skip)]
+    pub effect_event: Option<f64>,
     /// Significance level for `split_test` (right-tail p threshold).
     #[serde(with = "crate::persistence::float")]
     pub split_alpha: f64,
@@ -522,6 +556,13 @@ impl Default for ModelTreeParams {
             seed: 42,
             prune: PruneCost::Cp,
             split_test: SplitTest::None,
+            min_arm_rows: 0,
+            min_arm_events: 0,
+            doubly_robust: false,
+            propensity: None,
+            overlap_limits: default_overlap(),
+            effect_scores: None,
+            effect_event: None,
             split_alpha: 0.05,
             bonferroni: false,
             split_cols: None,
@@ -669,8 +710,11 @@ pub struct NodeProfile {
     pub scan_ns: u64,
     #[serde(skip_serializing, default)]
     pub leaf_ns: u64,
-    /// Chow gate result on the node's chosen split (`split_test=Chow`).
+    /// Gate result on the node's chosen split (`split_test`).
     pub gate: Option<GateNote>,
+    /// Causal scans: what each column searched.
+    #[serde(skip)]
+    pub(crate) searched: Vec<crate::uplift::Searched>,
 }
 
 /// Timing totals per depth level.
@@ -737,6 +781,9 @@ pub struct ModelTree {
     /// What each leaf normally sees (absent in older snapshots).
     #[serde(default)]
     pub(crate) data_profile: Option<crate::datacheck::DataProfile>,
+    /// Causal trees: what the report and warnings need.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uplift: Option<crate::uplift::UpliftInfo>,
 }
 
 impl ModelTree {
@@ -813,7 +860,11 @@ impl ModelTree {
             params.group_l2,
         )?;
         LeafControl::from(&params).validate_design(0)?;
+        params.check_uplift()?;
         let n_all = y.len();
+        if params.propensity.as_ref().is_some_and(|p| p.len() != n_all || p.iter().any(|v| !(0.0..=1.0).contains(v))) {
+            return Err("propensity needs one probability in [0, 1] per row".to_string());
+        }
         if x.len() != n_all || w.len() != n_all {
             return Err("x, y and w length mismatch".to_string());
         }
@@ -1035,6 +1086,9 @@ impl ModelTree {
                         .collect(),
                 );
             }
+            if let Some(ref p) = params.propensity {
+                params.propensity = Some(kept_rows.iter().filter_map(|&r| p.get(r).copied()).collect());
+            }
             if let Some(ref ev) = params.events {
                 params.events = Some(
                     kept_rows
@@ -1050,6 +1104,24 @@ impl ModelTree {
                         .filter_map(|&r| tv.get(r).cloned())
                         .collect(),
                 );
+            }
+        }
+
+        if matches!(params.gain, GainFn::Causal) {
+            if let Some(treat) = &params.treatments {
+                if treat.len() != yv.len() {
+                    return Err("treatment needs one value per row".to_string());
+                }
+                let treated = treat.iter().filter(|&&t| t > 0.0).count();
+                if treated == 0 || treated == treat.len() {
+                    return Err("gain='causal' needs both treated and control rows".to_string());
+                }
+                let lo = yv.iter().copied().fold(f64::INFINITY, f64::min);
+                let hi = yv.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+                params.effect_event = (hi > lo && yv.iter().all(|&v| v == lo || v == hi)).then_some(hi);
+                if params.doubly_robust || params.propensity.is_some() {
+                    params.effect_scores = Some(crate::uplift::scores(&cols, &yv, &wv, treat, &params)?);
+                }
             }
         }
 
@@ -1369,9 +1441,11 @@ impl ModelTree {
             training_memory: None,
             col_ranges: column_ranges(&cols, &wv, 0..yv.len(), 0..d),
             data_profile: None,
+            uplift: None,
         };
         tree.assign_leaf_ids();
         tree.record_data_profile(&cols, &wv);
+        tree.uplift = crate::uplift::describe(&tree, &cols, &yv, &wv);
 
         let n_train = yv.len();
         let mut col_stds = vec![1.0; d];
@@ -1484,6 +1558,9 @@ impl ModelTree {
         w: &[f64],
         control: LeafControl,
     ) -> Result<(), String> {
+        if matches!(self.params.gain, GainFn::Causal) {
+            return Err("retrain is not currently implemented for causal trees: it would reuse the fit's treatment column; fit a new model".into());
+        }
         crate::solver::check_group_solver(
             control.solver,
             control.groups.as_deref(),
@@ -3451,25 +3528,13 @@ impl ModelTree {
                 }
 
                 if let Some(c) = &leaf_model.causal {
-                    let n_est = c.n_treated + c.n_control;
-                    let estimation_mode = if self.params.honesty {
-                        format!(
-                            "honest estimation sample (honesty_fraction={:.2}, structure_n={}, est_n={}; falls back to structure sample if estimation leaf has < min_rows={})",
-                            self.params.honesty_fraction, n_rows, n_est, self.params.min_rows
-                        )
-                    } else {
-                        "adaptive (same sample used for splitting and estimation)".to_string()
-                    };
-                    let se_line = if let Some(se) = c.tau_se {
-                        let lo = c.tau - 1.96 * se;
-                        let hi = c.tau + 1.96 * se;
-                        format!("tau_se={:.4} (Neyman weighted 95% CI [{:.4}, {:.4}])", se, lo, hi)
-                    } else {
-                        "tau_se=unavailable (requires >= 2 treated and >= 2 control observations)".to_string()
-                    };
+                    let se = c.tau_se.map_or_else(|| "unavailable".to_string(), |v| format!("{v:.4}"));
+                    let interval = c
+                        .interval()
+                        .map_or_else(String::new, |(lo, hi)| format!(", 95% interval [{lo:.4}, {hi:.4}]"));
                     let mut out = format!(
-                        "{bar}\n{title}\n{sub}\nCausal leaf model (n_est={}, n_treated={}, n_control={}, w_treated={:.2}, w_control={:.2})\nEstimation: {}\nMarginal (unadjusted) ATE: mean_treated={:.4}, mean_control={:.4}, tau={:.4}, {}\n",
-                        n_est, c.n_treated, c.n_control, c.w_treated, c.w_control, estimation_mode, c.mean_treated, c.mean_control, c.tau, se_line
+                        "{bar}\n{title}\n{sub}\nCausal leaf model\n  treated rows {}, control rows {} (leaf rows {})\n  mean_treated={:.4}, mean_control={:.4}\n  effect: tau={:.4}, standard error={se}{interval}\n  {}\n",
+                        c.n_treated, c.n_control, n_rows, c.mean_treated, c.mean_control, c.tau, self.effect_note(c)
                     );
                     if let Some(lm) = &c.tau_linear {
                         out.push_str(&format!("\nCATE linear model tau(x) = {:.4} + X * gamma (per-term SEs omitted for two-arm difference):\n", lm.intercept));
@@ -4005,6 +4070,10 @@ impl ModelTree {
         cfg.insert("split_test".to_string(), format!("{:?}", self.params.split_test));
         cfg.insert("split_alpha".to_string(), format!("{}", self.params.split_alpha));
         cfg.insert("bonferroni".to_string(), format!("{}", self.params.bonferroni));
+        if matches!(self.params.gain, GainFn::Causal) {
+            cfg.insert("min_arm_rows".to_string(), self.params.min_arm_rows.to_string());
+            cfg.insert("min_arm_events".to_string(), self.params.min_arm_events.to_string());
+        }
         cfg.insert("alpha".to_string(), format!("{}", self.params.alpha));
         cfg.insert("imbalance_penalty".to_string(), format!("{}", self.params.imbalance_penalty));
         cfg.insert("maxsurrogate".to_string(), self.params.maxsurrogate.to_string());
@@ -4078,6 +4147,7 @@ impl ModelTree {
             None
         } else { Some(linear_leaves.values().all(|s| s.as_ref().unwrap().converged)) };
         let mut warnings = self.categorical_leaf_warnings();
+        warnings.extend(crate::uplift::uplift_warnings(self));
         for (idx, ok) in self.reachable().into_iter().enumerate() {
             if !ok {
                 continue;
@@ -4162,6 +4232,52 @@ impl ModelTree {
             },
             None,
         )
+    }
+
+    /// How a leaf's effect and standard error were computed, and why it has no interval.
+    fn effect_note(&self, c: &crate::node_stats::CausalStats) -> String {
+        let weighted = self.uplift.as_ref().is_some_and(|u| u.weighted);
+        let corrected = self.uplift.as_ref().is_some_and(|u| u.dropped.is_some());
+        let error = match (corrected, weighted) {
+            (true, _) => "standard error of the mean doubly robust score (weighted sandwich)",
+            (false, true) => "standard error: weighted sandwich, unequal variances",
+            (false, false) => "standard error: unequal variances (Welch)",
+        };
+        let linear = if c.tau_linear.is_some() {
+            "; it belongs to the leaf's average effect, not to a row's prediction"
+        } else {
+            ""
+        };
+        let interval = if c.honest {
+            "interval: Welch t, from rows that did not choose the splits"
+        } else if self.params.honesty {
+            "no interval: this leaf had too few estimation rows, so the rows that chose the split estimate it"
+        } else {
+            "no interval: the same rows chose the split and estimate it; honesty=True gives one"
+        };
+        format!("{error}{linear}\n  {interval}")
+    }
+
+    /// Leaf effects of a causal tree, printed under the tree.
+    pub(crate) fn effect_table(&self) -> String {
+        let mut out = String::new();
+        let mut note = None;
+        for (leaf, _, id, _) in self.leaf_entries() {
+            let Some(c) = &leaf.causal else { continue };
+            let se = c.tau_se.map_or_else(|| "n/a".to_string(), |v| format!("{v:.4}"));
+            let interval = c.interval().map_or_else(String::new, |(lo, hi)| format!("  [{lo:.4}, {hi:.4}]"));
+            out.push_str(&format!(
+                "  leaf {id}: treated {}, control {}, effect {:.4}, se {se}{interval}\n",
+                c.n_treated, c.n_control, c.tau
+            ));
+            if note.is_none() || !c.honest {
+                note = Some(self.effect_note(c));
+            }
+        }
+        match note {
+            Some(note) => format!("\nLeaf effects:\n{out}  {note}\n"),
+            None => out,
+        }
     }
 
     /// Print comprehensive summary of the tree structure and all leaf models.
@@ -4315,6 +4431,17 @@ impl<'a> Grower<'a> {
         }
     }
 
+    /// The leaf of a node: fitted on the estimation rows where they can support it.
+    fn grow_leaf(&self, rows: &[usize], est: &[usize], path: &[usize]) -> LeafModel {
+        let used = self.leaf_rows(rows, est);
+        let honest = self.params.honesty && std::ptr::eq(used, est);
+        let mut leaf = self.make_leaf(used, path);
+        if let Some(c) = &mut leaf.causal {
+            c.honest = honest;
+        }
+        leaf
+    }
+
     /// Iterative tree growth via an explicit work stack and bottom-up post-order pruning.
     fn grow_iterative(
         &mut self,
@@ -4417,6 +4544,16 @@ impl<'a> Grower<'a> {
                             }
                         }
                     }
+                    if self.params.split_test == SplitTest::Effect {
+                        if let Some((_, lrows, rrows)) = &best {
+                            let gate = self.effect_gate(&rows, lrows, rrows, &prof);
+                            let passed = gate.passed;
+                            prof.gate = Some(gate);
+                            if !passed {
+                                best = None;
+                            }
+                        }
+                    }
                     // Purity gate (default off): a node whose target variation is at
                     // most `purity_gate` has no signal left — it stays a leaf.
                     if let Some(t) = self.params.purity_gate {
@@ -4467,7 +4604,8 @@ impl<'a> Grower<'a> {
                         );
                         if let Some(g) = &prof.gate {
                             line.push_str(&format!(
-                                " chow_f={:.4} chow_p={:.4} chow_alpha={:.4} chow={}",
+                                " {0}_stat={1:.4} {0}_p={2:.4} {0}_alpha={3:.4} {0}={4}",
+                                g.test_name,
                                 g.f,
                                 g.p,
                                 g.alpha,
@@ -4480,7 +4618,7 @@ impl<'a> Grower<'a> {
                     match best {
                         None => {
                             let t = Instant::now();
-                            let mut leaf = self.make_leaf(self.leaf_rows(&rows, &est), &path);
+                            let mut leaf = self.grow_leaf(&rows, &est, &path);
                             self.log_leaf_notes(&leaf, rows.len());
                             if self.params.shrinkage > 0.0 {
                                 if let Some(p_mean) = parent_mean {
@@ -4527,8 +4665,8 @@ impl<'a> Grower<'a> {
                                 "max_depth"
                             } else if rows.len() < self.params.minsplit.unwrap_or(2 * self.params.min_rows) {
                                 "min_rows"
-                            } else if prof.gate.as_ref().map(|g| !g.passed).unwrap_or(false) {
-                                "chow_gate"
+                            } else if let Some(g) = prof.gate.as_ref().filter(|g| !g.passed) {
+                                if g.test_name == "effect" { "effect_gate" } else { "chow_gate" }
                             } else {
                                 "purity_or_no_gain"
                             };
@@ -4698,7 +4836,7 @@ impl<'a> Grower<'a> {
                         let sub_c = self.costs[l] + self.costs[r] + split_bit;
                         if leaf_c <= sub_c {
                             let t = Instant::now();
-                            let leaf = self.make_leaf(self.leaf_rows(&rows, &est), &path);
+                            let leaf = self.grow_leaf(&rows, &est, &path);
                             self.log_leaf_notes(&leaf, rows.len());
                             prof.leaf_ns += t.elapsed().as_nanos() as u64;
                             self.profiles.push(prof);

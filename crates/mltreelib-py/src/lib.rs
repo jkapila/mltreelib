@@ -3352,6 +3352,8 @@ impl PyLeafControl {
                 },
                 events,
                 treatments,
+                effect_scores: None,
+                effect_event: None,
                 n_classes,
                 mars_degree,
                 mars_terms,
@@ -4028,8 +4030,16 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
             SplitTest::Chow => "chow",
             SplitTest::Mob => "mob",
             SplitTest::Ctree => "ctree",
+            SplitTest::Effect => "effect",
         },
     )?;
+    if matches!(p.gain, GainFn::Causal) {
+        d.set_item("min_arm_rows", p.min_arm_rows)?;
+        d.set_item("min_arm_events", p.min_arm_events)?;
+        let corrected = p.doubly_robust || p.propensity.is_some();
+        d.set_item("correction", if corrected { "doubly_robust" } else { "none" })?;
+        d.set_item("overlap_limits", (p.overlap_limits[0], p.overlap_limits[1]))?;
+    }
     d.set_item("split_alpha", p.split_alpha)?;
     d.set_item("bonferroni", p.bonferroni)?;
     d.set_item("min_relevance", p.min_relevance)?;
@@ -4192,6 +4202,9 @@ pub struct PyModelTree {
     data_check_noted: bool,
     /// Levels of the current call that training never had.
     new_levels: Vec<(usize, usize, String)>,
+    /// Options the caller set; causal defaults fill the others at fit. `None` =
+    /// keep the parameters as they are (a loaded model).
+    explicit: Option<Vec<String>>,
 }
 
 /// `ModelForest` reuses `fit` and `predict` for their input boundary: with
@@ -4393,6 +4406,7 @@ impl PyModelTree {
             hand_off: None,
             data_check_noted: false,
             new_levels: Vec::new(),
+            explicit: None,
         }
     }
 
@@ -4869,17 +4883,35 @@ impl PyModelTree {
         kwargs: Option<&Bound<'_, PyDict>>,
     ) -> PyResult<Py<Self>> {
         let factory = py.get_type::<Self>().getattr("_from_flat")?;
-        if kwargs.is_none() {
-            return Ok(factory.call1(args)?.cast_into::<Self>()?.unbind());
-        }
-        let options = py
+        // Names the caller set; positional arguments follow the signature's order.
+        let mut explicit: Vec<String> = py
             .import("mltreelib._controls")?
-            .getattr("_normalize_model_options")?
-            .call1((&factory, args, kwargs))?;
-        Ok(factory
-            .call(args, Some(options.cast::<PyDict>()?))?
-            .cast_into::<Self>()?
-            .unbind())
+            .getattr("_positional_names")?
+            .call1((&factory, args.len()))?
+            .extract()?;
+        let model = if let Some(kwargs) = kwargs {
+            let options = py
+                .import("mltreelib._controls")?
+                .getattr("_normalize_model_options")?
+                .call1((&factory, args, kwargs))?;
+            let options = options.cast::<PyDict>()?;
+            for (name, value) in options.iter() {
+                if !value.is_none() {
+                    explicit.push(name.extract()?);
+                }
+            }
+            factory.call(args, Some(options))?
+        } else {
+            factory.call1(args)?
+        };
+        let model = model.cast_into::<Self>()?.unbind();
+        {
+            let mut inner = model.borrow_mut(py);
+            let set: Vec<&str> = explicit.iter().map(String::as_str).collect();
+            inner.params.apply_causal_defaults(&set);
+            inner.explicit = Some(explicit);
+        }
+        Ok(model)
     }
 
     #[staticmethod]
@@ -4902,6 +4934,7 @@ impl PyModelTree {
         honesty = false, honesty_fraction = 0.5,
         maxsurrogate = 0,
         split_test = "none", split_alpha = 0.05, bonferroni = false,
+        min_arm_rows = None, min_arm_events = None, correction = None, overlap_limits = None,
         preselect = "none", min_relevance = None,
         verbose = 0, task = "auto", leaf_family = None, leaf_solver = None, split_eval = "fast",
         presort = false, events = None, treatments = None, train_groups = true, train_ids = false, n_classes = None,
@@ -4970,6 +5003,10 @@ impl PyModelTree {
         split_test: &str,
         split_alpha: f64,
         bonferroni: bool,
+        min_arm_rows: Option<usize>,
+        min_arm_events: Option<usize>,
+        correction: Option<&str>,
+        overlap_limits: Option<(f64, f64)>,
         preselect: &str,
         min_relevance: Option<f64>,
         verbose: u8,
@@ -5284,9 +5321,10 @@ impl PyModelTree {
             "chow" => SplitTest::Chow,
             "mob" => SplitTest::Mob,
             "ctree" => SplitTest::Ctree,
+            "effect" => SplitTest::Effect,
             other => {
                 return Err(PyValueError::new_err(format!(
-                    "split_test must be 'none', 'chow', 'mob' or 'ctree', got {other}"
+                    "split_test must be 'none', 'effect', 'chow', 'mob' or 'ctree', got {other}"
                 )))
             }
         };
@@ -5295,6 +5333,15 @@ impl PyModelTree {
                 "split_alpha must be in [0, 1], got {split_alpha}"
             )));
         }
+        let doubly_robust = match correction {
+            None | Some("none") => false,
+            Some("doubly_robust") => true,
+            Some(other) => {
+                return Err(PyValueError::new_err(format!(
+                    "correction must be 'none' or 'doubly_robust', got {other}"
+                )))
+            }
+        };
         let preselect = match preselect {
             "none" => mltreelib_core::preselect::Preselect::None,
             "winnow" => mltreelib_core::preselect::Preselect::Winnow,
@@ -5356,6 +5403,13 @@ impl PyModelTree {
             prune: prune_cost,
             split_test: split_gate,
             split_alpha,
+            min_arm_rows: min_arm_rows.unwrap_or(0),
+            min_arm_events: min_arm_events.unwrap_or(0),
+            doubly_robust,
+            propensity: None,
+            effect_scores: None,
+            effect_event: None,
+            overlap_limits: overlap_limits.map_or(ModelTreeParams::default().overlap_limits, |(a, b)| [a, b]),
             bonferroni,
             split_cols,
             honesty,
@@ -5472,6 +5526,7 @@ impl PyModelTree {
             hand_off: None,
             data_check_noted: false,
             new_levels: Vec::new(),
+            explicit: None,
         })
     }
 
@@ -5493,7 +5548,7 @@ impl PyModelTree {
     ///        partitions levels, no encoding).
     ///
     /// Returns: the fitted model.
-    #[pyo3(signature = (x, y = None, w = None, dtypes = None, control = None, id_col = None, group_col = None, col_names = None, event = None, treatment = None, n_classes = None, sample_weight = None, row_weights = None, col_weights = None, feature_weights = None, train_groups = None, train_ids = None, fairness_penalty = None, protected_col = None, protected_attribute = None, fairness_metric = None, sporf_d = None, sporf_projections = None, extratrees = None, ebm_fast = None, y_missing = "warn"))]
+    #[pyo3(signature = (x, y = None, w = None, dtypes = None, control = None, id_col = None, group_col = None, col_names = None, event = None, treatment = None, n_classes = None, sample_weight = None, row_weights = None, col_weights = None, feature_weights = None, train_groups = None, train_ids = None, fairness_penalty = None, protected_col = None, protected_attribute = None, fairness_metric = None, sporf_d = None, sporf_projections = None, extratrees = None, ebm_fast = None, y_missing = "warn", propensity = None))]
     fn fit<'py>(
         mut slf: PyRefMut<'py, Self>,
         x: Bound<'_, PyAny>,
@@ -5522,6 +5577,7 @@ impl PyModelTree {
         extratrees: Option<bool>,
         ebm_fast: Option<bool>,
         y_missing: &str,
+        propensity: Option<Vec<f64>>,
     ) -> PyResult<PyRefMut<'py, Self>> {
         if !matches!(y_missing, "warn" | "error") {
             return Err(PyValueError::new_err(format!(
@@ -5870,6 +5926,8 @@ impl PyModelTree {
         if let Some(nc) = n_classes {
             fit_params.n_classes = Some(nc);
         }
+        fit_params.propensity = propensity;
+        let control_given = control.is_some();
         if let Some(ctrl_obj) = control {
             let ctrl = extract_leaf_control(
                 ctrl_obj.py(),
@@ -5917,6 +5975,13 @@ impl PyModelTree {
                 d
             )));
         }
+        if let Some(explicit) = &slf.explicit {
+            let mut set: Vec<&str> = explicit.iter().map(String::as_str).collect();
+            if control_given {
+                set.push("control");
+            }
+            fit_params.apply_causal_defaults(&set);
+        }
         let weights = effective_w.unwrap_or_else(|| vec![1.0; x.len()]);
         if slf.hand_off.is_some() {
             slf.hand_off = Some(HandOff::Fit(Box::new(Prepared {
@@ -5940,6 +6005,9 @@ impl PyModelTree {
         tree.class_values = typed_class_values;
         warn_categorical_leaves(slf.py(), &tree)?;
         warn_constant_leaves(slf.py(), &[&tree])?;
+        for message in mltreelib_core::uplift::uplift_warnings(&tree) {
+            emit_warning(slf.py(), "UpliftWarning", message)?;
+        }
         if tree.params.data_check != mltreelib_core::datacheck::DataCheck::Off {
             datacheck::report_fit(slf.py(), &tree, &fit_vocabs, x.len(), &tree.data_records(&x, false), tree.data_patterns())?;
         }
@@ -6997,6 +7065,16 @@ impl PyModelTree {
             };
             d.set_item("fit_summary", fit)?;
             d.set_item("family_fit", family_fit(py, leaf.linear.as_ref())?)?;
+            if let Some(c) = &leaf.causal {
+                d.set_item("n_treated", c.n_treated)?;
+                d.set_item("n_control", c.n_control)?;
+                d.set_item("mean_treated", c.mean_treated)?;
+                d.set_item("mean_control", c.mean_control)?;
+                d.set_item("effect", c.tau)?;
+                d.set_item("effect_se", c.tau_se)?;
+                d.set_item("effect_ci", c.interval())?;
+                d.set_item("honest", c.honest)?;
+            }
             d.set_item("response_constant", leaf.center.unwrap_or(leaf.stats.mean))?;
             d.set_item("n", n)?;
             let st = &leaf.stats;

@@ -512,6 +512,10 @@ pub struct LeafControl {
     pub events: Option<Vec<f64>>,
     /// Optional treatment indicators (1=treated, 0=control) for causal / uplift leaves.
     pub treatments: Option<Vec<f64>>,
+    /// Doubly robust score per row (causal correction).
+    pub effect_scores: Option<Vec<f64>>,
+    /// The larger value of a two-valued outcome.
+    pub effect_event: Option<f64>,
     /// Number of distinct classes for softmax targets.
     pub n_classes: Option<usize>,
     /// Maximum degree of interaction for MARS leaves (default 1).
@@ -594,6 +598,8 @@ impl Default for LeafControl {
             extra: std::collections::HashMap::new(),
             events: None,
             treatments: None,
+            effect_scores: None,
+            effect_event: None,
             n_classes: None,
             mars_degree: 1,
             mars_terms: 10,
@@ -686,6 +692,8 @@ impl From<&crate::model_tree::ModelTreeParams> for LeafControl {
             extra,
             events: p.events.clone(),
             treatments: p.treatments.clone(),
+            effect_scores: p.effect_scores.clone(),
+            effect_event: p.effect_event,
             n_classes: p.n_classes,
             mars_degree: p.mars_degree,
             mars_terms: p.mars_terms,
@@ -1213,75 +1221,22 @@ pub(crate) fn fit_leaf_model_unchecked(
         LeafStats::from_rows(y, w, rows)
     };
     let causal = if let Some(treat) = control.treatments.as_ref() {
-        let mut n_treated = 0usize;
-        let mut n_control = 0usize;
-        let mut w_treated = 0.0;
-        let mut w_control = 0.0;
-        let mut swy_treated = 0.0;
-        let mut swy_control = 0.0;
-        for &r in rows {
-            let wt = w[r];
-            if wt <= 0.0 {
-                continue;
-            }
-            let t = treat.get(r).copied().unwrap_or(0.0);
-            let y_val = y[r];
-            if t > 0.0 {
-                n_treated += 1;
-                w_treated += wt;
-                swy_treated += wt * y_val;
-            } else {
-                n_control += 1;
-                w_control += wt;
-                swy_control += wt * y_val;
-            }
-        }
-        let mean_treated = if w_treated > 0.0 {
-            swy_treated / w_treated
-        } else {
-            0.0
-        };
-        let mean_control = if w_control > 0.0 {
-            swy_control / w_control
-        } else {
-            0.0
-        };
-        let tau = mean_treated - mean_control;
-        let tau_se = if n_treated >= 2 && n_control >= 2 && w_treated > 0.0 && w_control > 0.0 {
-            let mut w2_t = 0.0;
-            let mut w2_c = 0.0;
-            let mut ss_t = 0.0;
-            let mut ss_c = 0.0;
-            for &r in rows {
-                let wt = w[r];
-                if wt <= 0.0 {
-                    continue;
+        let e = crate::uplift::estimate(y, w, treat, control.effect_scores.as_deref(), rows);
+        let (tau, tau_se, tau_df) = (e.effect, e.se, e.df);
+        let (mean_treated, mean_control) = (e.mean_treated, e.mean_control);
+        let (n_treated, n_control, w_treated, w_control) = (e.n_treated, e.n_control, e.w_treated, e.w_control);
+        let few_events = control.effect_event.is_some_and(|hi| {
+            [true, false].iter().any(|&arm| {
+                let (mut ev, mut n) = (0usize, 0usize);
+                for &r in rows {
+                    if (treat.get(r).copied().unwrap_or(0.0) > 0.0) == arm {
+                        n += 1;
+                        ev += usize::from(y[r] == hi);
+                    }
                 }
-                let t = treat.get(r).copied().unwrap_or(0.0);
-                let y_val = y[r];
-                if t > 0.0 {
-                    w2_t += wt * wt;
-                    let d = y_val - mean_treated;
-                    ss_t += wt * d * d;
-                } else {
-                    w2_c += wt * wt;
-                    let d = y_val - mean_control;
-                    ss_c += wt * d * d;
-                }
-            }
-            let neff_t = if w2_t > 0.0 { (w_treated * w_treated) / w2_t } else { 0.0 };
-            let neff_c = if w2_c > 0.0 { (w_control * w_control) / w2_c } else { 0.0 };
-            if neff_t > 1.0 && neff_c > 1.0 {
-                let var_t = (ss_t / w_treated) * (neff_t / (neff_t - 1.0));
-                let var_c = (ss_c / w_control) * (neff_c / (neff_c - 1.0));
-                let se = (var_t / neff_t + var_c / neff_c).sqrt();
-                if se.is_finite() { Some(se) } else { None }
-            } else {
-                None
-            }
-        } else {
-            None
-        };
+                ev < crate::uplift::MIN_ARM_EVENTS || n - ev < crate::uplift::MIN_ARM_EVENTS
+            })
+        });
         let fit_causal_arm = |arm_rows: &[usize], arm_mean: f64| -> Option<LinearModel> {
             if arm_rows.is_empty() {
                 return None;
@@ -1409,6 +1364,9 @@ pub(crate) fn fit_leaf_model_unchecked(
             w_control,
             tau_linear,
             tau_se,
+            tau_df,
+            honest: false,
+            few_events,
         })
     } else {
         None
@@ -2600,7 +2558,12 @@ impl<'a> Grower<'a> {
     /// Rows a leaf model fits on: the honesty estimation rows when there
     /// are enough (`min_rows`), else the node's structure rows.
     pub(crate) fn leaf_rows<'b>(&self, rows: &'b [usize], est: &'b [usize]) -> &'b [usize] {
-        if self.params.honesty && est.len() >= self.params.min_rows {
+        // A causal leaf needs both arms in its estimation rows.
+        let arms = self.treatments.is_none_or(|t| {
+            let treated = est.iter().filter(|&&r| t[r] > 0.0).count();
+            treated >= 2 && est.len() - treated >= 2
+        });
+        if self.params.honesty && est.len() >= self.params.min_rows && arms {
             est
         } else {
             rows

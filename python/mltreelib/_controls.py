@@ -37,6 +37,10 @@ _GROWTH_FIELDS = frozenset(
         "split_test",
         "split_alpha",
         "bonferroni",
+        "min_arm_rows",
+        "min_arm_events",
+        "correction",
+        "overlap_limits",
         "preselect",
         "min_relevance",
         "split_eval",
@@ -144,6 +148,10 @@ class GrowthControl:
 @cache
 def _constructor_parameters(factory):
     return signature(factory).parameters
+
+
+def _positional_names(factory, count):
+    return list(_constructor_parameters(factory))[:count]
 
 
 def _normalize_model_options(factory, args, kwargs):
