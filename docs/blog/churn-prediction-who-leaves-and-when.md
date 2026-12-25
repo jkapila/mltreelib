@@ -259,7 +259,7 @@ The run has 2,993 training customers, of whom 82.5% churned within 90 days, and 
 
 Leaf 6 (9% churn risk) has almost no purchase still waiting at day 90 (0.01), while leaf 1 (96% risk) has 0.76. Frequent buyers contribute more rows, so they weigh more in a leaf's curve. Leaf 6 has 110 customers and 4,301 rows, and leaf 1 has 1,537 customers and 3,743 rows.
 
-The rows cover each customer's whole history, before and after the snapshot. The stage-1 features come from the 12 months before the snapshot, so they partly describe the same purchases. Read the curves as a description of each segment, not as a tested forecast from the snapshot day.
+The rows cover each customer's whole history, before and after the snapshot. Most stage-1 features come from the 365 days before the snapshot (`tenure_days` counts from the first purchase on record), and the stage-1 churn label comes from the purchases after it. Both sets of purchases are also among the stage-2 rows. Read the curves as a description of each segment, not as a tested forecast from the snapshot day.
 
 ## Which churn prediction model should you use?
 

@@ -283,9 +283,7 @@ Cause-specific Brier at horizons:
 
 The tree is grown for cause 1 only (`target_cause=1`), so the cause 2 curves come from the same leaves and are not tuned for cause 2.
 
-To fit each leaf's curve on all event rows of its customers, see [two stages with the full purchase data](../blog/churn-prediction-who-leaves-and-when.md#two-stages-with-the-full-purchase-data).
-
-**Two-stage workflow.** To get readable segments first and a survival curve per segment second, see the [two-stage survival script](https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py) (segments from `ClusterModel(kind="pct")` or a shallow `ModelTree`, then `ModelTree(leaf_family="survival", gain="logrank")` per segment).
+**Two-stage workflow.** To get readable segments first and a survival curve per segment second, see the [two-stage survival script](https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py) (segments from `ClusterModel(kind="pct")` or a shallow `ModelTree`, then `ModelTree(leaf_family="survival", gain="logrank")` per segment). To fit each leaf's curve on all event rows of its customers, see [two stages with the full purchase data](../blog/churn-prediction-who-leaves-and-when.md#two-stages-with-the-full-purchase-data).
 
 ## Honest Survival Partitioning (Research Track)
 
