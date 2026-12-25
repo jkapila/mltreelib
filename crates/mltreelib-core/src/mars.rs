@@ -345,7 +345,8 @@ impl MarsRegressor {
         let minspan = if self.params.minspan > 0 {
             self.params.minspan
         } else {
-            (1 + (n as f64).log10().round() as usize).max(2).min(n / 4).max(1)
+            // Total weight, not rows, so an integer weight equals a repeated row.
+            (1 + total_weight.log10().round() as usize).max(2).min(total_weight as usize / 4).max(1)
         };
         let endspan = if self.params.endspan > 0 {
             self.params.endspan
@@ -420,7 +421,12 @@ impl MarsRegressor {
                     }
 
                     // Extract and sort unique values for predictor j
-                    let mut col_vals: Vec<f64> = x.iter().map(|r| r[j]).collect();
+                    let mut col_vals: Vec<f64> = x
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, _)| weights.is_none_or(|w| w[*i] > 0.0))
+                        .map(|(_, r)| r[j])
+                        .collect();
                     col_vals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
                     col_vals.dedup();
 

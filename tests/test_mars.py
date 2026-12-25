@@ -45,8 +45,8 @@ def test_mars_regressor_2d_interaction():
 
 def test_mars_linpreds_and_sample_weights():
     # x0 is linear, x1 is hinged
-    x0 = np.linspace(0.0, 5.0, 30)
-    x1 = np.linspace(0.0, 5.0, 30)
+    x0 = np.linspace(0.0, 5.0, 31)  # 31 points, so the true knot 2.5 is in the data
+    x1 = np.linspace(0.0, 5.0, 31)
     X0, X1 = np.meshgrid(x0, x1)
     X = np.column_stack([X0.ravel(), X1.ravel()])
     y = 1.0 + 2.5 * X[:, 0] + 3.0 * np.maximum(0.0, X[:, 1] - 2.5)
@@ -68,6 +68,10 @@ def test_mars_linpreds_and_sample_weights():
 
     preds = reg.predict(X)
     np.testing.assert_allclose(preds, y, atol=1e-2)
+    # a zero weight removes the row: it supplies no knot either
+    without = MarsRegressor(degree=1, max_terms=10, linpreds=[0])
+    without.fit(X, y)
+    np.testing.assert_allclose(preds, without.predict(X), rtol=1e-10)
 
 
 def test_mars_glm_binomial_classification():
@@ -146,3 +150,18 @@ def test_mars_leaf_uses_a_column_with_few_distinct_values(levels):
     tree.fit(X.tolist(), y.tolist())
     # the noise has standard deviation 0.1; without the column the error is above 2
     assert np.sqrt(np.mean((np.array(tree.predict(X.tolist())) - y) ** 2)) < 0.15
+
+
+def test_mars_leaf_integer_weights_equal_repeated_rows():
+    rng = np.random.default_rng(3)
+    X = np.column_stack([rng.integers(0, 25, 100) / 25, rng.random(100)])
+    y = np.abs(X[:, 0] - 0.5) * 4 + X[:, 1] ** 2 + rng.normal(0, 0.1, 100)
+    w = 1 + np.arange(100) % 10
+
+    def predict(rows, target, weights=None):
+        tree = ModelTree(max_depth=0, leaf="mars")
+        tree.fit(rows.tolist(), target.tolist(), sample_weight=weights)
+        return tree.predict(X.tolist())
+
+    repeated = predict(np.repeat(X, w, axis=0), np.repeat(y, w))
+    np.testing.assert_allclose(predict(X, y, w.tolist()), repeated, rtol=1e-8)
