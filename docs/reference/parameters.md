@@ -31,9 +31,9 @@ Set the classification class count with `GrowthControl(n_classes=...)`. Existing
 | :--- | :--- | :--- | :--- | :--- |
 | **`max_depth`** | `int \| None` | `6` | Non-negative integer or `None` | Maximum tree depth. `0` creates a single leaf. `None` removes the depth limit. Other stopping rules still apply. |
 | **`max_leaf_nodes`** | `int \| None` | `None` | `[2, \infty)` | Maximum number of terminal leaf nodes. If set, growth follows best-first priority queue until leaf limit is reached. |
-| **`min_rows`** | `int` | `50` | `[1, \infty)` | Minimum number of samples required to form a terminal leaf (`minbucket` in R / `min_child_samples` in LightGBM). Prevents overfitting to tiny sub-populations. |
+| **`min_rows`** | `int` | `15` | `[1, \infty)` | Minimum rows in each child of a split (`minbucket` in R / `min_child_samples` in LightGBM), unless `minbucket` is set. `minprob` can raise the floor. |
 | **`minsplit`** | `int \| None` | `None` | `[2, \infty)` | Minimum number of samples required to attempt a split. If `None`, defaults to `2 * min_rows`. |
-| **`minprob`** | `float` | `0.02` | `(0.0, 0.5)` | Minimum fraction of training rows required in a terminal node ($N_{\text{leaf}} / N \ge \text{minprob}$). Safeguards against isolated slivers. |
+| **`minprob`** | `float` | `0.02` | `[0.0, 0.5)` | Minimum share of the rows in the node being split (not of the training rows) that each child must hold. The floor is the larger of `ceil(minprob × node rows)` and `minbucket`, or `min_rows` when `minbucket` is `None`. |
 | **`min_gain`** | `float` | `1e-9` | `[0.0, \infty)` | Minimum impurity reduction required to justify creating child nodes. Analogous to `min_split_gain` in LightGBM or `gamma` in XGBoost. |
 | **`task`** | `str` | `"auto"` | `"auto"`, `"regression"`, `"classification"` | Target handling policy. Classification preserves string, boolean and integer labels. Auto warns for small-cardinality integer targets and names the classification and Poisson alternatives. |
 
@@ -52,7 +52,7 @@ Governs candidate generation, feature subsampling, and candidate evaluations.
 | **`retained_split_paths`** | `list[str]` | fitted diagnostic | `"raw"`, `"histogram"`, `"categorical_partition"`, `"oblique"`, `"exhaustive"` | Paths represented by retained splits. This does not claim that unselected candidate scans ran. The configured `split_eval` remains separate. |
 | **`scan_paths`** | `list[str]` | fitted diagnostic | `"raw"`, `"histogram"`, `"categorical_partition"`, `"exhaustive"` | Column-scan paths executed, including rejected candidates. Oblique projections are reported through `retained_split_paths` when retained. |
 | **`realized_bin_counts`** | `list[int]` | fitted diagnostic | non-negative integers | Maximum non-empty numeric histogram-bin count observed per feature. Zero means raw or categorical scanning. Missing values count as a separate bin. |
-| **`split_precision`** | `int \| None` | `4` | `[1, 16]` | Decimal digit rounding applied to candidate thresholds. Rounds continuous splits (e.g. `3.1416` instead of `3.1415926535`) to prevent floating-point overfitting and improve explainability. |
+| **`split_precision`** | `float \| None` | `0.001` | `> 0` | Grid step for numeric split thresholds: candidates are rounded to multiples of this value. `None` scans the exact unique values. Integer columns ignore it. |
 | **`split_cols`** | `list[int] \| list[str] \| None` | `None` | Feature subset | Whitelist of features permitted to form splits. Useful when reserving specific features solely for leaf linear models. |
 | **`col_sample`** | `float \| None` | `None` | `(0.0, 1.0]` | Fraction of features randomly subsampled at each split decision (`colsample_bytree` in XGBoost / `mtry` ratio). Injects stochastic decorrelation across ensemble trees. It applies to the default, MOB and ctree split searches. `ModelForest(kind="rf")` sets it from `max_features`. |
 | **`col_weights`** | `list[float] \| None` | `None` | Non-negative weights | Prior weights determining the sampling probability of each feature during candidate selection. Higher weights bias search toward key business drivers. |
@@ -96,7 +96,7 @@ Native handling of categorical variables and directional domain knowledge.
 | Parameter | Type | Default | Options | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | **`cat_order`** | `str \| list \| None` | `None` | `"frequency_desc"` (same as `None`), `"target_mean"`, or a list of level codes | Order in which levels are scanned for a split. `"frequency_desc"` puts common levels first; `"target_mean"` orders by mean target. Ties go to the lower code. String levels are coded 0, 1, 2 in sorted name order. |
-| **`cat_search`** | `str` | `"cumulative"` | `"cumulative"`, `"exhaustive"` | Partition search algorithm across ordered levels. `"cumulative"` checks consecutive level subsets; `"exhaustive"` evaluates all partition subsets (small $K$ only). |
+| **`cat_search`** | `str` | `"cumulative"` | `"cumulative"`, `"single_vs_rest"`, `"both"` | Which partitions of the ordered levels are tried: consecutive subsets from the start of the order, each level against the rest, or both. |
 | **`monotone`** | `list[int] \| None` | `None` | `[-1, 0, +1]` | Monotonicity constraints per feature: `+1` forces non-decreasing target response, `-1` forces non-increasing, `0` unconstrained. |
 | **`tree_monotone`** | `list[int] \| None` | `None` | `[-1, 0, +1]` | Enforces monotonic split step direction across parent-child tree partitions. |
 | **`leaf_monotone`** | `list[int] \| None` | `None` | `[-1, 0, +1]` | Enforces non-negative/non-positive sign constraints on leaf GLM linear coefficients. |
