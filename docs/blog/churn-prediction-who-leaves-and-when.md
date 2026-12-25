@@ -21,6 +21,9 @@ The alternative here is two stages: a small risk tree, then one survival curve p
 
 Companion post: [Customer segmentation: which RFM segments hold up](segregate-first-two-stage-survival-trees.md) builds segments first and attaches the same kind of curves.
 
+!!! note "Numbers updated 2026-12-26: a split score was corrected"
+    The split score for columns with missing values was corrected. Some honesty rows moved by small amounts. The conclusions did not change.
+
 ## What do three separate churn classifiers get wrong?
 
 They can contradict each other, and they stop at day 90. Three classifiers give a probability at 30, 60 and 90 days, with no 180-day answer and no curve to score. For 18.4% of held-out customers (sd 7.6 points over seeds) the three probabilities do not rise with the horizon. A survival curve cannot do this by construction. Their ranking quality is on par with the alternatives: C-index 0.7354, against 0.7392 for a survival tree (Table 2).
@@ -90,11 +93,11 @@ No. It ties it on accuracy. Table 2 gives held-out results, mean +/- sd over 20 
 | B, honesty flag | 6.0 | 0.7306 +/- 0.0123 | 0.1152 +/- 0.0045 | 0.0234 | 0.0180 |
 | B, split sample | 6.0 | 0.7319 +/- 0.0146 | 0.1160 +/- 0.0048 | 0.0276 | 0.0207 |
 | A: four-class timing, no honesty | 7.8 | 0.7398 +/- 0.0128 | 0.1129 +/- 0.0046 | 0.0269 | 0.0210 |
-| A, honesty flag | 6.0 | 0.7356 +/- 0.0114 | 0.1147 +/- 0.0046 | 0.0228 | 0.0173 |
-| A, split sample | 5.9 | 0.7369 +/- 0.0146 | 0.1154 +/- 0.0046 | 0.0258 | 0.0210 |
+| A, honesty flag | 6.0 | 0.7351 +/- 0.0113 | 0.1148 +/- 0.0045 | 0.0219 | 0.0173 |
+| A, split sample | 5.9 | 0.7341 +/- 0.0172 | 0.1156 +/- 0.0046 | 0.0260 | 0.0212 |
 | A-ordinal: capped duration, no honesty | 7.5 | 0.7385 +/- 0.0129 | 0.1134 +/- 0.0044 | 0.0256 | 0.0214 |
-| A-ordinal, honesty flag | 5.5 | 0.7319 +/- 0.0108 | 0.1151 +/- 0.0047 | 0.0196 | 0.0174 |
-| A-ordinal, split sample | 5.8 | 0.7337 +/- 0.0153 | 0.1155 +/- 0.0048 | 0.0261 | 0.0196 |
+| A-ordinal, honesty flag | 5.5 | 0.7312 +/- 0.0109 | 0.1151 +/- 0.0046 | 0.0198 | 0.0179 |
+| A-ordinal, split sample | 5.8 | 0.7311 +/- 0.0147 | 0.1157 +/- 0.0046 | 0.0259 | 0.0194 |
 | Three classifiers (30/60/90) | 3 x 8 | 0.7354 +/- 0.0129 | n/a | 0.0252 | n/a |
 | Single-stage survival tree (log-rank) | n/a | 0.7392 +/- 0.0127 | 0.1133 +/- 0.0047 | 0.0245 | 0.0209 |
 | One Kaplan-Meier curve | n/a | 0.5000 +/- 0.0000 | 0.1557 +/- 0.0046 | 0.0100 | 0.0092 |
@@ -111,12 +114,12 @@ It adds at most a small calibration gain and costs ranking and Brier accuracy. H
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | B, flag | +0.0017 | 3/20 | -0.0018 | 11/20 | -0.0055 |
 | B, split | +0.0025 | 2/20 | +0.0024 | 8/20 | -0.0042 |
-| A, flag | +0.0018 | 2/20 | -0.0041 | 16/20 | -0.0042 |
-| A, split | +0.0025 | 1/20 | -0.0011 | 11/20 | -0.0030 |
-| A-ordinal, flag | +0.0017 | 4/20 | -0.0061 | 16/20 | -0.0066 |
-| A-ordinal, split | +0.0020 | 1/20 | +0.0005 | 9/20 | -0.0048 |
+| A, flag | +0.0019 | 2/20 | -0.0050 | 17/20 | -0.0047 |
+| A, split | +0.0027 | 1/20 | -0.0008 | 12/20 | -0.0057 |
+| A-ordinal, flag | +0.0017 | 4/20 | -0.0058 | 16/20 | -0.0073 |
+| A-ordinal, split | +0.0023 | 0/20 | +0.0003 | 9/20 | -0.0074 |
 
-Honesty worsens IBS by 0.0017 to 0.0025 (worse in 16 to 19 of 20 seeds in every case) and C-index by 0.003 to 0.007. Calibration at 90 days improves with the flag for the multiclass and ordinal trees (16 of 20 seeds, by 0.004 and 0.006) and is a coin flip for the binary tree (11 of 20). The split-sample version is no better than none on calibration (8 to 11 of 20), because its leaf curves rest on half the customers. Honest trees are also smaller, about 6 leaves against 7.6.
+Honesty worsens IBS by 0.0017 to 0.0027 (worse in 16 to 20 of 20 seeds in every case) and C-index by 0.004 to 0.007. Calibration at 90 days improves with the flag for the multiclass and ordinal trees (17 and 16 of 20 seeds, by 0.005 and 0.006) and is a coin flip for the binary tree (11 of 20). The split-sample version is no better than none on calibration (8 to 12 of 20), because its leaf curves rest on half the customers. Honest trees are also smaller, about 6 leaves against 7.6.
 
 In this data (about 3,000 training customers, strong signal) honesty is a small calibration gain at best, paid for in discrimination. It is not a win here. It does show why honest estimates exist: in seed 0, the honest leaf "active_days > 5 AND recency_days <= 43" had a stage-one churn estimate of 0.256 on the structure half, retrained survival says 0.384 churned by day 90, and held-out customers did 0.294. The structure-half estimate was optimistic; the estimation-half one was noisy.
 
@@ -140,6 +143,6 @@ In this data (about 3,000 training customers, strong signal) honesty is a small 
 uv run --with openpyxl --with matplotlib python examples/guides/churn_risk_timing.py
 ```
 
-The script downloads UCI Online Retail II once through `mltreelib.datasets.load_online_retail_ii` (rows returned unchanged, pinned SHA-256). Matplotlib only draws the figure. Cleaning, snapshot, features and the churn rule are in `examples/guides/retail_snapshot.py`, shared with the segmentation post (`examples/guides/two_stage_survival.py`). The unedited output is in `references/research/2026-12-02-churn-segmentation-experiments.md`. Source: [churn_risk_timing.py](https://github.com/jkapila/mltreelib/blob/main/examples/guides/churn_risk_timing.py).
+The script downloads UCI Online Retail II once through `mltreelib.datasets.load_online_retail_ii` (rows returned unchanged, pinned SHA-256). Matplotlib only draws the figure. Cleaning, snapshot, features and the churn rule are in `examples/guides/retail_snapshot.py`, shared with the segmentation post (`examples/guides/two_stage_survival.py`). The unedited output is in `references/research/2026-12-02-churn-segmentation-experiments.md`, from the first run, before the correction. Source: [churn_risk_timing.py](https://github.com/jkapila/mltreelib/blob/main/examples/guides/churn_risk_timing.py).
 
 Next: [Customer segmentation: which RFM segments hold up, and when do they churn](segregate-first-two-stage-survival-trees.md).
