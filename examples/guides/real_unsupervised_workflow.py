@@ -154,7 +154,7 @@ def main() -> None:
         train_count, test_start, test_count = 6000, 8000, args.rows or 600
         types = ["categorical", "categorical"] + ["numeric"] * 5
         models = [
-            (AnomalyTree, eif_options, {"col_names": features, "dtypes": types}),
+            (AnomalyTree, eif_options, {"col_names": features[2:]}),
             (
                 ClusterTree,
                 {"kind": "pct", "max_depth": 2, "min_rows": 100},
@@ -223,6 +223,10 @@ def main() -> None:
         assert all(sum(counts.values()) > 0 for counts in missing), (
             "Expected natural missing values in APS"
         )
+    # eif takes numeric columns only: drop the two text columns for it.
+    def skip(factory):
+        return 2 if factory is AnomalyTree and args.dataset == "bank" else 0
+
     binary = Path(_core.__file__)
     print(
         json.dumps(
@@ -258,8 +262,8 @@ def main() -> None:
                     run_model(
                         factory,
                         options,
-                        train,
-                        test,
+                        [row[skip(factory) :] for row in train],
+                        [row[skip(factory) :] for row in test],
                         kwargs,
                         labels,
                         args.reps,
