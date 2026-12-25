@@ -157,6 +157,39 @@ Ordered CatBoost Encodings: [0.528, 0.583, 0.639, 0.333, 0.292, 0.611]
 
 **Next:** summarize each column's type, missing count and spread, because the engine checks these same properties before tree growth and isolates constant features.
 
+### Category splits: order, rare levels and smoothing
+
+A category split sends a set of levels left and the rest right. The tree does not try every set: it lines the levels up (`cat_order`) and tries the sets along that line (`cat_search`). The default order is by frequency. `cat_order="target_mean"` orders by target, highest first, using a mean pulled toward the node mean:
+
+$$\text{score}(c) = \frac{\sum_{i \in c} w_i y_i + m\,\bar{y}_\text{node}}{\sum_{i \in c} w_i + m}, \qquad m = \texttt{cat\_smooth}$$
+
+$\bar{y}_\text{node}$ covers every row in the node, rows with a missing level included. Gains are computed from the plain sums; only the order is smoothed.
+
+A level with one or two rows and an extreme average should not decide a split: its average is mostly noise. `min_level_rows` keeps such a level out of the left side. Below, one shop has a single large sale:
+
+<!-- run -->
+```python
+from mltreelib import ModelTree
+
+x = [["airport"]] + [["city"]] * 20 + [["rural"]] * 20
+y = [100.0] + [60.0] * 20 + [10.0] * 20
+for floor in (0, 10):
+    tree = ModelTree(max_depth=1, min_rows=1, leaf="mean", cat_order="target_mean",
+                     cat_smooth=0, min_level_rows=floor,
+                     cat_search="single_vs_rest").fit(x, y, dtypes=["categorical"])
+    print(floor, tree.splits()[0]["levels"])
+```
+
+<!-- output -->
+```text
+0 ['airport']
+10 ['city']
+```
+
+`single_vs_rest` takes the first level in the order that splits, so it shows the order. With no minimum the one-row `airport` leads. With the minimum, `airport` goes right and still counts in the mean of that side. The values of 10 for both settings are LightGBM's defaults for the same purpose and were not tuned here; with the minimum on, smoothing rarely changes the tree.
+
+---
+
 ## 3. The Typed Ingestion Frame & Variance Decomposition
 
 At the Rust core level, datasets are ingested into a typed frame. The engine automatically tracks column data types, computes realized variance shares, and isolates zero-variance or constant features before tree growth.

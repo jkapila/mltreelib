@@ -54,7 +54,8 @@ string values and numeric level codes enter directly — identity, never order),
 NAs route as-is. Raw strings are ingested directly: the tree builds an internal
 identity dictionary on the fly without requiring an external encoder. Binary
 level partitions (`cat_search`) are built along `cat_order` (`"frequency_desc"`,
-`"target_mean"`, or custom); multiway partitions are reserved for a later build.
+`"target_mean"`, or custom; `min_level_rows` keeps rare levels out of the left
+side, see [parameters](parameters.md#5-categorical-handling-monotonicity-constraints)); multiway partitions are reserved for a later build.
 `gain` picks the split-quality function: built-ins scan on summary stats or
 deviance; a custom `gain_fn(left_y, right_y) -> float` receives lazy y-slices
 per candidate. Numeric columns scan candidates on the `split_precision` grid
@@ -62,8 +63,9 @@ per candidate. Numeric columns scan candidates on the `split_precision` grid
 the exact unique-value scan.
 
 ```python
-# Raw strings ingested directly in categorical columns:
-m = ModelTree(max_depth=2, min_rows=2, cat_order="target_mean")
+# Raw strings ingested directly in categorical columns. These four rows are far
+# below the default minimum of 10 rows per level under target_mean, so turn it off:
+m = ModelTree(max_depth=2, min_rows=2, cat_order="target_mean", min_level_rows=0)
 m.fit([["paris", 1.0], ["tokyo", 2.0], ["paris", 3.0], ["london", 4.0]],
       [10.0, 20.0, 15.0, 30.0], dtypes=["categorical", "numeric"])
 m.predict([["paris", 1.5], ["london", 3.5]])

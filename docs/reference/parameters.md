@@ -113,11 +113,15 @@ Native handling of categorical variables and directional domain knowledge.
 
 | Parameter | Type | Default | Options | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **`cat_order`** | `str \| list \| None` | `None` | `"frequency_desc"` (same as `None`), `"target_mean"`, or a list of level codes | Order in which levels are scanned for a split. `"frequency_desc"` puts common levels first; `"target_mean"` orders by mean target. Ties go to the lower code. String levels are coded 0, 1, 2 in sorted name order. |
+| **`cat_order`** | `str \| list \| None` | `None` | `"frequency_desc"` (same as `None`), `"target_mean"`, or a list of level codes | Order in which levels are scanned for a split. The default, `"frequency_desc"`, puts the levels with the most rows (sample weight) first; `"target_mean"` puts the highest smoothed target mean first (see `cat_smooth`). Ties go to the lower code. String levels are coded 0, 1, 2 in sorted name order. `"target_mean"` is not currently implemented for more than two unordered classes, or for vector, survival or causal targets; `split_test="mob"` and `"ctree"` order levels their own way. |
+| **`min_level_rows`** | `int \| None` | `None` | `0` (off) or a row count | A level with fewer rows than this **in the node** (rows, not weight) cannot go left; it goes right and still counts in that side's rows and sums. A column with no level that can go left has no split there. `None` means 10 with `cat_order="target_mean"` and off otherwise. Not currently implemented for `split_test="mob"`, `"ctree"` or the vector-target gains. |
+| **`cat_smooth`** | `float` | `10.0` | `[0.0, \infty)` | Used by `cat_order="target_mean"` only: levels are ordered by `(sum_y + m * node_mean) / (n + m)`. `0` is the plain mean. Only the order changes, never a gain. Setting it with another order warns at `fit`. |
 | **`cat_search`** | `str` | `"cumulative"` | `"cumulative"`, `"single_vs_rest"`, `"both"` | Which partitions of the ordered levels are tried: consecutive subsets from the start of the order, each level against the rest, or both. |
 | **`monotone`** | `list[int] \| None` | `None` | `[-1, 0, +1]` | Monotonicity constraints per feature: `+1` forces non-decreasing target response, `-1` forces non-increasing, `0` unconstrained. |
 | **`tree_monotone`** | `list[int] \| None` | `None` | `[-1, 0, +1]` | Enforces monotonic split step direction across parent-child tree partitions. |
 | **`leaf_monotone`** | `list[int] \| None` | `None` | `[-1, 0, +1]` | Enforces non-negative/non-positive sign constraints on leaf GLM linear coefficients. |
+
+Both values of 10 are LightGBM's defaults for the same purpose (`min_data_per_group` and `cat_smooth`); they were not tuned here. With the minimum on, smoothing rarely changes the tree. See [category splits](../concepts/data-matrix-and-routing.md#category-splits-order-rare-levels-and-smoothing).
 
 ---
 

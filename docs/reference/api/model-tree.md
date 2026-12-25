@@ -496,7 +496,8 @@ Learned splits.
 Args: none.
 
 Returns: one dict per split with `col`, `threshold`, `missing_left`,
-`gain` (goodness of split).
+`gain` (goodness of split). A category split also has `levels`, the values
+that go left; its `threshold` (0.0) means nothing.
 
 ### ModelTree.summary
 
