@@ -48,6 +48,9 @@
 - id: missing-routing-benchmark
   script: benchmarks/suites/missing_routing_benchmark.py
   publish: false
+- id: leaf-data-checks
+  script: benchmarks/suites/leaf_data_checks.py
+  publish: false
 - id: linear-leaf-conformance
   script: benchmarks/suites/linear_leaf_conformance.py
   publish: false
