@@ -79,7 +79,7 @@ pub struct ForestParams {
 impl Default for ForestParams {
     fn default() -> Self {
         Self {
-            kind: ForestKind::Rf,
+            kind: ForestKind::Bagging,
             n_estimators: 200,
             max_features: None,
             bootstrap: true,
