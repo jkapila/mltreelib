@@ -3089,6 +3089,9 @@ fn extract_leaf_control<'py>(
 ///
 /// - `leaf='linear'`: leaf model kind. Classifier kinds are `"ordinal_logit"`, `"ordinal_probit"`,
 ///   `"lda"`, `"rda"` and `"naive_bayes"`.
+///   The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="survival"` or `"tobit"`, are experimental.
+///   Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+///   The tobit fit can stop short of the best likelihood on some data.
 /// - `lda_shrinkage=None` (Ledoit-Wolf), `rda_lambda=0.5`, `rda_gamma=0.1`, `bayes_smoothing=1.0`,
 ///   `bayes_var_smoothing=1e-9`: classifier leaf settings.
 /// - `leaf_family=None`: response family (default Gaussian, or inferred from the target).
@@ -4849,7 +4852,7 @@ impl PyModelTree {
     ///     min_bin_rows: minimum rows per quantile bin for continuous features (default 1).
     ///     presort: upfront numeric column sorting (default false).
     ///   LEAF
-    ///     leaf: "linear", "mean", "median", "quantile" (with tau), "huber", or "mars"; for class
+    ///     leaf: "linear", "mean", "median", "quantile" (with tau), "huber", "mars" or "knn"; for class
     ///         labels also "ordinal_logit", "ordinal_probit", "lda", "rda", or "naive_bayes".
     ///     lda_shrinkage: LDA covariance shrinkage in [0, 1]; None = Ledoit-Wolf.
     ///     rda_lambda: RDA pooling in [0, 1]; 0 = QDA, 1 = LDA (default 0.5).
@@ -4858,6 +4861,10 @@ impl PyModelTree {
     ///     bayes_var_smoothing: naive Bayes variance floor as a share of the largest variance (default 1e-9).
     ///     leaf_family: "gaussian" (default), "binomial" (logit link), "poisson" (log link),
     ///        "probit", "gamma", "tweedie", "tobit", "softmax", "survival", or "heteroscedastic".
+    ///     The "mars", "knn", ordinal, "lda", "rda" and "naive_bayes" leaves, and
+    ///         leaf_family "survival" and "tobit", are experimental.
+    ///         Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+    ///         The tobit fit can stop short of the best likelihood on some data.
     ///     tau: quantile in (0, 1) for leaf="quantile".
     ///     l1: lasso penalty on leaf coefficients (with l2 = elastic net).
     ///     l2: ridge penalty on leaf coefficients (intercept free).

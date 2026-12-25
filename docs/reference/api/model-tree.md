@@ -1094,6 +1094,9 @@ Defaults and meaning of every parameter:
 
 - `leaf='linear'`: leaf model kind. Classifier kinds are `"ordinal_logit"`, `"ordinal_probit"`,
   `"lda"`, `"rda"` and `"naive_bayes"`.
+  The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="survival"` or `"tobit"`, are experimental.
+  Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+  The tobit fit can stop short of the best likelihood on some data.
 - `lda_shrinkage=None` (Ledoit-Wolf), `rda_lambda=0.5`, `rda_gamma=0.1`, `bayes_smoothing=1.0`,
   `bayes_var_smoothing=1e-9`: classifier leaf settings.
 - `leaf_family=None`: response family (default Gaussian, or inferred from the target).

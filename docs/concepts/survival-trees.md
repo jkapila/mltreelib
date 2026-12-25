@@ -1,5 +1,8 @@
 # Survival & Competing Risks Trees
 
+!!! warning "Survival leaves"
+    Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+
 This suite implements non-parametric Survival Trees and Competing Risks Trees in pure Rust (`mltreelib-core`) with thin Python bindings (`mltreelib`). It partitions heterogeneous survival cohorts into interpretable prognostic subgroups while rigorously accounting for right-censoring and multi-cause competing risks.
 
 ![Diagnostic curves for Survival and Competing Risks](../assets/suite9_survival_competing_risks.png)

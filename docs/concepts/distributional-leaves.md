@@ -56,6 +56,9 @@ $$\log(\mu_i) = \mathbf{x}_i^T \boldsymbol{\beta}, \quad P(Y_i = y \mid \mathbf{
 Poisson leaves eliminate the primary failure mode of OLS trees: predicting negative event counts in low-intensity regions.
 
 ### D. Tobit Leaf Family (Censored Normal Corner Solutions)
+
+!!! warning "Tobit leaves"
+    Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. The fit can stop short of the best likelihood on some data.
 When a continuous response is censored below threshold $c$ (e.g., hours worked or spending censored at zero):
 
 $$y_i^* = \mathbf{x}_i^T \boldsymbol{\beta} + \epsilon_i, \quad \epsilon_i \sim \mathcal{N}(0, \sigma^2), \quad y_i = \max(y_i^*, c)$$
@@ -106,6 +109,9 @@ We evaluate all four families on canonical domain benchmarks using [`benchmarks/
 **Next:** call the same families from Python, because the benchmark results above come from a script and `leaf_family` is how a user picks a family on a `ModelTree`.
 
 ## 3. Python Usage Example
+
+!!! warning "Tobit leaves"
+    Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. The fit can stop short of the best likelihood on some data.
 
 ```python
 from mltreelib import ModelTree
@@ -232,6 +238,9 @@ Top Tree Split: {'col': 'vehicle_age', 'threshold': 11.611, 'missing_left': True
 ---
 
 ### 2. Tobit Regression Leaves with a Fixed Error Scale
+
+!!! warning "Tobit leaves"
+    Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. The fit can stop short of the best likelihood on some data.
 
 When a response variable is censored at threshold $c$, OLS and Tobit fit different models. The Mroz survey includes 43.2% zero-hour observations.
 

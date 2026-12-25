@@ -220,6 +220,9 @@ Read the [credit article](../blog/why-credit-scoring-needs-glass-box-trees.md) f
 
 ## Choosing a leaf
 
+!!! warning "Leaf status"
+    The ordinal, LDA, RDA and naive Bayes leaves are experimental. Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+
 A constant leaf reports the class share. A linear binomial leaf fits a logistic regression. The [classifier leaves](../reference/model.md#classifier-leaves) add linear and quadratic discriminant analysis, naive Bayes and ordinal regression. Which one wins depends on the data, so compare them on held-out rows. This block uses the `churn` dataset and five random 70/30 splits.
 
 <!-- run -->

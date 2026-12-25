@@ -1,5 +1,8 @@
 # Survival trees in Python: FLCHAIN mortality follow-up
 
+!!! warning "Survival leaves"
+    Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+
 Use baseline measurements to estimate survival at one, three and five years. The event is death. If follow-up ends first, the row is right-censored.
 
 ## 1. Get the data and define the evaluation

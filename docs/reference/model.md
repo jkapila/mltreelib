@@ -47,6 +47,9 @@ inside the split scan and the accuracy gain over ridge is marginal. Turning
 regularization fully off (`l1=l2=0`) on raw scales is a known blowup mode —
 keep the ridge unless you standardize your inputs.
 
+!!! warning "Leaf status"
+    These leaves are experimental: ordinal, LDA, RDA, naive Bayes, MARS, k-NN, survival (`leaf_family="survival"`) and tobit (`leaf_family="tobit"`). Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. For `tobit`, the fit can also stop short of the best likelihood on some data.
+
 ## Split search — per dtype, raw data in
 
 Categorical columns are **levels as-is** (`dtypes` declares `"categorical"`;
@@ -149,6 +152,9 @@ A linear, MARS, k-NN or classifier leaf can be too thin to fit: every training r
 `fit` and `retrain` then give one `LeafFallbackWarning` that counts the leaves by reason. A forest gives one for all its members. `summary()` states the reason in the leaf's section, `leaves()` returns it as `constant_reason`, and it is saved with the model. To silence the warning: `warnings.filterwarnings("ignore", category=mltreelib.LeafFallbackWarning)`.
 
 ## Classifier leaves
+
+!!! warning "Leaf status"
+    Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
 
 For class labels, `leaf` also takes a classical classifier. It is fitted on the rows of each leaf, returns class probabilities through `predict_proba`, and works the same in `ModelStump`. Passing one of these names turns on `task="classification"`.
 
