@@ -4308,6 +4308,15 @@ fn emit_warning(py: Python<'_>, name: &str, msg: String) -> PyResult<()> {
     Ok(())
 }
 
+/// `retrain` leaves that received no rows.
+fn warn_kept_leaves(py: Python<'_>, leaves: &[usize]) -> PyResult<()> {
+    if leaves.is_empty() {
+        return Ok(());
+    }
+    let message = format!("retrain had no rows for leaves {leaves:?}: they keep their old model");
+    emit_warning(py, "LeafFallbackWarning", message)
+}
+
 /// One `LeafFallbackWarning` per fit for the leaves that could not train their model.
 pub(crate) fn warn_constant_leaves(py: Python<'_>, trees: &[&ModelTree]) -> PyResult<()> {
     match mltreelib_core::model_tree::constant_leaf_warning(trees) {
@@ -6137,6 +6146,11 @@ impl PyModelTree {
     ///     leaf_digest: optional bool whether to keep leaf t-digests.
     ///     tau: optional quantile tau when leaf is "quantile" (default 0.5).
     ///
+    /// Only the rows that reach a leaf refit it; the splits stay. A leaf that
+    /// receives no rows keeps its old model, with a ``LeafFallbackWarning``,
+    /// when the leaf kind and family are unchanged; when either changes,
+    /// ``retrain`` raises and changes nothing.
+    ///
     /// Returns: updated ModelTree (self for internal mode, or new ModelTree for external mode).
     #[pyo3(signature = (
         x,
@@ -6195,8 +6209,11 @@ impl PyModelTree {
         };
 
         let stored_classes = slf.borrow().inner.as_ref().and_then(|t| t.class_values.clone());
+        // A classification tree refitted with survival leaves takes times, not labels.
+        let survival_target = y.is_instance_of::<PyTuple>()
+            || leaf_family.is_some_and(|f| matches!(f.to_lowercase().as_str(), "survival" | "aft"));
         let (y_vec, events_vec): (Vec<Option<f64>>, Option<Vec<f64>>) =
-            if let Some(classes) = stored_classes {
+            if let Some(classes) = stored_classes.filter(|_| !survival_target) {
                 (encode_with_classes(&y, &classes)?, event)
             } else if let Ok(tup) = y.extract::<(Vec<Option<f64>>, Vec<f64>)>() {
                 (tup.0, Some(tup.1))
@@ -6271,8 +6288,9 @@ impl PyModelTree {
                 (new_tree, data_col_names, coerced_x, ctrl)
             };
             let t = new_tree.inner.as_mut().ok_or_else(|| PyValueError::new_err("ModelTree is not fitted"))?;
-            t.retrain_weighted_named(&data_col_names, &coerced_x, &y_vec, &w_vec, ctrl)
+            let kept_old = t.retrain_weighted_named(&data_col_names, &coerced_x, &y_vec, &w_vec, ctrl)
                 .map_err(PyValueError::new_err)?;
+            warn_kept_leaves(slf.py(), &kept_old)?;
             warn_categorical_leaves(slf.py(), t)?;
             warn_constant_leaves(slf.py(), &[t])?;
             if t.params.data_check != mltreelib_core::datacheck::DataCheck::Off {
@@ -6330,13 +6348,15 @@ impl PyModelTree {
                 let coerced_x = coerce_rows(x, &t.params.dtypes, &mut vocabs, false)?;
                 (data_col_names, coerced_x, vocabs, ctrl)
             };
-            {
+            let kept_old = {
                 let mut b = slf.borrow_mut();
                 let t = b.inner.as_mut().ok_or_else(|| PyValueError::new_err("ModelTree is not fitted"))?;
-                t.retrain_weighted_named(&data_col_names, &coerced_x, &y_vec, &w_vec, ctrl)
+                let kept_old = t.retrain_weighted_named(&data_col_names, &coerced_x, &y_vec, &w_vec, ctrl)
                     .map_err(PyValueError::new_err)?;
                 b.vocabs = vocabs;
-            }
+                kept_old
+            };
+            warn_kept_leaves(slf.py(), &kept_old)?;
             if let Some(t) = slf.borrow().inner.as_ref() {
                 warn_categorical_leaves(slf.py(), t)?;
                 warn_constant_leaves(slf.py(), &[t])?;
@@ -6506,7 +6526,9 @@ impl PyModelTree {
         let t = self.tree()?;
         match kind {
             "response" => {
-                if t.class_values.is_some() || t.class_labels.is_some() {
+                // Survival leaves of a refitted classification tree predict times.
+                let times = matches!(t.params.leaf_family, LeafFamily::Survival | LeafFamily::Aft);
+                if !times && (t.class_values.is_some() || t.class_labels.is_some()) {
                     let labels_len = t
                         .class_values
                         .as_ref()

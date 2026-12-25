@@ -4,6 +4,9 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- **Fix:** `retrain` with survival leaves gave every later person another person's event flag when it skipped a row (missing time or zero weight). Refit such models. An event list of the wrong length now raises.
+- **Breaking:** a leaf that receives no rows in `retrain` no longer stays as it was in silence. With the same leaf kind and family it keeps its model and gives a `LeafFallbackWarning`; with a new kind or family `retrain` raises and changes nothing.
+- **Fix:** `retrain` no longer warns that survival or mean leaves "predict their mean instead of a linear model", and a classification tree fitted on text labels can take survival leaves.
 - **Breaking fix:** AFT leaves (`leaf_family="aft"`) are now fitted by censored maximum likelihood, and agree with R's `survreg` for `weibull`, `lognormal` and `loglogistic`. Before, they were least squares on log time: censored rows counted as events, a linear leaf paired each time with another row's predictors, `predict` returned the Kaplan-Meier median, and missing values were read as 0. Refit AFT models. `predict` now returns the model's median and can differ within a leaf. A leaf without events, or whose likelihood has no maximum, keeps its Kaplan-Meier curve and gives a `LeafFallbackWarning`. `l1`, `leaf_monotone`, groups, `non_negative`, `shrinkage`, other `leaf_na_policy` values, an explicit `leaf_solver` and leaves other than `"linear"` and `"mean"` now raise: not currently implemented. Saved models load and predict as before.
 - `ModelTree.retrain` accepts `aft_dist`.
 - **Breaking:** `leaf_family="cure"` and `leaf_family="spline"`, and non-default `cure_fraction` or `spline_knots`, now raise "not currently implemented" from constructors, `fit` and `retrain`. Saved models of either still load and predict. Both are planned again for the next version.

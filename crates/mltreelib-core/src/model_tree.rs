@@ -1602,7 +1602,7 @@ impl ModelTree {
         x: &[Vec<Option<f64>>],
         y: &[Option<f64>],
         control: LeafControl,
-    ) -> Result<(), String> {
+    ) -> Result<Vec<usize>, String> {
         let n = y.len();
         self.retrain_weighted(x, y, &vec![1.0; n], control)
     }
@@ -1614,7 +1614,7 @@ impl ModelTree {
         x: &[Vec<Option<f64>>],
         y: &[Option<f64>],
         control: LeafControl,
-    ) -> Result<(), String> {
+    ) -> Result<Vec<usize>, String> {
         let n = y.len();
         self.retrain_weighted_named(data_col_names, x, y, &vec![1.0; n], control)
     }
@@ -1626,7 +1626,7 @@ impl ModelTree {
         y: &[Option<f64>],
         w: &[f64],
         control: LeafControl,
-    ) -> Result<(), String> {
+    ) -> Result<Vec<usize>, String> {
         self.retrain_weighted_named(&self.col_names.clone(), x, y, w, control)
     }
 
@@ -1661,7 +1661,7 @@ impl ModelTree {
         y: &[Option<f64>],
         w: &[f64],
         control: LeafControl,
-    ) -> Result<(), String> {
+    ) -> Result<Vec<usize>, String> {
         if matches!(self.params.gain, GainFn::Causal) {
             return Err("retrain is not currently implemented for causal trees: it would reuse the fit's treatment column; fit a new model".into());
         }
@@ -1762,6 +1762,7 @@ impl ModelTree {
         let mut yv: Vec<f64> = Vec::with_capacity(n_all);
         let mut wv: Vec<f64> = Vec::with_capacity(n_all);
         let mut leaf_assignments: Vec<usize> = Vec::with_capacity(n_all);
+        let mut kept: Vec<usize> = Vec::with_capacity(n_all);
 
         for (r, row) in x.iter().enumerate() {
             if w[r] < 0.0 {
@@ -1815,9 +1816,26 @@ impl ModelTree {
 
             let leaf_idx = self.leaf_index_mapped(row, &col_map);
             leaf_assignments.push(leaf_idx);
+            kept.push(r);
         }
 
         let mut control = control.clone();
+        // Per-row inputs follow the rows that were kept, as in fit.
+        let survival = matches!(control.family, LeafFamily::Survival | LeafFamily::Aft);
+        for (name, values) in [
+            ("event", if survival { control.events.as_mut() } else { None }),
+            ("treatment", control.treatments.as_mut()),
+            ("effect score", control.effect_scores.as_mut()),
+        ] {
+            let Some(values) = values else { continue };
+            if values.len() != n_all {
+                return Err(format!(
+                    "{name} needs one value per row: got {} for {n_all} rows",
+                    values.len()
+                ));
+            }
+            *values = kept.iter().map(|&r| values[r]).collect();
+        }
         control.classifier.set_categories(&cols, |c| {
             col_map.iter().position(|&m| m == c).is_some_and(|j| {
                 self.params.dtypes.get(j) == Some(&crate::split::ColType::Categorical)
@@ -1873,6 +1891,18 @@ impl ModelTree {
             }
         }
 
+        // A leaf without new rows can only keep its model if it is of the new kind.
+        let empty: Vec<usize> = (0..self.nodes.len())
+            .filter(|&i| reachable[i] && self.nodes[i].leaf.is_some() && !leaf_rows_map.contains_key(&i))
+            .map(|i| self.nodes[i].leaf_id.unwrap_or(0))
+            .collect();
+        if !empty.is_empty() && (control.leaf, control.family) != (self.params.leaf, self.params.leaf_family) {
+            return Err(format!(
+                "no rows for leaves {empty:?}, so they cannot take the new leaf kind or family; \
+                 nothing was changed. Pass rows that reach every leaf"
+            ));
+        }
+
         // 3. For each active leaf in the tree, refit its LeafModel
         for i in 0..self.nodes.len() {
             if !reachable[i] || self.nodes[i].leaf.is_none() {
@@ -1915,7 +1945,6 @@ impl ModelTree {
                 self.nodes[i].leaf = Some(leaf_model);
             }
         }
-        settle_constant_leaves(&mut self.nodes, &self.params);
 
         // 4. Remap split columns in tree and update col_names
         for node in self.nodes.iter_mut() {
@@ -1939,6 +1968,8 @@ impl ModelTree {
         }
         self.params.n_classes = control.n_classes.or(self.params.n_classes);
         self.params.apply_leaf_control(control);
+        // After the line above: what counts as a fallback depends on the new leaf.
+        settle_constant_leaves(&mut self.nodes, &self.params);
         self.record_data_profile(&cols, &wv);
 
         let d_new = data_col_names.len();
@@ -1980,7 +2011,7 @@ impl ModelTree {
         });
 
         self.refresh_convergence_log();
-        Ok(())
+        Ok(empty)
     }
 
     /// Grid-aware test for surrogate split.
