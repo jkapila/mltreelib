@@ -4932,7 +4932,8 @@ impl PyModelTree {
     ///         search); or "effect" (causal trees only, their default). "mob" does
     ///         not currently use sample weights as row counts.
     ///     split_alpha: significance level for split_test.
-    ///     bonferroni: divide split_alpha by the node's candidate count.
+    ///     bonferroni: "chow" divides split_alpha by the node's candidate split count;
+    ///         "mob" and "ctree" multiply p-values by the number of columns.
     ///   SCREENING
     ///     preselect: "none", "winnow", "boruta", "shadowmax", "variance",
     ///        "mutual_info" or "unitree" (per-variable surrogate trees

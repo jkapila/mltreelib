@@ -1,6 +1,6 @@
 ---
-title: "Anomaly trees: Extended Isolation Forest and friends"
-description: "How AnomalyModel isolates outliers: oblique-cut Extended Isolation Forest, density estimation trees, half-space and random-cut trees, with benchmarks and limits."
+title: "Anomaly trees: Extended Isolation Tree and friends"
+description: "How AnomalyModel isolates outliers: an oblique-cut Extended Isolation Tree, density estimation trees, half-space and random-cut trees, with benchmarks and limits."
 keywords:
   - anomaly detection trees
   - AnomalyModel
@@ -8,14 +8,18 @@ keywords:
   - isolation forest ghosting
 ---
 
-# Anomaly trees: Extended Isolation Forest and friends
+# Anomaly trees: Extended Isolation Tree and friends
 
 Review budgets are limited, so an anomaly model must rank true failures into the top 1% to 5% of a triage queue. Standard isolation forests cut on one feature at a time, which leaves coordinate-axis "ghost" artifacts. `AnomalyModel` is the single entry point for tree-based anomaly detection. Pick the engine with `kind`:
 
-- `kind="eif"`: Extended Isolation Forest with random oblique hyperplanes.
+- `kind="eif"`: one Extended Isolation Tree with random oblique hyperplanes.
 - `kind="det"`: density estimation tree (piecewise density).
 - `kind="hst"`: half-space trees for streaming data.
 - `kind="rct"`: random cut trees.
+
+`eif` is **one tree**, not a forest. An isolation forest averages many random trees, and `AnomalyModel` does not currently do that. So the score of a row depends on the `seed`. Fit a few seeds and compare before you trust one ranking.
+
+Category columns: `det` accepts them, and each level is a group. `context` takes integer symbol ids; text is not currently implemented there. `eif`, `hst`, `rct`, `active`, `pca` and `nmf` refuse them: not currently implemented.
 
 For a task-first walkthrough on real telemetry, see [Anomaly detection in Python](../guides/anomaly.md). To find segments instead, see [Clustering trees](clustering-trees.md).
 
@@ -25,7 +29,7 @@ Script: [`benchmarks/suites/unsupervised_trees.py`](https://github.com/jkapila/m
 
 ## 1. Mechanics
 
-### Extended Isolation Forest with oblique cuts
+### Extended Isolation Tree with oblique cuts
 Standard Isolation Forests isolate points by picking a random feature $j$ and a random threshold $\theta \in [\min x_j, \max x_j]$. This creates **ghost artifacts**: empty regions aligned parallel to coordinate axes receive artificially short isolation paths.
 
 Extended Isolation Forest (Hariri et al., 2019) branches using random normal hyperplanes:
@@ -35,7 +39,7 @@ $$(\mathbf{x} - \mathbf{p})^T \mathbf{n} \le 0$$
 - $\mathbf{p} \sim \text{Uniform}(\min \mathbf{X}, \max \mathbf{X})$: A random pivot point in the bounding box.
 - $\mathbf{n} \sim \mathcal{N}(0, \mathbf{I})$ with $\|\mathbf{n}\|_2 = 1$: A unit normal vector pointing in an arbitrary spherical direction.
 
-The anomaly score for sample $\mathbf{x}$ across $T$ trees is:
+The method as published averages over $T$ trees. `mltreelib` uses $T = 1$. The anomaly score for sample $\mathbf{x}$ is:
 
 $$s(\mathbf{x}, n) = 2^{-\frac{\mathbb{E}[h(\mathbf{x})]}{c(n)}}$$
 
@@ -71,7 +75,7 @@ from mltreelib import AnomalyModel
 
 eif = AnomalyModel(kind="eif", max_depth=8, seed=42)
 eif.fit(X_telemetry)
-anomaly_scores = eif.predict_score(X_telemetry)
+anomaly_scores = eif.score_samples(X_telemetry)
 ```
 
 ### The single-tree classes behind `AnomalyModel`

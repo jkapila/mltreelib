@@ -1095,6 +1095,17 @@ default). ``"mob"`` does not currently use sample weights as row counts.
 the squared-error gains, ``"single_vs_rest"`` stops at the first acceptable
 level.
 
+``bonferroni``: ``"chow"`` divides ``split_alpha`` by the number of candidate
+splits in the node; ``"mob"`` and ``"ctree"`` multiply each p-value by the
+number of columns.
+
+``purity_gate`` makes a node a leaf when the weighted spread of its target is
+at most this absolute value. ``purity_gate_metric`` is ``"sd"`` or ``"cv"``.
+
+``preselect`` screens columns before the split search: ``"none"``,
+``"winnow"``, ``"boruta"``, ``"shadowmax"``, ``"variance"``,
+``"mutual_info"`` or ``"unitree"``. ``min_relevance`` is its threshold.
+
 ### GrowthControl.config
 
 ```python

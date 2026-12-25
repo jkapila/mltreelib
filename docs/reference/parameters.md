@@ -67,8 +67,8 @@ Structural regularization mechanisms designed to suppress noisy split boundaries
 
 | Parameter | Type | Default | Valid Range | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **`purity_gate`** | `float \| None` | `None` | `(0.0, 1.0)` | Purity stopping criterion. If a node's target standard deviation or Gini impurity falls below this fraction of global variance, node splitting halts early. |
-| **`purity_gate_metric`**| `str` | `"sd"` | `"sd"`, `"iqr"`, `"mad"` | Metric for evaluating node purity: standard deviation (`"sd"`), interquartile range (`"iqr"`), or median absolute deviation (`"mad"`). |
+| **`purity_gate`** | `float \| None` | `None` | `>= 0` | A node becomes a leaf when the weighted spread of its target is at most this value. The value is absolute: with `"sd"` it is in target units, with `"cv"` it is the standard deviation divided by the absolute mean. It is not a share of the root's spread. Nodes that hold a tail row (see `tail_quantile`) are not stopped. |
+| **`purity_gate_metric`**| `str` | `"sd"` | `"sd"`, `"cv"` | How `purity_gate` measures spread: weighted standard deviation (`"sd"`) or coefficient of variation (`"cv"`). |
 | **`tail_quantile`** | `float \| None` | `None` | `(0.0, 0.25)` | Extrema protection threshold. Penalizes splits that isolate extreme target quantiles into tiny leaves. |
 | **`imbalance_penalty`**| `float` | `0.0` | `[0.0, 1.0]` | Penalizes asymmetric splits where $|N_{\text{left}} - N_{\text{right}}| \gg 0$. Smooths partition tree balance. |
 | **`alpha`** | `float` | `0.0` | `[0.0, 0.5]` | Least share of the node's total sample weight that each child of a split must hold (the `alpha` of grf). `0` turns it off. It does not change the gain. Not used by the `"mob"` and `"ctree"` searches or the vector-target gains. |
@@ -83,9 +83,9 @@ Replaces heuristic gain thresholds with formal statistical hypothesis testing (a
 | :--- | :--- | :--- | :--- | :--- |
 | **`split_test`** | `str` | `"none"`; `"effect"` for `gain="causal"` | `"none"`, `"effect"`, `"chow"`, `"mob"`, `"ctree"` | A statistical stopping rule; a node with no passing split becomes a leaf. `"chow"` tests the split that the search chose: an F test of the two child fits against the parent fit (Gaussian leaves only; a split is kept when the test cannot be computed). `"mob"` and `"ctree"` replace the split search: they test each column, take the one with the smallest p-value and stop unless it is below `split_alpha`; `gain` and `alpha` are not used. `"effect"` tests the difference in treatment effect between the children and needs `gain="causal"`; the other three tests raise for causal trees. `split_test="mob"` does not currently use sample weights as row counts: a weight scales the row's score, but the sample size and the minimum rows count rows, so weight 3 is not the same as three copies of the row. |
 | **`split_alpha`** | `float` | `0.05` | `(0.0, 1.0)` | Significance level threshold ($p < \alpha$) required to accept a split candidate. |
-| **`bonferroni`** | `bool` | `False` | `True`, `False` | Applies Bonferroni multiplicity correction ($p < \alpha / P$) adjusting for the number of tested feature candidates. Eliminates selection bias toward high-cardinality features. |
-| **`preselect`** | `str` | `"none"` | `"none"`, `"variance"`, `"correlation"` | Heuristic screening step executed before split scans to discard uninformative columns. |
-| **`min_relevance`** | `float \| None` | `None` | `[0.0, 1.0]` | Minimum correlation/mutual information required to include a feature in split search. |
+| **`bonferroni`** | `bool` | `False` | `True`, `False` | Corrects the `split_test` level for multiple tests. `"chow"` divides `split_alpha` by the number of candidate splits tried in the node. `"mob"` and `"ctree"` multiply each column's p-value by the number of columns tested. It does nothing with `"none"`, and `"effect"` refuses it. |
+| **`preselect`** | `str` | `"none"` | `"none"`, `"winnow"`, `"boruta"`, `"shadowmax"`, `"variance"`, `"mutual_info"`, `"unitree"` | Screens columns once, before the split search. `"winnow"`: absolute weighted correlation with the target. `"boruta"` and `"shadowmax"`: correlation must beat shuffled copies of the column. `"variance"`: weighted variance above the threshold. `"mutual_info"`: normalized mutual information. `"unitree"`: R² of a small tree on that column alone. The threshold is `min_relevance` (0 when unset). If no column passes, one column is still kept. |
+| **`min_relevance`** | `float \| None` | `None` | `>= 0` | Threshold of the `preselect` screen. Its scale depends on the screen: a correlation, a variance, a mutual information or an R². Setting it with `preselect="none"` turns on `"winnow"`. |
 
 ### Uplift trees (`gain="causal"`)
 
