@@ -884,9 +884,61 @@ pub struct LeafModel {
     /// older snapshots, which keep reading level codes as numbers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encoding: Option<Box<crate::leaf_encoding::LeafCatEncoding>>,
+    /// Why a leaf that asked for a model predicts a constant instead.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub constant_reason: Option<ConstantReason>,
+}
+
+/// Why a model leaf could not be trained.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum ConstantReason {
+    OneValue,
+    TooFewRows { rows: usize, terms: usize },
+    NoColumn,
+    SolverFailed(String),
+    /// A classifier leaf's own words.
+    Other(String),
+}
+
+impl ConstantReason {
+    /// For one leaf: "28 rows for 51 terms".
+    pub fn text(&self) -> String {
+        match self {
+            Self::OneValue => "every training row has the same target value".into(),
+            Self::TooFewRows { rows, terms } => format!("{rows} rows for {terms} terms"),
+            Self::NoColumn => "no usable column".into(),
+            Self::SolverFailed(why) => format!("the solver failed: {why}"),
+            Self::Other(why) => why.clone(),
+        }
+    }
+
+    /// For a count of leaves: "4 have one target value".
+    pub(crate) fn group(&self) -> String {
+        match self {
+            Self::OneValue => "have one target value".into(),
+            Self::TooFewRows { .. } => "have too few rows".into(),
+            Self::NoColumn => "have no usable column".into(),
+            Self::SolverFailed(_) => "had a solver failure".into(),
+            Self::Other(why) => format!("report \"{why}\""),
+        }
+    }
 }
 
 impl LeafModel {
+    /// The leaf's own record, or a classifier or softmax leaf's fallback.
+    pub fn constant_reason(&self) -> Option<ConstantReason> {
+        self.constant_reason.clone().or_else(|| {
+            self.classifier
+                .as_ref()
+                .filter(|c| matches!(c.fit, crate::leaf_classical::ClassifierFit::Frequencies))
+                .and_then(|c| c.fallback_reason.clone())
+                .or_else(|| {
+                    self.softmax.as_ref().filter(|s| s.linear_models.is_none()).and_then(|s| s.fallback_reason.clone())
+                })
+                .map(ConstantReason::Other)
+        })
+    }
+
     pub fn linear_convergence(&self) -> Option<LinearFitDiagnostics> {
         if let crate::leaf::LeafSolverDiagnostic::Failed { reason, .. } = &self.solver_used {
             return Some(LinearFitDiagnostics {

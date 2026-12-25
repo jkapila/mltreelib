@@ -14,6 +14,7 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 - **Fix:** categorical splits order levels by total sample weight, not row count, so an integer weight now gives the same tree as repeating the row. Levels seen only on zero-weight rows no longer take part. Unweighted fits are unchanged.
 - **Fix:** the `target`, `m_estimate`, `count` and `woe` leaf encodings now use sample weights. Unweighted fits are unchanged.
 - **Fix:** `ModelTree.permutation_importance` and `feature_importance(method="permutation")` accept the rows that `predict` accepts, text columns included.
+- `fit` and `retrain` give one `LeafFallbackWarning` when linear, MARS, k-NN or classifier leaves predict a constant instead of their model. `summary`, `report` and `leaves()` (`constant_reason`) say why. Predictions are unchanged.
 - `retrain` now raises the same categorical warnings as `fit`.
 - **Breaking:** `leaf_monotone` and `non_negative` raise when the leaf model uses a categorical column.
 - Add `ModelForest`: bagging (`kind="bagging"`, the default) and random forest (`kind="rf"`) over complete `ModelTree` members, for regression and binary or multiclass classification, with out-of-bag scores, parallel fitting and save/load. Members use `ModelTree` defaults except `split_eval="histogram"` (the Rust `ModelTreeParams` default stays `Fast`). `feature_importances` sums to 1 when any member split.

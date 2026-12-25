@@ -116,6 +116,12 @@ Each model either uses a categorical column, warns that it leaves it out, or ref
 
 See [Categorical columns in linear leaves](../concepts/piecewise-linear-and-cubist.md#categorical-columns-in-linear-leaves).
 
+## Leaves that cannot train their model
+
+A linear, MARS, k-NN or classifier leaf can be too thin to fit: every training row has the same target value, there are too few rows for the number of terms (a categorical column counts one term per level, less the baseline), no column is usable, or the solver fails. Such a leaf predicts the weighted mean of its training target (classifier leaves: class frequencies; quantile and Huber leaves: their own location estimate).
+
+`fit` and `retrain` then give one `LeafFallbackWarning` that counts the leaves by reason. A forest gives one for all its members. `summary()` states the reason in the leaf's section, `leaves()` returns it as `constant_reason`, and it is saved with the model. To silence the warning: `warnings.filterwarnings("ignore", category=mltreelib.LeafFallbackWarning)`.
+
 ## Classifier leaves
 
 For class labels, `leaf` also takes a classical classifier. It is fitted on the rows of each leaf, returns class probabilities through `predict_proba`, and works the same in `ModelStump`. Passing one of these names turns on `task="classification"`.

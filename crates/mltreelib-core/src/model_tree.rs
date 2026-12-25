@@ -79,6 +79,84 @@ pub enum ModelTask {
     Classification,
 }
 
+/// Final leaves only: a linear model the solver could not finish is dropped,
+/// so the leaf predicts its constant, and every constant leaf says why.
+fn settle_constant_leaves(nodes: &mut [Node], params: &ModelTreeParams) {
+    use crate::node_stats::ConstantReason;
+    use crate::leaf::LeafSolverDiagnostic as Diagnostic;
+    use LeafFamily as F;
+    let linear_family = matches!(
+        params.leaf_family,
+        F::Gaussian | F::Binomial | F::Probit | F::Poisson | F::Gamma | F::Tweedie | F::Tobit
+            | F::Quantile | F::Huber | F::Expectile | F::NegativeBinomial | F::Beta
+    );
+    if params.leaf != LeafKind::Linear || !linear_family {
+        return;
+    }
+    for leaf in nodes.iter_mut().filter_map(|n| n.leaf.as_mut()) {
+        let broken = leaf.linear.as_ref().is_some_and(|m| {
+            !m.intercept.is_finite() || m.coef.iter().chain(&m.na_coef).any(|c| !c.is_finite())
+        });
+        if broken {
+            leaf.linear = None;
+            leaf.center = leaf.center.filter(|c| c.is_finite()).or(Some(leaf.stats.mean));
+        }
+        if leaf.linear.is_none() && leaf.constant_reason.is_none() {
+            leaf.constant_reason = Some(match &leaf.solver_used {
+                Diagnostic::Failed { reason, .. } | Diagnostic::Rejected { reason, .. } => {
+                    ConstantReason::SolverFailed(reason.clone())
+                }
+                _ if leaf.stats.std == 0.0 => ConstantReason::OneValue,
+                _ => ConstantReason::SolverFailed("no linear model was returned".into()),
+            });
+        }
+    }
+}
+
+/// One message for a fit: how many leaves predict a constant instead of their
+/// model, and why. Leaf ids are listed for a single tree.
+pub fn constant_leaf_warning(trees: &[&ModelTree]) -> Option<String> {
+    let (mut total, mut ids, mut groups) = (0usize, Vec::new(), Vec::<(String, usize)>::new());
+    for tree in trees {
+        for (leaf, _, id, _) in tree.leaf_entries() {
+            total += 1;
+            let Some(reason) = leaf.constant_reason() else { continue };
+            ids.push(id);
+            let group = reason.group();
+            match groups.iter_mut().find(|g| g.0 == group) {
+                Some(g) => g.1 += 1,
+                None => groups.push((group, 1)),
+            }
+        }
+    }
+    if ids.is_empty() {
+        return None;
+    }
+    let (instead, model) = match trees[0].params.leaf {
+        LeafKind::Mars => ("their mean", "a MARS model".to_string()),
+        LeafKind::Knn => ("their mean", "a k-NN model".to_string()),
+        LeafKind::Classifier(kind) => ("class frequencies", format!("a {} model", kind.name())),
+        _ => ("their mean", "a linear model".to_string()),
+    };
+    let counts: Vec<String> = groups.iter().map(|(g, n)| format!("{n} {g}")).collect();
+    let mut message = format!(
+        "{} of {total} leaves predict {instead} instead of {model}: {}",
+        ids.len(),
+        counts.join(", ")
+    );
+    if let [_] = trees {
+        const SHOWN: usize = 10;
+        let mut shown = ids.iter().take(SHOWN).map(ToString::to_string).collect::<Vec<_>>().join(", ");
+        if ids.len() > SHOWN {
+            shown.push_str(&format!(" and {} more", ids.len() - SHOWN));
+        }
+        message.push_str(&format!(" (leaves {shown})"));
+    } else {
+        message.push_str(&format!(" (across {} trees)", trees.len()));
+    }
+    Some(message)
+}
+
 /// A class label that can round-trip through the Python binding and model JSON.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum ClassValue {
@@ -1177,7 +1255,7 @@ impl ModelTree {
         // Destructure to release the borrows on params/active_cols before
         // moving them into the tree.
         let Grower {
-            nodes,
+            mut nodes,
             profiles,
             cat_parts,
             sur_parts,
@@ -1219,6 +1297,7 @@ impl ModelTree {
                 }
             }
         }
+        settle_constant_leaves(&mut nodes, &params);
         if params.verbose > 0 {
             // Per-depth summary from the node profiles.
             let mut by_depth: std::collections::BTreeMap<usize, (usize, usize, usize, u64)> =
@@ -1631,6 +1710,7 @@ impl ModelTree {
                 self.nodes[i].leaf = Some(leaf_model);
             }
         }
+        settle_constant_leaves(&mut self.nodes, &self.params);
 
         // 4. Remap split columns in tree and update col_names
         for node in self.nodes.iter_mut() {
@@ -3603,6 +3683,13 @@ impl ModelTree {
                     }
                     _ => String::new(),
                 };
+                let why = match &leaf_model.constant_reason {
+                    Some(reason) => {
+                        let what = if val == leaf_model.stats.mean { "the mean " } else { "" };
+                        format!("\nConstant leaf: predicts {what}{val:.4}. No linear model: {}.", reason.text())
+                    }
+                    None => why,
+                };
                 return Ok(format!(
                     "{bar}\n{title}\n{sub}\n{kind_label}: value={val:.4} (n={n_fit}, std={:.4}, median={:.4}, {extra_diag}){why}\n{bar}",
                     leaf_model.stats.std, leaf_model.stats.median
@@ -3957,6 +4044,9 @@ impl ModelTree {
                     }
                     _ => {}
                 }
+                if let Some(reason) = &leaf.constant_reason {
+                    warnings.push(format!("Leaf {leaf_id} constant: {}", reason.text()));
+                }
                 if let Some(model) = &leaf.classifier {
                     if let Some(reason) = &model.fallback_reason {
                         warnings.push(format!("Leaf {leaf_id} fallback: {reason}"));
@@ -4009,7 +4099,7 @@ impl ModelTree {
                 iteration_budget: None,
                 evaluation_budget: None,
                 missing_policy: "native_routing".to_string(),
-                fallback_reason: None,
+                fallback_reason: constant_leaf_warning(&[self]),
             },
             crate::report::DiagnosticsSection {
                 linear_leaves,

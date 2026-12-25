@@ -1,6 +1,7 @@
 //! Leaves: what a leaf model is ([`LeafKind`]), which columns it may use
 //! ([`LeafCols`]), and fitting / evaluating it on a node's rows.
 
+use crate::node_stats::ConstantReason;
 use crate::family::LeafFamily;
 use crate::model_tree::Grower;
 use crate::node_stats::{
@@ -1647,6 +1648,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             col_ranges: Vec::new(),
             classifier: None,
             encoding: None,
+            constant_reason: None,
         };
     }
 
@@ -1908,6 +1910,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             col_ranges: Vec::new(),
             classifier: None,
             encoding: None,
+            constant_reason: None,
         };
     }
 
@@ -2013,6 +2016,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             col_ranges: Vec::new(),
             classifier: None,
             encoding: None,
+            constant_reason: None,
         };
     }
 
@@ -2056,7 +2060,13 @@ pub(crate) fn fit_leaf_model_unchecked(
         } else if family == LeafFamily::Poisson {
             reg.params.glm = crate::mars::MarsGlmFamily::Poisson;
         }
-        let _ = reg.fit_weighted(&x_mat, &y_vec, Some(&w_vec));
+        let fitted = reg.fit_weighted(&x_mat, &y_vec, Some(&w_vec)).map(|_| ());
+        let constant_reason = reg.model.is_none().then(|| match fitted {
+            _ if stats.std == 0.0 => ConstantReason::OneValue,
+            _ if chosen.is_empty() => ConstantReason::NoColumn,
+            Err(why) => ConstantReason::SolverFailed(why.to_string()),
+            Ok(()) => ConstantReason::SolverFailed("no basis was fitted".into()),
+        });
         return LeafModel {
             stats,
             linear: None,
@@ -2081,6 +2091,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             col_ranges: Vec::new(),
             classifier: None,
             encoding: None,
+            constant_reason,
         };
     }
 
@@ -2108,6 +2119,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             n_classes,
             !control.raw_cols.is_empty(),
         );
+        let constant_reason = chosen.is_empty().then_some(ConstantReason::NoColumn);
         return LeafModel {
             stats,
             linear: None,
@@ -2132,6 +2144,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             col_ranges: Vec::new(),
             classifier: None,
             encoding: None,
+            constant_reason,
         };
     }
 
@@ -2144,6 +2157,13 @@ pub(crate) fn fit_leaf_model_unchecked(
                 && stats.mean == 0.0)
             || (family == LeafFamily::Tobit && stats.mean <= 0.0))
     {
+        let constant_reason = (control.leaf == LeafKind::Linear).then(|| {
+            if stats.std == 0.0 {
+                ConstantReason::OneValue
+            } else {
+                ConstantReason::Other("every target is at or below the censoring threshold".into())
+            }
+        });
         return LeafModel {
             center: Some(stats.mean),
             stats,
@@ -2168,14 +2188,25 @@ pub(crate) fn fit_leaf_model_unchecked(
             col_ranges: Vec::new(),
             classifier: None,
             encoding: None,
+            constant_reason,
         };
     }
     let mut na_fallback: Option<NaFallback> = None;
     let mut na_notes: Vec<LeafNaNote> = Vec::new();
+    let mut constant_reason: Option<ConstantReason> = None;
     let linear = if control.leaf == LeafKind::Linear {
         let design_ctx = prepare_leaf_design(cols, w, rows, path, active, control);
         na_notes = design_ctx.notes.clone();
         if !design_ctx.valid {
+            let terms = design_ctx.chosen.len();
+            constant_reason = Some(if stats.std == 0.0 {
+                ConstantReason::OneValue
+            } else if terms == 0 {
+                ConstantReason::NoColumn
+            } else {
+                let complete = rows.iter().filter(|&&r| design_ctx.chosen.iter().all(|&c| cols[c][r].is_some()));
+                ConstantReason::TooFewRows { rows: complete.count(), terms }
+            });
             if matches!(family, LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::NegativeBinomial | LeafFamily::Beta)
                 && !design_ctx.chosen.is_empty()
             {
@@ -2204,6 +2235,7 @@ pub(crate) fn fit_leaf_model_unchecked(
                 || family == LeafFamily::NegativeBinomial
                 || family == LeafFamily::Beta;
             let lm = if is_special_linear && actual_rows.len() < chosen.len() + 1 {
+                constant_reason = Some(ConstantReason::TooFewRows { rows: actual_rows.len(), terms: chosen.len() });
                 solver_used = LeafSolverDiagnostic::Rejected {
                     solver: control.solver,
                     reason: format!(
@@ -2473,6 +2505,7 @@ pub(crate) fn fit_leaf_model_unchecked(
         col_ranges: Vec::new(),
         classifier: None,
         encoding: None,
+        constant_reason,
     }
 }
 

@@ -107,6 +107,7 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 | B-62 | — | categorical splits | The default category order counted rows, ignoring sample weights, so weights and repeated rows gave different trees (gap 9.6); zero-weight-only levels entered the split and the ctree degrees of freedom | Fixed | ☑ | ☑ | Spec 27 |
 | B-63 | — | leaf encoding | `target`, `m_estimate`, `count` and `woe` leaf encodings ignored sample weights (depth 0 gap to repeated rows: target 0.26, count 4.0) | Fixed | ☑ | ☑ | Spec 27 |
 | B-64 | — | permutation importance | Text columns raised `must be real number, not str` | Fixed | ☑ | ☑ | Spec 27 |
+| B-65 | — | model leaves | A linear, MARS or k-NN leaf that could not be trained predicted a constant with no warning and no reason | Fixed | ☑ | ☑ | Spec 27 |
 
 New hunt findings become rows only after a reproduction or an independent check. A hunt finding becomes a row only after a reproduction or an independent check.
 

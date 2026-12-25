@@ -184,6 +184,7 @@ impl PyModelForest {
         if let Some(member) = forest.members.iter().find(|m| !m.categorical_leaf_warnings().is_empty()) {
             warn_categorical_leaves(py, member)?;
         }
+        warn_constant_leaves(py, &forest.members.iter().collect::<Vec<_>>())?;
         self.template.inner = Some(forest.members[0].clone());
         self.template.vocabs = vocabs;
         self.template.dropped_indices = dropped_indices;

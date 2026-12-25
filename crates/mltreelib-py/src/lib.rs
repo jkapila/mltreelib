@@ -4125,6 +4125,14 @@ fn emit_warning(py: Python<'_>, name: &str, msg: String) -> PyResult<()> {
     Ok(())
 }
 
+/// One `LeafFallbackWarning` per fit for the leaves that could not train their model.
+pub(crate) fn warn_constant_leaves(py: Python<'_>, trees: &[&ModelTree]) -> PyResult<()> {
+    match mltreelib_core::model_tree::constant_leaf_warning(trees) {
+        Some(msg) => emit_warning(py, "LeafFallbackWarning", msg),
+        None => Ok(()),
+    }
+}
+
 /// Predict-only warning for rows far outside their leaf's targets; values are untouched.
 fn warn_extrapolation(
     py: Python<'_>,
@@ -5785,6 +5793,7 @@ impl PyModelTree {
         tree.class_labels = string_class_labels;
         tree.class_values = typed_class_values;
         warn_categorical_leaves(slf.py(), &tree)?;
+        warn_constant_leaves(slf.py(), &[&tree])?;
 
         slf.dropped_indices = fit_dropped_indices;
         slf.dropped_names = fit_dropped_names;
@@ -5946,6 +5955,7 @@ impl PyModelTree {
             t.retrain_weighted_named(&data_col_names, &coerced_x, &y_vec, &w_vec, ctrl)
                 .map_err(PyValueError::new_err)?;
             warn_categorical_leaves(slf.py(), t)?;
+            warn_constant_leaves(slf.py(), &[t])?;
             Py::new(slf.py(), new_tree)
         } else {
             let (data_col_names, coerced_x, vocabs, ctrl) = {
@@ -6006,6 +6016,7 @@ impl PyModelTree {
             }
             if let Some(t) = slf.borrow().inner.as_ref() {
                 warn_categorical_leaves(slf.py(), t)?;
+                warn_constant_leaves(slf.py(), &[t])?;
             }
             Ok(slf.clone().unbind())
         }
@@ -6727,6 +6738,7 @@ impl PyModelTree {
                 }
                 None => None,
             };
+            d.set_item("constant_reason", leaf.constant_reason().map(|r| r.text()))?;
             d.set_item("na_fallback", fallback)?;
             d.set_item(
                 "na_warnings",
