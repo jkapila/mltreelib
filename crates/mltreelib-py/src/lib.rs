@@ -4271,7 +4271,7 @@ impl PyModelTree {
         let (mut records, limited) = t.check_rows(x, on);
         let levels = std::mem::take(&mut self.new_levels);
         if on && t.has_data_profile() {
-            datacheck::add_new_levels(t, &mut records, levels, x);
+            datacheck::add_new_levels(std::slice::from_ref(t), &mut records, levels, x, false);
         }
         datacheck::report_prediction(py, t, &self.vocabs, mode, x.len(), None, &records, &limited)
     }
@@ -4291,7 +4291,7 @@ impl PyModelTree {
         let on = mode != mltreelib_core::datacheck::DataCheck::Off;
         let (mut records, limited) = t.check_rows(x, on);
         if on && t.has_data_profile() {
-            datacheck::add_new_levels(t, &mut records, levels, x);
+            datacheck::add_new_levels(std::slice::from_ref(t), &mut records, levels, x, false);
         }
         datacheck::report_prediction(py, t, &self.vocabs, mode, x.len(), t.extrapolation_warning(x, &preds), &records, &limited)?;
         Ok(preds)
@@ -6386,7 +6386,7 @@ impl PyModelTree {
                     let on = mode != mltreelib_core::datacheck::DataCheck::Off;
                     let mut out = t.predict_reported(&x, on);
                     if on && t.has_data_profile() {
-                        datacheck::add_new_levels(t, &mut out.records, levels, &x);
+                        datacheck::add_new_levels(std::slice::from_ref(t), &mut out.records, levels, &x, false);
                     }
                     datacheck::report_prediction(py, t, &self.vocabs, mode, x.len(), out.extrapolation, &out.records, &out.limited)?;
                     out.preds
@@ -6688,7 +6688,7 @@ impl PyModelTree {
         let t = self.tree()?;
         let mut records = t.data_records(&rows, all_columns);
         if !rows.is_empty() {
-            datacheck::add_new_levels(t, &mut records, levels, &rows);
+            datacheck::add_new_levels(std::slice::from_ref(t), &mut records, levels, &rows, all_columns);
         }
         datacheck::checks_to_py(py, t, &self.vocabs, &records, t.data_patterns())
     }

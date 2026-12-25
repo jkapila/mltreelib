@@ -440,7 +440,8 @@ impl ModelTree {
         })
     }
 
-    /// The record of a categorical level the model never saw. `row` is the
+    /// The record of a categorical level the model never saw, if the leaf's
+    /// line or path reads the column (or with `all_columns`). `row` is the
     /// coded row, where that cell is missing.
     pub fn new_level_record(
         &self,
@@ -448,11 +449,16 @@ impl ModelTree {
         col: usize,
         level: String,
         row: &[Option<f64>],
-    ) -> DataRecord {
-        DataRecord {
+        all_columns: bool,
+    ) -> Option<DataRecord> {
+        let node = self.leaf_index(row);
+        if !(all_columns || self.uses_column(node, col)) {
+            return None;
+        }
+        Some(DataRecord {
             row: i,
             col,
-            leaf: self.nodes[self.leaf_index(row)].leaf_id.unwrap_or(0),
+            leaf: self.nodes[node].leaf_id.unwrap_or(0),
             value: f64::NAN,
             median: f64::NAN,
             low: f64::NAN,
@@ -461,7 +467,7 @@ impl ModelTree {
             unseen: true,
             level: Some(level),
             member: None,
-        }
+        })
     }
 
     /// Cells of one row farther than `k` scales from the median of leaf `node`,

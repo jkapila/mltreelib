@@ -30,14 +30,23 @@ pub(crate) fn new_levels(rows: &[Vec<Option<Bound<'_, PyAny>>>], vocabs: &Vocabs
     out
 }
 
-/// Append the records of `new_levels` for the coded rows `x`.
+/// Append the records of `new_levels` for the coded rows `x`: from the tree, or
+/// from the first forest member whose leaf reads the column.
 pub(crate) fn add_new_levels(
-    tree: &ModelTree,
+    trees: &[ModelTree],
     records: &mut Vec<DataRecord>,
     levels: Vec<(usize, usize, String)>,
     x: &[Vec<Option<f64>>],
+    all_columns: bool,
 ) {
-    records.extend(levels.into_iter().map(|(i, j, name)| tree.new_level_record(i, j, name, &x[i])));
+    let forest = trees.len() > 1;
+    records.extend(levels.into_iter().filter_map(|(i, j, name)| {
+        trees.iter().enumerate().find_map(|(b, tree)| {
+            let mut record = tree.new_level_record(i, j, name.clone(), &x[i], all_columns)?;
+            record.member = forest.then_some(b);
+            Some(record)
+        })
+    }));
     records.sort_by_key(|r| (r.row, r.col));
 }
 

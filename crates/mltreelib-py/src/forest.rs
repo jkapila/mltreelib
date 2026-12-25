@@ -99,7 +99,7 @@ impl PyModelForest {
         let on = mode != DataCheck::Off;
         let (mut records, limited) = py.detach(|| forest.check_rows(x, on, false));
         if on && tree.has_data_profile() {
-            datacheck::add_new_levels(tree, &mut records, std::mem::take(&mut self.template.new_levels), x);
+            datacheck::add_new_levels(&forest.members, &mut records, std::mem::take(&mut self.template.new_levels), x, false);
         }
         datacheck::report_prediction(py, tree, &self.template.vocabs, mode, x.len(), None, &records, &limited)
     }
@@ -249,7 +249,7 @@ impl PyModelForest {
         let mut out = py.detach(|| forest.predict_reported(&x, on));
         let tree = &forest.members[0];
         if on && tree.has_data_profile() {
-            datacheck::add_new_levels(tree, &mut out.records, levels, &x);
+            datacheck::add_new_levels(&forest.members, &mut out.records, levels, &x, false);
         }
         datacheck::report_prediction(py, tree, &self.template.vocabs, mode, x.len(), out.extrapolation, &out.records, &out.limited)?;
         out.preds.into_py_any(py)
@@ -275,7 +275,7 @@ impl PyModelForest {
                 let forest = self.inner.as_ref().expect("checked above");
                 let mut records = py.detach(|| forest.check_rows(&rows, true, all_columns)).0;
                 let levels = std::mem::take(&mut self.template.new_levels);
-                datacheck::add_new_levels(&forest.members[0], &mut records, levels, &rows);
+                datacheck::add_new_levels(&forest.members, &mut records, levels, &rows, all_columns);
                 records
             }
             None => Vec::new(),

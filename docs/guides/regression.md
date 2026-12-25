@@ -829,7 +829,7 @@ print(caught[0].message)
 Predictions are unchanged; check these rows.
 ```
 
-That row records `z = 0`, which no diamond has. Check the record before you use its price. Silence the warning with `warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)`. `category=LeafDataWarning` also silences the data check reports, and `data_check="off"` turns that check off. A warning does not prove that a prediction is wrong, and a quiet call does not prove that it is right. Snapshots saved by older versions warn without naming a column.
+Row 1076 records `z = 0`, which no diamond has. Check the record before you use its price. Silence the warning with `warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)`. `category=LeafDataWarning` also silences the data check reports, and `data_check="off"` turns that check off. A warning does not prove that a prediction is wrong, and a quiet call does not prove that it is right. Snapshots saved by older versions warn without naming a column.
 
 ### Find the rows that do not fit their leaf
 

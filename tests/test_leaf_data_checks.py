@@ -214,3 +214,56 @@ def test_class_probabilities_do_not_move_either(cls, options):
         warnings.simplefilter("ignore", LeafDataWarning)
         assert on.predict_proba(x) == off.predict_proba(x)
         assert on.predict(x) == off.predict(x)
+
+
+def test_new_level_in_an_unread_column_is_not_reported():
+    x, y = _data()
+    x = [[a, k, "p" if i % 2 else "q"] for i, (a, k) in enumerate(x)]
+    names = {"col_names": [*COLS, "noise"], "dtypes": ["numeric", "categorical", "categorical"]}
+    # Mean leaves on a tree that splits on "size" only.
+    model = ModelTree(max_depth=1, leaf="mean").fit(x, y, **names)
+    row = [[1.5, "a", "new"]]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", LeafDataWarning)
+        model.predict(row)
+    assert not model.data_checks(row)["rows"]
+    (record,) = model.data_checks(row, all_columns=True)["rows"]
+    assert (record["column"], record["value"]) == ("noise", "new")
+
+
+@pytest.mark.parametrize(("cls", "options"), MODELS[:2])
+def test_training_row_order_does_not_change_what_is_learned(cls, options):
+    x, y = _data()
+    x[3][0], x[4][0] = 90.0, -40.0
+    for row in x[10:40]:
+        row[0] = 98.0
+    order = list(range(len(x)))
+    random.Random(1).shuffle(order)
+    a = _fit(cls, x, y, **options)
+    b = _fit(cls, [x[i] for i in order], [y[i] for i in order], **options)
+    probe = [[90.0, "a"], [-40.0, "b"], [98.0, "a"], [1.5, "b"]]
+    assert a.data_checks(probe) == b.data_checks(probe)
+
+
+def test_weights_count_only_as_zero_or_positive():
+    x, y = _data()
+    for row in x[:30]:
+        row[0] = 98.0
+    w = [0.0] * 30 + [1.0] * (len(x) - 30)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", LeafDataWarning)
+        weighted = ModelTree(max_depth=0).fit(x, y, w=w, **KW)
+        dropped = ModelTree(max_depth=0).fit(x[30:], y[30:], **KW)
+        doubled = ModelTree(max_depth=0).fit(x, y, w=[2 * v for v in w], **KW)
+    probe = [[98.0, "a"]]
+    assert weighted.data_checks(probe) == dropped.data_checks(probe) == doubled.data_checks(probe)
+
+
+def test_retrain_with_reordered_columns_names_the_right_column():
+    rnd = random.Random(0)
+    x = [[rnd.uniform(1, 2), rnd.uniform(1000, 2000)] for _ in range(300)]
+    y = [a + b / 1000 for a, b in x]
+    model = ModelTree(max_depth=1).fit(x, y, col_names=["small", "large"])
+    model.retrain([[b, a] for a, b in x], y, col_names=["large", "small"])
+    (record,) = model.data_checks([[1500.0, 500.0]])["rows"]
+    assert record["column"] == "small"
