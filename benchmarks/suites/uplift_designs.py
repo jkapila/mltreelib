@@ -6,7 +6,7 @@ Simulated trials with a known effect. The split tests are prototyped here in num
     uv run --no-sync python benchmarks/suites/uplift_designs.py SECTION [--trials N]
 
 Sections: now (the first table of the spec, library only), check, tests (Q1, Q2), trees (Q2 error,
-Q3), se (Q4), honesty (Q4), arms and minarm (Q5), corrected (Q6), warn (Q7), hillstrom (Q8). Every section is seeded.
+Q3), final (the recommended design), se (Q4), honesty (Q4), arms and minarm (Q5), corrected (Q6), warn (Q7), hillstrom (Q8). Every section is seeded.
 """
 
 import argparse
@@ -90,7 +90,7 @@ def min_child(n, min_rows=15, minprob=0.02):
     return max(min_rows, math.ceil(minprob * n))
 
 
-def scan(X, y, t, rows, min_arm=10, min_rows=15):
+def scan(X, y, t, rows, min_arm=10, min_rows=15, min_events=0):
     """Best cut of a node by causal gain and by |t|. ``t=None``: a plain tree on scores ``y``."""
     n = len(rows)
     m_ = min_child(n, min_rows)
@@ -115,6 +115,10 @@ def scan(X, y, t, rows, min_arm=10, min_rows=15):
                 ((c[cut], s[cut], q[cut]), (c[-1] - c[cut], s[-1] - s[cut], q[-1] - q[cut]))
             ):
                 ok &= nn >= (min_arm if t is not None else 2)
+                if min_events:  # 0/1 outcomes: events and non-events in this arm and side
+                    ev = np.cumsum(mk * y[rows][o])
+                    ev = ev[cut] if side == 0 else ev[-1] - ev[cut]
+                    ok &= (ev >= min_events) & (nn - ev >= min_events)
                 nn = np.maximum(nn, 2)
                 mean = ss / nn
                 var = np.maximum(qq - nn * mean * mean, 0) / (nn - 1) / nn
@@ -470,16 +474,18 @@ def sec_arms(trials):
     N = trials or 20000
     print(f"No split: coverage of a 95% interval for a zero effect, {N} trials per cell.")
     print("z = 1.96 x unequal-variance SE; t = the same with Welch degrees of freedom; se0 = SE is exactly 0.")
-    for kind in ("normal", "lognormal", "bin0.5", "bin0.15", "bin0.05"):
-        print(f"\n{kind:10}{'small arm':>10}{'other':>7}{'cov z':>8}{'cov t':>8}{'se0':>7}{'rmse':>8}")
+    for kind in ("normal", "unequal sd", "lognormal", "bin0.5", "bin0.15", "bin0.05"):
+        print(f"\n{kind:10}{'small arm':>10}{'other':>7}{'cov z':>8}{'cov t':>8}{'se0':>7}{'rmse':>8}{'pooled':>8}")
         for k in (2, 5, 10, 20, 30, 50, 100, 200, 500):
             for other in (k, 10 * k):
                 rng = rng_for("arms", kind, k, other)
-                a, mu = draw(kind, (N, k), rng)
-                b, _ = draw(kind, (N, other), rng)
+                shape = "normal" if kind == "unequal sd" else kind
+                a = draw(shape, (N, k), rng)[0] * (3 if kind == "unequal sd" else 1)
+                b = draw(shape, (N, other), rng)[0]
                 va, vb = a.var(1, ddof=1) / k, b.var(1, ddof=1) / other
                 d = a.mean(1) - b.mean(1)
                 se = np.sqrt(va + vb)
+                sp = np.sqrt((va * k * (k - 1) + vb * other * (other - 1)) / (k + other - 2) * (1 / k + 1 / other))
                 df = (va + vb) ** 2 / np.maximum(va**2 / (k - 1) + vb**2 / (other - 1), 1e-300)
                 df = np.maximum(df, 1)
                 z = Z95
@@ -487,7 +493,7 @@ def sec_arms(trials):
                 tq = np.where(df < 3, 4.303, tq)
                 print(
                     f"{'':10}{k:10}{other:7}{np.mean(np.abs(d) <= z * se):8.1%}{np.mean(np.abs(d) <= tq * se):8.1%}"
-                    f"{np.mean(se == 0):7.1%}{math.sqrt(np.mean(d * d)):8.3f}",
+                    f"{np.mean(se == 0):7.1%}{math.sqrt(np.mean(d * d)):8.3f}{np.mean(np.abs(d) <= z * sp):8.1%}",
                     flush=True,
                 )
 
@@ -573,7 +579,7 @@ def one_robust(job):
     Xk = X[keep]
     found = pvalues(Xk, g, None, np.arange(len(g)), rng)
     naive = y[t == 1].mean() - y[t == 0].mean()
-    return g.mean() - 1.0, naive - 1.0, found["effect+maxsel"][0] < 0.10, float(np.mean((e < limit) | (e > 1 - limit)))
+    return g.mean() - 1.0, naive - 1.0, found["effect+maxsel"][0] < 0.05, float(np.mean((e < limit) | (e > 1 - limit)))
 
 
 def sec_corrected(trials):
@@ -630,6 +636,22 @@ def chi2_sf(x, k):
     return 0.5 * math.erfc(z / math.sqrt(2))
 
 
+def cut_warn(X, t):
+    """Best cut of any column against treatment itself, pooled variance, p_maxsel."""
+    n = len(t)
+    m_ = min_child(n)
+    best, ncuts = 0.0, {}
+    var = t.mean() * (1 - t.mean())
+    for j in range(X.shape[1]):
+        o = np.argsort(X[:, j], kind="stable")
+        c = np.cumsum(t[o])
+        nl = np.arange(m_, n - m_ + 1)
+        a = c[nl - 1]
+        z = np.abs(a / nl - (c[-1] - a) / (n - nl)) / np.sqrt(var * (1 / nl + 1 / (n - nl)))
+        best, ncuts[j] = max(best, float(z.max())), len(nl)
+    return p_maxsel(best, ncuts, m_ / n)
+
+
 def one_warn(job):
     assign, n, p, seed = job
     rng = rng_for("warn", assign, n, p, seed)
@@ -641,21 +663,21 @@ def one_warn(job):
     a, b = X[t == 1], X[t == 0]
     smd = np.abs(a.mean(0) - b.mean(0)) / np.sqrt((a.var(0, ddof=1) + b.var(0, ddof=1)) / 2)
     z = smd / math.sqrt(1 / len(a) + 1 / len(b))
-    return chi2_sf(lr, p), float(smd.max()), min(1.0, p * p_two(float(z.max())))
+    return chi2_sf(lr, p), float(smd.max()), min(1.0, p * p_two(float(z.max()))), cut_warn(X, t)
 
 
 def sec_warn(trials):
     N = trials or 1000
     print(f"Share of trials that warn, {N} trials per cell")
-    print(f"{'assignment':10}{'n':>7}{'p':>4}{'LR<.05':>8}{'LR<.01':>8}{'LR<.001':>9}{'SMD>.1':>8}{'SMD test<.01':>14}{'LR<.001 & SMD>.1':>18}")
+    print(f"{'assignment':10}{'n':>7}{'p':>4}{'LR<.05':>8}{'LR<.01':>8}{'LR<.001':>9}{'SMD>.1':>8}{'SMD test<.01':>14}{'LR<.001 & SMD>.1':>18}{'cut<.01':>9}{'LR or cut':>11}")
     for assign in ("base", "treated10", "mild", "conf", "ushape"):
         for n in (1000, 4000, 20000):
             for p in (5, 20):
                 r = np.array(pmap(one_warn, [(assign, n, p, s) for s in range(N)]))
-                lr, smd, bf = r.T
+                lr, smd, bf, cut = r.T
                 print(
                     f"{'random' if assign == 'base' else assign:10}{n:7}{p:4}{np.mean(lr < 0.05):8.1%}{np.mean(lr < 0.01):8.1%}"
-                    f"{np.mean(lr < 0.001):9.1%}{np.mean(smd > 0.1):8.1%}{np.mean(bf < 0.01):14.1%}{np.mean((lr < 0.001) & (smd > 0.1)):18.1%}",
+                    f"{np.mean(lr < 0.001):9.1%}{np.mean(smd > 0.1):8.1%}{np.mean(bf < 0.01):14.1%}{np.mean((lr < 0.001) & (smd > 0.1)):18.1%}{np.mean(cut < 0.01):9.1%}{np.mean((lr < 0.01) | (cut < 0.01)):11.1%}",
                     flush=True,
                 )
 
@@ -721,6 +743,10 @@ def sec_hillstrom(_):
             preds = [predict_leaves(tree, X, y, t, np.arange(len(y)), parts[k][0], "mean").tolist() for k in ("val", "test")]
             score("prototype " + label, *preds, len(leaf_rows(tree, X, np.arange(len(y)))))
 
+        tree = grow(X, y, t, np.arange(len(y)), ("effect+maxsel", 0.05), 6)
+        Xs, ts, ys = parts["test"]
+        print("  tree from the train rows, leaves estimated on the test rows:")
+        describe(tree, Xs, ys, ts, np.arange(len(ys)), names, [])
         rows = np.arange(len(ft))
         for alpha in (0.05, 0.10):
             tree = grow(full, fy, ft, rows, ("effect+maxsel", alpha), 6)
@@ -811,6 +837,63 @@ def sec_minarm(trials):
         for i, k in enumerate((1, 10, 20, 30)):
             line += f" | arm>={k}: " + "/".join(f"{np.mean(r[:, i] < a):.1%}" for a in (0.05, 0.10))
         print(line, flush=True)
+
+
+# ---------------------------------------------------------------- the recommended design as a whole
+
+FLOORS = (("arm>=20", {"min_arm": 20}), ("arm>=30", {"min_arm": 30}), ("arm>=20 events>=5", {"min_arm": 20, "min_events": 5}))
+
+
+def one_final(job):
+    kind, assign, n, p, gap, seed = job
+    rng = rng_for("final", kind, assign, n, p, gap, seed)
+    X, t, y, _ = data(kind, n, p, gap, rng, assign)
+    out = []
+    for _, kw in FLOORS:
+        if "min_events" in kw and kind != "binary":
+            kw = {"min_arm": kw["min_arm"]}
+        bg, _, ncuts, eps = scan(X, y, t, np.arange(n), **kw)
+        hit = bg is not None and p_maxsel(bg[3], ncuts, eps) < 0.05
+        out.append((hit, hit and bg[1] == 0 and abs(bg[2] - 0.5) < 0.1))
+    return out
+
+
+def one_score_power(job):
+    assign, n, gap, seed = job
+    rng = rng_for("scorepower", assign, n, gap, seed)
+    X, t, y, _ = data("base", n, 5, gap, rng, assign)
+    e, mu = nuisances(X, t, y)
+    g, keep = aipw_scores(t, y, e, mu, 0.05, True)
+    bg, _, ncuts, eps = scan(X[keep], g, None, np.arange(len(g)))
+    hit = p_maxsel(bg[3], ncuts, eps) < 0.05
+    return hit, hit and bg[1] == 0 and abs(bg[2] - 0.5) < 0.1
+
+
+def sec_final(trials):
+    N = trials or 1000
+    print(f"effect test, Miller-Siegmund + Bonferroni over columns, level 0.05, root split, {N} trials")
+    print(f"{'cell':42}" + "".join(f"{name:>26}" for name, _ in FLOORS))
+    cells = [
+        (kind, assign, n, p, 0.0)
+        for kind, assign in (("base", None), ("prognostic", None), ("binary", None), ("base", "treated10"), ("binary", "treated10"))
+        for n in (1000, 4000, 20000)
+        for p in (5, 20)
+    ]
+    cells += [("base", None, 1000, 5, 1.0), ("base", None, 4000, 5, 0.2), ("base", None, 4000, 5, 0.5), ("base", None, 20000, 5, 0.2)]
+    cells += [("base", "treated10", 1000, 5, 1.0), ("base", "treated10", 4000, 5, 0.5), ("binary", None, 4000, 5, 0.1)]
+    cells += [("binary", "treated10", 4000, 5, 0.1), ("binary", "treated10", 20000, 5, 0.1), ("prognostic", None, 4000, 5, 1.0)]
+    for kind, assign, n, p, gap in cells:
+        r = np.array(pmap(one_final, [(kind, assign, n, p, gap, s) for s in range(N)]), float)
+        line = f"{kind + '/' + (assign or '50%'):22} n={n:5} p={p:2} gap={gap:<4}"
+        for i in range(len(FLOORS)):
+            line += f"{r[:, i, 0].mean():18.1%}" + (f" ({r[:, i, 1].mean():5.1%})" if gap else " " * 8)
+        print(line, flush=True)
+    R = min(N, 500)
+    print(f"\nCorrected scores (cross-fitted, rows outside 0.05 dropped), level 0.05, {R} trials: split (right cut)")
+    for assign in (None, "conf"):
+        for n, gap in ((1000, 1.0), (4000, 0.0), (4000, 0.5), (4000, 1.0), (20000, 0.2)):
+            r = np.array(pmap(one_score_power, [(assign, n, gap, s) for s in range(R)]), float)
+            print(f"  {assign or 'random':6} n={n:5} gap={gap:<4} {r[:, 0].mean():6.1%} ({r[:, 1].mean():.1%})", flush=True)
 
 
 # ---------------------------------------------------------------- the prototype against the library
