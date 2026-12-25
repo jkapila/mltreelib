@@ -60,3 +60,5 @@ A user asks for the attribution of one row and receives values that add up to th
 ## Further Notes
 
 The Quadrature-TreeSHAP paper (arXiv 2605.04497; unverified here, reported as part of XGBoost after 3.2.0) is a later option for speed and interaction values. It does not replace the correctness work above.
+
+Spec 42 (`focus`) is built together with this spec: explanations default to the class or value range the user names.
