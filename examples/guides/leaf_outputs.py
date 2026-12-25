@@ -5,7 +5,14 @@ coefficients (one per category level, against a baseline level), and its error o
 held-out 30%. "effect" is the coefficient times the spread of its column in the leaf, so
 terms with different units compare. It ends with the category levels that lose the most.
 
+With LightGBM and CatBoost installed it also fits both (200 and 300 trees, otherwise their
+own defaults) and compares error, size, settings and most used columns. --min-rows sets the
+fewest rows in a leaf. CatBoost silently ignores that limit in its default symmetric trees, so
+it is fitted twice: "CatBoost" with its defaults and no limit, and "CatBoost depth" with
+depthwise trees that respect the limit.
+
 Usage:
+    uv run --with pyarrow --with numpy --with lightgbm --with catboost python examples/guides/leaf_outputs.py
     uv run --with pyarrow python examples/guides/leaf_outputs.py
     uv run --with pyarrow python examples/guides/leaf_outputs.py diamonds --depth 2 --terms 10
     uv run --with pyarrow python examples/guides/leaf_outputs.py healthcare_insurance_expenses --encoding target
@@ -53,6 +60,78 @@ def tree_nodes(tree):
     return nodes
 
 
+def booster_fits(rows, y, train, dtypes, binary, seed, min_rows):
+    """Fit LightGBM and CatBoost where installed: name, predictor, size, settings, column importance."""
+    fits = []
+    categorical = [j for j, kind in enumerate(dtypes) if kind == "categorical"]
+    try:
+        import lightgbm
+        import numpy as np
+    except ImportError:
+        print("LightGBM not compared: add --with lightgbm --with numpy")
+    else:
+        codes = {j: {} for j in categorical}
+        for row in rows:
+            for j, seen in codes.items():
+                if row[j] is not None:
+                    seen.setdefault(row[j], len(seen))
+        table = np.array(
+            [[math.nan if v is None else codes[j][v] if j in codes else v for j, v in enumerate(r)] for r in rows], float
+        )
+        params = {"objective": "binary" if binary else "regression", "verbose": -1, "seed": seed, "num_threads": 4}
+        if min_rows:
+            params["min_data_in_leaf"] = min_rows
+        data = lightgbm.Dataset(table[train], [y[i] for i in train], categorical_feature=categorical)
+        booster = lightgbm.train(params, data, 200)
+        used = dict(re.findall(r"\[(\w+): (.*)\]", booster.model_to_string()))
+        leaves = sum(tree["num_leaves"] for tree in booster.dump_model()["tree_info"])
+        fits.append((
+            "LightGBM",
+            lambda ids: booster.predict(table[ids]),
+            f"{booster.num_trees()} trees, {leaves} leaves",
+            {k: used.get(k) for k in ("learning_rate", "num_leaves", "max_depth", "min_data_in_leaf", "lambda_l2", "cat_smooth", "cat_l2")},
+            list(booster.feature_importance("gain")),
+        ))
+    try:
+        from catboost import CatBoostClassifier, CatBoostRegressor
+    except ImportError:
+        print("CatBoost not compared: add --with catboost")
+    else:
+        cells = [
+            ["missing" if v is None and j in categorical else math.nan if v is None else v for j, v in enumerate(r)] for r in rows
+        ]
+        def fit_catboost(name, note, **limits):
+            cat = (CatBoostClassifier if binary else CatBoostRegressor)(
+                iterations=300,
+                verbose=0,
+                random_seed=seed,
+                cat_features=categorical,
+                allow_writing_files=False,
+                thread_count=4,
+                **limits,
+            )
+            cat.fit([cells[i] for i in train], [y[i] for i in train])
+            used = cat.get_all_params()
+
+            def predict(ids):
+                x = [cells[i] for i in ids]
+                return cat.predict_proba(x)[:, 1] if binary else cat.predict(x)
+
+            settings = {"grow_policy": used["grow_policy"], "min_data_in_leaf": note}
+            settings |= {k: used.get(k) for k in ("learning_rate", "depth", "l2_leaf_reg", "max_ctr_complexity", "one_hot_max_size")}
+            size = f"{cat.tree_count_} trees, {sum(cat.get_tree_leaf_counts())} leaves"
+            fits.append((name, predict, size, settings, list(cat.get_feature_importance())))
+
+        floor = min_rows or 15  # 15 is the ModelTree default
+        fit_catboost("CatBoost", "no limit")
+        fit_catboost("CatBoost depth", floor, grow_policy="Depthwise", min_data_in_leaf=floor)
+    return fits
+
+
+def shorten_number(value):
+    return f"{value:.4g}" if isinstance(value, float) else str(value)
+
+
 def leaf_rules(nodes):
     """The conditions that lead to each leaf, by leaf id."""
     path = {1: []}
@@ -93,6 +172,7 @@ def main():
     parser.add_argument("dataset", nargs="?", default="churn")
     parser.add_argument("--target", help="target column (default: see above)")
     parser.add_argument("--depth", type=int, default=3)
+    parser.add_argument("--min-rows", type=int, help="fewest rows in a leaf (default: ModelTree 15, LightGBM 20)")
     parser.add_argument("--encoding", default="contrast", help="leaf_encoding: contrast, one_hot, sum, target, ...")
     parser.add_argument("--terms", type=int, default=12, help="coefficients to print per leaf, strongest first")
     parser.add_argument("--leaves", type=int, default=8, help="leaves to describe, largest share of the error first")
@@ -124,6 +204,8 @@ def main():
 
     def fit(leaf):
         family = {"leaf_family": "binomial"} if binary else {}
+        if args.min_rows:
+            family["min_rows"] = args.min_rows
         model = ModelTree(max_depth=args.depth, leaf=leaf, leaf_encoding=args.encoding, **family)
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
@@ -143,10 +225,37 @@ def main():
         return mean if binary else math.sqrt(mean)
 
     tree, predicted, messages = fit("linear")
-    _, by_average, _ = fit("mean")
     print(f"{args.dataset}: {len(y)} rows, {len(names)} columns ({dtypes.count('categorical')} categorical)")
     print(f"Predicting {about} on {len(test)} held-out rows")
-    print(f"  linear leaves {score(test, predicted):.4g}   average leaves {score(test, by_average):.4g}\n")
+    average, by_average, _ = fit("mean")
+    config = tree.config()
+    keys = ("max_depth", "leaf", "leaf_family", "leaf_encoding", "l1", "l2", "min_rows", "minprob", "min_gain", "prune", "cp_alpha", "split_eval")
+    models = []
+    for name, model, keep in (("linear leaves", tree, keys), ("average leaves", average, ())):
+        numbers = sum(len(leaf["cols"] or []) + 1 for leaf in model.leaves())
+        fitted_size = f"1 tree, {model.n_leaves()} leaves ({min(leaf['n'] for leaf in model.leaves())}+ rows), {numbers} fitted numbers"
+        by_column = dict(model.feature_importance())
+        gain = [by_column.get(column, 0.0) for column in names]
+        models.append((name, None, fitted_size, {k: config[k] for k in keep}, gain))
+        in_sample = model.predict_proba([rows[i] for i in train]) if binary else model.predict([rows[i] for i in train])
+        in_sample = {i: p[1] if isinstance(p, (list, tuple)) else p for i, p in zip(train, in_sample)}
+        held_out = predicted if model is tree else by_average
+        models[-1] = (name, lambda ids, a=in_sample, b=held_out: [a[i] if i in a else b[i] for i in ids], *models[-1][2:])
+    models += booster_fits(rows, y, train, dtypes, binary, args.seed, args.min_rows)
+    print(f"\n  {'model':<16}{'held-out':>10}{'training':>10}  what was fitted")
+    for name, predict, size, *_ in models:
+        errors = [score(ids, dict(zip(ids, predict(ids)))) for ids in (test, train)]
+        print(f"  {name:<16}{errors[0]:>10.4g}{errors[1]:>10.4g}  {size}")
+    print("\n  settings")
+    for name, *_, settings, _ in models:
+        if settings:
+            print(f"  {name:<16}" + ", ".join(f"{k}={shorten_number(v)}" for k, v in settings.items() if v is not None))
+    print("\n  most used columns (ours: splits only, not the lines in the leaves)")
+    for name, *_, gain in models:
+        if sum(gain) > 0:
+            top = sorted(zip(gain, names), reverse=True)[:5]
+            print(f"  {name:<16}" + ", ".join(f"{column} {value / sum(gain):.0%}" for value, column in top))
+    print()
     for message in messages:
         print("warning:", message[:300])
 
