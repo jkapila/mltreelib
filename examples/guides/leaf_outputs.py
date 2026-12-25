@@ -1,6 +1,6 @@
 """Leaf outputs: read the fitted model of every leaf and see where it misses, on any dataset.
 
-Fits a linear tree on 70% of the rows, then prints for each leaf its rule, its
+Fits a linear tree on 70% of the rows, draws it, then prints for each leaf its rule, its
 coefficients (one per category level, against a baseline level), and its error on the
 held-out 30%. "effect" is the coefficient times the spread of its column in the leaf, so
 terms with different units compare. It ends with the category levels that lose the most.
@@ -40,20 +40,52 @@ TARGETS = {
 }
 
 
-def leaf_rules(tree):
-    """The conditions that lead to each leaf, by leaf id, read from the printed tree."""
-    conditions, ends = {1: ""}, []
-    for number, text, leaf in re.findall(r"^ *(\d+)\) (.*?) \d+ [-+.\de]+ [-+.\de]+ *(\*?) *$", str(tree), re.MULTILINE):
-        number = int(number)
-        if number > 1:
-            before = conditions[number // 2]
-            conditions[number] = f"{before} and {text}" if before else text
-        if leaf:
-            ends.append(conditions[number] or "all rows")
+def tree_nodes(tree):
+    """Nodes in printed order: number, condition, rows, and the leaf id (None inside the tree)."""
+    line = r"^ *(\d+)\) (.*?) (\d+) [-+.\de]+ [-+.\de]+ *(\*?) *$"
+    nodes, leaf = [], 0
+    for number, text, rows, star in re.findall(line, str(tree), re.MULTILINE):
+        nodes.append((int(number), text, int(rows), leaf if star else None))
+        leaf += bool(star)
     leaves = tree.leaves()
-    if len(ends) != len(leaves):
-        raise RuntimeError("the printed tree does not list every leaf")
-    return {leaf["id"]: rule for leaf, rule in zip(leaves, ends)}
+    if [n for *_, n, at in nodes if at is not None] != [leaf["n"] for leaf in leaves]:
+        raise RuntimeError("the printed tree does not match the leaves")
+    return nodes
+
+
+def leaf_rules(nodes):
+    """The conditions that lead to each leaf, by leaf id."""
+    path = {1: []}
+    for number, text, *_ in nodes[1:]:
+        path[number] = [*path[number // 2], text]
+    return {leaf: " and ".join(path[number]) or "all rows" for number, _, _, leaf in nodes if leaf is not None}
+
+
+def shorten(text, keep=4):
+    """Cut a long set of levels: {a,b,c,d,+16 more}."""
+
+    def cut(match):
+        levels = match[1].split(",")
+        return "{" + ",".join(levels[:keep]) + (f",+{len(levels) - keep} more" if len(levels) > keep else "") + "}"
+
+    return re.sub(r"\{(.*)\}", cut, text)
+
+
+def draw_tree(nodes, about_leaf, width=72):
+    """Print the tree with box-drawing characters and one note per leaf."""
+    print(f"{'Tree':<{width}}{'rows':>7}  leaf")
+    indent = {1: ""}
+    for number, text, rows, leaf in nodes:
+        lead = ""
+        if number > 1:
+            last = number % 2 == 1  # the second child of a node has the odd number
+            lead = indent[number // 2] + ("└─ " if last else "├─ ")
+            indent[number] = indent[number // 2] + ("   " if last else "│  ")
+        label = lead + (shorten(text) if number > 1 else "all training rows")
+        if len(label) > width - 1:
+            label = label[: width - 2] + "…"
+        print(f"{label:<{width}}{rows:>7}" + ("" if leaf is None else f"  {about_leaf(leaf)}"))
+    print()
 
 
 def main():
@@ -63,6 +95,7 @@ def main():
     parser.add_argument("--depth", type=int, default=3)
     parser.add_argument("--encoding", default="contrast", help="leaf_encoding: contrast, one_hot, sum, target, ...")
     parser.add_argument("--terms", type=int, default=12, help="coefficients to print per leaf, strongest first")
+    parser.add_argument("--leaves", type=int, default=8, help="leaves to describe, largest share of the error first")
     parser.add_argument("--worst", type=int, default=10, help="category levels to list at the end")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
@@ -136,20 +169,36 @@ def main():
             return math.nan, ""
         held = sum(str(rows[i][names.index(column)]) == level for i in ids)
         return math.sqrt(held / len(ids) * (1 - held / len(ids))), held
-    rules = leaf_rules(tree)
+    nodes = tree_nodes(tree)
+    rules = leaf_rules(nodes)
     total = sum(loss(i, predicted[i]) for i in test)
 
-    for number, leaf in leaves.items():
+    share = {number: sum(loss(i, predicted[i]) for i in groups.get(number, [])) / total for number in leaves}
+
+    def about_leaf(number):
+        held_out = groups.get(number, [])
+        error = f"error {score(held_out, predicted):.4g}, {share[number]:.0%} of all" if held_out else "no held-out rows"
+        return f"{number}: {error}" + ("" if leaves[number]["cols"] else ", constant")
+
+    draw_tree(nodes, about_leaf)
+    shown = sorted(leaves, key=lambda number: -share[number])[: args.leaves]
+    if len(shown) < len(leaves):
+        print(f"The {len(shown)} of {len(leaves)} leaves with the most error (--leaves {len(leaves)} shows all):\n")
+    for number in shown:
+        leaf = leaves[number]
         held_out = groups.get(number, [])
         print("-" * 78)
-        print(f"Leaf {leaf['id']}: {rules[number]}")
+        print(f"Leaf {number}: {rules[number]}")
         if held_out:
-            share = sum(loss(i, predicted[i]) for i in held_out) / total
             print(
                 f"  {len(fitted[number])} training rows, {len(held_out)} held-out rows; error "
                 f"{score(held_out, predicted):.4g} (average leaf {score(held_out, by_average):.4g}), "
-                f"{share:.0%} of the total error"
+                f"{share[number]:.0%} of the total error"
             )
+        if not leaf["cols"]:
+            why = "every training row has the same value" if leaf["std"] == 0 else "no line was fitted, usually too few rows"
+            print(f"  constant prediction {leaf['response_constant']:.4g}: {why}\n")
+            continue
         summary = leaf.get("fit_summary") or {}
         errors, t_values = summary.get("std_err") or [], summary.get("t_value") or []
         table = list(zip(["(Intercept)", *leaf["cols"]], [leaf["intercept"], *leaf["coef"]]))
