@@ -1715,7 +1715,7 @@ pub(crate) fn fit_leaf_model_unchecked(
         for (c_idx, &c) in causes.iter().enumerate() {
             event_counts[c_idx] = records
                 .iter()
-                .filter(|&&(_, e, _)| (e.round() as usize) == c)
+                .filter(|&&(_, e, ..)| (e.round() as usize) == c)
                 .count();
         }
 
@@ -1805,10 +1805,20 @@ pub(crate) fn fit_leaf_model_unchecked(
             let cure_rate = control
                 .cure_fraction
                 .unwrap_or_else(|| current_s.clamp(0.0, 0.99));
+            let mut uncured = surv_stats.clone();
+            if control.cure_fraction.is_none() {
+                for s in &mut uncured.survival {
+                    *s = ((*s - cure_rate) / (1.0 - cure_rate)).max(0.0);
+                }
+                if let Some(i) = uncured.survival.iter().position(|&s| s <= 0.5) {
+                    uncured.median_time = uncured.times[i];
+                    uncured.median_reached = true;
+                }
+            }
             cure = Some(crate::node_stats::CureModel {
                 cure_rate,
                 aft: None,
-                survival: Some(surv_stats.clone()),
+                survival: Some(uncured),
             });
         }
 

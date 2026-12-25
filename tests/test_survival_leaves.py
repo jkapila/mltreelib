@@ -19,6 +19,16 @@ def test_aft_linear_leaf_does_not_depend_on_row_order():
     np.testing.assert_allclose(_aft(x, time, rng.permutation(200)), sorted_rows, rtol=1e-10)
 
 
+def test_cure_leaf_does_not_count_the_cured_twice():
+    # 6 events, then 4 subjects followed past the last event: the curve ends at 0.4.
+    time = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 9.0, 9.0, 9.0, 9.0]
+    event = [1.0] * 6 + [0.0] * 4
+    tree = ModelTree(max_depth=0, leaf_family="cure")
+    tree.fit([[0.0]] * 10, time, event=event)
+    survival = np.array(tree.predict([[0.0]], kind="survival", times=[1.0, 3.0, 8.0]))
+    np.testing.assert_allclose(np.ravel(survival), [0.9, 0.7, 0.4], rtol=1e-12)
+
+
 def test_aft_leaf_does_not_read_a_missing_value_as_zero():
     rng = np.random.default_rng(2)
     x = rng.normal(3.0, 1.0, size=200)
