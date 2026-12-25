@@ -56,7 +56,7 @@ def _query(naming):
 
 
 def _rust_variants(path, name):
-    body = re.search(rf"pub enum {name} \{{(.*?)\n\}}", (CORE / path).read_text(), re.DOTALL).group(1)  # ty: ignore[unresolved-attribute, missing-union-attribute]
+    body = re.search(rf"pub enum {name} \{{(.*?)\n\}}", (CORE / path).read_text(), re.DOTALL).group(1)  # ty: ignore[missing-union-attribute]
     return re.findall(r"^    ([A-Z]\w*)", body, re.MULTILINE)
 
 
