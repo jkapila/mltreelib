@@ -173,9 +173,9 @@ Kept here so that none is lost. Each stays until it is fixed, decided or dropped
 | C5 | Category trees with linear leaves, row weights, class gains, three or more classes, and forests against an independent grower | Outside the benchmark session's check |
 | C6 | The missing-value gain on data with natural gaps in a regression target | The regression datasets used have none; gaps were added |
 | C7 | The tuning examples (`hpo_*`) | Run once, before the release |
-| C8 | Ordinal, LDA, RDA and naive Bayes leaves against `polr`, `MASS::lda`, `klaR::rda` and `e1071` | Stopped so that the release goes first |
+| C8 | RDA against `klaR::rda` itself. Ordinal (`MASS::polr`), LDA (`MASS::lda`), RDA (Friedman's formula, `MASS::qda` and `MASS::lda` at its ends) and naive Bayes (`e1071`) were compared at `max_depth=0` on two datasets each and agree to 2e-8 or better, with `l2=0`, `lda_shrinkage=0`, `standardize=False`, `bayes_var_smoothing=0`, and `e1071` set to the variance divisor n and smoothed priors. The defaults differ from those references by design. | `klaR` did not install: its `stringi` dependency failed to build |
 | C9 | k-NN leaf against the formula computed outside the library; survival, AFT, cure leaves against `survfit`, `survreg` and `coxph` | Same |
-| C10 | A stored-reference file and a live comparison script in `benchmarks/suites/` for all seven leaf types; MARS against `earth` as an ordinary test | Same. MARS was compared by a scratch script only |
+| C10 | A stored-reference file and a live comparison script in `benchmarks/suites/` for all seven leaf types; MARS against `earth` as an ordinary test | Same. MARS and the four classifier leaves were compared by scratch scripts only |
 | C11 | Rows per leaf for every leaf type, including the linear and mean baselines | Skipped entirely, by decision. When run: depth 3, then depths 6 and 9 and large data |
 | C12 | Missing categories, unseen and absent levels for the new fixes; a column times 1e6 against text columns | Only the generic unit, order, weight and missing checks were run |
 | C13 | Docs and examples for the changed MARS, AFT, cure and k-NN behaviour; experimental labels; docs gates | Briefed separately by the maintainer |
