@@ -147,6 +147,20 @@ Kept here so that none is lost. Each stays until it is fixed, decided or dropped
 | O6 | Tobit leaves can stop far from the best fit. | Spec 38 ledger, B-49. | Small fixes, v0.4.23 |
 | O7 | `split_test="mob"` ignores sample weights. | Found in review. | Small fixes, v0.4.23 |
 | O8 | Python gain functions stop responding from 20,000 cells, and hide exceptions. | Reproduced. | After v0.4.23, by decision |
+| O9 | Spline survival leaves are never fitted: `gamma` stays `[-1, 1, 0]` and every coefficient 0, so the curve does not depend on the data's shape. | `ModelTree(max_depth=0, leaf_family="spline")` on any data: `leaf_summary(0)` shows these values. Not currently implemented. | Maintainer: fit it, refuse it or mark it |
+| O10 | AFT linear leaves are least squares on log time. Censored times count as events, and `aft_dist` changes the curve but not the fit. | `leaf.rs`, AFT branch: `events` is never read there. | Larger fix; compare with `survreg` |
+| O11 | `predict` on AFT and cure leaves returns the Kaplan-Meier median of the leaf, not the model's. | AFT, `time = exp(1 + 0.8 x)`: `predict` gives 2.749 for x = 0 and x = 1. | Maintainer decides |
+| O12 | A `cure_fraction` that you set is mixed with the curve of all subjects, so long-term survival is above the fraction you set. | 6 events at times 1 to 6, 4 censored at 9, `cure_fraction=0.25`: S(8) = 0.25 + 0.75 * 0.4 = 0.55. | Maintainer decides what the setting means |
+| O13 | The naive Bayes variance floor is a share of the largest variance in the leaf, so one large column changes the others. | Two normal columns, one times 1e6: probabilities move by up to 0.55. With `bayes_var_smoothing=0` they agree to 1e-15. | Documented setting; maintainer decides |
+| O14 | `split_precision=0.001` rounds thresholds, so a column in small units splits differently or not at all. This affects every leaf type. | `max_depth=2` on a column times 1e-5: one leaf instead of four. With `split_precision=None` results agree. | Documented default; maintainer decides |
+| O15 | k-NN distances are not scaled, and `k` counts rows, not weight. Integer weights therefore do not equal repeated rows. | Columns times 100, or weights 1 to 3 against repeated rows: predictions move. | Maintainer decides |
+| O16 | The `distance` k-NN variant adds 1e-4 to every distance, so it depends on units when distances are small. | All columns times 1e-5: predictions move by up to 4. | Later |
+| O17 | `MarsRegressor` in Python has `fast_k=10` and `quantile_knots=False`. The MARS leaf and the Rust core use 20 and `True`. | `PyMarsRegressor` signature in `mltreelib-py/src/lib.rs`. | Maintainer: one set of defaults |
+| O18 | MARS counts `endspan` in distinct values, not in rows, for columns with more than `2 * endspan` values. | `mars.rs`, knot selection. | Later |
+| O19 | MARS cross-validation pruning compares the target with the linear predictor, without the link, and takes folds in row order. The leaf does not use it. | `prune_by_cv` in `mars.rs`. | Later |
+| O20 | MARS is behind `earth` on concrete strength (held-out RMSE 7.05 against 6.62, degree 1; 6.70 against 6.38, degree 2). | Same 70/30 split and settings. It was so before the units fix. | Later |
+| O21 | Weighted survival trees with splits differ from trees on repeated rows. The cause was not examined. | `max_depth=2, min_rows=40`, weights 1 to 3; `max_depth=0` agrees. Possibly `min_rows` counting rows. | To examine |
+| O22 | Survival times are compared with an absolute 1e-9 tolerance. | `leaf.rs` and `split.rs`. Not tested with tiny time units. | Later |
 
 ### Checks not done
 
@@ -159,3 +173,9 @@ Kept here so that none is lost. Each stays until it is fixed, decided or dropped
 | C5 | Category trees with linear leaves, row weights, class gains, three or more classes, and forests against an independent grower | Outside the benchmark session's check |
 | C6 | The missing-value gain on data with natural gaps in a regression target | The regression datasets used have none; gaps were added |
 | C7 | The tuning examples (`hpo_*`) | Run once, before the release |
+| C8 | Ordinal, LDA, RDA and naive Bayes leaves against `polr`, `MASS::lda`, `klaR::rda` and `e1071` | Stopped so that the release goes first |
+| C9 | k-NN leaf against the formula computed outside the library; survival, AFT, cure leaves against `survfit`, `survreg` and `coxph` | Same |
+| C10 | A stored-reference file and a live comparison script in `benchmarks/suites/` for all seven leaf types; MARS against `earth` as an ordinary test | Same. MARS was compared by a scratch script only |
+| C11 | Rows per leaf for every leaf type, including the linear and mean baselines | Skipped entirely, by decision. When run: depth 3, then depths 6 and 9 and large data |
+| C12 | Missing categories, unseen and absent levels for the new fixes; a column times 1e6 against text columns | Only the generic unit, order, weight and missing checks were run |
+| C13 | Docs and examples for the changed MARS, AFT, cure and k-NN behaviour; experimental labels; docs gates | Briefed separately by the maintainer |
