@@ -1303,13 +1303,16 @@ pub(crate) fn fit_leaf_model_unchecked(
             return leaf;
         }
     }
-    let stats = if control.leaf_digest {
+    let mut stats = if control.leaf_digest {
         let yv: Vec<f64> = rows.iter().map(|&r| y[r]).collect();
         let wv: Vec<f64> = rows.iter().map(|&r| w[r]).collect();
         LeafStats::from_targets(&yv, &wv)
     } else {
         LeafStats::from_rows(y, w, rows)
     };
+    if control.family == LeafFamily::Softmax {
+        stats.set_class_shares(y, w, rows);
+    }
     let causal = if let Some(treat) = control.treatments.as_ref() {
         let e = crate::uplift::estimate(y, w, treat, control.effect_scores.as_deref(), rows);
         let (tau, tau_se, tau_df) = (e.effect, e.se, e.df);
@@ -2103,10 +2106,14 @@ pub(crate) fn fit_leaf_model_unchecked(
             true, // keep every neighbour tied at the k-th distance: row order must not pick
         );
         let constant_reason = chosen.is_empty().then_some(ConstantReason::NoColumn);
+        let center = match family {
+            LeafFamily::Softmax => stats.majority_class as f64,
+            _ => knn_model.fallback_mean,
+        };
         return LeafModel {
             stats,
             linear: None,
-            center: Some(knn_model.fallback_mean),
+            center: Some(center),
             family,
             softmax: None,
             survival: None,

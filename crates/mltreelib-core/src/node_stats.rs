@@ -60,6 +60,22 @@ pub struct LeafStats {
 }
 
 impl LeafStats {
+    /// Class targets are codes, so these come from the weighted class shares.
+    /// Entropy uses the natural logarithm, as for yes/no targets.
+    pub(crate) fn set_class_shares(&mut self, y: &[f64], w: &[f64], rows: &[usize]) {
+        let mut weight = std::collections::BTreeMap::new();
+        for &r in rows.iter().filter(|&&r| w[r] > 0.0) {
+            *weight.entry(y[r] as usize).or_insert(0.0) += w[r];
+        }
+        let total: f64 = weight.values().sum();
+        let Some((&class, _)) = weight.iter().max_by(|a, b| a.1.total_cmp(b.1)) else {
+            return;
+        };
+        self.majority_class = class;
+        self.entropy = weight.values().fold(0.0, |sum, n| sum - n / total * (n / total).ln());
+        self.gini = 1.0 - weight.values().map(|n| (n / total).powi(2)).sum::<f64>();
+    }
+
     /// Weighted moments + t-digest of one leaf's targets. Rows with weight 0
     /// are ignored entirely (a zero-weight row is an absent row).
     pub fn from_targets(y: &[f64], w: &[f64]) -> Self {
@@ -1341,6 +1357,12 @@ impl LeafModel {
             Some(s) => s.apply(probs),
             None => probs.clone(),
         })
+    }
+
+    /// The class a softmax leaf names: its most frequent one, as reported.
+    pub(crate) fn named_class(&self) -> Option<usize> {
+        let knn = || self.knn.as_ref().map(|k| k.fallback_probs.clone());
+        self.class_frequencies().or_else(knn).map(|p| most_probable(&p) as usize)
     }
 
     pub(crate) fn smooth_classes(&mut self, n: f64, m: f64, shares: &[f64]) {

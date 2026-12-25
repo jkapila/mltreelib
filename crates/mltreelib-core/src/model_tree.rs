@@ -2595,7 +2595,11 @@ impl ModelTree {
     /// route contributes (child node mean − parent node mean) to its column,
     /// in path order; `residual` is the within-leaf model adjustment. They
     /// telescope: baseline + Σ steps + residual == prediction.
-    pub fn break_down(&self, x: &[Option<f64>]) -> BreakDown {
+    pub fn break_down(&self, x: &[Option<f64>]) -> Result<BreakDown, String> {
+        // Inner nodes keep no class shares; their mean is a mean class code.
+        if self.params.leaf_family == LeafFamily::Softmax {
+            return Err("break_down on a softmax tree is not currently implemented".into());
+        }
         let mut node = &self.nodes[self.root];
         let baseline = node.stats.mean;
         let mut steps: Vec<(usize, f64)> = Vec::new();
@@ -2630,12 +2634,12 @@ impl ModelTree {
             .as_ref()
             .expect("tree invariant: leaf holds a model")
             .predict(x);
-        BreakDown {
+        Ok(BreakDown {
             baseline,
             steps,
             residual: prediction - node.stats.mean,
             prediction,
-        }
+        })
     }
 
     /// Exact TreeSHAP feature attributions for a single row prediction.

@@ -70,6 +70,7 @@ Args:
 
 Returns: `{"baseline", "steps": [[column_name, contribution], ...],
 "residual", "prediction"}`; baseline + steps + residual == prediction.
+Not currently implemented for softmax trees (``leaf_family="softmax"``).
 
 ### ModelTree.cdf
 

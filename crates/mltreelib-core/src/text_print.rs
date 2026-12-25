@@ -83,7 +83,13 @@ impl ModelTree {
                 ),
                 None => (
                     "leaf".to_string(),
-                    format!("n={}  yval={:.3}", nd.stats.n, nd.stats.mean),
+                    match nd.leaf.as_ref().filter(|_| self.params.leaf_family == crate::family::LeafFamily::Softmax).and_then(|l| l.named_class()) {
+                        Some(c) => {
+                            let label = self.class_labels.as_ref().and_then(|l| l.get(c));
+                            format!("n={}  class={}", nd.stats.n, label.cloned().unwrap_or_else(|| c.to_string()))
+                        }
+                        None => format!("n={}  yval={:.3}", nd.stats.n, nd.stats.mean),
+                    },
                 ),
             };
             let stroke = if nd.split.is_some() { "#333333" } else { "#22aa77" };

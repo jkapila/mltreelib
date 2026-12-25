@@ -7764,12 +7764,13 @@ impl PyModelTree {
     ///
     /// Returns: `{"baseline", "steps": [[column_name, contribution], ...],
     /// "residual", "prediction"}`; baseline + steps + residual == prediction.
+    /// Not currently implemented for softmax trees (``leaf_family="softmax"``).
     fn break_down(&self, py: Python<'_>, row: Vec<Option<Bound<'_, PyAny>>>) -> PyResult<Py<PyDict>> {
         let t = self.tree()?;
         let mut vocabs = self.vocabs.clone();
         let coerced = coerce_rows(vec![row], &self.params.dtypes, &mut vocabs, false)?;
         let row_f64 = coerced.into_iter().next().unwrap_or_default();
-        let bd = t.break_down(&row_f64);
+        let bd = t.break_down(&row_f64).map_err(PyValueError::new_err)?;
         let d = PyDict::new(py);
         d.set_item("baseline", bd.baseline)?;
         d.set_item(
