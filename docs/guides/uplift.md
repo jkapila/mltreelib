@@ -393,7 +393,7 @@ x = [[rng.random(), rng.random()] for _ in range(4000)]
 treated = [int(rng.random() < 0.5) for _ in x]
 outcome = [(1.0 if a <= 0.5 else -1.0) * (t - 0.5) + rng.gauss(0, 1) for (a, _), t in zip(x, treated)]
 
-old = {"split_test": "none", "prune": "cp", "min_arm_rows": 0, "min_arm_events": 0}  # before this release
+old = {"split_test": "none", "prune": "cp", "leaf": "linear", "min_arm_rows": 0, "min_arm_events": 0}  # before this release
 for name, settings in (("earlier defaults", old), ("defaults", {})):
     tree = ModelTree(gain="causal", **settings).fit(x, (outcome, treated), col_names=["age", "other"])
     print(f"{name}: {tree.n_leaves()} leaves")
@@ -410,7 +410,7 @@ defaults: 2 leaves
 Leaf Node 0 (Leaf ID 0) [n=968]
 ----------------------------------------------------------------------
 Causal leaf model
-  treated rows 484, control rows 514 (leaf rows 968)
+  treated rows 484, control rows 514 (estimation rows 998; 968 other rows chose the splits)
   mean_treated=0.5468, mean_control=-0.4795
   effect: tau=1.0263, standard error=0.0636, 95% interval [0.9016, 1.1510]
   standard error: unequal variances (Welch)
@@ -422,7 +422,7 @@ Every leaf reports its treated and control rows, the effect and the standard err
 
 What the default does not promise, all measured by [`benchmarks/suites/uplift_designs.py`](https://github.com/jkapila/mltreelib/blob/main/benchmarks/suites/uplift_designs.py):
 
-- A level of 0.05 means that about 1 tree in 20 still splits when there is no difference.
+- The level of 0.05 applies to each node. About 1 tree in 20 splits when there is no difference at all, and a tree with one real split gets further chances below it: in simulation 3% to 11% of such trees also held a false split.
 - It misses real differences that are small for the sample size. The test needs more rows than the old default, which split nearly always, real or not.
 
 ### When treatment was not given at random

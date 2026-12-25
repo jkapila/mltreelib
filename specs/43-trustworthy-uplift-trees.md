@@ -103,14 +103,14 @@ Limits: one outcome shape, normal noise, five columns, one sample size, and a si
 
 | Treatment at random | Gap 0 | 0.2 | 0.5 | 1.0 | Effect error at 0.5 |
 |---|---:|---:|---:|---:|---:|
-| 0.4.22 defaults | 52% | 58% | 96% | 100% | 0.203 |
+| 0.4.22 settings, average leaves | 52% | 58% | 96% | 100% | 0.203 |
 | New defaults | 8% | 16% | 82% | 100% | 0.172 |
 | New, honesty | 6% | 9% | 42% | 99% | 0.227 |
 | New, correction | 3% | 20% | 100% | 100% | 0.112 |
 
 | Treatment not at random | Gap 0 | 0.2 | 0.5 | 1.0 | Bias at 0.5 | Effect error at 0.5 |
 |---|---:|---:|---:|---:|---:|---:|
-| 0.4.22 defaults | 100% | 99% | 100% | 100% | +0.381 | 0.517 |
+| 0.4.22 settings, average leaves | 100% | 99% | 100% | 100% | +0.381 | 0.517 |
 | New defaults | 70% | 66% | 93% | 100% | +0.512 | 0.574 |
 | New, honesty | 24% | 27% | 52% | 99% | +0.558 | 0.605 |
 | New, correction | 8% | 18% | 96% | 100% | +0.002 | 0.121 |
@@ -118,16 +118,15 @@ Limits: one outcome shape, normal noise, five columns, one sample size, and a si
 `uplift_designs.py built`, library defaults at full depth:
 
 - **No effect anywhere** (1,000 trials per cell; 1,000 to 20,000 rows; 5 and 20 columns; 0/1 outcomes; 10% treated; 3, 12 and 50 categories with even and uneven frequencies, also `cat_search="single_vs_rest"`; 20% missing; sample weights): a split appears in 0.5% to 8.3% of trials. The highest is a 0/1 outcome with 10% treated, 20,000 rows and 20 columns.
-- **A real difference** (500 trials per cell): a split where the true effect does not change appears in 0.2% to 6.8% of trials.
+- **A real difference** (500 trials per cell): a false split (on another column, or in a node where 98% of rows share one effect) appears in 3.4% to 11.4% of trials. Three of 14 cells are above the 10% target: opposite effects 11.4%, four columns driving the outcome 11.0%, unequal sample weights 11.0% (all at 4,000 rows). The level was not changed.
 - **Imbalance warning** on randomised trials: 1.1% to 4.3%. When treatment depends on a column: 100%, except mild dependence (probability 0.4 to 0.6) at 1,000 rows, 67%.
 - **95% interval with `honesty=True`**: covers 93.6% to 95.7% of leaves, with and without the correction.
 
-Fit time, 100,000 rows x 10 columns, 6 threads: causal default 0.46 s before and 0.31 s after (the trees are smaller: 7 leaves before, 2 after, on that data); regression 0.23 s and 0.25 s. The correction adds about 1 s.
+Fit time, 100,000 rows x 10 columns, 6 threads. Causal default: 0.46 s (linear leaves) before, 0.31 s after. Like for like, average leaves went from 0.21 s to 0.30 s although the tree is smaller: a fit with `max_depth=0` already takes 0.32 s, so the time is outside the split search, most likely the imbalance check. Regression: 0.23 s and 0.25 s. The correction adds about 1 s.
 
 ## What goes against the design
 
 - **Without the correction, treatment that is not random still produces segments** (70% with no difference) and the average effect is more biased than before (+0.51 against +0.38), because a smaller tree adjusts less. The fit warns and names the option; it never switches the correction on by itself.
-- **Missing values in the effect column** blur the difference: the root split is near the true cut in 61% of trials instead of 92%.
 
 - **Power.** At 4,000 rows and a gap of 0.2 the effect test finds the split less often than the Chow test did (12% against 17%); for a binary outcome, gap 0.1, 52% against 62%. Much of Chow's advantage was false positives.
 - **Honesty is costly**: at 4,000 rows and gap 0.5 the right split is found in 67% of trials instead of 94%, and the error rises from 0.103 to 0.147.

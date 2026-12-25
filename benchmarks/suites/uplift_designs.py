@@ -943,15 +943,16 @@ def built_fit(case, n, p, gap, trial, **kw):
 
 
 def one_built(job):
-    """(any split, root on column 0 near 0.5, any split where the true effect is the same all over the node)."""
+    """(any split, root on column 0 near 0.5, any false split: on another column, or on column 0
+    in a node where at least 98% of the rows share one true effect)."""
     case, n, p, gap, trial = job
     X, rows, tree = built_fit(*job)
     model = json.loads(tree.to_json())["model"]
     nodes = model["nodes"]
-    splits = tree.splits()
-    root = bool(splits) and str(splits[0]["col"]).lstrip("x") == "0" and abs(splits[0]["threshold"] - 0.5) < 0.1
-    if not splits or gap == 0:
-        return bool(splits), root, bool(splits)
+    top = nodes[model["root"]]["split"]  # nodes are stored children first: splits()[0] is not the root
+    root = top is not None and top["col"] == 0 and abs(top["threshold"] - 0.5) < 0.1
+    if top is None or gap == 0:
+        return top is not None, root, top is not None
     # The effect the model can see: a row without column 0 has the average of both sides.
     truth = effect("binary" if case.startswith("binary") else "base", X, gap)
     hidden = np.array([row[0] is None for row in rows])
@@ -964,7 +965,9 @@ def one_built(job):
         if node["split"] is None:
             return [node["leaf_id"]]
         ids = below(node["left"]) + below(node["right"])
-        wrong.append(np.ptp(truth[np.isin(leaf, ids)]) < 1e-9)
+        here = truth[np.isin(leaf, ids)]
+        same = np.unique(here, return_counts=True)[1].max() / len(here)
+        wrong.append(node["split"]["col"] != 0 or same >= 0.98)
         return ids
 
     below(model["root"])
@@ -1000,7 +1003,7 @@ def one_built_cover(job):
 def sec_below(trials):
     """A real difference exists: is it found, and is anything invented below it?"""
     R = min(trials or 1000, 500)
-    print(f"\nReal root split, {R} trials: any split | root on column 0 near 0.5 | a split where the true effect does not change")
+    print(f"\nReal root split, {R} trials: any split | root on column 0 near 0.5 | a false split (other column, or one effect in 98% of the node)")
     for case, n, gap in (
         ("base", 1000, 1.0), ("base", 4000, 0.2), ("base", 4000, 0.5), ("base", 4000, 1.0), ("base", 4000, 2.0),
         ("base", 20000, 0.2), ("base", 20000, 1.0), ("crossover", 4000, 1.0), ("binary", 4000, 0.1),
@@ -1130,7 +1133,7 @@ def sec_now(trials):
     R = trials or 200
     old = {"split_test": "none", "prune": "cp", "min_arm_rows": 0, "min_arm_events": 0}
     M = {
-        "0.4.22 defaults": (direct, old),
+        "0.4.22 settings, average leaves": (direct, old),
         "new defaults": (direct, {}),
         "new, honesty": (direct, {"honesty": True}),
         "new, correction": (direct, {"correction": "doubly_robust"}),

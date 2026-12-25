@@ -3532,9 +3532,17 @@ impl ModelTree {
                     let interval = c
                         .interval()
                         .map_or_else(String::new, |(lo, hi)| format!(", 95% interval [{lo:.4}, {hi:.4}]"));
+                    // An honest leaf's effect comes from rows other than the leaf's own.
+                    let rows = if c.honest {
+                        format!("estimation rows {}; {n_rows} other rows chose the splits", c.n_treated + c.n_control)
+                    } else {
+                        format!("leaf rows {n_rows}")
+                    };
+                    // With the correction the effect is not the difference of these means.
+                    let observed = if self.uplift.as_ref().is_some_and(|u| u.dropped.is_some()) { "observed " } else { "" };
                     let mut out = format!(
-                        "{bar}\n{title}\n{sub}\nCausal leaf model\n  treated rows {}, control rows {} (leaf rows {})\n  mean_treated={:.4}, mean_control={:.4}\n  effect: tau={:.4}, standard error={se}{interval}\n  {}\n",
-                        c.n_treated, c.n_control, n_rows, c.mean_treated, c.mean_control, c.tau, self.effect_note(c)
+                        "{bar}\n{title}\n{sub}\nCausal leaf model\n  treated rows {}, control rows {} ({rows})\n  {observed}mean_treated={:.4}, {observed}mean_control={:.4}\n  effect: tau={:.4}, standard error={se}{interval}\n  {}\n",
+                        c.n_treated, c.n_control, c.mean_treated, c.mean_control, c.tau, self.effect_note(c)
                     );
                     if let Some(lm) = &c.tau_linear {
                         out.push_str(&format!("\nCATE linear model tau(x) = {:.4} + X * gamma (per-term SEs omitted for two-arm difference):\n", lm.intercept));
