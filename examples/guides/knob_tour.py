@@ -85,7 +85,7 @@ for order, search in [
     )
     m.fit(cat_x, cat_y, dtypes=["categorical", "numeric"])
     print(
-        f"  {order}/{search}: leaves={m.n_leaves():<3} splits={[(s['col'], round(s['threshold'], 2)) for s in m.splits()[:3]]}"
+        f"  {order}/{search}: leaves={m.n_leaves():<3} splits={[(s['col'], s.get('levels')) for s in m.splits()[:3]]}"
     )
 
 print("== split_precision grid (exact scan vs 0.1 grid) ==")
