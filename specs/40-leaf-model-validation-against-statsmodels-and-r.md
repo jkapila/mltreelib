@@ -167,7 +167,7 @@ Kept here so that none is lost. Each stays until it is fixed, decided or dropped
 | O24 | MARS knot spacing now follows the total weight, so weights times a constant can give another model. This is new with the integer-weight fix; the GCV score used the total weight before. | 300 rows, weights 1 to 3, all times 0.1: predictions move by up to 0.043. | Maintainer: keep, or normalise for spacing |
 | O25 | With three or more classes, `gain="ctree"` and `gain="maxstat"` use the class numbers as numbers, so renumbering the classes changes the tree. | 600 rows, 3 classes, one text column: the tree differs over three renumberings. Older than v0.4.23. | Maintainer decides: class indicators or refuse |
 | O26 | `mob` with three or more classes still depends on the numbering when a text column is a candidate: levels are ordered by a projection that depends on which class is left out. | Same data, `gain="mob"`. Numeric columns are invariant. | Next version |
-| O27 | `gain="deviance"` with three or more classes raises `PanicException` (`split.rs`, unreachable arm) on every path except linear leaves with `split_eval="exhaustive"`. | Older than v0.4.23. | Fix or refuse; maintainer decides |
+| O27 | `gain="deviance"` with three or more classes is refused except on linear leaves with `split_eval="exhaustive"`. | It panicked in `split.rs` before v0.4.23. | Next version: build the scan |
 
 ### Checks not done
 
@@ -194,7 +194,7 @@ Kept here so that none is lost. Each stays until it is fixed, decided or dropped
 - **Spline leaves (Royston-Parmar).** Restricted cubic spline in `ln t` for the log cumulative hazard, with predictors, fitted by censored maximum likelihood. References: R `flexsurv::flexsurvspline`, or the spline baseline of `lifelines`.
 - **Cure leaves (mixture, with predictors).** A cured share and a latency model that both read the leaf's columns. References: R `smcure` or `flexsurvcure`.
 - **Compare leaf survival models.** Grow one tree, refit it with each leaf model (Kaplan-Meier, AFT in three distributions, spline, cure) and compare held-out Brier score and concordance.
-- **`gain="aft_deviance"`.** It computes no AFT likelihood. On a numeric column it scores `(O - E)^2 (1/w_L + 1/w_R)` from the log-rank sums, and on a categorical column the variance reduction of martingale residuals, as every survival gain does. Either build the likelihood gain or refuse the name.
+- **`gain="aft_deviance"`.** It computes no AFT likelihood. On a numeric column it scores `(O - E)^2 (1/w_L + 1/w_R)` from the log-rank sums, and on a categorical column the variance reduction of martingale residuals, as every survival gain does. Refuse or rename it, or build the likelihood gain.
 - **Faster survival splits.** `scan_column_survival` and `scan_column_categorical_survival` in `split.rs` rescan all rows for every event time and every threshold, so the cost is cubic (250, 500 and 1,000 rows with distinct times: 0.38, 2.0 and 17.3 s; the same 1,000 rows rounded to 50 times: 1.1 s). Proposal: give each row the index of its event time once; keep left-side deaths and at-risk weight per event time and update them as rows move left, so that a threshold costs one pass over event times; then grow with the existing histogram bins, and optionally bin the event times. Acceptance: the same splits and gains as today to 1e-9 on data without exact ties, weights and missing values included. Lower priority than the leaf models.
 
 ## Next version: fitting cost and class splits

@@ -1236,6 +1236,14 @@ impl ModelTree {
             params.n_classes = Some(max_c + 1);
         }
 
+        // Only the exhaustive linear scan scores a softmax leaf's deviance.
+        if params.leaf_family == LeafFamily::Softmax
+            && matches!(params.gain, GainFn::Deviance)
+            && !(params.leaf == LeafKind::Linear && params.split_eval == SplitEval::Exhaustive)
+        {
+            return Err("gain='deviance' with three or more classes is not currently implemented".into());
+        }
+
         // Pre-selection family: which columns enter the split search
         // (`min_relevance` implies winnow when the family is unset).
         let active_cols: Vec<usize> = match params.preselect {

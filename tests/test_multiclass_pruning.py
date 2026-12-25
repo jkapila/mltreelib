@@ -83,6 +83,14 @@ def test_deviance_gain_reads_probabilities_not_class_numbers():
     assert len(_leaves(x, y, prune="none", **kwargs)) > 1
 
 
+@pytest.mark.parametrize("leaf", ["mean", "linear"])
+def test_deviance_gain_is_refused_where_it_cannot_score(leaf):
+    x, y = _data(3, 100)
+    tree = ModelTree(gain="deviance", leaf=leaf, task="classification")
+    with pytest.raises(ValueError, match="not currently implemented"):
+        tree.fit(x, y)
+
+
 def test_mob_splits_do_not_depend_on_class_numbers():
     x, y = _data(3)
     base = _leaves(x, y, gain="mob", prune="none")
