@@ -636,6 +636,32 @@ pub struct SurvivalStats {
     pub median_reached: bool,
 }
 
+/// `p = (n * p + m * share) / (n + m)` on a leaf's class probabilities.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ClassSmooth {
+    /// Training weight in the leaf.
+    #[serde(with = "crate::persistence::float")]
+    pub n: f64,
+    #[serde(with = "crate::persistence::float")]
+    pub m: f64,
+    /// Class shares of all training rows of the tree.
+    #[serde(with = "crate::persistence::float")]
+    pub shares: Vec<f64>,
+}
+
+impl ClassSmooth {
+    pub(crate) fn apply(&self, probs: &[f64]) -> Vec<f64> {
+        if probs.len() != self.shares.len() {
+            return probs.to_vec();
+        }
+        probs
+            .iter()
+            .zip(&self.shares)
+            .map(|(p, share)| (self.n * p + self.m * share) / (self.n + self.m))
+            .collect()
+    }
+}
+
 /// Fitted class frequencies and optional multinomial logit models (class 0 reference) for a softmax leaf.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SoftmaxModel {
@@ -876,6 +902,14 @@ impl SplineSurvivalModel {
     }
 }
 
+pub(crate) fn most_probable(probs: &[f64]) -> f64 {
+    probs
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.total_cmp(b.1))
+        .map_or(0.0, |(c, _)| c as f64)
+}
+
 /// Leaf payload: distribution stats always; a linear model for model-tree
 /// leaves (`None` for mean/CART leaves).
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -925,6 +959,9 @@ pub struct LeafModel {
     /// Why a leaf that asked for a model predicts a constant instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub constant_reason: Option<ConstantReason>,
+    /// Smoothing of the reported class probabilities; absent when it is off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class_smooth: Option<ClassSmooth>,
 }
 
 /// Why a model leaf could not be trained.
@@ -1168,6 +1205,10 @@ impl LeafModel {
     }
 
     fn predict_design(&self, x: &[Option<f64>]) -> f64 {
+        // The predicted class is the most probable one as reported.
+        if self.class_smooth.is_some() {
+            return most_probable(&self.proba_design(x));
+        }
         if let Some(response) = self.classify(|c| x.get(c).copied().flatten()) {
             return response;
         }
@@ -1293,7 +1334,32 @@ impl LeafModel {
         self.proba_design(&self.design_row(x))
     }
 
+    /// The class frequencies as reported, smoothed when the leaf is.
+    pub fn class_frequencies(&self) -> Option<Vec<f64>> {
+        let probs = &self.softmax.as_ref()?.probs;
+        Some(match &self.class_smooth {
+            Some(s) => s.apply(probs),
+            None => probs.clone(),
+        })
+    }
+
+    pub(crate) fn smooth_classes(&mut self, n: f64, m: f64, shares: &[f64]) {
+        self.class_smooth = Some(ClassSmooth { n, m, shares: shares.to_vec() });
+        // Rules read the named class from `center`.
+        if let Some(probs) = self.class_frequencies() {
+            self.center = Some(most_probable(&probs));
+        }
+    }
+
     fn proba_design(&self, x: &[Option<f64>]) -> Vec<f64> {
+        let probs = self.unsmoothed_proba(x);
+        match &self.class_smooth {
+            Some(s) => s.apply(&probs),
+            None => probs,
+        }
+    }
+
+    fn unsmoothed_proba(&self, x: &[Option<f64>]) -> Vec<f64> {
         if let Some(model) = &self.classifier {
             return model.proba(|c| x.get(c).copied().flatten());
         }

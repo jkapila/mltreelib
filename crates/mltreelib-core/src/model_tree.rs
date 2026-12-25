@@ -126,6 +126,34 @@ fn settle_constant_leaves(nodes: &mut [Node], params: &ModelTreeParams) {
     }
 }
 
+/// Strength and class shares where softmax leaves are smoothed, from the rows
+/// that estimate the leaves. Classifier leaves are not.
+fn class_smoother(params: &ModelTreeParams, y: &[f64], w: &[f64], rows: &[usize]) -> Option<(f64, Vec<f64>)> {
+    let classes = params.n_classes.unwrap_or(0);
+    if params.leaf_family != LeafFamily::Softmax || matches!(params.leaf, LeafKind::Classifier(_)) {
+        return None;
+    }
+    let m = params.class_smooth.unwrap_or(if classes >= 3 { 1.0 } else { 0.0 });
+    let mut shares = vec![0.0; classes];
+    for &r in rows {
+        if let Some(share) = shares.get_mut(y[r] as usize) {
+            *share += w[r];
+        }
+    }
+    let total: f64 = shares.iter().sum();
+    if m == 0.0 || total <= 0.0 {
+        return None;
+    }
+    shares.iter_mut().for_each(|share| *share /= total);
+    Some((m, shares))
+}
+
+fn smooth_leaf(leaf: &mut LeafModel, smoother: &Option<(f64, Vec<f64>)>, w: &[f64], rows: &[usize]) {
+    if let Some((m, shares)) = smoother {
+        leaf.smooth_classes(rows.iter().map(|&r| w[r]).sum(), *m, shares);
+    }
+}
+
 /// One message for a fit: how many leaves predict a constant instead of their
 /// model, and why. Leaf ids are listed for a single tree.
 pub fn constant_leaf_warning(trees: &[&ModelTree]) -> Option<String> {
@@ -454,6 +482,10 @@ pub struct ModelTreeParams {
     pub shrinkage: f64,
     /// Missing value strategy at leaf level: DropFallback (default), ImputeLocal, or Indicator.
     pub leaf_na_policy: LeafNaPolicy,
+    /// Pull of softmax leaf probabilities toward the training class shares;
+    /// `None` is 1 for three or more classes, 0 turns it off.
+    #[serde(default)]
+    pub class_smooth: Option<f64>,
     /// How linear, MARS and k-NN leaves encode categorical columns.
     #[serde(default)]
     pub leaf_encoding: crate::leaf_encoding::LeafEncoding,
@@ -708,6 +740,7 @@ impl Default for ModelTreeParams {
             knn_p: 2.0,
             shrinkage: 0.0,
             leaf_na_policy: LeafNaPolicy::DropFallback,
+            class_smooth: None,
             leaf_encoding: Default::default(),
             data_check: Default::default(),
             data_check_k: crate::datacheck::default_check_k(),
@@ -1244,6 +1277,8 @@ impl ModelTree {
             return Err("gain='deviance' with three or more classes is not currently implemented".into());
         }
 
+        crate::leaf::check_class_smooth_applies(params.class_smooth, params.leaf_family, params.leaf)?;
+
         // Pre-selection family: which columns enter the split search
         // (`min_relevance` implies winnow when the family is unset).
         let active_cols: Vec<usize> = match params.preselect {
@@ -1398,7 +1433,9 @@ impl ModelTree {
             && params.leaf_family == LeafFamily::Gaussian
             && !params.classifier.categorical.is_empty())
         .then(|| crate::leaf_encoding::scan_design(&cols, &yv, &wv, &params.classifier.categorical));
+        let smoother = class_smoother(&params, &yv, &wv, &est_rows);
         let mut grower = Grower {
+            smoother,
             scan_design,
             cols: &cols,
             col_names: &col_names,
@@ -1854,6 +1891,7 @@ impl ModelTree {
             control.n_classes = Some(max_c + 1);
         }
         control.validate_leaf_encoding()?;
+        crate::leaf::check_class_smooth_applies(control.class_smooth, control.family, control.leaf)?;
 
         // Group valid row indices by leaf node index
         let mut leaf_rows_map: std::collections::HashMap<usize, Vec<usize>> =
@@ -1911,6 +1949,10 @@ impl ModelTree {
             ));
         }
 
+        let mut refit = self.params.clone();
+        refit.apply_leaf_control(control.clone());
+        refit.n_classes = control.n_classes.or(refit.n_classes);
+        let smoother = class_smoother(&refit, &yv, &wv, &(0..yv.len()).collect::<Vec<_>>());
         // 3. For each active leaf in the tree, refit its LeafModel
         for i in 0..self.nodes.len() {
             if !reachable[i] || self.nodes[i].leaf.is_none() {
@@ -1941,6 +1983,7 @@ impl ModelTree {
                         }
                     }
                 }
+                smooth_leaf(&mut leaf_model, &smoother, &wv, rows);
                 for note in &leaf_model.na_notes {
                     self.trace.push(format!(
                         "[warning] leaf (n={}): {}",
@@ -3607,8 +3650,15 @@ impl ModelTree {
                         "{bar}\n{title}\n{sub}\nSoftmax leaf model (n={}, classes={})\nParameterization: {}\n\n{:<14} {:>12}\n",
                         n_rows, sm.n_classes, parameterization, "Class", "Prob"
                     );
-                    for (c_idx, &p) in sm.probs.iter().enumerate() {
+                    let reported = leaf_model.class_frequencies().unwrap_or_default();
+                    for (c_idx, &p) in reported.iter().enumerate() {
                         out.push_str(&format!("{:<14} {:>12.4}\n", class_name(c_idx), p));
+                    }
+                    if let Some(c) = &leaf_model.class_smooth {
+                        out.push_str(&format!(
+                            "\nProbabilities are smoothed: p = (n*p + m*share)/(n + m), n={}, m={}, shares={:?}\n",
+                            c.n, c.m, c.shares
+                        ));
                     }
                     if let Some(lms) = &sm.linear_models {
                         out.push_str(&format!(
@@ -3985,7 +4035,11 @@ impl ModelTree {
         let Some(knn) = &leaf_model.knn else {
             return Err(format!("Leaf {} is not a k-NN leaf", leaf_id));
         };
-        let expl = knn.explain_query(row, leaf_model.family);
+        let mut expl = knn.explain_query(row, leaf_model.family);
+        if let (Some(c), Some(probs)) = (&leaf_model.class_smooth, expl.class_probs.as_mut()) {
+            *probs = c.apply(probs);
+            expl.prediction = crate::node_stats::most_probable(probs);
+        }
         let bar = "======================================================================";
         let mut out = format!(
             "{bar}\nk-NN Query Explanation (leaf_id={}, k_requested={}, k_used={}, variant={}, metric={:?})\n",
@@ -4020,6 +4074,9 @@ impl ModelTree {
             let parts: Vec<String> = probs.iter().map(|p| format!("{p:.4}")).collect();
             out.push_str(&parts.join(", "));
             out.push_str("]\n");
+        }
+        if let Some(c) = &leaf_model.class_smooth {
+            out.push_str(&format!("Smoothed from the neighbour votes: p = (n*p + m*share)/(n + m), n={}, m={}\n", c.n, c.m));
         }
         let agg_line = if expl.fallback_used {
             format!("Aggregation: fallback used -> {:.4}", expl.prediction)
@@ -4194,6 +4251,9 @@ impl ModelTree {
         cfg.insert("l1".to_string(), format!("{}", self.params.l1));
         cfg.insert("l2".to_string(), format!("{}", self.params.l2));
         cfg.insert("shrinkage".to_string(), format!("{}", self.params.shrinkage));
+        if let Some(m) = self.params.class_smooth {
+            cfg.insert("class_smooth".to_string(), format!("{m}"));
+        }
         cfg.insert("non_negative".to_string(), format!("{}", self.params.non_negative));
         cfg.insert("non_negative_intercept".to_string(), format!("{}", self.params.non_negative_intercept));
         cfg.insert("prune".to_string(), format!("{:?}", self.params.prune));
@@ -4478,6 +4538,8 @@ impl ModelTree {
 }
 
 pub(crate) struct Grower<'a> {
+    /// Strength and class shares for smoothing the final leaves.
+    pub(crate) smoother: Option<(f64, Vec<f64>)>,
     pub(crate) cols: &'a [Vec<Option<f64>>],
     pub(crate) col_names: &'a [String],
     pub(crate) y: &'a [f64],
@@ -4599,6 +4661,7 @@ impl<'a> Grower<'a> {
         let used = self.leaf_rows(rows, est);
         let honest = self.params.honesty && std::ptr::eq(used, est);
         let mut leaf = self.make_leaf(used, path);
+        smooth_leaf(&mut leaf, &self.smoother, self.w, used);
         if let Some(c) = &mut leaf.causal {
             c.honest = honest;
         }
@@ -4814,6 +4877,9 @@ impl<'a> Grower<'a> {
                                         if sum_p > 0.0 {
                                             for c in 0..n_c { sm.probs[c] /= sum_p; }
                                         }
+                                    }
+                                    if leaf.class_smooth.is_some() {
+                                        leaf.center = leaf.class_frequencies().map(|p| crate::node_stats::most_probable(&p));
                                     }
                                 }
                             }

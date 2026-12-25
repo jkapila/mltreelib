@@ -2855,6 +2855,9 @@ fn extract_leaf_control<'py>(
                 if let Some(item) = dict.get_item("knn_p")? {
                     c.knn_p = item.extract::<f64>()?;
                 }
+                if let Some(item) = dict.get_item("class_smooth")? {
+                    c.class_smooth = item.extract::<Option<f64>>()?;
+                }
                 if let Some(item) = dict.get_item("shrinkage")? {
                     c.shrinkage = item.extract::<f64>()?;
                 }
@@ -2969,6 +2972,7 @@ fn extract_leaf_control<'py>(
                             | "aft_dist"
                             | "cure_fraction"
                             | "spline_knots"
+                            | "class_smooth"
                             | "lda_shrinkage"
                             | "rda_lambda"
                             | "rda_gamma"
@@ -3132,6 +3136,8 @@ fn extract_leaf_control<'py>(
 /// - `knn_k=5`, `knn_k_validity=5`, `knn_variant='uniform'`, `knn_metric='euclidean'`, `knn_gamma=None`, `knn_p=2.0`: KNN leaf settings.
 /// - `events=None`, `treatments=None`, `n_classes=None`: survival events, causal treatments, softmax class count.
 /// - `shrinkage=0.0`: hierarchical leaf shrinkage (0 is off).
+/// - `class_smooth=None`: smoothing of softmax leaf probabilities toward the training
+///   class shares, p = (n*p + m*share)/(n + m). None is m=1 for three or more classes; 0 is off.
 /// - `max_classes=256`: histogram class cap for integer targets.
 /// - `leaf_na_policy='drop_fallback'`: missing-value handling inside leaves.
 /// - `aft_dist='weibull'`: error distribution of `leaf_family="aft"` leaves. `cure_fraction` and
@@ -3218,7 +3224,7 @@ impl PyLeafControl {
         leaf_na_policy = "drop_fallback",
         aft_dist = "weibull",
         cure_fraction = None,
-        spline_knots = 3, *, family = None, solver = None, leaf_encoding = "contrast"
+        spline_knots = 3, *, family = None, solver = None, leaf_encoding = "contrast", class_smooth = None
     ))]
     fn new(
         leaf: &str,
@@ -3269,6 +3275,7 @@ impl PyLeafControl {
         family: Option<&str>,
         solver: Option<&str>,
         leaf_encoding: &str,
+        class_smooth: Option<f64>,
     ) -> PyResult<Self> {
         let strict_solver = solver.is_some();
         let leaf_solver = select_alias(solver, leaf_solver, "solver")?;
@@ -3392,6 +3399,7 @@ impl PyLeafControl {
                 knn_p,
                 verbose: 0,
                 shrinkage,
+                class_smooth,
                 max_classes,
                 leaf_na_policy: leaf_na_policy_enum,
                 aft_dist: aft_dist_enum,
@@ -3415,6 +3423,7 @@ impl PyLeafControl {
             },
         };
         let inner = &control.inner;
+        mltreelib_core::leaf::check_class_smooth(inner.class_smooth).map_err(PyValueError::new_err)?;
         mltreelib_core::leaf::check_implemented(inner.family, inner.cure_fraction, inner.spline_knots)
             .map_err(PyValueError::new_err)?;
         if strict_solver {
@@ -4109,6 +4118,7 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
     d.set_item("knn_gamma", p.knn_gamma)?;
     d.set_item("knn_p", p.knn_p)?;
     d.set_item("shrinkage", p.shrinkage)?;
+    d.set_item("class_smooth", p.class_smooth)?;
     d.set_item("max_classes", p.max_classes)?;
     d.set_item("expectile_tau", p.expectile_tau)?;
     d.set_item("non_negative", p.non_negative)?;
@@ -4886,6 +4896,10 @@ impl PyModelTree {
     ///   LEAF
     ///     leaf: "linear", "mean", "median", "quantile" (with tau), "huber", "mars" or "knn"; for class
     ///         labels also "ordinal_logit", "ordinal_probit", "lda", "rda", or "naive_bayes".
+    ///     class_smooth: pulls a softmax leaf's class probabilities toward the class
+    ///         shares of all training rows, p = (n*p + m*share)/(n + m), n the
+    ///         training weight in the leaf. None is m=1 for three or more classes
+    ///         and off otherwise; 0 turns it off. The tree does not change.
     ///     lda_shrinkage: LDA covariance shrinkage in [0, 1]; None = Ledoit-Wolf.
     ///     rda_lambda: RDA pooling in [0, 1]; 0 = QDA, 1 = LDA (default 0.5).
     ///     rda_gamma: RDA shrinkage toward the identity in [0, 1] (default 0.1).
@@ -5049,7 +5063,7 @@ impl PyModelTree {
         aft_dist = "weibull", cure_fraction = None, spline_knots = 3, *,
         family = None, solver = None, leaf_encoding = "contrast",
         data_check = "warn", data_check_k = 10.0, input_limit = None,
-        min_level_rows = None, cat_smooth = 10.0
+        min_level_rows = None, cat_smooth = 10.0, class_smooth = None
     ))]
     fn _from_flat(
         max_depth: Option<usize>,
@@ -5162,6 +5176,7 @@ impl PyModelTree {
         input_limit: Option<f64>,
         min_level_rows: Option<usize>,
         cat_smooth: f64,
+        class_smooth: Option<f64>,
     ) -> PyResult<Self> {
         let strict_solver = solver.is_some();
         let task = parse_model_task(task)?;
@@ -5553,6 +5568,7 @@ impl PyModelTree {
             knn_gamma,
             knn_p,
             shrinkage,
+            class_smooth,
             max_classes,
             max_bins,
             min_bin_rows,
@@ -5612,6 +5628,7 @@ impl PyModelTree {
             params.n_classes = params.n_classes.or(ctrl.n_classes);
             params.apply_leaf_control(inherit_leaf_inputs(ctrl, &params));
         }
+        mltreelib_core::leaf::check_class_smooth(params.class_smooth).map_err(PyValueError::new_err)?;
         mltreelib_core::leaf::check_implemented(params.leaf_family, params.cure_fraction, params.spline_knots)
             .map_err(PyValueError::new_err)?;
         if strict_solver {
@@ -6166,6 +6183,7 @@ impl PyModelTree {
     ///     l2: optional ridge penalty override.
     ///     leaf_digest: optional bool whether to keep leaf t-digests.
     ///     aft_dist: optional "weibull", "lognormal" or "loglogistic" for leaf_family="aft".
+    ///     class_smooth: optional class-probability smoothing; see ``ModelTree``.
     ///     tau: optional quantile tau when leaf is "quantile" (default 0.5).
     ///
     /// Only the rows that reach a leaf refit it; the splits stay. A leaf that
@@ -6194,7 +6212,8 @@ impl PyModelTree {
         event = None,
         n_classes = None,
         leaf_encoding = None,
-        aft_dist = None
+        aft_dist = None,
+        class_smooth = None
     ))]
     fn retrain<'py>(
         slf: &Bound<'py, PyModelTree>,
@@ -6218,6 +6237,7 @@ impl PyModelTree {
         n_classes: Option<usize>,
         leaf_encoding: Option<&str>,
         aft_dist: Option<&str>,
+        class_smooth: Option<f64>,
     ) -> PyResult<Py<PyModelTree>> {
         let (x, _table_names) = (x.rows, x.names);
         let is_external = match mode.unwrap_or("internal") {
@@ -6283,6 +6303,7 @@ impl PyModelTree {
                     ctrl.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(name).map_err(PyValueError::new_err)?;
                 }
                 set_retrain_aft_dist(&mut ctrl, aft_dist)?;
+                ctrl.class_smooth = class_smooth.or(ctrl.class_smooth);
                 if events_vec.is_some() {
                     ctrl.events = events_vec.clone();
                 }
@@ -6346,6 +6367,7 @@ impl PyModelTree {
                     ctrl.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(name).map_err(PyValueError::new_err)?;
                 }
                 set_retrain_aft_dist(&mut ctrl, aft_dist)?;
+                ctrl.class_smooth = class_smooth.or(ctrl.class_smooth);
                 if events_vec.is_some() {
                     ctrl.events = events_vec.clone();
                 }
@@ -7269,7 +7291,7 @@ impl PyModelTree {
                 .collect();
             d.set_item("quantiles", qs)?;
             if let Some(sm) = &leaf.softmax {
-                d.set_item("softmax_probs", sm.probs.clone())?;
+                d.set_item("softmax_probs", leaf.class_frequencies())?;
                 d.set_item("n_classes", sm.n_classes)?;
             }
             if let Some(surv) = &leaf.survival {

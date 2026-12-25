@@ -153,6 +153,35 @@ A linear, MARS, k-NN or classifier leaf can be too thin to fit: every training r
 
 `fit` and `retrain` then give one `LeafFallbackWarning` that counts the leaves by reason. A forest gives one for all its members. `summary()` states the reason in the leaf's section, `leaves()` returns it as `constant_reason`, and it is saved with the model. To silence the warning: `warnings.filterwarnings("ignore", category=mltreelib.LeafFallbackWarning)`.
 
+## Class probabilities in softmax leaves
+
+A tree for three or more classes reports each leaf's probabilities pulled toward the class shares of all training rows:
+
+`p = (n*p + m*share) / (n + m)`
+
+`n` is the training weight in the leaf and `m` is `class_smooth`. The default is `m = 1`, so a class that the leaf never saw gets a small probability, not exactly 0. `class_smooth=0` turns it off. The tree does not change: splits, pruning and leaf ids are the same. Only the reported probabilities, and the predicted class that follows from them, change. It applies to `"mean"`, `"linear"`, `"mars"` and `"knn"` leaves with the softmax family, not to classifier leaves. A two-class softmax tree takes an explicit value. A model saved before this setting predicts as it did.
+
+Here the first leaf holds 15, 5 and 0 rows of three classes, and the training shares are 0.5, 0.3 and 0.2.
+
+<!-- run -->
+```python
+from mltreelib import ModelTree
+
+x = [[0.0]] * 20 + [[1.0]] * 20
+y = [0] * 15 + [1] * 5 + [0] * 5 + [1] * 7 + [2] * 8
+for class_smooth in (0, None):
+    tree = ModelTree(task="classification", leaf="mean", prune="none", min_rows=5,
+                     class_smooth=class_smooth)
+    tree.fit(x, y)
+    print([round(p, 4) for p in tree.predict_proba([[0.0]])[0]])
+```
+
+<!-- output -->
+```text
+[0.75, 0.25, 0.0]
+[0.7381, 0.2524, 0.0095]
+```
+
 ## Classifier leaves
 
 !!! warning "Leaf status"

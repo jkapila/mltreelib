@@ -417,7 +417,7 @@ Return the 4-section ModelReport for this fitted ModelTree.
 ### ModelTree.retrain
 
 ```python
-retrain(self, /, x, y, control=None, w=None, mode='internal', leaf_features=None, retrain_cols=None, col_names=None, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, huber_delta=None, event=None, n_classes=None, leaf_encoding=None, aft_dist=None)
+retrain(self, /, x, y, control=None, w=None, mode='internal', leaf_features=None, retrain_cols=None, col_names=None, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, huber_delta=None, event=None, n_classes=None, leaf_encoding=None, aft_dist=None, class_smooth=None)
 ```
 
 Retrain all leaf models on new or existing data without altering tree topology or splits.
@@ -438,6 +438,7 @@ Args:
     l2: optional ridge penalty override.
     leaf_digest: optional bool whether to keep leaf t-digests.
     aft_dist: optional "weibull", "lognormal" or "loglogistic" for leaf_family="aft".
+    class_smooth: optional class-probability smoothing; see ``ModelTree``.
     tau: optional quantile tau when leaf is "quantile" (default 0.5).
 
 Only the rows that reach a leaf refit it; the splits stay. A leaf that
@@ -1123,7 +1124,7 @@ Return the explicitly configured growth options.
 ## LeafControl
 
 ```python
-class LeafControl(leaf='linear', leaf_family=None, leaf_solver=None, leaf_cols='all', l1=0.0, l2=0.5, leaf_digest=True, tau=0.5, huber_delta=1.345, expectile_tau=0.5, non_negative=False, non_negative_intercept=False, nb_alpha=None, beta_phi=None, group_l2=0.0, standardize=True, groups=None, leaf_features=None, leaf_monotone=None, monotone=None, mars_degree=1, mars_terms=10, mars_penalty=2.0, lda_shrinkage=None, rda_lambda=None, rda_gamma=None, bayes_smoothing=None, bayes_var_smoothing=None, tweedie_p=1.5, tobit_threshold=0.0, knn_k=5, knn_k_validity=5, knn_variant='uniform', knn_metric='euclidean', knn_gamma=None, knn_p=2.0, events=None, treatments=None, n_classes=None, shrinkage=0.0, max_classes=256, leaf_na_policy='drop_fallback', aft_dist='weibull', cure_fraction=None, spline_knots=3, *, family=None, solver=None, leaf_encoding='contrast')
+class LeafControl(leaf='linear', leaf_family=None, leaf_solver=None, leaf_cols='all', l1=0.0, l2=0.5, leaf_digest=True, tau=0.5, huber_delta=1.345, expectile_tau=0.5, non_negative=False, non_negative_intercept=False, nb_alpha=None, beta_phi=None, group_l2=0.0, standardize=True, groups=None, leaf_features=None, leaf_monotone=None, monotone=None, mars_degree=1, mars_terms=10, mars_penalty=2.0, lda_shrinkage=None, rda_lambda=None, rda_gamma=None, bayes_smoothing=None, bayes_var_smoothing=None, tweedie_p=1.5, tobit_threshold=0.0, knn_k=5, knn_k_validity=5, knn_variant='uniform', knn_metric='euclidean', knn_gamma=None, knn_p=2.0, events=None, treatments=None, n_classes=None, shrinkage=0.0, max_classes=256, leaf_na_policy='drop_fallback', aft_dist='weibull', cure_fraction=None, spline_knots=3, *, family=None, solver=None, leaf_encoding='contrast', class_smooth=None)
 ```
 
 Parameter controls for fitting leaf models independently of tree topology.
@@ -1158,6 +1159,8 @@ Defaults and meaning of every parameter:
 - `knn_k=5`, `knn_k_validity=5`, `knn_variant='uniform'`, `knn_metric='euclidean'`, `knn_gamma=None`, `knn_p=2.0`: KNN leaf settings.
 - `events=None`, `treatments=None`, `n_classes=None`: survival events, causal treatments, softmax class count.
 - `shrinkage=0.0`: hierarchical leaf shrinkage (0 is off).
+- `class_smooth=None`: smoothing of softmax leaf probabilities toward the training
+  class shares, p = (n*p + m*share)/(n + m). None is m=1 for three or more classes; 0 is off.
 - `max_classes=256`: histogram class cap for integer targets.
 - `leaf_na_policy='drop_fallback'`: missing-value handling inside leaves.
 - `aft_dist='weibull'`: error distribution of `leaf_family="aft"` leaves. `cure_fraction` and

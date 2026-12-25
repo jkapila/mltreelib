@@ -313,6 +313,7 @@ fn valid_leaf(leaf: &LeafModel, width: usize) -> bool {
         && leaf.classifier.as_ref().is_none_or(|model| {
             model.shape_is_valid() && cols(&model.cols)
         })
+        && leaf.class_smooth.as_ref().is_none_or(|s| s.n > 0.0 && s.m > 0.0)
         && leaf.softmax.as_ref().is_none_or(|model| {
             model.probs.len() == model.n_classes
                 && model.linear_models.as_ref().is_none_or(|models| {

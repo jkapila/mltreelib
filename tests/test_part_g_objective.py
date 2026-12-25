@@ -116,7 +116,8 @@ def test_softmax_multinomial_matches_class_frequencies_and_roundtrips(solver):
     x = [[-2.0]] * 3 + [[2.0]] * 3 + [[None], [float("nan")]]
     y = [0, 1, 2, 0, 1, 2, 0, 1]
     weights = [6, 1, 3, 1, 7, 2, 2, 3]
-    model = ModelTree(leaf="linear", leaf_family="softmax", solver=solver, l2=0, max_depth=0)
+    # class_smooth=0: this checks the fitted model itself.
+    model = ModelTree(leaf="linear", leaf_family="softmax", solver=solver, l2=0, max_depth=0, class_smooth=0)
     model.fit(x, y, sample_weight=weights)
 
     query = [[-2.0], [2.0], [None], [float("nan")]]

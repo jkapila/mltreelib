@@ -548,6 +548,9 @@ pub struct LeafControl {
     pub max_classes: usize,
     /// Missing value strategy at leaf level: DropFallback (default), ImputeLocal, or Indicator.
     pub leaf_na_policy: LeafNaPolicy,
+    /// Pull of softmax leaf probabilities toward the training class shares;
+    /// `None` is 1 for three or more classes.
+    pub class_smooth: Option<f64>,
     /// AFT parametric distribution (Weibull, LogNormal, LogLogistic).
     pub aft_dist: crate::node_stats::AftDist,
     /// Cure fraction for mixture cure rate leaves.
@@ -616,6 +619,7 @@ impl Default for LeafControl {
             shrinkage: 0.0,
             max_classes: 256,
             leaf_na_policy: LeafNaPolicy::DropFallback,
+            class_smooth: None,
             aft_dist: crate::node_stats::AftDist::Weibull,
             cure_fraction: None,
             spline_knots: 3,
@@ -710,6 +714,7 @@ impl From<&crate::model_tree::ModelTreeParams> for LeafControl {
             shrinkage: p.shrinkage,
             max_classes: p.max_classes,
             leaf_na_policy: p.leaf_na_policy,
+            class_smooth: p.class_smooth,
             aft_dist: p.aft_dist,
             cure_fraction: p.cure_fraction,
             spline_knots: p.spline_knots,
@@ -757,6 +762,7 @@ impl crate::model_tree::ModelTreeParams {
         self.shrinkage = control.shrinkage;
         self.max_classes = control.max_classes;
         self.leaf_na_policy = control.leaf_na_policy;
+        self.class_smooth = control.class_smooth;
         self.aft_dist = control.aft_dist;
         self.cure_fraction = control.cure_fraction;
         self.spline_knots = control.spline_knots;
@@ -766,6 +772,31 @@ impl crate::model_tree::ModelTreeParams {
         self.group_l2 = control.group_l2;
         self.standardize = control.standardize;
     }
+}
+
+pub fn check_class_smooth(value: Option<f64>) -> Result<(), String> {
+    if value.is_some_and(|m| !(m >= 0.0 && m.is_finite())) {
+        return Err("class_smooth must be a finite number of 0 or more".into());
+    }
+    Ok(())
+}
+
+/// Only softmax leaves that report class shares or a fitted model are smoothed.
+/// Checked once the family is known.
+pub(crate) fn check_class_smooth_applies(
+    value: Option<f64>,
+    family: LeafFamily,
+    leaf: LeafKind,
+) -> Result<(), String> {
+    check_class_smooth(value)?;
+    let applies = family == LeafFamily::Softmax
+        && matches!(leaf, LeafKind::Linear | LeafKind::Mean | LeafKind::Mars | LeafKind::Knn);
+    if !applies && value.is_some_and(|m| m != 0.0) {
+        return Err(format!(
+            "class_smooth with leaf={leaf:?} and leaf_family={family:?} is not currently implemented"
+        ));
+    }
+    Ok(())
 }
 
 /// Cure and spline leaves are refused before any fit; saved models of either
@@ -897,6 +928,7 @@ impl LeafControl {
             self.classifier.validate()?;
         }
         check_implemented(self.family, self.cure_fraction, self.spline_knots)?;
+        check_class_smooth(self.class_smooth)?;
         if self.family == LeafFamily::Aft {
             self.validate_aft()?;
         }
@@ -1658,6 +1690,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             na_notes,
             col_ranges: Vec::new(),
             classifier: None,
+            class_smooth: None,
             encoding: None,
             constant_reason: None,
         };
@@ -1851,6 +1884,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            class_smooth: None,
             encoding: None,
             constant_reason: aft_reason,
         };
@@ -1957,6 +1991,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            class_smooth: None,
             encoding: None,
             constant_reason: None,
         };
@@ -2032,6 +2067,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            class_smooth: None,
             encoding: None,
             constant_reason,
         };
@@ -2085,6 +2121,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            class_smooth: None,
             encoding: None,
             constant_reason,
         };
@@ -2129,6 +2166,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             na_notes: Vec::new(),
             col_ranges: Vec::new(),
             classifier: None,
+            class_smooth: None,
             encoding: None,
             constant_reason,
         };
@@ -2446,6 +2484,7 @@ pub(crate) fn fit_leaf_model_unchecked(
         na_notes,
         col_ranges: Vec::new(),
         classifier: None,
+        class_smooth: None,
         encoding: None,
         constant_reason,
     }
