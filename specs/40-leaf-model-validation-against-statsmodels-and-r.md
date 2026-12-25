@@ -147,8 +147,8 @@ Kept here so that none is lost. Each stays until it is fixed, decided or dropped
 | O6 | Tobit leaves can stop far from the best fit. | Spec 38 ledger, B-49. | Small fixes, v0.4.23 |
 | O7 | `split_test="mob"` ignores sample weights. | Found in review. | Small fixes, v0.4.23 |
 | O8 | Python gain functions stop responding from 20,000 cells, and hide exceptions. | Reproduced. | After v0.4.23, by decision |
-| O9 | Spline survival leaves are never fitted: `gamma` stays `[-1, 1, 0]` and every coefficient 0, so the curve does not depend on the data's shape. | `ModelTree(max_depth=0, leaf_family="spline")` on any data: `leaf_summary(0)` shows these values. Not currently implemented. | Maintainer: fit it, refuse it or mark it |
-| O10 | AFT linear leaves are least squares on log time. Censored times count as events, and `aft_dist` changes the curve but not the fit. | `leaf.rs`, AFT branch: `events` is never read there. | Larger fix; compare with `survreg` |
+| O9 | Spline survival leaves are never fitted: `gamma` stays `[-1, 1, 0]` and every coefficient 0, so the curve does not depend on the data's shape. | `ModelTree(max_depth=0, leaf_family="spline")` on any data: `leaf_summary(0)` shows these values. Not currently implemented. Two different datasets give the same curve, S(t) = exp(-t / e): 0.692, 0.159, 0.00064 at t = 1, 5, 20. | Maintainer: fit it, refuse it or mark it |
+| O10 | AFT linear leaves are least squares on log time. Censored times count as events, and `aft_dist` changes the curve but not the fit. | `leaf.rs`, AFT branch: `events` is never read there. With half of 400 rows marked censored, the fit is identical: intercept 0.9180, slope 0.5225, scale 0.3146. | Larger fix; compare with `survreg` |
 | O11 | `predict` on AFT and cure leaves returns the Kaplan-Meier median of the leaf, not the model's. | AFT, `time = exp(1 + 0.8 x)`: `predict` gives 2.749 for x = 0 and x = 1. | Maintainer decides |
 | O12 | A `cure_fraction` that you set is mixed with the curve of all subjects, so long-term survival is above the fraction you set. | 6 events at times 1 to 6, 4 censored at 9, `cure_fraction=0.25`: S(8) = 0.25 + 0.75 * 0.4 = 0.55. | Maintainer decides what the setting means |
 | O13 | The naive Bayes variance floor is a share of the largest variance in the leaf, so one large column changes the others. | Two normal columns, one times 1e6: probabilities move by up to 0.55. With `bayes_var_smoothing=0` they agree to 1e-15. | Documented setting; maintainer decides |
@@ -161,6 +161,8 @@ Kept here so that none is lost. Each stays until it is fixed, decided or dropped
 | O20 | MARS is behind `earth` on concrete strength (held-out RMSE 7.05 against 6.62, degree 1; 6.70 against 6.38, degree 2). | Same 70/30 split and settings. It was so before the units fix. | Later |
 | O21 | Weighted survival trees with splits differ from trees on repeated rows. The cause was not examined. | `max_depth=2, min_rows=40`, weights 1 to 3; `max_depth=0` agrees. Possibly `min_rows` counting rows. | To examine |
 | O22 | Survival times are compared with an absolute 1e-9 tolerance. | `leaf.rs` and `split.rs`. Not tested with tiny time units. | Later |
+| O23 | AFT leaves read a missing value in a training row as 0 when they compute `scale`. The fix of this version covers prediction only. | 10% of x missing, x about N(3, 1): `scale` 0.605, against 0.310 on the complete rows. | Small fix, next |
+| O24 | MARS knot spacing now follows the total weight, so weights times a constant can give another model. This is new with the integer-weight fix; the GCV score used the total weight before. | 300 rows, weights 1 to 3, all times 0.1: predictions move by up to 0.043. | Maintainer: keep, or normalise for spacing |
 
 ### Checks not done
 
