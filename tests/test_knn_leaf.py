@@ -154,3 +154,14 @@ def test_knn_leaf_tied_neighbours_do_not_depend_on_row_order():
     base = predict(np.arange(200))
     for _ in range(3):
         np.testing.assert_allclose(predict(rng.permutation(200)), base, rtol=1e-10, atol=1e-12)
+
+
+@pytest.mark.parametrize("variant", ["uniform", "distance", "exponential"])
+def test_knn_leaf_row_without_a_shared_feature_is_not_a_neighbour(variant):
+    X = [[float(i), float(i)] for i in range(20)] + [[None, None]]
+    y = [float(i) for i in range(20)] + [1000.0]
+    tree = ModelTree(max_depth=0, leaf="knn", knn_k=3, knn_variant=variant)
+    tree.fit(X, y)
+    assert 9.0 <= tree.predict([[10.0, 10.0]])[0] <= 11.0
+    # a query with nothing observed has no neighbours: it gets the leaf mean
+    assert tree.predict([[None, None]])[0] == pytest.approx(sum(y) / len(y))

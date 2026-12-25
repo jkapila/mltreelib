@@ -4,6 +4,7 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- **Fix:** a k-NN leaf row that shares no observed column with the query is no longer a neighbour. Before, it counted as distance 0, so a training row with every column missing was nearest to every query.
 - **Breaking fix:** cure leaves with the default (estimated) cure fraction counted the cured share twice: `S(t) = π + (1 − π)·KM(t)`. They now return the Kaplan-Meier curve, which the estimated mixture equals. A `cure_fraction` that you set works as before.
 - **Fix:** AFT leaves no longer read a missing predictor as 0 at prediction. Such a row gets the leaf's own survival curve.
 - **Breaking fix:** AFT linear leaves (`leaf_family="aft"`) paired each sorted survival time with another row's predictors, so coefficients were wrong and changed with the row order. Predicted survival, hazard and risk of these models change; refit them.

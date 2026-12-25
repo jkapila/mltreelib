@@ -317,6 +317,16 @@ pub fn compute_distance(
     }
 }
 
+/// `compute_distance`, but rows with no observed feature in common are not
+/// neighbours at all (the metrics themselves would call them distance 0).
+fn neighbour_distance(x: &[Option<f64>], z: &[Option<f64>], metric: DistanceMetric, scales: Option<&[f64]>) -> f64 {
+    if x.iter().zip(z).any(|(a, b)| a.is_some() && b.is_some()) {
+        compute_distance(x, z, metric, scales)
+    } else {
+        f64::INFINITY
+    }
+}
+
 /// Leaf-resident KNN model instance containing partitioned samples and precomputed weights.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct LeafKnnModel {
@@ -507,7 +517,7 @@ impl LeafKnnModel {
                 let mut dists: Vec<(usize, f64)> = Vec::with_capacity(n_samples - 1);
                 for j in 0..n_samples {
                     if i == j { continue; }
-                    let d = compute_distance(xi, &samples[j], metric, Some(&feature_scales));
+                    let d = neighbour_distance(xi, &samples[j], metric, Some(&feature_scales));
                     dists.push((j, d));
                 }
                 dists.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
@@ -578,7 +588,7 @@ impl LeafKnnModel {
             .map(|i| {
                 (
                     i,
-                    compute_distance(&q_feats, &self.samples[i], self.metric, Some(&self.feature_scales)),
+                    neighbour_distance(&q_feats, &self.samples[i], self.metric, Some(&self.feature_scales)),
                 )
             })
             .collect();
@@ -599,6 +609,7 @@ impl LeafKnnModel {
         for &(idx, d) in top_k {
             let obs_w = self.weights[idx].max(1e-6);
             let w_base = match self.variant {
+                _ if d.is_infinite() => 0.0,
                 KnnVariant::Uniform => 1.0,
                 KnnVariant::Distance => 1.0 / (d + 1e-4).powf(self.p),
                 KnnVariant::Exponential => (-gamma * d).exp(),
