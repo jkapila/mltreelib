@@ -1226,7 +1226,7 @@ impl<'a> Grower<'a> {
             fn sse(sw: f64, swy: f64, swy2: f64) -> f64 {
                 if sw <= 0.0 { 0.0 } else { swy2 - swy * swy / sw }
             }
-            let parent_sse = sse(tsw, tswy, tswy2) + sse(msw, mswy, mswy2);
+            let parent_sse = sse(tsw + msw, tswy + mswy, tswy2 + mswy2);
 
             let mut best: Option<(f64, Vec<usize>, bool)> = None;
 
@@ -1854,7 +1854,7 @@ impl<'a> Grower<'a> {
             }
         };
         let parent_sse =
-            sse(total.sw, total.sy, total.sy2) + sse(missing.sw, missing.sy, missing.sy2);
+            sse(total.sw + missing.sw, total.sy + missing.sy, total.sy2 + missing.sy2);
         let total_w = total.sw + missing.sw;
         let min_child = self.min_child(rows.len()) as f64;
         st.group_ns = start.elapsed().as_nanos() as u64;
@@ -2142,7 +2142,7 @@ impl<'a> Grower<'a> {
                 swy2 - swy * swy / sw
             }
         }
-        let parent_sse = sse(tsw, tswy, tswy2) + sse(msw, mswy, mswy2);
+        let parent_sse = sse(tsw + msw, tswy + mswy, tswy2 + mswy2);
         st.group_ns += t0.elapsed().as_nanos() as u64;
         let t1 = Instant::now();
 
