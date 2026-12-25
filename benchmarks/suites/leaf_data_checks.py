@@ -346,6 +346,41 @@ def repeated(data, args):
             print(f"  d{depth} {data.names[data.num[col]]:20} " + "  ".join(out))
 
 
+def patterns(data, n_min=20, rep_share=0.001, far_share=0.05, k=10):
+    """The column check: whole-column median and IQR (SD if the IQR is 0); report one
+    value repeated among the far ones, else a large far share."""
+    st = _stats(data.Z)
+    scale = np.where(st["iqr"] > 0, st["iqr"], st["sd"])
+    out = []
+    for j, col in enumerate(data.num):
+        v = data.Z[:, j][np.isfinite(data.Z[:, j])]
+        if not scale[j] > 0:
+            continue
+        far = v[np.abs(v - st["med"][j]) > k * scale[j]]
+        if not len(far):
+            continue
+        values, counts = np.unique(far, return_counts=True)
+        i = counts.argmax()
+        if counts[i] >= n_min and counts[i] >= rep_share * len(v):
+            out.append((counts[i] / len(v), f"{data.names[col]}: {values[i]:g} x {counts[i]}"))
+        elif len(far) >= far_share * len(v):
+            out.append((len(far) / len(v), f"{data.names[col]}: {len(far) / len(v):.1%} far"))
+    return [text for _, text in sorted(out, reverse=True)]
+
+
+def column_patterns(args):
+    print("\n== column check: columns reported (design sets, then held-back, then planted)")
+    for name in [n for n in args.datasets if "@" not in n] + list(HELD_BACK):
+        data = Data(name)
+        found = patterns(data)
+        print(f"  {name:34} {len(found)} of {len(data.num)}  {'; '.join(found[:5])}")
+    for col in ("LATITUDE", "LONGITUDE", "LND_SQFOOT", "TOT_LVG_AREA"):
+        data = Data("miami_housing")
+        j = data.num.index(data.names.index(col))
+        data.Z[np.random.default_rng(7).choice(len(data.Z), len(data.Z) // 10, replace=False), j] = 0
+        print(f"  miami, 10% zeros in {col:14} {patterns(data) or 'not reported'}")
+
+
 def per_10k(t, num="flagged", den="rows"):
     return 1e4 * t[num] / t[den] if t[den] else float("nan")
 
@@ -360,11 +395,15 @@ def main():
     ap.add_argument("--default-k", type=float, default=10)
     ap.add_argument("--repeat-cols", type=int, default=4)
     ap.add_argument("--no-plant", action="store_true")
+    ap.add_argument("--patterns", action="store_true", help="only the column check, then stop")
     ap.add_argument("--out", help="write every count to this JSON file")
     args = ap.parse_args()
     if args.default_k not in args.k:
         args.k.append(args.default_k)
 
+    if args.patterns:
+        column_patterns(args)
+        return
     totals = defaultdict(lambda: defaultdict(int))
     print(f"== flags per 10,000 (rule={args.rule}, k={args.default_k}, columns of the leaf line or path)")
     for name in args.datasets:
