@@ -2668,6 +2668,22 @@ fn parse_aft_dist(name: &str) -> PyResult<mltreelib_core::node_stats::AftDist> {
     }
 }
 
+/// A value the tree was fitted with is dropped where the new leaves cannot
+/// take it; one passed to `retrain` is checked like at `fit`.
+fn set_retrain_class_smooth(
+    ctrl: &mut mltreelib_core::leaf::LeafControl,
+    passed: Option<f64>,
+    fitted: &ModelTreeParams,
+) {
+    if passed.is_some() {
+        ctrl.class_smooth = passed;
+    } else if ctrl.class_smooth == fitted.class_smooth
+        && mltreelib_core::leaf::check_class_smooth_applies(ctrl.class_smooth, ctrl.family, ctrl.leaf).is_err()
+    {
+        ctrl.class_smooth = None;
+    }
+}
+
 /// `retrain(aft_dist=...)`: only AFT leaves have a distribution to choose.
 fn set_retrain_aft_dist(ctrl: &mut mltreelib_core::leaf::LeafControl, aft_dist: Option<&str>) -> PyResult<()> {
     let Some(name) = aft_dist else { return Ok(()) };
@@ -6303,7 +6319,7 @@ impl PyModelTree {
                     ctrl.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(name).map_err(PyValueError::new_err)?;
                 }
                 set_retrain_aft_dist(&mut ctrl, aft_dist)?;
-                ctrl.class_smooth = class_smooth.or(ctrl.class_smooth);
+                set_retrain_class_smooth(&mut ctrl, class_smooth, &t.params);
                 if events_vec.is_some() {
                     ctrl.events = events_vec.clone();
                 }
@@ -6367,7 +6383,7 @@ impl PyModelTree {
                     ctrl.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(name).map_err(PyValueError::new_err)?;
                 }
                 set_retrain_aft_dist(&mut ctrl, aft_dist)?;
-                ctrl.class_smooth = class_smooth.or(ctrl.class_smooth);
+                set_retrain_class_smooth(&mut ctrl, class_smooth, &t.params);
                 if events_vec.is_some() {
                     ctrl.events = events_vec.clone();
                 }

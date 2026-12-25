@@ -783,7 +783,7 @@ pub fn check_class_smooth(value: Option<f64>) -> Result<(), String> {
 
 /// Only softmax leaves that report class shares or a fitted model are smoothed.
 /// Checked once the family is known.
-pub(crate) fn check_class_smooth_applies(
+pub fn check_class_smooth_applies(
     value: Option<f64>,
     family: LeafFamily,
     leaf: LeafKind,

@@ -45,6 +45,8 @@ def test_worked_example():
         _proba(tree, [[0.0]])[0], [15.5 / 21, 5.3 / 21, 0.2 / 21], rtol=1e-12
     )
     assert np.round(_proba(tree, [[0.0]])[0], 4).tolist() == [0.7381, 0.2524, 0.0095]
+    off = _fit(x, y, leaf="mean", prune="none", min_rows=5, class_smooth=0)
+    np.testing.assert_allclose(_proba(off, [[0.0]])[0], [0.75, 0.25, 0.0])
 
 
 @pytest.mark.parametrize("leaf", LEAVES)
@@ -62,27 +64,24 @@ def test_formula_tree_unchanged_and_off_is_the_raw_model(leaf):
     assert on.predict(x) == np.argmax(_proba(on, x), axis=1).tolist()
 
 
-@pytest.mark.parametrize("k, m", [(3, 1.0), (5, 1.0), (2, 0.0)])
-def test_default_strength(k, m):
+@pytest.mark.parametrize("k", [3, 5])
+def test_default_strength_is_one_for_three_or_more_classes(k):
     x, y = _data(k)
     default = _proba(_fit(x, y, leaf="mean"), x)
     np.testing.assert_array_equal(
-        default, _proba(_fit(x, y, leaf="mean", class_smooth=m or None), x)
+        default, _proba(_fit(x, y, leaf="mean", class_smooth=1), x)
     )
-    if m:
-        np.testing.assert_array_equal(
-            default, _proba(_fit(x, y, leaf="mean", class_smooth=m), x)
-        )
-        assert default.min() > 0
+    assert default.min() > 0
 
 
-def test_two_class_softmax_honours_an_explicit_value():
+def test_two_class_softmax_is_smoothed_only_on_request():
     x, y = _data(2)
     def fit(**kwargs):
         tree = ModelTree(leaf="mean", leaf_family="softmax", gain="gini", **kwargs)
         tree.fit(x, y)
         return _proba(tree, x)
 
+    np.testing.assert_array_equal(fit(), fit(class_smooth=0))
     assert not np.allclose(fit(), fit(class_smooth=5))
 
 
@@ -206,3 +205,27 @@ def test_refused_where_it_does_not_apply(kwargs, target):
         warnings.simplefilter("ignore")
         with pytest.raises(ValueError, match="not currently implemented"):
             tree.fit(x, y)
+
+
+@pytest.mark.parametrize("leaf", ["lda", "naive_bayes", "survival"])
+def test_retrain_drops_an_inherited_value_where_it_does_not_apply(leaf):
+    x, y = _data()
+    tree = _fit(x, y, leaf="mean", class_smooth=2)
+    if leaf == "survival":
+        times = [1.0 + i % 9 for i in range(len(x))]
+        kwargs = dict(leaf="mean", leaf_family="survival")
+        target = (times, [1.0] * len(x))
+    else:
+        kwargs, target = dict(leaf=leaf), y
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        tree.retrain(x, target, **kwargs)
+        with pytest.raises(ValueError, match="not currently implemented"):
+            tree.retrain(x, target, class_smooth=2, **kwargs)
+
+
+def test_retrain_keeps_an_unsmoothed_tree_unsmoothed():
+    x, y = _by_hand()
+    tree = _fit(x, y, leaf="mean", prune="none", min_rows=5, class_smooth=0)
+    tree.retrain(x, y, leaf="mean")
+    np.testing.assert_allclose(_proba(tree, [[0.0]])[0], [0.75, 0.25, 0.0])

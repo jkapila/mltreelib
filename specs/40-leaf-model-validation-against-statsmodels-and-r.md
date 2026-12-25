@@ -203,3 +203,5 @@ Kept here so that none is lost. Each stays until it is fixed, decided or dropped
 - **Explicit `leaf_family="softmax"` keeps `gain="sse"`**, which splits on class numbers. Decide between a gini default and a refusal.
 - **Smoothing for two classes.** Bench result for the same class smoothing on yes/no targets: average leaves 16 of 16 better at depths 6 and 9, linear leaves 13 of 16 and 16 of 16. It needs a check of odds, log-odds and explanations first.
 - **Class smoothing left out.** LDA, RDA, ordinal and naive Bayes leaves are not smoothed (`class_smooth` refuses them). Zero probabilities are still possible there.
+- **MARS leaves with three or more classes are not MARS.** `leaf="mars"` with the softmax family fits class shares only, identical to `leaf="mean"` (54 of 54 fits), with no warning. Refuse it or fit a model.
+- **Class codes read as numbers.** On softmax leaves, `leaves()` and `leaf_stats()` take `majority_class`, `entropy` and `gini` (and `mean`, `std`, quantiles) from the class numbers, so they can disagree with `predict`; `to_dot` prints the mean code and `break_down` starts from it.

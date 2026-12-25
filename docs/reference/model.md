@@ -159,7 +159,7 @@ A tree for three or more classes reports each leaf's probabilities pulled toward
 
 `p = (n*p + m*share) / (n + m)`
 
-`n` is the training weight in the leaf and `m` is `class_smooth`. The default is `m = 1`, so a class that the leaf never saw gets a small probability, not exactly 0. `class_smooth=0` turns it off. The tree does not change: splits, pruning and leaf ids are the same. Only the reported probabilities, and the predicted class that follows from them, change. It applies to `"mean"`, `"linear"`, `"mars"` and `"knn"` leaves with the softmax family, not to classifier leaves. A two-class softmax tree takes an explicit value. A model saved before this setting predicts as it did.
+`n` is the training weight in the leaf and `m` is `class_smooth`. The default is `m = 1`, so a class that the leaf never saw gets a small probability, not exactly 0. `class_smooth=0` turns it off. The tree does not change: splits, pruning and leaf ids are the same. Only the reported probabilities, and the predicted class that follows from them, change. It applies to `"mean"`, `"linear"` and `"knn"` leaves with the softmax family, not to classifier leaves. `"mars"` leaves of such a tree currently report class shares, the same as `"mean"` leaves, and are smoothed like them. A two-class softmax tree takes an explicit value. A model saved before this setting predicts as it did.
 
 Here the first leaf holds 15, 5 and 0 rows of three classes, and the training shares are 0.5, 0.3 and 0.2.
 
