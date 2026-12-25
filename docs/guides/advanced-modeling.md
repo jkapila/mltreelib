@@ -14,6 +14,9 @@ Start with a [regression or classification pathway](index.md). Then choose the c
 
 ## 1. Censored outcomes: Tobit
 
+!!! warning "Tobit leaves"
+    Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. The fit can stop short of the best likelihood on some data.
+
 Tobit is a model for a latent response observed only above a censoring boundary. Structural zeros, truncation and missing outcomes are different problems. Its interpretation depends on the assumed latent model and censoring mechanism.
 
 <!-- run -->

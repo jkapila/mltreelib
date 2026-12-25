@@ -47,6 +47,9 @@ inside the split scan and the accuracy gain over ridge is marginal. Turning
 regularization fully off (`l1=l2=0`) on raw scales is a known blowup mode —
 keep the ridge unless you standardize your inputs.
 
+!!! warning "Leaf status"
+    These leaves are experimental: ordinal, LDA, RDA, naive Bayes, MARS, k-NN, survival (`leaf_family="survival"`) and tobit (`leaf_family="tobit"`). Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. For `tobit`, the fit can also stop short of the best likelihood on some data.
+
 ## Split search — per dtype, raw data in
 
 Categorical columns are **levels as-is** (`dtypes` declares `"categorical"`;
@@ -150,6 +153,9 @@ A linear, MARS, k-NN or classifier leaf can be too thin to fit: every training r
 
 ## Classifier leaves
 
+!!! warning "Leaf status"
+    Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+
 For class labels, `leaf` also takes a classical classifier. It is fitted on the rows of each leaf, returns class probabilities through `predict_proba`, and works the same in `ModelStump`. Passing one of these names turns on `task="classification"`.
 
 | `leaf` | Model | Columns |
@@ -237,6 +243,33 @@ b                              2.0000       5.5000
 Both are validated against reference implementations in
 `benchmarks/suites/constraints_check.py` (R `gbm`'s `var.monotone`, LightGBM's
 `interaction_constraints`).
+
+## Standalone regressors and k-NN
+
+These three are models of their own, not tree leaves. `MarsRegressor` and `GamRegressor` refuse category columns: not currently implemented. `TrieKNN` groups rows by them.
+
+<!-- run -->
+```python
+from mltreelib import GamRegressor, MarsRegressor, TrieKNN
+
+xs = [[i / 10] for i in range(60)]
+ys = [abs(row[0] - 3.0) for row in xs]  # a V shape with its corner at 3
+
+for regressor in (MarsRegressor(), GamRegressor()):
+    regressor.fit(xs, ys)
+    print(type(regressor).__name__, [round(v, 2) for v in regressor.predict([[1.0], [5.0]])])
+
+knn = TrieKNN(task="regression", k=3)
+knn.fit(xs, ys)
+print("TrieKNN", [round(v, 2) for v in knn.predict([[1.0], [5.0]])])
+```
+
+<!-- output -->
+```text
+MarsRegressor [2.0, 2.0]
+GamRegressor [2.04, 2.04]
+TrieKNN [2.0, 2.0]
+```
 
 ## Inspection via text output
 
