@@ -15,7 +15,6 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::encode::{CountEncoder, MEstimatorEncoder, SumEncoder, TargetEncoder, WoEEncoder};
-use crate::family::LeafFamily;
 use crate::leaf::{fit_leaf_model_unchecked, LeafControl, LeafNaNote, LeafNaPolicy, LeafSolver};
 use crate::node_stats::{LeafModel, LinearModel};
 
@@ -522,9 +521,10 @@ pub(crate) fn fit_encoded(
         }
     }
     // Term columns push a design past the column count at which "auto" turns
-    // iterative; least squares stays exact and faster on indicator columns.
+    // iterative; the direct solver stays exact and faster on indicator columns.
+    // Tobit keeps the "auto" rule: the direct solve measured slower for it.
     if control.solver == LeafSolver::Auto
-        && control.family == LeafFamily::Gaussian
+        && control.family != crate::family::LeafFamily::Tobit
         && control.group_l2 == 0.0
         && control.groups.as_ref().is_none_or(Vec::is_empty)
     {
