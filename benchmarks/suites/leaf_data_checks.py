@@ -385,6 +385,37 @@ def per_10k(t, num="flagged", den="rows"):
     return 1e4 * t[num] / t[den] if t[den] else float("nan")
 
 
+def built(args):
+    """The check as built (ModelTree.data_checks), to compare with the rules above."""
+    print("\n== built check: held-out rows flagged per 10,000, known bad found, columns reported")
+    for name in [n for n in args.datasets if "@" not in n] + list(HELD_BACK):
+        data = Data(name)
+        known = known_bad(data)
+        for depth in args.depths:
+            flagged = unseen = total = found = bad = 0
+            for seed in range(args.splits):
+                train, test = data.split(seed)
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    model = ModelTree(max_depth=depth).fit(
+                        [data.rows[i] for i in train], data.y[train].tolist(),
+                        dtypes=data.dtypes, col_names=data.names,
+                    )
+                records = model.data_checks([data.rows[i] for i in test])["rows"]
+                far = {r["row"] for r in records if r["kind"] == "far"}
+                flagged += len(far)
+                unseen += len({r["row"] for r in records if r["kind"] == "unseen_level"})
+                total += len(test)
+                if known:
+                    hit = {r["row"] for r in records if r["kind"] == "far" and r["column"] in known[0]}
+                    truth = set(np.flatnonzero(known[1][test]).tolist())
+                    found, bad = found + len(hit & truth), bad + len(truth)
+            columns = [c["column"] for c in model.data_checks()["columns"]]
+            line = f"  {name:34} d{depth}  far {flagged * 1e4 / total:7.1f}  unseen {unseen * 1e4 / total:7.1f}"
+            line += f"  known {found}/{bad}" if known else ""
+            print(line + f"  columns {len(columns)}: {', '.join(columns[:5])}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--datasets", nargs="+", default=[*TARGETS, *(f"{n}@time" for n in TIME_COL)])
@@ -396,11 +427,15 @@ def main():
     ap.add_argument("--repeat-cols", type=int, default=4)
     ap.add_argument("--no-plant", action="store_true")
     ap.add_argument("--patterns", action="store_true", help="only the column check, then stop")
+    ap.add_argument("--built", action="store_true", help="only the built check, then stop")
     ap.add_argument("--out", help="write every count to this JSON file")
     args = ap.parse_args()
     if args.default_k not in args.k:
         args.k.append(args.default_k)
 
+    if args.built:
+        built(args)
+        return
     if args.patterns:
         column_patterns(args)
         return
