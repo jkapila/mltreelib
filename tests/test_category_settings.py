@@ -24,7 +24,7 @@ def rows(*groups):
     return x, y
 
 
-def test_default_trees_are_those_of_the_earlier_release():
+def test_default_trees_match_the_stored_ones():
     old, new = json.loads(FIXTURE.read_text()), run()
     plain = [name for name in old if not name.startswith("target_mean")]
     assert {name: new[name] for name in plain} == {name: old[name] for name in plain}

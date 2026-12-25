@@ -89,7 +89,9 @@ def main():
     xte, yte = X[split_idx:], sales[split_idx:]
 
     print("\n== 3. ModelTree Fit (Linear leaves with regularized trend) ==")
-    tree = ModelTree(max_depth=3, leaf="linear", l2=0.1)
+    # Sales trend upward, so a small leaf must predict past the lags it saw.
+    # 40 rows per leaf keeps each line on a wide range of lags.
+    tree = ModelTree(max_depth=5, min_rows=40, leaf="linear", l2=0.1)
     tree.fit(xtr, ytr, dtypes=dtypes)
 
     from mltreelib import MetricsReport

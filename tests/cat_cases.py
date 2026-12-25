@@ -1,7 +1,9 @@
 """Fixed categorical fits. `python tests/cat_cases.py` rewrites the fixture.
 
-The committed fixture was generated at e1f7f4a, before min_level_rows and
-cat_smooth existed, so it pins the default trees to that commit.
+The fixture was generated at e1f7f4a, before min_level_rows and cat_smooth
+existed. The squared-error cases were rewritten when their gain began to count
+the missing rows in the parent; test_split_gain_reference.py checks those gains
+against the raw rows. The other cases are still those of e1f7f4a.
 """
 
 import json
@@ -11,7 +13,7 @@ from pathlib import Path
 
 from mltreelib import ModelTree
 
-FIXTURE = Path(__file__).parent / "fixtures" / "cat_defaults_e1f7f4a.json"
+FIXTURE = Path(__file__).parent / "fixtures" / "cat_defaults.json"
 
 
 def _data(seed=7, n=400):
@@ -85,4 +87,4 @@ def run(extra_for_target_mean=None):
 
 
 if __name__ == "__main__":
-    FIXTURE.write_text(json.dumps(run(), separators=(",", ":")) + "\n")
+    FIXTURE.write_text(json.dumps(run({"min_level_rows": 0, "cat_smooth": 0.0}), separators=(",", ":")) + "\n")
