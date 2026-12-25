@@ -396,8 +396,13 @@ impl ModelForest {
         let mut total: std::collections::HashMap<String, f64> = Default::default();
         for member in &self.members {
             for (name, value) in member.feature_importances() {
-                *total.entry(name).or_default() += value / self.members.len() as f64;
+                *total.entry(name).or_default() += value;
             }
+        }
+        // A member that never split adds nothing, so shares are of the whole.
+        let sum: f64 = self.members[0].col_names.iter().filter_map(|n| total.get(n)).sum();
+        if sum > 0.0 {
+            total.values_mut().for_each(|value| *value /= sum);
         }
         let mut out: Vec<(String, f64)> = self.members[0]
             .col_names

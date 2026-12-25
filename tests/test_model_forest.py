@@ -183,9 +183,16 @@ def test_members_are_full_model_trees():
     assert len(forest.apply(x)[0]) == 4
     with pytest.raises(ValueError, match="training rows"):
         member.predict_adjusted(x)
-    # A member that never split has no importance to share out.
+    assert sum(v for _, v in forest.feature_importances()) == pytest.approx(1)
+
+
+def test_importances_sum_to_one_when_only_some_members_split():
+    x = [[float(i)] for i in range(20)]
+    y = [0.0] * 19 + [50.0]
+    forest = ModelForest(n_estimators=20, max_depth=1, min_rows=1, leaf="mean", prune="none").fit(x, y)
     split = sum(m.n_leaves() > 1 for m in forest.members)
-    assert split and sum(v for _, v in forest.feature_importances()) == pytest.approx(split / 4)
+    assert 0 < split < 20
+    assert sum(v for _, v in forest.feature_importances()) == pytest.approx(1)
 
 
 def test_report_has_every_section_and_names_the_rule():
