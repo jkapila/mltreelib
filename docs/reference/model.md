@@ -244,6 +244,33 @@ Both are validated against reference implementations in
 `benchmarks/suites/constraints_check.py` (R `gbm`'s `var.monotone`, LightGBM's
 `interaction_constraints`).
 
+## Standalone regressors and k-NN
+
+These three are models of their own, not tree leaves. `MarsRegressor` and `GamRegressor` refuse category columns: not currently implemented. `TrieKNN` groups rows by them.
+
+<!-- run -->
+```python
+from mltreelib import GamRegressor, MarsRegressor, TrieKNN
+
+xs = [[i / 10] for i in range(60)]
+ys = [abs(row[0] - 3.0) for row in xs]  # a V shape with its corner at 3
+
+for regressor in (MarsRegressor(), GamRegressor()):
+    regressor.fit(xs, ys)
+    print(type(regressor).__name__, [round(v, 2) for v in regressor.predict([[1.0], [5.0]])])
+
+knn = TrieKNN(task="regression", k=3)
+knn.fit(xs, ys)
+print("TrieKNN", [round(v, 2) for v in knn.predict([[1.0], [5.0]])])
+```
+
+<!-- output -->
+```text
+MarsRegressor [2.0, 2.0]
+GamRegressor [2.04, 2.04]
+TrieKNN [2.0, 2.0]
+```
+
 ## Inspection via text output
 
 `print(model)` reproduces rpart's print byte-for-byte: binary-heap node

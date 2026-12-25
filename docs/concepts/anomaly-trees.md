@@ -74,6 +74,67 @@ eif.fit(X_telemetry)
 anomaly_scores = eif.predict_score(X_telemetry)
 ```
 
+### The single-tree classes behind `AnomalyModel`
+
+Each `kind` has a class that you can call directly. Here 60 rows lie on a line with small noise, and one extra row breaks the pattern. The block prints which row each class scores highest.
+
+<!-- run -->
+```python
+import random
+
+from mltreelib import (
+    ActiveAnomalyTree, ContextAnomalyTree, DensityEstimationTree,
+    ExtendedIsolationTree, GritBot, HalfSpaceTree, RandomCutTree,
+)
+
+rng = random.Random(7)
+rows = [[float(i), 2.0 * i + rng.gauss(0.0, 1.0)] for i in range(60)]
+rows.append([30.0, 200.0])  # the odd row, index 60
+
+def top(scores):
+    return max(range(len(scores)), key=scores.__getitem__)
+
+eif_tree = ExtendedIsolationTree(seed=42)
+eif_tree.fit(rows)
+print("isolation :", top(eif_tree.anomaly_score(rows)))
+det_tree = DensityEstimationTree(max_depth=4)
+det_tree.fit(rows)
+print("density   :", top(det_tree.predict_anomaly_score(rows)))
+hs_tree = HalfSpaceTree(max_depth=4, seed=42)
+hs_tree.fit(rows)
+print("half-space:", top(hs_tree.anomaly_score(rows)))
+rc_tree = RandomCutTree(seed=42)
+rc_tree.fit(rows)
+print("random cut:", top(rc_tree.codisp(rows)))
+active = ActiveAnomalyTree(max_depth=4, seed=42)
+active.fit(rows)
+print("active    :", top(active.anomaly_score(rows)))
+
+context = ContextAnomalyTree(max_depth=2, alphabet_size=4)
+context.fit([[0, 1, 2, 3] * 10])
+print("P(1 after 0):", round(context.conditional_prob([0], 1), 4))
+print("P(3 after 0):", round(context.conditional_prob([0], 3), 4))
+
+bot = GritBot(min_items=20)
+for hit in bot.scan(rows, col_names=["x", "y"]):
+    print(hit["summary"])
+```
+
+<!-- output -->
+```text
+isolation : 60
+density   : 56
+half-space: 50
+random cut: 60
+active    : 0
+P(1 after 0): 0.1154
+P(3 after 0): 0.0385
+case 61: [0.0000] y = 200.00 (32 cases, mean 88.90, 96.9% <= 116.70) where x > 28.5000 [30.00]
+case 61: [0.0000] y = 200.00 (61 cases, mean 59.98, 98.4% <= 116.70)
+```
+
+The odd row is index 60, which `GritBot` calls case 61. The isolation and random cut trees rank it first. The density, half-space and active trees do not on this data. The active tree has had no feedback yet.
+
 **Next:** the worked example applies the same `kind="eif"` model to labeled telemetry and measures how many of the 60 true anomalies fall in a 5% review budget.
 
 ---
