@@ -224,7 +224,7 @@ colour[green] 10.0
 Things to know before you read a summary or tune a model:
 
 - With a ridge or lasso penalty the choice of baseline changes the fit, because the penalty pulls every level toward the baseline. The indicator columns are penalised on their own 0/1 scale, so a level with few rows is shrunk most.
-- `"target"`, `"m_estimate"` and `"woe"` read the target of the rows the leaf is fitted on. Their columns show no standard error, t or p value. They are not available for softmax or parametric survival leaves. These encoders ignore sample weights.
+- `"target"`, `"m_estimate"` and `"woe"` read the target of the rows the leaf is fitted on. Their columns show no standard error, t or p value. They are not available for softmax or parametric survival leaves. Like `"count"`, they use the sample weights, so an integer weight means the same as repeating the row.
 - One column gets at most 50 terms in a leaf. The rarest levels beyond that share one `[other]` term, and `fit` warns.
 - k-NN leaves use one indicator per level under `"contrast"` and `"sum"`, so that all levels are equally far apart. Many rows then sit at the same distance, so every neighbour tied with the k-th one is kept and row order does not choose among them.
 - MARS leaves do not currently use categorical columns: `fit` warns and names them. Use a linear leaf to model them.

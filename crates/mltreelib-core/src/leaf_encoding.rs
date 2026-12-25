@@ -347,33 +347,34 @@ fn encode_column(
                         None => missing_group,
                     }
                 };
-                let (mut values, mut targets) = (Vec::new(), Vec::new());
+                let (mut values, mut targets, mut weights) = (Vec::new(), Vec::new(), Vec::new());
                 for ((cell, &target), &weight) in cells.iter().zip(y).zip(w) {
                     if weight > 0.0 {
                         values.push(group(cell).map(|g| g.to_string()));
                         targets.push(Some(target));
+                        weights.push(weight);
                     }
                 }
                 let names: Vec<Option<String>> = (0..k).map(|g| Some(g.to_string())).collect();
                 let encoded: Vec<f64> = match scheme {
                     LeafEncoding::Target => {
                         let mut e = TargetEncoder::new(TARGET_SMOOTHING).expect("valid smoothing");
-                        e.fit(&values, &targets).expect("observed targets");
+                        e.fit_weighted(&values, &targets, Some(&weights)).expect("observed targets");
                         e.transform(&names).expect("fitted").into_iter().flatten().collect()
                     }
                     LeafEncoding::MEstimate => {
                         let mut e = MEstimatorEncoder::new(M_ESTIMATE).expect("valid m");
-                        e.fit(&values, &targets).expect("observed targets");
+                        e.fit_weighted(&values, &targets, Some(&weights)).expect("observed targets");
                         e.transform(&names).expect("fitted").into_iter().flatten().collect()
                     }
                     LeafEncoding::Count => {
                         let mut e = CountEncoder::new(false);
-                        e.fit(&values);
+                        e.fit_weighted(&values, Some(&weights));
                         e.transform(&names).expect("fitted").into_iter().flatten().collect()
                     }
                     _ => {
                         let mut e = WoEEncoder::new(WOE_PRIOR).expect("valid prior");
-                        e.fit(&values, &targets, 2).expect("binary targets");
+                        e.fit_weighted(&values, &targets, 2, Some(&weights)).expect("binary targets");
                         e.transform(&names).expect("fitted").into_iter().flatten().map(|r| r[1]).collect()
                     }
                 };

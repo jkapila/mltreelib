@@ -12,6 +12,7 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 - Printed and Graphviz trees show level names in categorical splits.
 - k-NN leaves that encode a categorical column keep every neighbour tied at the k-th distance, so row order no longer picks among them. Numeric-only k-NN leaves are unchanged.
 - **Fix:** categorical splits order levels by total sample weight, not row count, so an integer weight now gives the same tree as repeating the row. Levels seen only on zero-weight rows no longer take part. Unweighted fits are unchanged.
+- **Fix:** the `target`, `m_estimate`, `count` and `woe` leaf encodings now use sample weights. Unweighted fits are unchanged.
 - `retrain` now raises the same categorical warnings as `fit`.
 - **Breaking:** `leaf_monotone` and `non_negative` raise when the leaf model uses a categorical column.
 - Add `ModelForest`: bagging (`kind="bagging"`) and random forest (`kind="rf"`) over complete `ModelTree` members, for regression and binary or multiclass classification, with out-of-bag scores, parallel fitting and save/load. Members use `ModelTree` defaults except `split_eval="histogram"` (the Rust `ModelTreeParams` default stays `Fast`).

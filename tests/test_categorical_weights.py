@@ -6,6 +6,9 @@ import pytest
 
 from mltreelib import ModelTree
 
+ENCODINGS = ("contrast", "one_hot", "sum", "target", "m_estimate", "count", "woe")
+
+
 def _data():
     r = random.Random(0)
     x = [[r.uniform(0, 5), r.choice("abcdef")] for _ in range(300)]
@@ -28,6 +31,24 @@ def _compare(y_of=lambda v: v, proba=False, **params):
     query = [[s, c] for s in (0.5, 2.5, 4.5) for c in "abcdef"]
     predict = "predict_proba" if proba else "predict"
     assert getattr(a, predict)(query) == pytest.approx(getattr(b, predict)(query), rel=1e-9, abs=1e-9)
+
+
+@pytest.mark.parametrize("split_eval", ["fast", "exhaustive"])
+@pytest.mark.parametrize("cat_order", ["frequency_desc", "target_mean"])
+@pytest.mark.parametrize("depth", [0, 2])
+@pytest.mark.parametrize("encoding", [e for e in ENCODINGS if e != "woe"])
+def test_weights_equal_repeated_rows(encoding, depth, cat_order, split_eval):
+    _compare(leaf="linear", leaf_encoding=encoding, max_depth=depth, cat_order=cat_order,
+             split_eval=split_eval)
+
+
+@pytest.mark.parametrize("split_eval", ["fast", "exhaustive", "histogram"])
+@pytest.mark.parametrize("cat_order", ["frequency_desc", "target_mean"])
+@pytest.mark.parametrize("depth", [0, 2])
+@pytest.mark.parametrize("encoding", ENCODINGS)
+def test_weights_equal_repeated_rows_for_binary_targets(encoding, depth, cat_order, split_eval):
+    _compare(lambda v: int(v > 3), True, leaf="linear", leaf_family="binomial", gain="deviance",
+             leaf_encoding=encoding, max_depth=depth, cat_order=cat_order, split_eval=split_eval)
 
 
 @pytest.mark.parametrize("params", [
