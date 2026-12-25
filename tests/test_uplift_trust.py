@@ -357,3 +357,13 @@ def test_non_causal_fits_predict_as_before():
             v for row in before[name] for v in (row if isinstance(row, list) else [row])
         ]
         assert flat == pytest.approx(want, rel=1e-9), name
+
+
+def test_one_leaf_tree_does_not_blame_a_split():
+    x = [[float(i % 10)] for i in range(400)]
+    treated = [i // 10 % 2 for i in range(400)]
+    outcome = [float(i % 3) for i in range(400)]
+    tree = ModelTree(gain="causal").fit(x, (outcome, treated))
+    assert tree.n_leaves() == 1
+    assert "chose the split" not in str(tree)
+    assert "no interval" in str(tree)

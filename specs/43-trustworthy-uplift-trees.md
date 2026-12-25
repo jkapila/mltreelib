@@ -1,6 +1,6 @@
 # Spec 43: Trustworthy Uplift Trees
 
-Status: Completed (unreleased)
+Status: Built, reviewed 2026-12-25
 
 Scope boundary: this spec owns how an uplift (causal) `ModelTree` avoids reporting segments that do not exist, how it states the uncertainty of each leaf, and how it corrects for treatment that was not given at random. It builds part of [Spec 09](09-causal-and-uplift-trees.md): the doubly robust estimate only. Uplift forests, instrumental variables and regression discontinuity stay out.
 

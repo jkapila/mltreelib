@@ -4260,6 +4260,8 @@ impl ModelTree {
             "interval: Welch t, from rows that did not choose the splits"
         } else if self.params.honesty {
             "no interval: this leaf had too few estimation rows, so the rows that chose the split estimate it"
+        } else if self.n_leaves() == 1 {
+            "no interval: given only with honesty=True"
         } else {
             "no interval: the same rows chose the split and estimate it; honesty=True gives one"
         };
