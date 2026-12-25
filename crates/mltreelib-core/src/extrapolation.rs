@@ -79,8 +79,11 @@ impl LeafModel {
     }
 }
 
+/// Closing line of the warning; a merged message moves it to the end.
+pub const UNCHANGED: &str = "\nPredictions are unchanged; check these rows.";
+
 /// Six significant digits, enough to find a row without printing noise.
-fn num(v: f64) -> String {
+pub(crate) fn num(v: f64) -> String {
     let short: f64 = format!("{v:.5e}").parse().unwrap_or(v);
     if short != 0.0 && !(1e-4..1e15).contains(&short.abs()) {
         format!("{short:e}")
@@ -115,7 +118,7 @@ impl ModelTree {
             out.push_str("\n  ");
             out.push_str(&self.flag_text(&x[i], preds[i], i, node));
         }
-        out.push_str("\nPredictions are unchanged; check these rows.");
+        out.push_str(UNCHANGED);
         Some(out)
     }
 
@@ -161,7 +164,7 @@ impl ModelTree {
             leaf.stats.n,
             num(leaf.stats.min),
             num(leaf.stats.max),
-            self.driver_text(leaf, row),
+            self.driver_text(leaf, &self.leaf_input(node, row)),
         )
     }
 

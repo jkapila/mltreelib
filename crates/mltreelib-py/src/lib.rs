@@ -39,6 +39,7 @@ impl<'a, 'py> FromPyObject<'a, 'py> for Table<'py> {
 
 mod calibration;
 mod component;
+mod datacheck;
 mod forest;
 mod solvers;
 
@@ -3995,6 +3996,9 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
         },
     )?;
     d.set_item("leaf_encoding", p.leaf_encoding.name())?;
+    d.set_item("data_check", p.data_check.name())?;
+    d.set_item("data_check_k", p.data_check_k)?;
+    d.set_item("input_limit", p.input_limit)?;
     d.set_item("leaf_digest", p.leaf_digest)?;
     d.set_item("tree_monotone", p.tree_monotone.clone())?;
     d.set_item("leaf_monotone", p.leaf_monotone.clone())?;
@@ -4184,6 +4188,10 @@ pub struct PyModelTree {
     dropped_indices: Vec<usize>,
     dropped_names: Vec<String>,
     hand_off: Option<HandOff>,
+    /// The old-snapshot notice was given.
+    data_check_noted: bool,
+    /// Levels of the current call that training never had.
+    new_levels: Vec<(usize, usize, String)>,
 }
 
 /// `ModelForest` reuses `fit` and `predict` for their input boundary: with
@@ -4233,19 +4241,6 @@ pub(crate) fn warn_constant_leaves(py: Python<'_>, trees: &[&ModelTree]) -> PyRe
     }
 }
 
-/// Predict-only warning for rows far outside their leaf's targets; values are untouched.
-fn warn_extrapolation(
-    py: Python<'_>,
-    tree: &ModelTree,
-    x: &[Vec<Option<f64>>],
-    preds: &[f64],
-) -> PyResult<()> {
-    match tree.extrapolation_warning(x, preds) {
-        Some(msg) => emit_warning(py, "LeafExtrapolationWarning", msg),
-        None => Ok(()),
-    }
-}
-
 /// TreeSHAP is wrong for oblique splits (refused) and row-dependent leaves (warned).
 fn check_shapley(py: Python<'_>, tree: &ModelTree) -> PyResult<()> {
     if tree.has_oblique_splits() {
@@ -4263,6 +4258,45 @@ fn check_shapley(py: Python<'_>, tree: &ModelTree) -> PyResult<()> {
 }
 
 impl PyModelTree {
+    /// The data check of a call that does not return the numeric response.
+    fn check_call(
+        &mut self,
+        py: Python<'_>,
+        x: &[Vec<Option<f64>>],
+        mode: mltreelib_core::datacheck::DataCheck,
+    ) -> PyResult<()> {
+        let t = self.inner.as_ref().ok_or_else(|| PyValueError::new_err("ModelTree is not fitted"))?;
+        datacheck::note_old_snapshot(py, t, mode, &mut self.data_check_noted)?;
+        let on = mode != mltreelib_core::datacheck::DataCheck::Off;
+        let (mut records, limited) = t.check_rows(x, on);
+        let levels = std::mem::take(&mut self.new_levels);
+        if on && t.has_data_profile() {
+            datacheck::add_new_levels(t, &mut records, levels, x);
+        }
+        datacheck::report_prediction(py, t, &self.vocabs, mode, x.len(), None, &records, &limited)
+    }
+
+    /// The neighbor-adjusted response with its report.
+    fn adjusted(
+        &mut self,
+        py: Python<'_>,
+        x: &[Vec<Option<f64>>],
+        neighbors: usize,
+        mode: mltreelib_core::datacheck::DataCheck,
+    ) -> PyResult<Vec<f64>> {
+        self.check_training_rows()?;
+        let levels = std::mem::take(&mut self.new_levels);
+        let t = self.tree()?;
+        let preds = t.predict_adjusted(x, neighbors);
+        let on = mode != mltreelib_core::datacheck::DataCheck::Off;
+        let (mut records, limited) = t.check_rows(x, on);
+        if on && t.has_data_profile() {
+            datacheck::add_new_levels(t, &mut records, levels, x);
+        }
+        datacheck::report_prediction(py, t, &self.vocabs, mode, x.len(), t.extrapolation_warning(x, &preds), &records, &limited)?;
+        Ok(preds)
+    }
+
     /// Raw rows as `predict` reads them: dropped and missing columns handled,
     /// text levels mapped to the codes seen at fit.
     fn input_rows(
@@ -4333,6 +4367,7 @@ impl PyModelTree {
             }
         }
         let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&rows, &self.vocabs);
         coerce_rows(rows, &dtypes, &mut self.vocabs, false)
     }
 
@@ -4356,6 +4391,8 @@ impl PyModelTree {
             dropped_indices: Vec::new(),
             dropped_names: Vec::new(),
             hand_off: None,
+            data_check_noted: false,
+            new_levels: Vec::new(),
         }
     }
 
@@ -4881,7 +4918,8 @@ impl PyModelTree {
         extratrees = false, ebm_fast = false,
         target_cause = 1,
         aft_dist = "weibull", cure_fraction = None, spline_knots = 3, *,
-        family = None, solver = None, leaf_encoding = "contrast"
+        family = None, solver = None, leaf_encoding = "contrast",
+        data_check = "warn", data_check_k = 10.0, input_limit = None
     ))]
     fn _from_flat(
         max_depth: Option<usize>,
@@ -4985,6 +5023,9 @@ impl PyModelTree {
         family: Option<&str>,
         solver: Option<&str>,
         leaf_encoding: &str,
+        data_check: &str,
+        data_check_k: f64,
+        input_limit: Option<f64>,
     ) -> PyResult<Self> {
         let strict_solver = solver.is_some();
         let task = parse_model_task(task)?;
@@ -5282,6 +5323,9 @@ impl PyModelTree {
         let knn_met = mltreelib_core::knn::DistanceMetric::from_str(knn_metric, Some(knn_p)).map_err(PyValueError::new_err)?;
 
         let mut params = ModelTreeParams {
+            data_check: mltreelib_core::datacheck::DataCheck::parse(data_check).map_err(PyValueError::new_err)?,
+            data_check_k,
+            input_limit,
             task,
             max_depth,
             min_rows,
@@ -5426,6 +5470,8 @@ impl PyModelTree {
             dropped_indices: Vec::new(),
             dropped_names: Vec::new(),
             hand_off: None,
+            data_check_noted: false,
+            new_levels: Vec::new(),
         })
     }
 
@@ -5894,6 +5940,9 @@ impl PyModelTree {
         tree.class_values = typed_class_values;
         warn_categorical_leaves(slf.py(), &tree)?;
         warn_constant_leaves(slf.py(), &[&tree])?;
+        if tree.params.data_check != mltreelib_core::datacheck::DataCheck::Off {
+            datacheck::report_fit(slf.py(), &tree, &fit_vocabs, x.len(), &tree.data_records(&x, false), tree.data_patterns())?;
+        }
 
         slf.dropped_indices = fit_dropped_indices;
         slf.dropped_names = fit_dropped_names;
@@ -6056,6 +6105,9 @@ impl PyModelTree {
                 .map_err(PyValueError::new_err)?;
             warn_categorical_leaves(slf.py(), t)?;
             warn_constant_leaves(slf.py(), &[t])?;
+            if t.params.data_check != mltreelib_core::datacheck::DataCheck::Off {
+                datacheck::report_fit(slf.py(), t, &new_tree.vocabs, coerced_x.len(), &t.data_records(&coerced_x, false), t.data_patterns())?;
+            }
             Py::new(slf.py(), new_tree)
         } else {
             let (data_col_names, coerced_x, vocabs, ctrl) = {
@@ -6117,6 +6169,10 @@ impl PyModelTree {
             if let Some(t) = slf.borrow().inner.as_ref() {
                 warn_categorical_leaves(slf.py(), t)?;
                 warn_constant_leaves(slf.py(), &[t])?;
+                if t.params.data_check != mltreelib_core::datacheck::DataCheck::Off {
+                    let vocabs = slf.borrow().vocabs.clone();
+                    datacheck::report_fit(slf.py(), t, &vocabs, coerced_x.len(), &t.data_records(&coerced_x, false), t.data_patterns())?;
+                }
             }
             Ok(slf.clone().unbind())
         }
@@ -6133,12 +6189,16 @@ impl PyModelTree {
     /// Returns: one quantile per row (NaN when a leaf's digest was dropped).
     fn quantile(
         &mut self,
+        py: Python<'_>,
         x: Table<'_>,
         tau: f64,
     ) -> PyResult<Vec<f64>> {
         let (x, _table_names) = (x.rows, x.names);
         let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&x, &self.vocabs);
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
+        let mode = self.tree()?.params.data_check;
+        self.check_call(py, &x, mode)?;
         Ok(self.tree()?.quantile(&x, tau))
     }
 
@@ -6232,7 +6292,8 @@ impl PyModelTree {
     /// Silence it with `warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)`.
     #[pyo3(signature = (
         x, kind = "response", times = None, neighbors = None, cause = None,
-        *, coverage = None, alpha = None, threshold = 0.5, on_missing_columns = "warn"
+        *, coverage = None, alpha = None, threshold = 0.5, on_missing_columns = "warn",
+        data_check = None
     ))]
     fn predict<'py>(
         &mut self,
@@ -6246,6 +6307,7 @@ impl PyModelTree {
         alpha: Option<f64>,
         threshold: f64,
         on_missing_columns: &str,
+        data_check: Option<&str>,
     ) -> PyResult<Py<PyAny>> {
         if !matches!(on_missing_columns, "warn" | "error" | "allow") {
             return Err(PyValueError::new_err(format!(
@@ -6257,8 +6319,21 @@ impl PyModelTree {
             self.hand_off = Some(HandOff::Rows(x));
             return Ok(py.None());
         }
+        let kind = kind.unwrap_or("response");
+        let mode = datacheck::mode_of(data_check, &self.tree()?.params)?;
+        // The numeric response and the adjusted one carry their check with the
+        // extrapolation warning; every other output checks the rows here.
         let t = self.tree()?;
-        match kind.unwrap_or("response") {
+        let numeric = t.class_values.is_none() && t.class_labels.is_none() && t.params.target_vectors.is_none();
+        if kind != "leaf_id" && kind != "adjusted" && !(kind == "response" && numeric) {
+            self.check_call(py, &x, mode)?;
+        }
+        if kind == "adjusted" || (kind == "response" && numeric) {
+            datacheck::note_old_snapshot(py, self.inner.as_ref().expect("checked above"), mode, &mut self.data_check_noted)?;
+        }
+        let levels = std::mem::take(&mut self.new_levels);
+        let t = self.tree()?;
+        match kind {
             "response" => {
                 if t.class_values.is_some() || t.class_labels.is_some() {
                     let labels_len = t
@@ -6306,16 +6381,15 @@ impl PyModelTree {
                     }
                 }
                 let preds = if let Some(k) = neighbors {
-                    self.check_training_rows()?;
-                    let preds = t.predict_adjusted(&x, k);
-                    warn_extrapolation(py, t, &x, &preds)?;
-                    preds
+                    { self.new_levels = levels; self.adjusted(py, &x, k, mode)? }
                 } else {
-                    let (preds, warning) = t.predict_checked(&x);
-                    if let Some(msg) = warning {
-                        emit_warning(py, "LeafExtrapolationWarning", msg)?;
+                    let on = mode != mltreelib_core::datacheck::DataCheck::Off;
+                    let mut out = t.predict_reported(&x, on);
+                    if on && t.has_data_profile() {
+                        datacheck::add_new_levels(t, &mut out.records, levels, &x);
                     }
-                    preds
+                    datacheck::report_prediction(py, t, &self.vocabs, mode, x.len(), out.extrapolation, &out.records, &out.limited)?;
+                    out.preds
                 };
                 preds.into_py_any(py)
             }
@@ -6357,10 +6431,7 @@ impl PyModelTree {
                 }
             }
             "adjusted" => {
-                self.check_training_rows()?;
-                let preds = t.predict_adjusted(&x, neighbors.unwrap_or(5));
-                warn_extrapolation(py, t, &x, &preds)?;
-                preds.into_py_any(py)
+                { self.new_levels = levels; self.adjusted(py, &x, neighbors.unwrap_or(5), mode)? }.into_py_any(py)
             }
             "interval" => {
                 if coverage.is_some() && alpha.is_some() {
@@ -6574,10 +6645,52 @@ impl PyModelTree {
     ) -> PyResult<Py<PyAny>> {
         let (x, _table_names) = (x.rows, x.names);
         let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&x, &self.vocabs);
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
+        let mode = self.tree()?.params.data_check;
+        self.check_call(py, &x, mode)?;
         let t = self.tree()?;
         let vecs = t.predict_vector(&x).ok_or_else(|| PyValueError::new_err("ModelTree has no vector predictions (was not fitted on vector targets)"))?;
         vecs.into_py_any(py)
+    }
+
+    /// Values that do not fit their leaf.
+    ///
+    /// Args:
+    ///     x: rows to check (training or new rows); None lists the columns only.
+    ///     all_columns: also check columns the leaf's line and path do not read.
+    ///
+    /// Returns: a dict. "rows" has one dict per cell of `x`: `row`, `column`,
+    /// `kind` ("far" or "unseen_level"), `value`, the leaf's `median`, `low` and
+    /// `high` (10% and 90% quantiles), `score` (distance from the median in
+    /// scales) and `leaf`. "columns" lists the training columns with a repeated,
+    /// or a large share of, far values: `column`, `value` (None for a share),
+    /// `rows`, `of`, `low`, `high`.
+    ///
+    /// Raises: ValueError for a model saved by a version without the check.
+    #[pyo3(signature = (x = None, *, all_columns = false))]
+    fn data_checks<'py>(
+        &mut self,
+        py: Python<'py>,
+        x: Option<Table<'_>>,
+        all_columns: bool,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        if !self.tree()?.has_data_profile() {
+            return Err(PyValueError::new_err(
+                "this model was saved by a version without the leaf data check; refit it",
+            ));
+        }
+        let rows = match x {
+            Some(x) => self.input_rows(py, x, "warn")?,
+            None => Vec::new(),
+        };
+        let levels = std::mem::take(&mut self.new_levels);
+        let t = self.tree()?;
+        let mut records = t.data_records(&rows, all_columns);
+        if !rows.is_empty() {
+            datacheck::add_new_levels(t, &mut records, levels, &rows);
+        }
+        datacheck::checks_to_py(py, t, &self.vocabs, &records, t.data_patterns())
     }
 
     /// Predict class probabilities (convenience alias for `predict(x, kind="proba")`).
@@ -6586,7 +6699,7 @@ impl PyModelTree {
         py: Python<'py>,
         x: Table<'_>,
     ) -> PyResult<Py<PyAny>> {
-        self.predict(py, x, Some("proba"), None, None, None, None, None, 0.5, "warn")
+        self.predict(py, x, Some("proba"), None, None, None, None, None, 0.5, "warn", None)
     }
 
     /// Hard binary class labels (0 or 1), one label per input row.
@@ -6604,12 +6717,16 @@ impl PyModelTree {
     #[pyo3(signature = (x, threshold = 0.5))]
     fn predict_label(
         &mut self,
+        py: Python<'_>,
         x: Table<'_>,
         threshold: f64,
     ) -> PyResult<Vec<usize>> {
         let (x, _table_names) = (x.rows, x.names);
         let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&x, &self.vocabs);
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
+        let mode = self.tree()?.params.data_check;
+        self.check_call(py, &x, mode)?;
         self.tree()?.predict_label(&x, threshold).map_err(PyValueError::new_err)
     }
 
@@ -6623,12 +6740,11 @@ impl PyModelTree {
     ) -> PyResult<Py<PyAny>> {
         let (x, _table_names) = (x.rows, x.names);
         let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&x, &self.vocabs);
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
-        self.check_training_rows()?;
-        let t = self.tree()?;
-        let preds = t.predict_adjusted(&x, neighbors);
-        warn_extrapolation(py, t, &x, &preds)?;
-        preds.into_py_any(py)
+        let mode = self.tree()?.params.data_check;
+        datacheck::note_old_snapshot(py, self.inner.as_ref().expect("checked above"), mode, &mut self.data_check_noted)?;
+        self.adjusted(py, &x, neighbors, mode)?.into_py_any(py)
     }
 
     /// Extract a C5.0-style rule set from this fitted tree.
@@ -6647,6 +6763,11 @@ impl PyModelTree {
         cf: Option<f64>,
         simplify: Option<&str>,
     ) -> PyResult<PyRuleSet> {
+        if self.tree()?.params.input_limit.is_some() {
+            return Err(PyValueError::new_err(
+                "rules cannot reproduce input_limit; fit with input_limit=None",
+            ));
+        }
         let prune = match simplify {
             Some("none") => false,
             Some("pessimistic") => true,
@@ -6734,12 +6855,16 @@ impl PyModelTree {
     #[pyo3(signature = (x, coverage = 0.90))]
     fn predict_interval(
         &mut self,
+        py: Python<'_>,
         x: Table<'_>,
         coverage: f64,
     ) -> PyResult<Vec<(f64, f64)>> {
         let (x, _table_names) = (x.rows, x.names);
         let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&x, &self.vocabs);
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
+        let mode = self.tree()?.params.data_check;
+        self.check_call(py, &x, mode)?;
         self.tree()?.predict_interval(&x, coverage).map_err(PyValueError::new_err)
     }
 
@@ -6755,12 +6880,16 @@ impl PyModelTree {
     /// Raises: ValueError for Gaussian leaves or an invalid threshold.
     fn cdf(
         &mut self,
+        py: Python<'_>,
         x: Table<'_>,
         value: f64,
     ) -> PyResult<Vec<f64>> {
         let (x, _table_names) = (x.rows, x.names);
         let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&x, &self.vocabs);
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
+        let mode = self.tree()?.params.data_check;
+        self.check_call(py, &x, mode)?;
         self.tree()?.cdf(&x, value).map_err(PyValueError::new_err)
     }
 

@@ -71,6 +71,7 @@ from mltreelib._core import (
     winnow,
 )
 from mltreelib._warnings import (
+    LeafDataWarning,
     LeafExtrapolationWarning,
     LeafFallbackWarning,
     UnstableAPIWarning,
@@ -164,6 +165,7 @@ __all__ = [
     "IndexMapper",
     "JamesSteinEncoder",
     "LeafControl",
+    "LeafDataWarning",
     "LeafExtrapolationWarning",
     "LeafFallbackWarning",
     "LeaveOneOutEncoder",

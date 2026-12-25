@@ -123,6 +123,7 @@ class ModelStump:
 # shapley and break_down are left out until they handle linear leaves.
 _FORWARDED = (
     "predict",
+    "data_checks",
     "predict_proba",
     "predict_label",
     "predict_vector",
