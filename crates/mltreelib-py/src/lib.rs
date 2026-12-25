@@ -6048,6 +6048,20 @@ impl PyModelTree {
                 ("cat_smooth has no effect unless cat_order=\"target_mean\".", user_warning, 2usize),
             )?;
         }
+        if fit_params.cat_order == CatOrder::TargetMean
+            && (matches!(fit_params.gain, GainFn::Mob | GainFn::Ctree)
+                || matches!(fit_params.split_test, SplitTest::Mob | SplitTest::Ctree))
+        {
+            let user_warning = slf.py().get_type::<pyo3::exceptions::PyUserWarning>();
+            slf.py().import("warnings")?.call_method1(
+                "warn",
+                (
+                    "cat_order=\"target_mean\" has no effect with \"mob\" or \"ctree\": they choose category splits their own way.",
+                    user_warning,
+                    2usize,
+                ),
+            )?;
+        }
         let weights = effective_w.unwrap_or_else(|| vec![1.0; x.len()]);
         if slf.hand_off.is_some() {
             slf.hand_off = Some(HandOff::Fit(Box::new(Prepared {

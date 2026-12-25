@@ -267,3 +267,11 @@ def test_numbers_and_booleans_keep_their_own_value(levels, shown):
         assert value in levels and type(value) is type(levels[0])
         assert any(f"x0 in [{s}]" in str(tree.extract_rules()) for s in shown)
         assert any(f"x0 in {{{s}}}" in repr(tree) for s in shown)
+
+
+@pytest.mark.parametrize("rule", ["mob", "ctree"])
+@pytest.mark.parametrize("setting", ["gain", "split_test"])
+def test_target_order_warns_where_it_is_not_used(setting, rule):
+    x, y = rows(("a", 20, 0), ("b", 20, 1))
+    with pytest.warns(UserWarning, match="target_mean.* has no effect"):
+        ModelTree(**{setting: rule}, cat_order="target_mean").fit(x, y, dtypes=CAT)
