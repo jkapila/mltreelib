@@ -99,6 +99,7 @@ _LEAF_FIELDS = frozenset(
         "events",
         "treatments",
         "shrinkage",
+        "class_smooth",
         "max_classes",
         "leaf_na_policy",
         "aft_dist",

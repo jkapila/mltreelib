@@ -8,6 +8,7 @@
     clippy::needless_range_loop
 )]
 
+mod aft;
 pub mod anomaly;
 pub mod builder;
 pub mod calibration;

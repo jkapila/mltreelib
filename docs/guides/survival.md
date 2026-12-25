@@ -1,7 +1,7 @@
 # Survival trees in Python: FLCHAIN mortality follow-up
 
-!!! warning "Survival leaves"
-    Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+!!! note "What has been checked"
+    Kaplan-Meier leaves agree with R's `survfit` to 1e-15. The split rules and metrics have not been checked against a reference.
 
 Use baseline measurements to estimate survival at one, three and five years. The event is death. If follow-up ends first, the row is right-censored.
 

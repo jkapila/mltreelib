@@ -48,7 +48,9 @@ regularization fully off (`l1=l2=0`) on raw scales is a known blowup mode —
 keep the ridge unless you standardize your inputs.
 
 !!! warning "Leaf status"
-    These leaves are experimental: ordinal, LDA, RDA, naive Bayes, MARS, k-NN, survival (`leaf_family="survival"`) and tobit (`leaf_family="tobit"`). Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. For `tobit`, the fit can also stop short of the best likelihood on some data.
+    These leaves are experimental: ordinal, LDA, RDA, naive Bayes, MARS, k-NN and tobit (`leaf_family="tobit"`). Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. For `tobit`, the fit can also stop short of the best likelihood on some data.
+
+    Survival leaves are not in this list: Kaplan-Meier leaves agree with R's `survfit` to 1e-15, and AFT leaves (`leaf_family="aft"`) agree with R's `survreg`. `"cure"` and `"spline"` leaves are not currently implemented.
 
 ## Split search — per dtype, raw data in
 
@@ -105,7 +107,7 @@ Each model either uses a categorical column, warns that it leaves it out, or ref
 | Model, kind or leaf | Categorical columns |
 |---|---|
 | Tree splits (`ModelTree`, `ModelStump`, `ModelForest`, all gains) | Used: levels are grouped |
-| Linear leaves, every `leaf_family` | Used: encoded per leaf (`leaf_encoding`, default treatment contrasts). Survival, AFT, cure and spline `response` is one value per leaf; AFT `risk` and `survival` still follow the category inside the leaf, while survival, cure and spline leaves read no columns there, so categories act through the splits |
+| Linear leaves, every `leaf_family` | Used: encoded per leaf (`leaf_encoding`, default treatment contrasts). AFT `response`, `risk` and `survival` follow the category inside the leaf. Survival leaves read no columns there, so categories act through the splits |
 | k-NN leaf | Used: one indicator per level. All neighbours tied at the k-th distance are kept |
 | Constant leaves (mean, median, quantile, expectile, Huber, prob, odds, log-odds) | Used through the splits |
 | `naive_bayes` leaf | Used: smoothed counts per level |
@@ -150,6 +152,37 @@ At `fit`, `ModelTree`, `ModelStump` and `ModelForest` record what each leaf norm
 A linear, MARS, k-NN or classifier leaf can be too thin to fit: every training row has the same target value, there are too few rows for the number of terms (a categorical column counts one term per level, less the baseline), no column is usable, or the solver fails. Such a leaf predicts the weighted mean of its training target (classifier leaves: class frequencies; quantile and Huber leaves: their own location estimate).
 
 `fit` and `retrain` then give one `LeafFallbackWarning` that counts the leaves by reason. A forest gives one for all its members. `summary()` states the reason in the leaf's section, `leaves()` returns it as `constant_reason`, and it is saved with the model. To silence the warning: `warnings.filterwarnings("ignore", category=mltreelib.LeafFallbackWarning)`.
+
+## Class probabilities in softmax leaves
+
+A tree for three or more classes reports each leaf's probabilities pulled toward the class shares of all training rows:
+
+`p = (n*p + m*share) / (n + m)`
+
+`n` is the training weight in the leaf and `m` is `class_smooth`. The default is `m = 1`, so a class that the leaf never saw gets a small probability, not exactly 0. `class_smooth=0` turns it off. The tree does not change: splits, pruning and leaf ids are the same. Only the reported probabilities, and the predicted class that follows from them, change. It applies to `"mean"`, `"linear"` and `"knn"` leaves with the softmax family, not to classifier leaves. `"mars"` leaves with the softmax family, which includes every `"mars"` tree for three or more classes, are not currently implemented: `fit` raises. Models saved before still load and predict. A two-class softmax tree takes an explicit value. A model saved before this setting predicts as it did.
+
+`leaves()` and `leaf_stats()` give `majority_class`, `entropy` (natural logarithm) and `gini` from the leaf's own class shares, without smoothing. `break_down` is not currently implemented for softmax trees.
+
+Here the first leaf holds 15, 5 and 0 rows of three classes, and the training shares are 0.5, 0.3 and 0.2.
+
+<!-- run -->
+```python
+from mltreelib import ModelTree
+
+x = [[0.0]] * 20 + [[1.0]] * 20
+y = [0] * 15 + [1] * 5 + [0] * 5 + [1] * 7 + [2] * 8
+for class_smooth in (0, None):
+    tree = ModelTree(task="classification", leaf="mean", prune="none", min_rows=5,
+                     class_smooth=class_smooth)
+    tree.fit(x, y)
+    print([round(p, 4) for p in tree.predict_proba([[0.0]])[0]])
+```
+
+<!-- output -->
+```text
+[0.75, 0.25, 0.0]
+[0.7381, 0.2524, 0.0095]
+```
 
 ## Classifier leaves
 

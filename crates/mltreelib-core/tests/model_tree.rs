@@ -597,7 +597,7 @@ fn break_down_telescopes_on_mean_and_linear_leaves() {
         };
         let tree = ModelTree::fit(&x, &y, p).unwrap();
         for row in x.iter().step_by(7) {
-            let bd = tree.break_down(row);
+            let bd = tree.break_down(row).unwrap();
             let sum: f64 = bd.steps.iter().map(|(_, v)| v).sum();
             assert!(
                 (bd.baseline + sum + bd.residual - bd.prediction).abs() < 1e-9,
@@ -625,7 +625,7 @@ fn break_down_attributes_the_step_column() {
         ..Default::default()
     };
     let tree = ModelTree::fit(&x, &y, p).unwrap();
-    let bd = tree.break_down(&[Some(1.0), Some(0.5)]);
+    let bd = tree.break_down(&[Some(1.0), Some(0.5)]).unwrap();
     let x0: f64 = bd.steps.iter().filter(|(c, _)| *c == 0).map(|(_, v)| *v).sum();
     let x1: f64 = bd.steps.iter().filter(|(c, _)| *c == 1).map(|(_, v)| *v).sum();
     assert!((x0 - (bd.prediction - bd.baseline)).abs() < 1e-9, "x0 carries the step: {bd:?}");

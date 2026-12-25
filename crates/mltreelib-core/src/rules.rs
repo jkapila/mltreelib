@@ -282,7 +282,8 @@ impl fmt::Display for Rule {
                         surv.survival.last().copied().unwrap_or(1.0))
                 }
             }
-            Some(l) if l.linear.is_some() || l.mars.is_some() || l.knn.is_some() => {
+            // A class code has no mean response.
+            Some(l) if l.family != LeafFamily::Softmax && (l.linear.is_some() || l.mars.is_some() || l.knn.is_some()) => {
                 write!(f, "  THEN leaf model (mean response {:.4})", self.prediction)
             }
             _ => write!(f, "  THEN prediction = {:.4}", self.prediction),

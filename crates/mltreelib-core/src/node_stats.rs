@@ -60,6 +60,22 @@ pub struct LeafStats {
 }
 
 impl LeafStats {
+    /// Class targets are codes, so these come from the weighted class shares.
+    /// Entropy uses the natural logarithm, as for yes/no targets.
+    pub(crate) fn set_class_shares(&mut self, y: &[f64], w: &[f64], rows: &[usize]) {
+        let mut weight = std::collections::BTreeMap::new();
+        for &r in rows.iter().filter(|&&r| w[r] > 0.0) {
+            *weight.entry(y[r] as usize).or_insert(0.0) += w[r];
+        }
+        let total: f64 = weight.values().sum();
+        let Some((&class, _)) = weight.iter().max_by(|a, b| a.1.total_cmp(b.1)) else {
+            return;
+        };
+        self.majority_class = class;
+        self.entropy = weight.values().fold(0.0, |sum, n| sum - n / total * (n / total).ln());
+        self.gini = 1.0 - weight.values().map(|n| (n / total).powi(2)).sum::<f64>();
+    }
+
     /// Weighted moments + t-digest of one leaf's targets. Rows with weight 0
     /// are ignored entirely (a zero-weight row is an absent row).
     pub fn from_targets(y: &[f64], w: &[f64]) -> Self {
@@ -636,6 +652,32 @@ pub struct SurvivalStats {
     pub median_reached: bool,
 }
 
+/// `p = (n * p + m * share) / (n + m)` on a leaf's class probabilities.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ClassSmooth {
+    /// Training weight in the leaf.
+    #[serde(with = "crate::persistence::float")]
+    pub n: f64,
+    #[serde(with = "crate::persistence::float")]
+    pub m: f64,
+    /// Class shares of all training rows of the tree.
+    #[serde(with = "crate::persistence::float")]
+    pub shares: Vec<f64>,
+}
+
+impl ClassSmooth {
+    pub(crate) fn apply(&self, probs: &[f64]) -> Vec<f64> {
+        if probs.len() != self.shares.len() {
+            return probs.to_vec();
+        }
+        probs
+            .iter()
+            .zip(&self.shares)
+            .map(|(p, share)| (self.n * p + self.m * share) / (self.n + self.m))
+            .collect()
+    }
+}
+
 /// Fitted class frequencies and optional multinomial logit models (class 0 reference) for a softmax leaf.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SoftmaxModel {
@@ -717,9 +759,19 @@ pub struct AftModel {
     pub cols: Vec<usize>,
     #[serde(with = "crate::persistence::float")]
     pub scale: f64,
+    /// Fitted by censored maximum likelihood. False for models saved before
+    /// v0.4.23, which keep their old predictions.
+    #[serde(default)]
+    pub censored_fit: bool,
 }
 
 impl AftModel {
+    /// Whether `x` holds a value for every column of the model. A row that does
+    /// not gets the leaf's own survival curve: nothing is filled in.
+    pub fn observes(&self, x: &[f64]) -> bool {
+        !self.censored_fit || self.cols.iter().all(|&c| x.get(c).is_some_and(|v| !v.is_nan()))
+    }
+
     pub fn linear_predictor(&self, x: &[f64]) -> f64 {
         let mut eta = self.intercept;
         for (k, &col) in self.cols.iter().enumerate() {
@@ -745,6 +797,17 @@ impl AftModel {
     }
 
     pub fn predict_cumulative_hazard(&self, x: &[f64], t: f64) -> f64 {
+        if self.censored_fit {
+            if t <= 0.0 {
+                return 0.0;
+            }
+            let z = (t.ln() - self.linear_predictor(x)) / self.scale;
+            return match self.dist {
+                AftDist::Weibull => z.exp(),
+                AftDist::LogNormal => -crate::aft::normal_log_survival(z),
+                AftDist::LogLogistic => crate::aft::softplus(z),
+            };
+        }
         let s = self.predict_survival(x, t).max(1e-15);
         -s.ln()
     }
@@ -855,6 +918,14 @@ impl SplineSurvivalModel {
     }
 }
 
+pub(crate) fn most_probable(probs: &[f64]) -> f64 {
+    probs
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.total_cmp(b.1))
+        .map_or(0.0, |(c, _)| c as f64)
+}
+
 /// Leaf payload: distribution stats always; a linear model for model-tree
 /// leaves (`None` for mean/CART leaves).
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -904,6 +975,9 @@ pub struct LeafModel {
     /// Why a leaf that asked for a model predicts a constant instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub constant_reason: Option<ConstantReason>,
+    /// Smoothing of the reported class probabilities; absent when it is off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class_smooth: Option<ClassSmooth>,
 }
 
 /// Why a model leaf could not be trained.
@@ -1133,10 +1207,24 @@ impl LeafModel {
     }
 
     pub fn predict(&self, x: &[Option<f64>]) -> f64 {
+        if let Some(median) = self.aft_median(x) {
+            return median;
+        }
         self.predict_design(&self.design_row(x))
     }
 
+    /// The AFT model's median for a row it can score.
+    fn aft_median(&self, x: &[Option<f64>]) -> Option<f64> {
+        let aft = self.aft.as_ref().filter(|a| a.censored_fit)?;
+        let x = self.survival_x(x).filter(|x| aft.observes(x))?;
+        Some(aft.predict_median(&x))
+    }
+
     fn predict_design(&self, x: &[Option<f64>]) -> f64 {
+        // The predicted class is the most probable one as reported.
+        if self.class_smooth.is_some() {
+            return most_probable(&self.proba_design(x));
+        }
         if let Some(response) = self.classify(|c| x.get(c).copied().flatten()) {
             return response;
         }
@@ -1225,7 +1313,7 @@ impl LeafModel {
     /// Column-major prediction for training-row scoring, without allocating
     /// or copying a row for every candidate leaf.
     pub(crate) fn predict_columns(&self, cols: &[Vec<Option<f64>>], r: usize) -> f64 {
-        if self.encoding.is_some() {
+        if self.encoding.is_some() || self.aft.is_some() {
             let row: Vec<Option<f64>> = cols.iter().map(|c| c.get(r).copied().flatten()).collect();
             return self.predict(&row);
         }
@@ -1262,7 +1350,38 @@ impl LeafModel {
         self.proba_design(&self.design_row(x))
     }
 
+    /// The class frequencies as reported, smoothed when the leaf is.
+    pub fn class_frequencies(&self) -> Option<Vec<f64>> {
+        let probs = &self.softmax.as_ref()?.probs;
+        Some(match &self.class_smooth {
+            Some(s) => s.apply(probs),
+            None => probs.clone(),
+        })
+    }
+
+    /// The class a softmax leaf names: its most frequent one, as reported.
+    pub(crate) fn named_class(&self) -> Option<usize> {
+        let knn = || self.knn.as_ref().map(|k| k.fallback_probs.clone());
+        self.class_frequencies().or_else(knn).map(|p| most_probable(&p) as usize)
+    }
+
+    pub(crate) fn smooth_classes(&mut self, n: f64, m: f64, shares: &[f64]) {
+        self.class_smooth = Some(ClassSmooth { n, m, shares: shares.to_vec() });
+        // Rules read the named class from `center`.
+        if let Some(probs) = self.class_frequencies() {
+            self.center = Some(most_probable(&probs));
+        }
+    }
+
     fn proba_design(&self, x: &[Option<f64>]) -> Vec<f64> {
+        let probs = self.unsmoothed_proba(x);
+        match &self.class_smooth {
+            Some(s) => s.apply(&probs),
+            None => probs,
+        }
+    }
+
+    fn unsmoothed_proba(&self, x: &[Option<f64>]) -> Vec<f64> {
         if let Some(model) = &self.classifier {
             return model.proba(|c| x.get(c).copied().flatten());
         }
@@ -1330,12 +1449,12 @@ impl LeafModel {
         let row = self.design_row(x);
         match &self.encoding {
             Some(e) if row[e.width..].iter().any(Option::is_none) => None,
-            _ => Some(row.iter().map(|v| v.unwrap_or(0.0)).collect()),
+            _ => Some(row.iter().map(|v| v.unwrap_or(f64::NAN)).collect()),
         }
     }
 
     pub fn predict_survival_row_with_x(&self, times: &[f64], x: Option<&[f64]>) -> Vec<f64> {
-        if let (Some(aft), Some(x_row)) = (&self.aft, x) {
+        if let Some((aft, x_row)) = self.aft.as_ref().zip(x).filter(|(a, x)| a.observes(x)) {
             return times
                 .iter()
                 .map(|&t| aft.predict_survival(x_row, t))
@@ -1380,7 +1499,7 @@ impl LeafModel {
     }
 
     pub fn predict_hazard_row_with_x(&self, times: &[f64], x: Option<&[f64]>) -> Vec<f64> {
-        if let (Some(aft), Some(x_row)) = (&self.aft, x) {
+        if let Some((aft, x_row)) = self.aft.as_ref().zip(x).filter(|(a, x)| a.observes(x)) {
             return times
                 .iter()
                 .map(|&t| aft.predict_cumulative_hazard(x_row, t))

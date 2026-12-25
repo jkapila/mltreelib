@@ -118,6 +118,8 @@ fn softmax_multinomial_matches_weighted_class_frequencies_and_ridge_score() {
                     max_depth: Some(0),
                     l2,
                     standardize,
+                    // This checks the fitted model itself, not the smoothed report.
+                    class_smooth: Some(0.0),
                     ..Default::default()
                 },
             )

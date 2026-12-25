@@ -55,8 +55,8 @@ fn survival_structure_and_predictions_are_invariant_to_time_scale() {
 }
 
 #[test]
-fn aft_cure_spline_structure_is_invariant_to_time_scale() {
-    for family in [LeafFamily::Aft, LeafFamily::Cure, LeafFamily::Spline] {
+fn aft_structure_is_invariant_to_time_scale() {
+    for family in [LeafFamily::Aft] {
         let (t1, _, _) = fit_scaled_family(family, 1.0);
         assert!(t1.n_leaves() > 1, "{family:?} must split at scale 1.0");
         for scale in [0.01, 100.0] {

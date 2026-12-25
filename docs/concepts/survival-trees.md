@@ -1,7 +1,7 @@
 # Survival & Competing Risks Trees
 
-!!! warning "Survival leaves"
-    Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+!!! note "What has been checked"
+    Kaplan-Meier leaves agree with R's `survfit` to 1e-15, and AFT leaves agree with R's `survreg`. The split rules, competing-risks estimates and metrics on this page have not been checked against a reference.
 
 This suite implements non-parametric Survival Trees and Competing Risks Trees in pure Rust (`mltreelib-core`) with thin Python bindings (`mltreelib`). It partitions heterogeneous survival cohorts into interpretable prognostic subgroups while rigorously accounting for right-censoring and multi-cause competing risks.
 
@@ -26,7 +26,7 @@ flowchart LR
     
     TargetType -- "Single Event (E in {0, 1})" --> SingleEvent["Right-Censored Survival"]
     SingleEvent --> SplitCrit1["Split Criterion:\nlogrank | tarone_ware | peto | martingale | survival_brier | rmst"]
-    SplitCrit1 --> LeafEst1["Leaf Estimators:\nKaplan-Meier S(t)\nNelson-Aalen Lambda(t)\nAFT / Cure / Spline"]
+    SplitCrit1 --> LeafEst1["Leaf Estimators:\nKaplan-Meier S(t)\nNelson-Aalen Lambda(t)\nAFT"]
     
     TargetType -- "Competing Risks (E in {0, 1, ..., J})" --> CompRisks["Multi-Cause Competing Risks"]
     CompRisks --> SplitCrit2["Split Criterion:\ngray (Subdistribution Log-Rank)\ntarget_cause = c"]
@@ -109,7 +109,7 @@ tree = ModelTree(max_depth=3, min_rows=20, gain="pseudo_value")
 | **`"martingale"`** | $O(N)$ streaming scan on Cox null martingale residuals: $M_i = E_i - \hat{\Lambda}_0(T_i)$ | Residual difference: $\Delta \text{SSE} = \frac{S_L^2}{N_L} + \frac{S_R^2}{N_R} - \frac{S^2}{N}$ | Large-scale datasets where $O(N \log N)$ sorting per candidate split is too slow. Splits at the speed of regression trees. |
 | **`"pseudo_value"`** | Jackknife pseudo-observations $\theta_i = N \hat{S}(t) - (N-1)\hat{S}_{-i}(t)$ | Standard regression variance reduction | Fast $O(N)$ streaming splits on survival probability or restricted mean survival time. |
 | **`"rmst"`** | Restricted Mean Survival Time area divergence: $\Delta \text{RMST} = \int_0^\tau S_L(t) dt - \int_0^\tau S_R(t) dt$ | Integrated area difference: $\frac{N_L N_R}{N_L + N_R} (\text{RMST}_L - \text{RMST}_R)^2$ | Crossing hazards settings where log-rank statistics lose statistical power. |
-| **`"aft_deviance"`** | Parametric AFT log-likelihood deviance reduction | Likelihood ratio reduction $\Delta D$ | Parametric survival model trees targeting smooth log-linear survival functions. |
+| **`"aft_deviance"`** | Despite the name, no AFT likelihood is computed. On a numeric column: the squared log-rank observed-minus-expected sum $(O - E)^2 (1/w_L + 1/w_R)$. On a categorical column: the variance reduction of martingale residuals, as for every survival gain | $w(t_j) = 1$ | A log-rank style score without the variance term. |
 | **`"gray"`** | Gray's (1988) subdistribution score test for cause $c$ | Subdistribution weight: $w(t_j) = \frac{n_j - d_j}{n_j} \cdot \dots$ | Competing risks ($E_i \in \{0, 1, \dots, J\}$). Evaluates cumulative incidence separation for `target_cause`. |
 | **`"survival_brier"`** | Minimizes IPCW integrated Brier loss at quartile time horizons | Integrated squared residual: $\sum_k \text{BS}(t_k)$ | Calibration-first trees where calibrated probability estimates $S(t)$ matter more than rank-ordering. |
 
@@ -136,7 +136,7 @@ survival_brier | 6      | 0.6952     | 0.6932     | 0.2155
 
 > **Takeaway**: `logrank` and `tarone_ware` maximize rank concordance ($C \approx 0.695$) and calibration ($\text{IBS} \approx 0.213$). When competing events exist, `gray` isolates cause 1 without bias from cause 2.
 
-**Next:** each split leaves a survival estimate in its leaf, so step 3 explains the non-parametric leaf estimators, the simplex invariant, and the parametric and spline leaf options.
+**Next:** each split leaves a survival estimate in its leaf, so step 3 explains the non-parametric leaf estimators, the simplex invariant, and the parametric leaf options.
 
 ---
 
@@ -165,18 +165,13 @@ Inside each leaf, `mltreelib-core` computes non-parametric step functions:
 Standard survival tree libraries fit flat step functions in leaves. `mltreelib` supports parametric and semi-parametric model leaves:
 
 - **Parametric AFT Leaves (`leaf_family="aft"`)**:
-  Fits smooth continuous accelerated failure time distributions inside leaves:
-  $$\ln T = \mu(X) + \sigma \epsilon$$
-  Knobs: `aft_dist="weibull" | "lognormal" | "loglogistic"`.
-  When paired with `leaf="linear"`, the survival curve $S(t \mid x)$ varies smoothly with continuous covariates within the leaf partition.
-- **Mixture Cure Rate Leaves (`leaf_family="cure"`)**:
-  Models populations where a fraction $\pi$ are cured and will never experience the event:
-  $$S_{\text{pop}}(t) = \pi + (1 - \pi) S_{\text{uncured}}(t)$$
-  Knob: `cure_fraction=0.2`. As $t \to \infty$, the survival curve plateaus at $\pi > 0$.
-- **Restricted Cubic Splines Leaves (`leaf_family="spline"`)**:
-  Fits Royston-Parmar flexible spline log cumulative hazard functions:
-  $$\ln \Lambda(t \mid x) = \gamma_0 + \gamma_1 \ln t + \sum_{k=1}^K \gamma_{k+1} v_k(\ln t) + \beta^T x$$
-  Knob: `spline_knots=3`. Eliminates discrete stepping while avoiding rigid parametric distribution assumptions.
+  Fits an accelerated failure time model in each leaf by censored maximum likelihood, as R's `survreg` does:
+  $$\ln T = x^\top\beta + \sigma \epsilon, \qquad z = \frac{\ln t - x^\top\beta}{\sigma}$$
+  `aft_dist` picks the error: `"weibull"` ($S = e^{-e^z}$), `"lognormal"` ($S = 1 - \Phi(z)$) or `"loglogistic"` ($S = 1 / (1 + e^z)$). An event adds the log density and a censored row the log survival. `predict` returns the model's median.
+  `leaf="linear"` uses the leaf's columns and `leaf="mean"` fits the intercept and scale only. `l2` penalises the coefficients (default 0.5; 0 gives `survreg`'s estimates). `l1`, `leaf_monotone`, groups, `non_negative`, `shrinkage` and an explicit `leaf_solver` are not currently implemented.
+  Rows with a gap in a leaf column are left out of that leaf's fit, and such a row is answered by the leaf's Kaplan-Meier curve. A leaf without events, or whose likelihood has no maximum, keeps its Kaplan-Meier curve and gives a `LeafFallbackWarning`.
+- **Mixture cure leaves (`leaf_family="cure"`)**: not currently implemented.
+- **Spline leaves (`leaf_family="spline"`)**: not currently implemented.
 
 **Next:** step 4 fits two trees with the leaf types from step 3 on a seeded synthetic cohort, then reads predictions from them by `kind`.
 
@@ -296,32 +291,6 @@ print("5. Prognostic Risk Scores (Cause 1):", [round(r, 4) for r in risk_scores]
 5. Prognostic Risk Scores (Cause 1): [-1.3951, -1.6617, -1.3951]
 ```
 
-Console Output:
-
-```text
-1. Predicted Median Survival Times: [1.62, 1.99, 2.97]
-
-2. Survival Probabilities S(t) at horizons [1.0, 2.0, 5.0]:
-   Patient 1: [0.6423, 0.4409, 0.1268]
-   Patient 2: [0.7029, 0.4937, 0.1883]
-   Patient 3: [0.7610, 0.6077, 0.2578]
-
-3. Cumulative Hazard Lambda(t) at horizons [1.0, 2.0, 5.0]:
-   Patient 1: [0.4402, 0.8138, 2.0368]
-   Patient 2: [0.3494, 0.7007, 1.6524]
-   Patient 3: [0.2716, 0.4953, 1.3438]
-
-4. Cumulative Incidence F_c(t) for Cause 1 & Cause 2:
-   Patient 1 Cause 1 (Relapse): [0.1149, 0.2015, 0.3364]
-   Patient 1 Cause 2 (Death):   [0.2428, 0.3576, 0.5368]
-   Patient 2 Cause 1 (Relapse): [0.0442, 0.0779, 0.1361]
-   Patient 2 Cause 2 (Death):   [0.2529, 0.4284, 0.6755]
-   Patient 3 Cause 1 (Relapse): [0.1942, 0.3092, 0.5393]
-   Patient 3 Cause 2 (Death):   [0.0448, 0.0831, 0.2029]
-
-5. Prognostic Risk Scores (Cause 1): [-1.6175, -1.9882, -2.9680]
-```
-
 **Next:** step 5 scores the fitted trees on the test rows with discrimination and calibration metrics, using the CIF and survival predictions that step 4 returns.
 
 ---
@@ -434,20 +403,6 @@ ICI: 0.5672, E50: 0.4702, E90: 1.0000, Emax: 1.0000
 Competing Risks: Cause 1 ICI = 0.4270, Cause 2 ICI = 0.3489
 ```
 
-Console Output:
-
-```text
-Cause 1 Harrell C:  0.6952
-Cause 1 Uno IPCW C: 0.6932
-Cause 1 IBS:        0.2155
-Brier at horizons:  {'1.0': 0.1412, '2.0': 0.1985, '5.0': 0.2241}
-
-D-Calibration: Chi2 = 4.218, p-value = 0.3773, Calibrated = True
-ICI: 0.0421, E50: 0.0315, E90: 0.0872, Emax: 0.1248
-1-Calibration: Intercept = 0.014, Slope = 0.982
-Competing Risks: Cause 1 ICI = 0.0384, Cause 2 ICI = 0.0412
-```
-
 **Next:** step 6 turns the same fitted `tree` from step 4 into readable IF-THEN rules, a different view of the model that step 5 scored.
 
 ---
@@ -486,41 +441,6 @@ Rule 4 (cover: 87, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
 
 Default Rule:
   THEN cover-weighted survival fallback = 1.3030 (confidence: n/a)
-```
-
-Console Output on Benchmark Cohort ($N=600$ training):
-
-```text
-RuleSet (5 rules, default prediction = 2.7142, default confidence = n/a):
-
-Rule 1 (cover: 161, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
-  IF biomarker <= -0.1550
-     AND age > 5.7510
-  THEN prediction = 1.9882
-
-Rule 2 (cover: 152, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
-  IF biomarker > -0.1550
-     AND biomarker <= 1.4710
-     AND age > 6.1680
-  THEN prediction = 1.6175
-
-Rule 3 (cover: 135, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
-  IF biomarker > -0.1550
-     AND biomarker <= 1.4710
-     AND age <= 6.1680
-  THEN prediction = 2.9680
-
-Rule 4 (cover: 111, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
-  IF biomarker <= -0.1550
-     AND age <= 5.7510
-  THEN prediction = 5.6830
-
-Rule 5 (cover: 41, errors: n/a, confidence: n/a, mae: n/a, rmse: n/a):
-  IF biomarker > 1.4710
-  THEN prediction = 0.7579
-
-Default Rule:
-  THEN prediction = 2.7142 (confidence: n/a)
 ```
 
 ---

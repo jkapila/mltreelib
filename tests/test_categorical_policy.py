@@ -66,7 +66,12 @@ def _snake(name):
 
 CLASSIFIERS = [_snake(v) for v in _rust_variants("leaf_classical.rs", "ClassifierKind")]
 LEAVES = [_snake(v) for v in _rust_variants("leaf.rs", "LeafKind") if v != "Classifier"] + CLASSIFIERS
-FAMILIES = [_snake(v) for v in _rust_variants("family.rs", "LeafFamily")]
+# Cure and spline are refused at fit; see test_survival_leaves.py.
+FAMILIES = [
+    f
+    for f in (_snake(v) for v in _rust_variants("family.rs", "LeafFamily"))
+    if f not in ("cure", "spline")
+]
 IGNORING_LEAVES = {"mars", "ordinal_logit", "ordinal_probit", "lda", "rda"}
 
 
@@ -117,9 +122,9 @@ def test_every_leaf_family_uses_the_column(family):
     y = {"binomial": YB, "probit": YB, "softmax": Y3, "beta": UNIT, "poisson": COUNTS,
          "gamma": COUNTS, "tweedie": COUNTS, "negative_binomial": COUNTS}.get(family, Y)
     params = {"leaf": "linear", "leaf_family": family, "max_depth": 0}
-    if family in ("survival", "aft", "cure"):
+    if family in ("survival", "aft"):
         params["events"] = EVENTS
-    if family in ("survival", "aft", "cure", "spline"):
+    if family == "survival":
         params["max_depth"] = 2  # the response is one value per leaf: categories act in splits
     proba = family in ("binomial", "probit", "softmax")
     out = _same_under_renaming(lambda n: _predict_tree(n, y, proba, **params))
