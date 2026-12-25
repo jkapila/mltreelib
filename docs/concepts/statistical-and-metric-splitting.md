@@ -519,6 +519,8 @@ Phase 12I    | EBM FAST Interaction Tree        | Scalar     | Pair: score&tier_
 ==============================================================================================
 ```
 
+The scalar rows include `zip_code`, 50 levels of pure noise on 240 training rows. Each linear leaf adds a contrast term per level, and that costs accuracy: without the column the baseline test MSE is 10.07 instead of 10.63, and MOB is 8.02 instead of 9.74.
+
 ---
 
 ## Operational Limitations & Practical Failure Modes
