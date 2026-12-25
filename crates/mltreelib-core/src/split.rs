@@ -1083,6 +1083,8 @@ impl<'a> Grower<'a> {
                     }
                 }
             }
+            // A level seen only on zero-weight rows is not there.
+            by_level.retain(|_, e| e.1 > 0.0);
             if by_level.len() < 2 {
                 st.group_ns = t0.elapsed().as_nanos() as u64;
                 return (None, st);
@@ -1096,7 +1098,7 @@ impl<'a> Grower<'a> {
             match &self.params.cat_order {
                 CatOrder::FrequencyDesc => {
                     scratch.level_moments.sort_by(|a, b| {
-                        b.1.cmp(&a.1)
+                        b.2.total_cmp(&a.2)
                             .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                     });
                 }
@@ -1116,7 +1118,7 @@ impl<'a> Grower<'a> {
                     scratch.level_moments.sort_by(|a, b| {
                         rank(a.0)
                             .cmp(&rank(b.0))
-                            .then(b.1.cmp(&a.1))
+                            .then(b.2.total_cmp(&a.2))
                             .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                     });
                 }
@@ -1363,6 +1365,7 @@ impl<'a> Grower<'a> {
                     }
                 }
             }
+            by_level.retain(|_, e| e.1 > 0.0);
             if by_level.len() < 2 {
                 st.group_ns = t0.elapsed().as_nanos() as u64;
                 return (None, st);
@@ -1375,7 +1378,7 @@ impl<'a> Grower<'a> {
             match &self.params.cat_order {
                 CatOrder::FrequencyDesc => {
                     levels.sort_by(|a, b| {
-                        b.1.cmp(&a.1)
+                        b.2.total_cmp(&a.2)
                             .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                     });
                 }
@@ -1393,7 +1396,7 @@ impl<'a> Grower<'a> {
                     levels.sort_by(|a, b| {
                         rank(a.0)
                             .cmp(&rank(b.0))
-                            .then(b.1.cmp(&a.1))
+                            .then(b.2.total_cmp(&a.2))
                             .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                     });
                 }
@@ -1409,7 +1412,7 @@ impl<'a> Grower<'a> {
                 for c in 0..nc { h_parent[c] += h[c]; }
             }
             let total_w: f64 = h_parent.iter().sum();
-            let total_n = rows.len();
+            let total_n = mn + levels.iter().map(|level| level.1).sum::<usize>();
 
             let mut best: Option<(f64, Vec<f64>, bool)> = None;
             let mut h_l = vec![0.0; nc];
@@ -1536,17 +1539,19 @@ impl<'a> Grower<'a> {
         let mut levels: Vec<(f64, Vec<(f64, f64)>)> = by_level
             .into_iter()
             .map(|(b, ys)| (f64::from_bits(b), ys))
+            .filter(|(_, ys)| ys.iter().any(|&(_, w)| w > 0.0))
             .collect();
         if levels.len() < 2 {
             st.group_ns = t0.elapsed().as_nanos() as u64;
             return (None, st);
         }
         // Level order (deterministic: ties by level code ascending).
+        let weight = |p: &[(f64, f64)]| p.iter().map(|&(_, w)| w).sum::<f64>();
         match &self.params.cat_order {
             CatOrder::FrequencyDesc => {
                 levels.sort_by(|a, b| {
-                    b.1.len()
-                        .cmp(&a.1.len())
+                    weight(&b.1)
+                        .total_cmp(&weight(&a.1))
                         .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                 });
             }
@@ -1576,7 +1581,7 @@ impl<'a> Grower<'a> {
                 levels.sort_by(|a, b| {
                     rank(a.0)
                         .cmp(&rank(b.0))
-                        .then(b.1.len().cmp(&a.1.len()))
+                        .then(weight(&b.1).total_cmp(&weight(&a.1)))
                         .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                 });
             }
@@ -3555,17 +3560,21 @@ impl<'a> Grower<'a> {
                 _ => groups.push((v, vec![r])),
             }
         }
+        if categorical {
+            groups.retain(|(_, rs)| rs.iter().any(|&r| self.w[r] > 0.0));
+        }
         if groups.len() < 2 {
             return (None, st);
         }
         if categorical {
+            let weight = |rs: &[usize]| rs.iter().map(|&r| self.w[r]).sum::<f64>();
             let target_mean = |rs: &[usize]| {
                 let sw: f64 = rs.iter().map(|&r| self.w[r]).sum();
                 rs.iter().map(|&r| self.w[r] * self.y[r]).sum::<f64>() / sw
             };
             match &self.params.cat_order {
                 CatOrder::FrequencyDesc => groups.sort_by(|a, b| {
-                    b.1.len().cmp(&a.1.len()).then(a.0.total_cmp(&b.0))
+                    weight(&b.1).total_cmp(&weight(&a.1)).then(a.0.total_cmp(&b.0))
                 }),
                 CatOrder::TargetMean => groups.sort_by(|a, b| {
                     target_mean(&b.1).total_cmp(&target_mean(&a.1))
@@ -3574,7 +3583,7 @@ impl<'a> Grower<'a> {
                 CatOrder::Explicit(order) => groups.sort_by(|a, b| {
                     let rank = |v| order.iter().position(|&o| o == v).unwrap_or(usize::MAX);
                     rank(a.0).cmp(&rank(b.0))
-                        .then(b.1.len().cmp(&a.1.len())).then(a.0.total_cmp(&b.0))
+                        .then(weight(&b.1).total_cmp(&weight(&a.1))).then(a.0.total_cmp(&b.0))
                 }),
             }
         }
