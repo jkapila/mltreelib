@@ -4362,8 +4362,13 @@ pub(crate) fn warn_constant_leaves(py: Python<'_>, trees: &[&ModelTree]) -> PyRe
     }
 }
 
-/// TreeSHAP is wrong for oblique splits (refused) and row-dependent leaves (warned).
+/// TreeSHAP is wrong for oblique splits and softmax trees (refused) and
+/// row-dependent leaves (warned).
 fn check_shapley(py: Python<'_>, tree: &ModelTree) -> PyResult<()> {
+    // It would average predicted class codes.
+    if tree.params.leaf_family == mltreelib_core::family::LeafFamily::Softmax {
+        return Err(PyValueError::new_err("Shapley values of a softmax tree are not currently implemented"));
+    }
     if tree.has_oblique_splits() {
         return Err(PyValueError::new_err(
             "Shapley values are wrong for trees with oblique splits and are not supported (Spec 39).",
@@ -7681,7 +7686,7 @@ impl PyModelTree {
     /// `"shapley"` (mean absolute TreeSHAP over rows), or `"permutation"` (score degradation).
     ///
     /// Experimental for `"shapley"`: it emits `UnstableAPIWarning`, is wrong for linear,
-    /// MARS and k-NN leaves, and raises ValueError for oblique splits.
+    /// MARS and k-NN leaves, and raises ValueError for oblique splits and softmax trees.
     #[pyo3(signature = (method="gain", x=None, y=None, metric=None, n_repeats=None, seed=None))]
     fn feature_importance(
         &mut self,
@@ -7736,7 +7741,7 @@ impl PyModelTree {
     ///
     /// The values are wrong for leaves whose value depends on the row (linear,
     /// MARS, k-NN); every call emits `UnstableAPIWarning`. Trees with oblique
-    /// splits raise ValueError.
+    /// splits and softmax trees (``leaf_family="softmax"``) raise ValueError.
     fn shapley(&self, py: Python<'_>, row: Vec<Option<Bound<'_, PyAny>>>) -> PyResult<Py<PyDict>> {
         let t = self.tree()?;
         check_shapley(py, t)?;

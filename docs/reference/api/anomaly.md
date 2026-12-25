@@ -129,7 +129,7 @@ Restore a fitted model from a JSON snapshot string.
 ### AnomalyModel.load
 
 ```python
-load(path: str | pathlib._local.Path) -> ~_SnapshotT
+load(path: str | pathlib.Path) -> ~_SnapshotT
 ```
 
 Restore a fitted model from a JSON file.
@@ -156,7 +156,7 @@ Compute estimated probability density (only for density trees).
 ### AnomalyModel.save
 
 ```python
-save(self, path: str | pathlib._local.Path) -> None
+save(self, path: str | pathlib.Path) -> None
 ```
 
 Write the JSON snapshot, replacing the file after a complete write.

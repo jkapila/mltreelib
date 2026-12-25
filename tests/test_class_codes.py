@@ -62,6 +62,15 @@ def test_break_down_is_refused_on_softmax_trees(y):
         tree.break_down([0.2])
 
 
+@pytest.mark.parametrize("y", [Y, [c // 2 for c in Y]])
+def test_shapley_is_refused_on_softmax_trees(y):
+    tree = _fit("mean", depth=2, y=y)
+    with pytest.raises(ValueError, match="not currently implemented"):
+        tree.shapley([0.2])
+    with pytest.raises(ValueError, match="not currently implemented"):
+        tree.feature_importance(method="shapley", x=X)
+
+
 @pytest.mark.parametrize(
     "kwargs, target",
     [

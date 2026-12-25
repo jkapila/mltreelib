@@ -166,7 +166,7 @@ Feature importance — supports `"gain"` (default, rpart split gain share),
 `"shapley"` (mean absolute TreeSHAP over rows), or `"permutation"` (score degradation).
 
 Experimental for `"shapley"`: it emits `UnstableAPIWarning`, is wrong for linear,
-MARS and k-NN leaves, and raises ValueError for oblique splits.
+MARS and k-NN leaves, and raises ValueError for oblique splits and softmax trees.
 
 ### ModelTree.fit
 
@@ -475,7 +475,7 @@ Experimental: TreeSHAP feature attributions for a single row prediction.
 
 The values are wrong for leaves whose value depends on the row (linear,
 MARS, k-NN); every call emits `UnstableAPIWarning`. Trees with oblique
-splits raise ValueError.
+splits and softmax trees (``leaf_family="softmax"``) raise ValueError.
 
 ### ModelTree.split_diagnostics
 
