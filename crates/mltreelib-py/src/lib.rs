@@ -4155,6 +4155,79 @@ fn check_shapley(py: Python<'_>, tree: &ModelTree) -> PyResult<()> {
 }
 
 impl PyModelTree {
+    /// Raw rows as `predict` reads them: dropped and missing columns handled,
+    /// text levels mapped to the codes seen at fit.
+    fn input_rows(
+        &mut self,
+        py: Python<'_>,
+        x: Table<'_>,
+        on_missing_columns: &str,
+    ) -> PyResult<Vec<Vec<Option<f64>>>> {
+        let expected_names = self.tree()?.col_names.clone();
+        let expected_cols = expected_names.len();
+        let (mut rows, table_names) = (x.rows, x.names);
+        if !rows.is_empty() && !self.dropped_indices.is_empty() {
+            let actual_cols = rows[0].len();
+            if actual_cols == expected_cols + self.dropped_indices.len() {
+                let drop_set: std::collections::HashSet<usize> = if let Some(ref tnames) = table_names {
+                    let named_drops: std::collections::HashSet<usize> = tnames
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, n)| self.dropped_names.contains(n))
+                        .map(|(i, _)| i)
+                        .collect();
+                    if named_drops.len() == self.dropped_indices.len() {
+                        named_drops
+                    } else {
+                        self.dropped_indices.iter().copied().collect()
+                    }
+                } else {
+                    self.dropped_indices.iter().copied().collect()
+                };
+                let keep: Vec<usize> = (0..actual_cols).filter(|i| !drop_set.contains(i)).collect();
+                rows = rows
+                    .into_iter()
+                    .map(|row| keep.iter().map(|&i| row.get(i).cloned().unwrap_or(None)).collect())
+                    .collect();
+            }
+        }
+        if !rows.is_empty() && expected_cols > 0 {
+            let actual_cols = rows[0].len();
+            if actual_cols > expected_cols {
+                return Err(PyValueError::new_err(format!(
+                    "predict() got {actual_cols} columns, expected {expected_cols}"
+                )));
+            }
+            if actual_cols < expected_cols {
+                let missing_names: Vec<String> = if let Some(ref tnames) = table_names {
+                    expected_names
+                        .iter()
+                        .filter(|n| !tnames.contains(n))
+                        .cloned()
+                        .collect()
+                } else {
+                    expected_names[actual_cols..].to_vec()
+                };
+                let msg = format!(
+                    "predict() got {actual_cols} columns, expected {expected_cols} (missing: {missing_names:?}); missing columns are treated as NaN so predictions may be inaccurate."
+                );
+                if on_missing_columns == "error" {
+                    return Err(PyValueError::new_err(msg));
+                }
+                if on_missing_columns == "warn" {
+                    let warnings = py.import("warnings")?;
+                    let user_warning = py.import("builtins")?.getattr("UserWarning")?;
+                    warnings.call_method1("warn", (msg, user_warning, 2usize))?;
+                }
+                for row in &mut rows {
+                    row.resize(expected_cols, None);
+                }
+            }
+        }
+        let dtypes = self.tree()?.params.dtypes.clone();
+        coerce_rows(rows, &dtypes, &mut self.vocabs, false)
+    }
+
     fn tree(&self) -> PyResult<&ModelTree> {
         self.inner
             .as_ref()
@@ -6068,69 +6141,7 @@ impl PyModelTree {
                 "on_missing_columns must be 'warn', 'error', or 'allow', got {on_missing_columns:?}"
             )));
         }
-        let expected_names = self.tree()?.col_names.clone();
-        let expected_cols = expected_names.len();
-        let (mut rows, table_names) = (x.rows, x.names);
-        if !rows.is_empty() && !self.dropped_indices.is_empty() {
-            let actual_cols = rows[0].len();
-            if actual_cols == expected_cols + self.dropped_indices.len() {
-                let drop_set: std::collections::HashSet<usize> = if let Some(ref tnames) = table_names {
-                    let named_drops: std::collections::HashSet<usize> = tnames
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, n)| self.dropped_names.contains(n))
-                        .map(|(i, _)| i)
-                        .collect();
-                    if named_drops.len() == self.dropped_indices.len() {
-                        named_drops
-                    } else {
-                        self.dropped_indices.iter().copied().collect()
-                    }
-                } else {
-                    self.dropped_indices.iter().copied().collect()
-                };
-                let keep: Vec<usize> = (0..actual_cols).filter(|i| !drop_set.contains(i)).collect();
-                rows = rows
-                    .into_iter()
-                    .map(|row| keep.iter().map(|&i| row.get(i).cloned().unwrap_or(None)).collect())
-                    .collect();
-            }
-        }
-        if !rows.is_empty() && expected_cols > 0 {
-            let actual_cols = rows[0].len();
-            if actual_cols > expected_cols {
-                return Err(PyValueError::new_err(format!(
-                    "predict() got {actual_cols} columns, expected {expected_cols}"
-                )));
-            }
-            if actual_cols < expected_cols {
-                let missing_names: Vec<String> = if let Some(ref tnames) = table_names {
-                    expected_names
-                        .iter()
-                        .filter(|n| !tnames.contains(n))
-                        .cloned()
-                        .collect()
-                } else {
-                    expected_names[actual_cols..].to_vec()
-                };
-                let msg = format!(
-                    "predict() got {actual_cols} columns, expected {expected_cols} (missing: {missing_names:?}); missing columns are treated as NaN so predictions may be inaccurate."
-                );
-                if on_missing_columns == "error" {
-                    return Err(PyValueError::new_err(msg));
-                }
-                if on_missing_columns == "warn" {
-                    let warnings = py.import("warnings")?;
-                    let user_warning = py.import("builtins")?.getattr("UserWarning")?;
-                    warnings.call_method1("warn", (msg, user_warning, 2usize))?;
-                }
-                for row in &mut rows {
-                    row.resize(expected_cols, None);
-                }
-            }
-        }
-        let dtypes = self.tree()?.params.dtypes.clone();
-        let x = coerce_rows(rows, &dtypes, &mut self.vocabs, false)?;
+        let x = self.input_rows(py, x, on_missing_columns)?;
         if self.hand_off.is_some() {
             self.hand_off = Some(HandOff::Rows(x));
             return Ok(py.None());
@@ -7162,15 +7173,16 @@ impl PyModelTree {
     /// MARS and k-NN leaves, and raises ValueError for oblique splits.
     #[pyo3(signature = (method="gain", x=None, y=None, metric=None, n_repeats=None, seed=None))]
     fn feature_importance(
-        &self,
+        &mut self,
         py: Python<'_>,
         method: &str,
-        x: Option<Vec<Vec<Option<f64>>>>,
+        x: Option<Table<'_>>,
         y: Option<Vec<Option<f64>>>,
         metric: Option<&str>,
         n_repeats: Option<usize>,
         seed: Option<u64>,
     ) -> PyResult<Vec<(String, f64)>> {
+        let x = x.map(|x| self.input_rows(py, x, "warn")).transpose()?;
         let t = self.tree()?;
         match method {
             "gain" => Ok(t.feature_importances()),
@@ -7195,13 +7207,15 @@ impl PyModelTree {
     /// when the column is shuffled across rows.
     #[pyo3(signature = (x, y, metric="rmse", n_repeats=5, seed=42))]
     fn permutation_importance(
-        &self,
-        x: Vec<Vec<Option<f64>>>,
+        &mut self,
+        py: Python<'_>,
+        x: Table<'_>,
         y: Vec<Option<f64>>,
         metric: &str,
         n_repeats: usize,
         seed: u64,
     ) -> PyResult<Vec<(String, f64)>> {
+        let x = self.input_rows(py, x, "warn")?;
         self.tree()?
             .permutation_importance(&x, &y, metric, n_repeats, seed)
             .map_err(PyValueError::new_err)

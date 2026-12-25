@@ -106,6 +106,7 @@ Status values: Open, In progress, Fixed. A row is Done only when Fixed, Tested a
 | B-61 | — | categorical columns | `AnomalyModel(kind="eif")` cut level codes as numbers, so scores followed the order levels were seen; other methods failed with raw errors or ignored columns silently. Each method now uses, warns or refuses (`tests/test_categorical_policy.py`) | Fixed | ☑ | ☑ | Spec 27 |
 | B-62 | — | categorical splits | The default category order counted rows, ignoring sample weights, so weights and repeated rows gave different trees (gap 9.6); zero-weight-only levels entered the split and the ctree degrees of freedom | Fixed | ☑ | ☑ | Spec 27 |
 | B-63 | — | leaf encoding | `target`, `m_estimate`, `count` and `woe` leaf encodings ignored sample weights (depth 0 gap to repeated rows: target 0.26, count 4.0) | Fixed | ☑ | ☑ | Spec 27 |
+| B-64 | — | permutation importance | Text columns raised `must be real number, not str` | Fixed | ☑ | ☑ | Spec 27 |
 
 New hunt findings become rows only after a reproduction or an independent check. A hunt finding becomes a row only after a reproduction or an independent check.
 
