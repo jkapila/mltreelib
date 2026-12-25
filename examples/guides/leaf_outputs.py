@@ -1,8 +1,8 @@
 """Leaf outputs: read the fitted model of every leaf and see where it misses, on any dataset.
 
-Fits a linear tree on 70% of the rows, draws it, then prints for each leaf its rule, its
-coefficients (one per category level, against a baseline level), and its error on the
-held-out 30%. "effect" is the coefficient times the spread of its column in the leaf, so
+Fits a linear tree on part of the rows (70%, see --test-share), draws it, then prints for each
+leaf its rule, its coefficients (one per category level, against a baseline level), and its
+error on the held-out rows. "effect" is the coefficient times the spread of its column in the leaf, so
 terms with different units compare. It ends with the category levels that lose the most.
 
 First it compares models on the same rows. Each comes twice: "own" keeps the library's
@@ -14,17 +14,29 @@ all of them. Without --depth, the row minimum alone stops the "same" trees.
   symmetric trees, so "same" uses grow_policy="Depthwise"; its depth cannot pass 16.
 Everything after the comparison describes the linear ModelTree with the "same" limits.
 
+--type binary or --type regression runs the comparison on every dataset of that kind, with the
+same options, and prints one line per dataset. It skips datasets above --max-rows or
+--max-columns and names them; it never cuts a dataset down.
+
+For a two-value target it also reports one-outcome leaves: leaves whose training rows all have
+the same outcome. They predict a probability of exactly 0 or 1, so one surprise costs a lot
+(log loss is cut at 1e-15, a cost of 34.5). "half row" shows the error if those leaves alone
+predicted (k + 0.5) / (n + 1), with k of n rows in the positive class. It is a what-if in this
+script, not something ModelTree does.
+
 Usage:
     uv run --with pyarrow --with numpy --with lightgbm --with catboost python examples/guides/leaf_outputs.py
     uv run --with pyarrow python examples/guides/leaf_outputs.py
     uv run --with pyarrow python examples/guides/leaf_outputs.py diamonds --depth 2 --terms 10
     uv run --with pyarrow python examples/guides/leaf_outputs.py healthcare_insurance_expenses --encoding target
+    uv run --with pyarrow python examples/guides/leaf_outputs.py --type binary --depth 3 --max-rows 5000
 
 The target comes from TARGETS below, else the last column; --target names another one. A target with two
 values is fitted with a logistic model, any other numeric target with least squares.
 """
 
 import argparse
+import importlib.util
 import itertools
 import math
 import random
@@ -49,6 +61,12 @@ TARGETS = {
     "SDSS17": "ObjectType",
     "taiwanese_bankruptcy_prediction": "Bankrupt",
     "wine_quality": "median_wine_quality",
+}
+
+# Datasets for --type, smallest first. Targets with three or more classes are not covered here.
+KINDS = {
+    "binary": ["blood-transfusion-service-center", "diabetes", "credit-g", "qsar-biodeg", "Fitness_Club", "Is-this-a-good-customer", "Marketing_Campaign", "hazelnut-spread-contaminant-detection", "seismic-bumps", "Bioresponse", "churn", "polish_companies_bankruptcy", "taiwanese_bankruptcy_prediction", "NATICUSdroid", "coil2000_insurance_policies", "Bank_Customer_Churn", "heloc", "jm1", "E-CommereShippingData", "online_shoppers_intention", "in_vehicle_coupon_recommendation", "HR_Analytics_Job_Change_of_Data_Scientists", "credit_card_clients_default", "Amazon_employee_access", "bank-marketing", "kddcup09_appetency", "Diabetes130US", "APSFailure", "customer_satisfaction_in_airline", "GiveMeSomeCredit"],
+    "regression": ["QSAR_fish_toxicity", "concrete_compressive_strength", "healthcare_insurance_expenses", "airfoil_self_noise", "Another-Dataset-on-used-Fiat-500", "QSAR-TID-11", "wine_quality", "miami_housing", "houses", "superconductivity", "Food_Delivery_Time", "physiochemical_protein", "diamonds"],
 }
 
 
@@ -125,7 +143,7 @@ def booster_fits(rows, x, y, dtypes, binary, args):
         import lightgbm
         import numpy as np
     except ImportError:
-        print("LightGBM not compared: add --with lightgbm --with numpy")
+        pass  # main() says so
     else:
         codes = {j: {v: k for k, v in enumerate(sorted({r[j] for r in rows if r[j] is not None}, key=str))} for j in categorical}
 
@@ -155,7 +173,7 @@ def booster_fits(rows, x, y, dtypes, binary, args):
     try:
         from catboost import CatBoostClassifier, CatBoostRegressor
     except ImportError:
-        print("CatBoost not compared: add --with catboost")
+        pass
     else:
 
         def text(cells):
@@ -221,9 +239,27 @@ def draw_tree(nodes, about_leaf, width=72):
     print()
 
 
+def half_row(tree, predicted, x_train, y_train, x_test, test):
+    """Predictions where one-outcome leaves say (k + 0.5) / (n + 1), and those leaves as (rows, held-out rows)."""
+    outcomes = {}
+    for leaf, value in zip(tree.apply(x_train), y_train):
+        outcomes.setdefault(leaf, []).append(value)
+    pure = {leaf: v for leaf, v in outcomes.items() if len(set(v)) == 1}
+    where = dict(zip(test, tree.apply(x_test)))
+    changed = dict(predicted)
+    for i in test:
+        if where[i] in pure:
+            values = pure[where[i]]
+            changed[i] = (sum(values) + 0.5) / (len(values) + 1)
+    return changed, [(len(v), sum(at == leaf for at in where.values())) for leaf, v in pure.items()]
+
+
 def main():
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("dataset", nargs="?", default="churn")
+    parser.add_argument("--type", choices=KINDS, help="compare on every dataset of this kind instead of one")
+    parser.add_argument("--max-rows", type=int, default=15000, help="with --type: skip larger datasets")
+    parser.add_argument("--max-columns", type=int, default=100, help="with --type: skip wider datasets")
     parser.add_argument("--target", help="target column (default: see above)")
     parser.add_argument("--depth", type=int, help="depth of the 'same' trees (default: no limit)")
     parser.add_argument("--min-rows", type=int, default=15, help="fewest rows in a leaf of the 'same' trees")
@@ -232,10 +268,59 @@ def main():
     parser.add_argument("--terms", type=int, default=12, help="coefficients to print per leaf, strongest first")
     parser.add_argument("--leaves", type=int, default=8, help="leaves to describe, largest share of the error first")
     parser.add_argument("--worst", type=int, default=10, help="category levels to list at the end")
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--test-share", type=float, default=0.3, help="share of the rows held out for testing, such as 0.5")
+    parser.add_argument("--seed", type=int, default=0, help="changes which rows are held out")
     args = parser.parse_args()
+    if not 0 < args.test_share < 1:
+        parser.error("--test-share must be between 0 and 1, such as 0.3")
+    missing = [name for name in ("lightgbm", "catboost", "numpy") if importlib.util.find_spec(name) is None]
+    if missing:
+        print("Not every model is compared, add: " + " ".join(f"--with {name}" for name in missing))
+    if args.type:
+        compare_all(args)
+    else:
+        run(args)
 
-    data = load_dataset(args.dataset)
+
+def compare_all(args):
+    """One line per dataset: the held-out error of every model, then the one-outcome leaves."""
+    depth = "no depth limit" if args.depth is None else f"depth {args.depth}"
+    measure = "log loss" if args.type == "binary" else "RMSE"
+    print(f"Held-out {measure}, lower is better. 'same' limits: {depth}, at least {args.min_rows} rows in a leaf, {args.test_share:.0%} of rows held out")
+    results, skipped = {}, []
+    for name in KINDS[args.type]:
+        data = load_dataset(name)
+        size = len(next(iter(data["columns"].values()))), len(data["columns"]) - 1
+        if size[0] > args.max_rows or size[1] > args.max_columns:
+            skipped.append(f"{name} ({size[0]} x {size[1]})")
+            continue
+        try:
+            errors, pure = run(argparse.Namespace(**vars(args) | {"dataset": name, "target": None}), data)
+        except Exception as problem:  # noqa: BLE001 - one dataset must not stop the others
+            print(f"  {name[:29]:<30}failed: {type(problem).__name__}: {str(problem)[:120]}", flush=True)
+            continue
+        if not results:
+            print(f"\n  {'':<30}" + "".join(f"{model.replace('linear ', 'lin ').replace('average ', 'avg '):>12}" for model, _ in errors))
+            print(f"  {'dataset':<30}" + "".join(f"{limits:>12}" for _, limits in errors))
+        best = min(errors.values())
+        print(f"  {name[:29]:<30}" + "".join(f"{f'{e:.4g}' + ('*' if e == best else ' '):>12}" for e in errors.values()), flush=True)
+        results[name] = errors, pure
+    print("  * best on that dataset")
+    if skipped:
+        print("\n  skipped for size (--max-rows, --max-columns): " + ", ".join(skipped))
+    if args.type == "binary" and results:
+        print("\n  One-outcome leaves: error now, and if only those leaves used the half-row rule")
+        print(f"  {'dataset':<30}{'tree':<20}{'leaves':>7}{'new rows':>9}{'now':>9}{'half row':>9}")
+        for name, (_, pure) in results.items():
+            for tree, leaves, now, then in pure:
+                if leaves:
+                    print(f"  {name[:29]:<30}{tree:<20}{len(leaves):>7}{sum(n for _, n in leaves):>9}{now:>9.4f}{then:>9.4f}")
+
+
+def run(args, data=None):
+    """Compare the models on one dataset; describe the leaves too, unless --type is set."""
+    say = (lambda *_, **__: None) if args.type else print
+    data = data or load_dataset(args.dataset)
     columns = data["columns"]
     target = args.target or TARGETS.get(args.dataset, list(columns)[-1])
     names = [c for c in columns if c != target]
@@ -254,7 +339,9 @@ def main():
     rows = [list(r) for r in zip(*(columns[c] for c in names))]
     order = list(range(len(y)))
     random.Random(args.seed).shuffle(order)
-    cut = int(0.7 * len(y))
+    cut = len(y) - round(args.test_share * len(y))
+    if not 0 < cut < len(y):
+        raise ValueError(f"--test-share {args.test_share} leaves no rows to train or test on")
     train, test = order[:cut], order[cut:]
 
     def loss(i, p):
@@ -266,12 +353,12 @@ def main():
         mean = sum(loss(i, predicted[i]) for i in ids) / len(ids)
         return mean if binary else math.sqrt(mean)
 
-    print(f"{args.dataset}: {len(y)} rows, {len(names)} columns ({dtypes.count('categorical')} categorical)")
-    print(f"Predicting {about} on {len(test)} held-out rows")
+    say(f"{args.dataset}: {len(y)} rows, {len(names)} columns ({dtypes.count('categorical')} categorical)")
+    say(f"Predicting {about}: trained on {len(train)} rows, tested on {len(test)} held-out rows")
     depth = "no depth limit" if args.depth is None else f"depth {args.depth}"
-    print(f"'same' limits: {depth}, at least {args.min_rows} rows in a leaf\n")
+    say(f"'same' limits: {depth}, at least {args.min_rows} rows in a leaf\n")
     x_train, y_train, x_test = [rows[i] for i in train], [y[i] for i in train], [rows[i] for i in test]
-    print(f"  {'model':<14}{'limits':<7}{'held-out':>9}{'training':>10}{'fit s':>7}{'trees':>7}  each tree has", flush=True)
+    say(f"  {'model':<14}{'limits':<7}{'held-out':>9}{'training':>10}{'fit s':>7}{'trees':>7}  each tree has", flush=True)
     fits = []
     for fit in itertools.chain(
         our_fits(x_train, y_train, dtypes, names, binary, args), booster_fits(rows, x_train, y_train, dtypes, binary, args)
@@ -279,8 +366,22 @@ def main():
         fit["held_out"] = dict(zip(test, fit["predict"](x_test)))
         errors = score(test, fit["held_out"]), score(train, dict(zip(train, fit["predict"](x_train))))
         row = f"  {fit['name']:<14}{fit['limits']:<7}{errors[0]:>9.4g}{errors[1]:>10.4g}{fit['seconds']:>7.1f}{fit['trees']:>7}  {fit['size']}"
-        print(row, flush=True)
+        say(row, flush=True)
         fits.append(fit)
+    held = {(fit["name"], fit["limits"]): score(test, fit["held_out"]) for fit in fits}
+    pure = []
+    for fit in fits:
+        if binary and fit["name"] in ("linear tree", "average tree"):
+            changed, leaves = half_row(fit["model"], fit["held_out"], x_train, y_train, x_test, test)
+            pure.append((f"{fit['name']}, {fit['limits']}", leaves, score(test, fit["held_out"]), score(test, changed)))
+    if args.type:
+        return held, pure
+    if any(leaves for _, leaves, *_ in pure):
+        print("\n  one-outcome leaves predict exactly 0 or 1; 'half row' is (k + 0.5) / (n + 1) in those leaves only")
+        for name, leaves, now, then in pure:
+            sizes = ", ".join(str(n) for n, _ in sorted(leaves, reverse=True)[:8])
+            if leaves:
+                print(f"  {name:<21}{len(leaves)} leaves, training rows {sizes}: error {now:.4g}, with the half row {then:.4g}")
     print("\n  settings")
     for fit in fits:
         shown = ", ".join(f"{k}={shorten_number(v)}" for k, v in fit["settings"].items())
