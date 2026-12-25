@@ -5,11 +5,13 @@ coefficients (one per category level, against a baseline level), and its error o
 held-out 30%. "effect" is the coefficient times the spread of its column in the leaf, so
 terms with different units compare. It ends with the category levels that lose the most.
 
-With LightGBM and CatBoost installed it also fits both (200 and 300 trees, otherwise their
-own defaults) and compares error, size, settings and most used columns. --min-rows sets the
-fewest rows in a leaf. CatBoost silently ignores that limit in its default symmetric trees, so
-it is fitted twice: "CatBoost" with its defaults and no limit, and "CatBoost depth" with
-depthwise trees that respect the limit.
+With LightGBM and CatBoost installed it also fits both, twice each (200 and 300 trees), and
+compares error, size, settings and most used columns:
+- "LightGBM" and "CatBoost" keep their own defaults. LightGBM then grows leaf by leaf with no
+  depth limit and 20 rows per leaf; CatBoost has no row limit.
+- "LightGBM depth" and "CatBoost depth" grow to depth 6 and take the row limit of our tree
+  (--min-rows, default 15). CatBoost silently ignores that limit in its default symmetric
+  trees, so this one uses grow_policy="Depthwise".
 
 Usage:
     uv run --with pyarrow --with numpy --with lightgbm --with catboost python examples/guides/leaf_outputs.py
@@ -63,6 +65,7 @@ def tree_nodes(tree):
 def booster_fits(rows, y, train, dtypes, binary, seed, min_rows):
     """Fit LightGBM and CatBoost where installed: name, predictor, size, settings, column importance."""
     fits = []
+    floor = min_rows or 15  # 15 is the ModelTree default
     categorical = [j for j, kind in enumerate(dtypes) if kind == "categorical"]
     try:
         import lightgbm
@@ -78,20 +81,19 @@ def booster_fits(rows, y, train, dtypes, binary, seed, min_rows):
         table = np.array(
             [[math.nan if v is None else codes[j][v] if j in codes else v for j, v in enumerate(r)] for r in rows], float
         )
-        params = {"objective": "binary" if binary else "regression", "verbose": -1, "seed": seed, "num_threads": 4}
-        if min_rows:
-            params["min_data_in_leaf"] = min_rows
-        data = lightgbm.Dataset(table[train], [y[i] for i in train], categorical_feature=categorical)
-        booster = lightgbm.train(params, data, 200)
-        used = dict(re.findall(r"\[(\w+): (.*)\]", booster.model_to_string()))
-        leaves = sum(tree["num_leaves"] for tree in booster.dump_model()["tree_info"])
-        fits.append((
-            "LightGBM",
-            lambda ids: booster.predict(table[ids]),
-            f"{booster.num_trees()} trees, {leaves} leaves",
-            {k: used.get(k) for k in ("learning_rate", "num_leaves", "max_depth", "min_data_in_leaf", "lambda_l2", "cat_smooth", "cat_l2")},
-            list(booster.feature_importance("gain")),
-        ))
+        def fit_lightgbm(name, **limits):
+            params = {"objective": "binary" if binary else "regression", "verbose": -1, "seed": seed, "num_threads": 4}
+            data = lightgbm.Dataset(table[train], [y[i] for i in train], categorical_feature=categorical)
+            booster = lightgbm.train(params | limits, data, 200)
+            used = dict(re.findall(r"\[(\w+): (.*)\]", booster.model_to_string()))
+            keys = ("max_depth", "min_data_in_leaf", "num_leaves", "learning_rate", "lambda_l2", "cat_smooth", "cat_l2")
+            leaves = sum(tree["num_leaves"] for tree in booster.dump_model()["tree_info"])
+            size = f"{booster.num_trees()} trees, {leaves} leaves"
+            gain = list(booster.feature_importance("gain"))
+            fits.append((name, lambda ids: booster.predict(table[ids]), size, {k: used.get(k) for k in keys}, gain))
+
+        fit_lightgbm("LightGBM")
+        fit_lightgbm("LightGBM depth", max_depth=6, num_leaves=64, min_data_in_leaf=floor)
     try:
         from catboost import CatBoostClassifier, CatBoostRegressor
     except ImportError:
@@ -122,7 +124,6 @@ def booster_fits(rows, y, train, dtypes, binary, seed, min_rows):
             size = f"{cat.tree_count_} trees, {sum(cat.get_tree_leaf_counts())} leaves"
             fits.append((name, predict, size, settings, list(cat.get_feature_importance())))
 
-        floor = min_rows or 15  # 15 is the ModelTree default
         fit_catboost("CatBoost", "no limit")
         fit_catboost("CatBoost depth", floor, grow_policy="Depthwise", min_data_in_leaf=floor)
     return fits
@@ -172,7 +173,7 @@ def main():
     parser.add_argument("dataset", nargs="?", default="churn")
     parser.add_argument("--target", help="target column (default: see above)")
     parser.add_argument("--depth", type=int, default=3)
-    parser.add_argument("--min-rows", type=int, help="fewest rows in a leaf (default: ModelTree 15, LightGBM 20)")
+    parser.add_argument("--min-rows", type=int, help="fewest rows in a leaf (default 15), not applied to the models with their own defaults")
     parser.add_argument("--encoding", default="contrast", help="leaf_encoding: contrast, one_hot, sum, target, ...")
     parser.add_argument("--terms", type=int, default=12, help="coefficients to print per leaf, strongest first")
     parser.add_argument("--leaves", type=int, default=8, help="leaves to describe, largest share of the error first")
