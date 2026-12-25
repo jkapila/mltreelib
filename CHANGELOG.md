@@ -10,6 +10,8 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 - **Breaking fix:** `AnomalyModel(kind="eif")` and `ExtendedIsolationTree` cut categorical codes as numbers, so scores followed the order in which levels were seen. They now raise `ValueError` for text or declared categorical columns: not currently implemented.
 - `AnomalyModel` (`hst`, `rct`, `active`, `pca`, `nmf`), `ClusterModel` (`cltree`, `hdbscan`, `urf`, and `pct` with neither `y` nor a numeric column), `ComponentModel`, `RuleModel`, `MarsRegressor`, `GamRegressor` and their core classes raise the same clear error. `ComponentModel.fit`, `RuleModel.fit`, `MarsRegressor.fit` and `GamRegressor.fit` accept `dtypes` for that check.
 - Printed and Graphviz trees show level names in categorical splits.
+- k-NN leaves that encode a categorical column keep every neighbour tied at the k-th distance, so row order no longer picks among them. Numeric-only k-NN leaves are unchanged.
+- `retrain` now raises the same categorical warnings as `fit`.
 - **Breaking:** `leaf_monotone` and `non_negative` raise when the leaf model uses a categorical column.
 - Add `ModelForest`: bagging (`kind="bagging"`) and random forest (`kind="rf"`) over complete `ModelTree` members, for regression and binary or multiclass classification, with out-of-bag scores, parallel fitting and save/load. Members use `ModelTree` defaults except `split_eval="histogram"` (the Rust `ModelTreeParams` default stays `Fast`).
 - `col_sample` now applies to the MOB and ctree split searches too. They previously ignored it, so fits that set both can change.

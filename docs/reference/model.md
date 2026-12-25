@@ -97,8 +97,8 @@ Each model either uses a categorical column, warns that it leaves it out, or ref
 | Model, kind or leaf | Categorical columns |
 |---|---|
 | Tree splits (`ModelTree`, `ModelStump`, `ModelForest`, all gains) | Used: levels are grouped |
-| Linear leaves, every `leaf_family` | Used: encoded per leaf (`leaf_encoding`, default treatment contrasts). Survival, AFT, cure and spline responses are one value per leaf, so categories act through the splits |
-| k-NN leaf | Used: one indicator per level |
+| Linear leaves, every `leaf_family` | Used: encoded per leaf (`leaf_encoding`, default treatment contrasts). Survival, AFT, cure and spline `response` is one value per leaf; AFT `risk` and `survival` still follow the category inside the leaf, while survival, cure and spline leaves read no columns there, so categories act through the splits |
+| k-NN leaf | Used: one indicator per level. All neighbours tied at the k-th distance are kept |
 | Constant leaves (mean, median, quantile, expectile, Huber, prob, odds, log-odds) | Used through the splits |
 | `naive_bayes` leaf | Used: smoothed counts per level |
 | `mars`, `ordinal_logit`, `ordinal_probit`, `lda`, `rda` leaves | Ignored inside the leaf with one warning at `fit`: not currently implemented. The tree can still split on them |
