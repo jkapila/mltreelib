@@ -129,6 +129,8 @@ Open questions for the maintainer:
 
 ## Split of the work
 
+**Changed later on 2026-12-25:** the maintainer put the release first. The newer leaves (and tobit) ship in v0.4.23 marked experimental, with the fixes found so far. The remaining checks and the rows-per-leaf measurement move to the next version. The original split follows.
+
 Decided on 2026-12-25. **v0.4.23** covers step 4 for ordinal, LDA, RDA, naive Bayes, MARS (with the units fix), k-NN and survival leaves, and measures how many rows per leaf each needs. **The next version** covers the comparison of the main linear leaves with statsmodels and R, together with the Shapley fix (Spec 39).
 
 ## Open points and checks not done
@@ -139,13 +141,13 @@ Kept here so that none is lost. Each stays until it is fixed, decided or dropped
 
 | # | Point | Evidence | Where it goes |
 |---|---|---|---|
-| O1 | The default `min_rows=15` is thin for a leaf model with several inputs. One set of defaults does not suit every leaf type. | Sales forecast example, 140 rows with noise: median error 7.57 at 15 rows per leaf, 2.26 at 40, 2.21 with no split. | Measured in v0.4.23; defaults per leaf type are the maintainer's decision |
+| O1 | The default `min_rows=15` is thin for a leaf model with several inputs. One set of defaults does not suit every leaf type. | Sales forecast example, 140 rows with noise: median error 7.57 at 15 rows per leaf, 2.26 at 40, 2.21 with no split. | Later spec: measure per leaf type, then the maintainer decides the defaults |
 | O2 | Default splits are scored on averages even when leaves fit lines. A better-scoring split can give worse lines. | Same example. Splits scored on lines (`split_eval="exhaustive"`) gave 3.22, against 7.57. | Later spec |
 | O3 | A few linear-leaf predictions land far outside the target range. | Protein data with added gaps: at most 4 of 3,600 rows raise the error from 5.08 to 6.28. More rows per leaf did not cure it. Never clipped, by decision. | Later spec |
 | O4 | A category split needs `min_rows` on each side before the missing rows are added; a number split needs them after. | 7 of 104 test nodes passed over a better category split. Same rule in all three category scans. | Later spec; the maintainer decides which rule is right |
 | O5 | Linear-leaf failures on concrete and Miami housing were not investigated. | Found in the single-tree comparison. | Later spec |
-| O6 | Tobit leaves can stop far from the best fit. | Spec 38 ledger, B-49. | Small fixes, v0.4.23 |
-| O7 | `split_test="mob"` ignores sample weights. | Found in review. | Small fixes, v0.4.23 |
+| O6 | Tobit leaves can stop far from the best fit. | Spec 38 ledger, B-49. | Later spec; marked experimental in v0.4.23 |
+| O7 | `split_test="mob"` ignores sample weights. | Found in review. | Later spec; documented in v0.4.23 |
 | O8 | Python gain functions stop responding from 20,000 cells, and hide exceptions. | Reproduced. | After v0.4.23, by decision |
 
 ### Checks not done
