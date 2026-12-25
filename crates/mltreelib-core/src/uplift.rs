@@ -269,7 +269,7 @@ impl ModelTreeParams {
             return Err("correction is not currently implemented for this leaf: use leaf='mean'".into());
         }
         let [lo, hi] = self.overlap_limits;
-        if !(0.0..1.0).contains(&lo) || !(hi > lo && hi <= 1.0) {
+        if !((0.0..1.0).contains(&lo) && hi > lo && hi <= 1.0) {
             return Err("overlap_limits must be 0 <= low < high <= 1".into());
         }
         Ok(())
@@ -424,15 +424,17 @@ fn column_p(col: &[Option<f64>], treat: &[f64], categorical: bool) -> f64 {
 }
 
 /// Columns that treatment is related to: a logistic model of treatment on all
-/// columns (likelihood ratio test) or a cut of one column, each at level 0.01.
+/// columns (likelihood ratio test) or a cut of one column (Bonferroni over the
+/// columns), each at level 0.01. Sample weights are not used: the question is who
+/// got treated among these rows, and unequal weights would inflate the tests.
 pub(crate) fn related_columns(
     cols: &[Vec<Option<f64>>],
     names: &[String],
-    w: &[f64],
     treat: &[f64],
     dtypes: &[ColType],
 ) -> Vec<String> {
     let n = treat.len();
+    let w = &vec![1.0; n];
     let treated = treat.iter().filter(|&&t| t > 0.0).count();
     if treated < MIN_ARM_ROWS || n - treated < MIN_ARM_ROWS {
         return Vec::new();
@@ -452,21 +454,20 @@ pub(crate) fn related_columns(
         let tree = ModelTree::fit_weighted(&x, &yt, w, propensity_params(dtypes)).ok()?;
         let fitted = tree.predict(&x);
         let terms = tree.leaf_entries().first()?.0.linear.as_ref().map(|m| m.coef.len() + m.na_coef.iter().filter(|c| **c != 0.0).count())?;
-        let sw: f64 = w.iter().sum();
-        let share = binary.iter().zip(w).map(|(t, w)| t * w).sum::<f64>() / sw;
+        let share = binary.iter().sum::<f64>() / n as f64;
         let ll = |p: f64, t: f64| {
             let p = p.clamp(1e-12, 1.0 - 1e-12);
             t * p.ln() + (1.0 - t) * (1.0 - p).ln()
         };
-        // Weights are scaled to mean 1 so the test counts rows, not weight units.
-        let lr: f64 = (0..n).map(|r| 2.0 * w[r] * n as f64 / sw * (ll(fitted[r], binary[r]) - ll(share, binary[r]))).sum();
+        let lr: f64 = (0..n).map(|r| 2.0 * (ll(fitted[r], binary[r]) - ll(share, binary[r]))).sum();
         (terms > 0 && lr > 0.0).then(|| chi2_sf(lr, terms as f64))
     };
-    let single = order.iter().any(|&j| each[j] < WARN_ALPHA);
+    let level = WARN_ALPHA / cols.len().max(1) as f64;
+    let single = order.iter().any(|&j| each[j] < level);
     if !single && joint().is_none_or(|p| p >= WARN_ALPHA) {
         return Vec::new();
     }
-    let shown = order.iter().take_while(|&&j| each[j] < WARN_ALPHA).count().clamp(1, 3);
+    let shown = order.iter().take_while(|&&j| each[j] < level).count().clamp(1, 3);
     order[..shown].iter().map(|&j| names[j].clone()).collect()
 }
 
@@ -489,7 +490,7 @@ pub(crate) fn describe(
     let related = if scores.is_some() {
         Vec::new()
     } else {
-        related_columns(cols, &tree.col_names, w, treat, &params.dtypes)
+        related_columns(cols, &tree.col_names, treat, &params.dtypes)
     };
     Some(UpliftInfo {
         effect: e.effect,

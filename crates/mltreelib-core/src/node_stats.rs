@@ -692,7 +692,7 @@ impl CausalStats {
     /// 95% interval of the leaf's average effect; only for honest leaves.
     pub fn interval(&self) -> Option<(f64, f64)> {
         let half = self.tau_se? * crate::uplift::t95(self.tau_df?);
-        self.honest.then(|| (self.tau - half, self.tau + half))
+        self.honest.then_some((self.tau - half, self.tau + half))
     }
 }
 

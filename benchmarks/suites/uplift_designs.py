@@ -5,7 +5,7 @@ Simulated trials with a known effect. The split tests are prototyped here in num
 
     uv run --no-sync python benchmarks/suites/uplift_designs.py SECTION [--trials N]
 
-Sections: now (the first table of the spec, library only), check, tests (Q1, Q2), trees (Q2 error,
+Sections: now (the spec's first table, old against new defaults), built (acceptance of the library), check, tests (Q1, Q2), trees (Q2 error,
 Q3), final (the recommended design), se (Q4), honesty (Q4), arms and minarm (Q5), corrected (Q6), warn (Q7), hillstrom (Q8). Every section is seeded.
 """
 
@@ -896,6 +896,124 @@ def sec_final(trials):
             print(f"  {assign or 'random':6} n={n:5} gap={gap:<4} {r[:, 0].mean():6.1%} ({r[:, 1].mean():.1%})", flush=True)
 
 
+# ---------------------------------------------------------------- the built library (phase B)
+
+CAT = ["categorical"] * 4
+
+
+def built_data(case, n, p, gap, rng):
+    """Rows, dtypes, treatment, outcome and sample weights of one acceptance case."""
+    kind, assign = "base", None
+    for k in ("prognostic", "binary", "crossover"):
+        if case.startswith(k):
+            kind = k
+    for k in ("treated10", "conf", "mild", "ushape"):
+        if case.endswith(k):
+            assign = k
+    X, t, y, _ = data(kind, n, p, gap, rng, assign)
+    rows, D, w = X.tolist(), ["numeric"] * p, None
+    if case.startswith("cat"):  # columns 1-4 are levels; level frequencies are uneven for 'zipf'
+        k = int(case.split()[1])
+        share = 1 / np.arange(1, k + 1) if "zipf" in case else np.ones(k)
+        codes = rng.choice(k, (n, 4), p=share / share.sum())
+        y = y - 3 * X[:, 1] + 3 * (codes[:, 0] % 2)
+        D = ["numeric"] + CAT
+        rows = [[float(X[i, 0]), *map(str, codes[i])] for i in range(n)]
+    if "missing" in case:  # a fifth of every column, column 0 included
+        hole = rng.random((n, p)) < 0.2
+        rows = [[None if hole[i, j] else v for j, v in enumerate(r)] for i, r in enumerate(rows)]
+    if "weights" in case:
+        w = np.exp(rng.standard_normal(n))
+        if "variance" in case:  # noisy rows carry less weight
+            sd = 0.5 + 3 * X[:, 2]
+            y = y + (sd - 1) * rng.standard_normal(n)
+            w = 1 / sd**2
+        w = w.tolist()
+    return X, rows, D, t, y, w
+
+
+def built_fit(case, n, p, gap, trial, **kw):
+    rng = rng_for("built", case, n, p, gap, trial)
+    X, rows, D, t, y, w = built_data(case, n, p, gap, rng)
+    if case.endswith("single_vs_rest"):
+        kw["cat_search"] = "single_vs_rest"
+    tree = m.ModelTree(gain="causal", **kw).fit(rows, (y.tolist(), t.tolist()), dtypes=D, sample_weight=w)
+    return X, rows, tree
+
+
+def one_built(job):
+    """(any split, a split on column 0 near 0.5 at the root, extra splits on column 0, on other columns)."""
+    splits = built_fit(*job)[2].splits()
+    cols = [(str(s["col"]).lstrip("x"), s["threshold"]) for s in splits]
+    root = bool(cols) and cols[0][0] == "0" and abs(cols[0][1] - 0.5) < 0.1
+    rest = cols[1:] if root else cols
+    return bool(cols), root, any(c == "0" for c, _ in rest), any(c != "0" for c, _ in rest)
+
+
+def one_built_warn(job):
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        built_fit(*job, max_depth=0)
+    return any("treatment is related" in str(w.message) for w in seen)
+
+
+def one_built_cover(job):
+    case, n, gap, seed, corrected = job
+    kw = {"honesty": True, "seed": seed}
+    if corrected:
+        kw["correction"] = "doubly_robust"
+    X, rows, tree = built_fit(case, n, 5, gap, seed, **kw)
+    Z = rng_for("pop").random((20000, 5))
+    zrows = Z.tolist()
+    truth = effect("binary" if case.startswith("binary") else "base", Z, gap)
+    ids = tree.apply(zrows)
+    out = []
+    for leaf in tree.leaves():
+        member = np.asarray(ids) == leaf["id"]
+        if leaf["effect_ci"] is not None and member.any():
+            lo, hi = leaf["effect_ci"]
+            out.append(lo <= truth[member].mean() <= hi)
+    return out
+
+
+def sec_built(trials):
+    N = trials or 1000
+    print(f"Library defaults (depth 6). Share of trials with any split when there is no effect, {N} trials")
+    cells = [(c, n, p) for c in ("base", "prognostic", "binary", "treated10", "binary treated10") for n in (1000, 4000, 20000) for p in (5, 20)]
+    cells += [(f"cat {k}{z}", n, 5) for k in (3, 12, 50) for z in ("", " zipf") for n in (1000, 4000)]
+    cells += [("cat 12 single_vs_rest", 4000, 5), ("cat 50 zipf single_vs_rest", 4000, 5)]
+    cells += [(c, n, 5) for c in ("missing", "binary missing", "cat 12 missing", "weights", "weights variance", "binary weights") for n in (1000, 4000)]
+    for case, n, p in cells:
+        r = np.array(pmap(one_built, [(case, n, p, 0.0, s) for s in range(N)]), float)
+        print(f"  {case:28} n={n:5} p={p:2} {r[:, 0].mean():6.1%}", flush=True)
+    R = min(N, 500)
+    print(f"\nReal root split, {R} trials: any split | root on column 0 near 0.5 | extra on column 0 | extra on other columns")
+    for case, n, gap in (
+        ("base", 1000, 1.0), ("base", 4000, 0.2), ("base", 4000, 0.5), ("base", 4000, 1.0), ("base", 4000, 2.0),
+        ("base", 20000, 0.2), ("base", 20000, 1.0), ("crossover", 4000, 1.0), ("binary", 4000, 0.1),
+        ("treated10", 4000, 0.5), ("prognostic", 4000, 1.0), ("missing", 4000, 1.0), ("weights", 4000, 1.0),
+        ("cat 12", 4000, 1.0),
+    ):
+        r = np.array(pmap(one_built, [(case, n, 5, gap, s) for s in range(R)]), float)
+        print(f"  {case:12} n={n:5} gap={gap:<4}" + "".join(f"{v:8.1%}" for v in r.mean(0)), flush=True)
+    print(f"\nWarning 'treatment is related to' on randomised trials, {N} trials")
+    for case, n, p in [(c, n, p) for c, p in (("base", 5), ("treated10", 5), ("missing", 5), ("cat 3", 5), ("cat 50 zipf", 5), ("cat 12 missing", 5), ("base", 20), ("weights", 5)) for n in (1000, 4000)]:
+        r = pmap(one_built_warn, [(case, n, p, 0.0, s) for s in range(N)])
+        print(f"  {case:16} n={n:5} p={p:2} {np.mean(r):6.1%}", flush=True)
+    print(f"\nThe same warning where assignment is not random (detection), {N} trials")
+    for case, n in [(c, n) for c in ("conf", "mild", "ushape") for n in (1000, 4000)]:
+        r = pmap(one_built_warn, [(case, n, 5, 0.0, s) for s in range(N)])
+        print(f"  {case:16} n={n:5} {np.mean(r):6.1%}", flush=True)
+    print(f"\nCoverage of the 95% interval with honesty=True, {R} trials")
+    for case, n, gap, corrected in (
+        ("base", 1000, 0.0, False), ("base", 4000, 0.0, False), ("base", 1000, 1.0, False), ("base", 4000, 0.5, False),
+        ("binary", 4000, 0.1, False), ("treated10", 4000, 1.0, False), ("weights", 4000, 1.0, False),
+        ("weights variance", 4000, 1.0, False), ("base", 4000, 0.0, True), ("base", 4000, 1.0, True),
+    ):
+        got = [v for tr in pmap(one_built_cover, [(case, n, gap, s, corrected) for s in range(R)]) for v in tr]
+        print(f"  {case:18} n={n:5} gap={gap:<4} corrected={corrected!s:5} leaves={len(got):5} {np.mean(got):6.1%}", flush=True)
+
+
 # ---------------------------------------------------------------- the prototype against the library
 
 
@@ -907,15 +1025,14 @@ def one_check(job):
     Xl, yt = X.tolist(), (y.tolist(), t.tolist())
     rows = np.arange(2000)
     bg = scan(X, y, t, rows, min_arm=1)[0]
-    stump = m.ModelTree(gain="causal", leaf="mean", max_depth=1, prune="none", split_precision=None).fit(Xl, yt, dtypes=D)
+    old = {"gain": "causal", "leaf": "mean", "max_depth": 1, "split_test": "none", "min_arm_rows": 1, "min_arm_events": 0}
+    stump = m.ModelTree(**old, prune="none", split_precision=None).fit(Xl, yt, dtypes=D)
     s = stump.splits()[0]
     same_cut = s["col"] in (bg[1], f"x{bg[1]}") and abs(s["threshold"] - bg[2]) < 0.005
-    lib = m.ModelTree(gain="causal", leaf="mean", max_depth=1, prune="none", split_test="chow").fit(Xl, yt, dtypes=D)
-    same_chow = (lib.n_leaves() > 1) == (chow_p(X, y, rows, bg[1], bg[2]) < 0.05)
-    pruned = m.ModelTree(gain="causal", leaf="mean", max_depth=1).fit(Xl, yt, dtypes=D).n_leaves() > 1
+    pruned = m.ModelTree(**old, prune="cp").fit(Xl, yt, dtypes=D).n_leaves() > 1
     lin = m.ModelTree(gain="causal", leaf="linear", max_depth=0, prune="none").fit(Xl, yt, dtypes=D)
     mine = predict_leaves(None, X, y, t, rows, X[:50], "linear")
-    return same_cut, same_chow, pruned, float(np.abs(np.asarray(lin.predict(Xl[:50], kind="uplift")) - mine).max())
+    return same_cut, pruned, float(np.abs(np.asarray(lin.predict(Xl[:50], kind="uplift")) - mine).max())
 
 
 def sec_check(trials):
@@ -923,8 +1040,8 @@ def sec_check(trials):
     for kind, gap in (("base", 0.0), ("base", 0.5), ("binary", 0.0), ("binary", 0.1), ("crossover", 1.0)):
         r = np.array(pmap(one_check, [(kind, gap, s) for s in range(N)]), float)
         print(
-            f"{kind} gap={gap}: prototype cut = library cut {r[:, 0].mean():.0%}; chow decision agrees {r[:, 1].mean():.0%};"
-            f" root split survives default pruning {r[:, 2].mean():.0%}; linear leaf max difference {r[:, 3].max():.4f}",
+            f"{kind} gap={gap}: prototype cut = library cut {r[:, 0].mean():.0%}; "
+            f" root split survives cp pruning {r[:, 1].mean():.0%}; linear leaf max difference {r[:, 2].max():.4f}",
             flush=True,
         )
 
@@ -985,16 +1102,13 @@ def aipw(X, T, Y, Z, **o):
 
 
 def sec_now(trials):
-    R = trials or 40
+    R = trials or 200
+    old = {"split_test": "none", "prune": "cp", "min_arm_rows": 0, "min_arm_events": 0}
     M = {
-        "now, avg leaves": (direct, {}),
-        "cp_alpha 20": (direct, {"cp_alpha": 20.0}),
-        "chow .05": (direct, {"split_test": "chow"}),
-        "chow .01": (direct, {"split_test": "chow", "split_alpha": 0.01}),
-        "chow+honest": (direct, {"split_test": "chow", "honesty": True}),
-        "corrected": (aipw, {}),
-        "corrected, chow .05": (aipw, {"split_test": "chow"}),
-        "corrected, chow .01": (aipw, {"split_test": "chow", "split_alpha": 0.01}),
+        "0.4.22 defaults": (direct, old),
+        "new defaults": (direct, {}),
+        "new, honesty": (direct, {"honesty": True}),
+        "new, correction": (direct, {"correction": "doubly_robust"}),
     }
     for conf in (0, 1):
         print(
