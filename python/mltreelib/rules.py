@@ -44,13 +44,13 @@ class RuleResult:
 
 
 class RuleModel:
-    """Categorical columns: not currently implemented for a feature matrix
-    (``kind="oner"`` takes integer codes named in ``categorical``).
-
-    Unified Rule-Set Extraction and Pruning Model.
+    """Unified Rule-Set Extraction and Pruning Model.
 
     Extracts, simplifies, and prunes transparent modular IF-THEN rules from decision trees
     using Quinlan's pessimistic error bound.
+
+    Categorical columns: not currently implemented for a feature matrix
+    (``kind="oner"`` takes integer codes named in ``categorical``).
 
     Parameters
     ----------

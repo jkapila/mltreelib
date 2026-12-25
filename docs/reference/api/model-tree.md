@@ -527,12 +527,12 @@ Returns: log lines.
 ## ModelForest
 
 ```python
-class ModelForest(kind='rf', n_estimators=200, max_features=None, bootstrap=True, max_samples=None, random_state=0, n_jobs=None, **tree_options)
+class ModelForest(kind='bagging', n_estimators=200, max_features=None, bootstrap=True, max_samples=None, random_state=0, n_jobs=None, **tree_options)
 ```
 
 Bagging or random forest whose members are complete ``ModelTree``s.
 
-``kind="bagging"`` averages trees fitted on bootstrap samples.
+``kind="bagging"`` (default) averages trees fitted on bootstrap samples.
 ``kind="rf"`` also draws ``max_features`` columns afresh at every split
 (``"sqrt"`` by default; ``"log2"``, ``"all"``, an int or a fraction).
 Every other keyword is a ``ModelTree`` option and applies to each member,
