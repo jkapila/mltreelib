@@ -1311,7 +1311,7 @@ pub(crate) fn fit_leaf_model_unchecked(
                     groups: control.groups.clone(),
                     group_l2: control.group_l2,
                     standardize: control.standardize,
-raw_cols: &control.raw_cols,
+                    raw_cols: &control.raw_cols,
                 },
             ))
             .ok()?;
@@ -2236,7 +2236,7 @@ raw_cols: &control.raw_cols,
                         groups: control.groups.clone(),
                         group_l2: control.group_l2,
                         standardize: control.standardize,
-raw_cols: &control.raw_cols,
+                        raw_cols: &control.raw_cols,
                     }),
                 ) {
                     Ok(output) => {
@@ -2328,7 +2328,7 @@ raw_cols: &control.raw_cols,
                             groups: control.groups.clone(),
                             group_l2: control.group_l2,
                             standardize: control.standardize,
-raw_cols: &control.raw_cols,
+                            raw_cols: &control.raw_cols,
                         }),
                     ) {
                         if let Some(m2) = out.linear {
