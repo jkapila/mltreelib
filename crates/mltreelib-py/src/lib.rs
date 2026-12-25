@@ -3799,10 +3799,25 @@ impl PyRule {
 #[derive(Clone)]
 pub struct PyRuleSet {
     inner: mltreelib_core::rules::RuleSet,
+    /// The tree's column types and level codes, so rows may hold level names.
+    dtypes: Vec<ColType>,
+    vocabs: Vec<Option<std::collections::HashMap<String, f64>>>,
+}
+
+impl PyRuleSet {
+    fn rows(&self, x: Vec<Vec<Option<Bound<'_, PyAny>>>>) -> PyResult<Vec<Vec<Option<f64>>>> {
+        coerce_rows(x, &self.dtypes, &mut self.vocabs.clone(), false)
+    }
 }
 
 #[pymethods]
 impl PyRuleSet {
+    /// Columns whose rows may hold level names.
+    #[getter]
+    fn text_columns(&self) -> Vec<usize> {
+        (0..self.vocabs.len()).filter(|&j| self.vocabs[j].is_some()).collect()
+    }
+
     #[getter]
     fn default_prediction(&self) -> f64 {
         self.inner.default_prediction
@@ -3831,8 +3846,8 @@ impl PyRuleSet {
     }
 
     #[pyo3(signature = (x))]
-    fn predict(&self, x: Vec<Vec<Option<f64>>>) -> Vec<f64> {
-        self.inner.predict(&x)
+    fn predict(&self, x: Vec<Vec<Option<Bound<'_, PyAny>>>>) -> PyResult<Vec<f64>> {
+        Ok(self.inner.predict(&self.rows(x)?))
     }
 
     /// Coverage, precision (mean outcome for regression), rule length and the
@@ -3842,11 +3857,12 @@ impl PyRuleSet {
     fn metrics<'py>(
         &self,
         py: Python<'py>,
-        x: Vec<Vec<Option<f64>>>,
+        x: Vec<Vec<Option<Bound<'_, PyAny>>>>,
         y: Vec<f64>,
         task: &str,
     ) -> PyResult<Bound<'py, PyDict>> {
         use mltreelib_core::rules::RuleTarget;
+        let x = self.rows(x)?;
         let target = match task {
             "regression" => RuleTarget::Regression,
             "binary" => RuleTarget::Binary,
@@ -3890,7 +3906,7 @@ fn rules_zeror(y: Vec<f64>, regression: bool, col_names: Vec<String>) -> PyResul
     if y.is_empty() {
         return Err(PyValueError::new_err("ZeroR needs at least one target value"));
     }
-    Ok(PyRuleSet { inner: mltreelib_core::rule_learners::zeror(&y, regression, col_names) })
+    Ok(PyRuleSet { inner: mltreelib_core::rule_learners::zeror(&y, regression, col_names), dtypes: Vec::new(), vocabs: Vec::new() })
 }
 
 /// OneR rule set: the best single feature cut into buckets (`categorical` columns by value).
@@ -3908,7 +3924,7 @@ fn rules_oner(
         return Err(PyValueError::new_err("OneR needs matching non-empty x and y and min_bucket >= 1"));
     }
     let (inner, chosen) = mltreelib_core::rule_learners::oner(&x, &y, col_names, &categorical, min_bucket, regression);
-    Ok((PyRuleSet { inner }, chosen))
+    Ok((PyRuleSet { inner, dtypes: Vec::new(), vocabs: Vec::new() }, chosen))
 }
 
 /// Model tree: greedy splits with Gaussian, binomial-logit or Poisson-log
@@ -4088,6 +4104,8 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
         CatOrder::TargetMean => d.set_item("cat_order", "target_mean")?,
         CatOrder::Explicit(levels) => d.set_item("cat_order", levels.clone())?,
     }
+    d.set_item("min_level_rows", p.min_level_rows)?;
+    d.set_item("cat_smooth", p.cat_smooth)?;
     d.set_item(
         "cat_search",
         match p.cat_search {
@@ -4228,6 +4246,35 @@ struct Prepared {
     class_values: Option<Vec<ClassValue>>,
     dropped_indices: Vec<usize>,
     dropped_names: Vec<String>,
+    bool_columns: Vec<usize>,
+}
+
+/// Categorical columns whose observed cells are all booleans.
+fn bool_columns(rows: &[Vec<Option<Bound<'_, PyAny>>>], dtypes: &[ColType]) -> Vec<usize> {
+    let is_bool = |c: &Bound<'_, PyAny>| c.is_instance_of::<pyo3::types::PyBool>();
+    (0..dtypes.len())
+        .filter(|&j| {
+            let mut cells = rows.iter().filter_map(|r| r.get(j)?.as_ref()).filter(|c| !c.is_none()).peekable();
+            dtypes[j] == ColType::Categorical && cells.peek().is_some() && cells.all(is_bool)
+        })
+        .collect()
+}
+
+/// The levels on the left of a category split, as the values that were fitted.
+fn split_level_values<'py>(py: Python<'py>, t: &ModelTree, col: usize, ci: usize) -> PyResult<Bound<'py, PyList>> {
+    let out = PyList::empty(py);
+    for &code in t.split_levels(ci) {
+        if t.bool_columns.contains(&col) && (code == 0.0 || code == 1.0) {
+            out.append(code == 1.0)?;
+        } else if let Some(name) = t.level_name(col, code) {
+            out.append(name)?;
+        } else if code.fract() == 0.0 && code.abs() < 9e15 {
+            out.append(code as i64)?;
+        } else {
+            out.append(code)?;
+        }
+    }
+    Ok(out)
 }
 
 fn category_levels(
@@ -4841,6 +4888,10 @@ impl PyModelTree {
     ///   CATEGORICAL
     ///     cat_order: "frequency_desc", "target_mean", or a level-code list.
     ///     cat_search: "cumulative", "single_vs_rest" or "both".
+    ///     min_level_rows: rows a level needs in a node to go left; rarer levels
+    ///         go right. None = 10 with cat_order="target_mean", else off; 0 = off.
+    ///     cat_smooth: with cat_order="target_mean", order levels by
+    ///         (sum_y + m * node_mean) / (n + m); only the order changes.
     ///   CONSTRAINTS
     ///     monotone: per-column direction -1/0/+1 (XGBoost-style).
     ///     interaction_groups: feature groups allowed to interact.
@@ -4952,7 +5003,8 @@ impl PyModelTree {
         target_cause = 1,
         aft_dist = "weibull", cure_fraction = None, spline_knots = 3, *,
         family = None, solver = None, leaf_encoding = "contrast",
-        data_check = "warn", data_check_k = 10.0, input_limit = None
+        data_check = "warn", data_check_k = 10.0, input_limit = None,
+        min_level_rows = None, cat_smooth = 10.0
     ))]
     fn _from_flat(
         max_depth: Option<usize>,
@@ -5063,6 +5115,8 @@ impl PyModelTree {
         data_check: &str,
         data_check_k: f64,
         input_limit: Option<f64>,
+        min_level_rows: Option<usize>,
+        cat_smooth: f64,
     ) -> PyResult<Self> {
         let strict_solver = solver.is_some();
         let task = parse_model_task(task)?;
@@ -5394,6 +5448,8 @@ impl PyModelTree {
             split_precision,
             cat_order: order,
             cat_search: search,
+            min_level_rows,
+            cat_smooth,
             leaf_digest,
             verbose,
             alpha,
@@ -5965,6 +6021,7 @@ impl PyModelTree {
                 })
                 .collect::<PyResult<Vec<_>>>()?;
         }
+        let bool_columns = bool_columns(&x, &fit_params.dtypes);
         let x = coerce_rows(x, &fit_params.dtypes, &mut fit_vocabs, true)?;
         let d = x.first().map(|r| r.len()).unwrap_or(0);
         let names = col_names.unwrap_or_else(|| (0..d).map(|j| format!("x{j}")).collect());
@@ -5982,6 +6039,29 @@ impl PyModelTree {
             }
             fit_params.apply_causal_defaults(&set);
         }
+        if fit_params.cat_order != CatOrder::TargetMean
+            && slf.explicit.as_ref().is_some_and(|e| e.iter().any(|n| n == "cat_smooth"))
+        {
+            let user_warning = slf.py().get_type::<pyo3::exceptions::PyUserWarning>();
+            slf.py().import("warnings")?.call_method1(
+                "warn",
+                ("cat_smooth has no effect unless cat_order=\"target_mean\".", user_warning, 2usize),
+            )?;
+        }
+        if fit_params.cat_order == CatOrder::TargetMean
+            && (matches!(fit_params.gain, GainFn::Mob | GainFn::Ctree)
+                || matches!(fit_params.split_test, SplitTest::Mob | SplitTest::Ctree))
+        {
+            let user_warning = slf.py().get_type::<pyo3::exceptions::PyUserWarning>();
+            slf.py().import("warnings")?.call_method1(
+                "warn",
+                (
+                    "cat_order=\"target_mean\" has no effect with \"mob\" or \"ctree\": they choose category splits their own way.",
+                    user_warning,
+                    2usize,
+                ),
+            )?;
+        }
         let weights = effective_w.unwrap_or_else(|| vec![1.0; x.len()]);
         if slf.hand_off.is_some() {
             slf.hand_off = Some(HandOff::Fit(Box::new(Prepared {
@@ -5995,12 +6075,14 @@ impl PyModelTree {
                 class_values: typed_class_values,
                 dropped_indices: fit_dropped_indices,
                 dropped_names: fit_dropped_names,
+                bool_columns,
             })));
             return Ok(slf);
         }
         let mut tree = ModelTree::fit_weighted_named(names, &x, &y_vec, &weights, fit_params)
             .map_err(PyValueError::new_err)?;
         tree.category_levels = category_levels(&fit_vocabs);
+        tree.bool_columns = bool_columns;
         tree.class_labels = string_class_labels;
         tree.class_values = typed_class_values;
         warn_categorical_leaves(slf.py(), &tree)?;
@@ -6866,7 +6948,7 @@ impl PyModelTree {
             prune,
             cf,
         );
-        Ok(PyRuleSet { inner: ruleset })
+        Ok(PyRuleSet { inner: ruleset, dtypes: t.params.dtypes.clone(), vocabs: self.vocabs.clone() })
     }
 
     /// Format a leaf's model summary (with optional 1-row `query` for k-NN neighbor inspection).
@@ -7367,7 +7449,8 @@ impl PyModelTree {
     /// Args: none.
     ///
     /// Returns: one dict per split with `col`, `threshold`, `missing_left`,
-    /// `gain` (goodness of split).
+    /// `gain` (goodness of split). A category split also has `levels`, the values
+    /// that go left; its `threshold` (0.0) means nothing.
     fn splits(&self, py: Python<'_>) -> PyResult<Vec<Py<PyAny>>> {
         let t = self.tree()?;
         let mut out = Vec::new();
@@ -7377,6 +7460,9 @@ impl PyModelTree {
             d.set_item("threshold", s.threshold)?;
             d.set_item("missing_left", s.missing_left)?;
             d.set_item("gain", s.gain)?;
+            if let Some(ci) = s.cat {
+                d.set_item("levels", split_level_values(py, t, s.col, ci)?)?;
+            }
             out.push(d.into_any().unbind());
         }
         Ok(out)
@@ -7391,6 +7477,9 @@ impl PyModelTree {
             d.set_item("threshold", s.threshold)?;
             d.set_item("missing_left", s.missing_left)?;
             d.set_item("gain", s.gain)?;
+            if let Some(ci) = s.cat {
+                d.set_item("levels", split_level_values(py, t, s.col, ci)?)?;
+            }
             if let Some(ob_idx) = s.oblique {
                 if let Some(proj) = t.oblique_parts().get(ob_idx) {
                     let ob_dict = PyDict::new(py);

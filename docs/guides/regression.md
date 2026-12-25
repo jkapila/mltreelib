@@ -798,7 +798,7 @@ uv run python examples/guides/real_tree_studies.py diamonds
 
 The left panel summarizes error with RMSE. The right panel shows prediction minus observed price. Look for systematic underpricing below the zero line and overpricing above it. Review residuals by cut, price band and support. A shallow linear tree can follow a trend inside a leaf. Check for extrapolation, collinearity and sudden changes at split boundaries before relying on that trend.
 
-Use `summary()` and `leaf_summary(i)` to inspect support and coefficients, and `splits()` to review named feature conditions. Printed splits show level names. `splits()` and rule conditions hold internal level codes, so keep that mapping available before showing them to a reviewer.
+Use `summary()` and `leaf_summary(i)` to inspect support and coefficients, and `splits()` to review named feature conditions. Printed splits, rules and `splits()` show level names; a category split lists the levels that go left under `levels`.
 
 ### Check predictions far from the leaf's data
 
@@ -876,6 +876,6 @@ The same configuration then fits 6,000 rows from the real [OpenML diamonds datas
 
 On the fixed random split in the block above, the selected linear-leaf tree (depth 2, `min_rows=30`) had test RMSE 756 and MAE 433, against 3,982 and 3,013 for the training-mean baseline. Section 3 uses `min_rows=40` and `prune="none"`, so its table (781 for linear leaves at depth 4) differs. These values use the dataset's price units and describe this split, not a benchmark result. The selected real training columns contained no missing values, so the synthetic check supplies the missing-data exercise.
 
-The real tree splits on named size measurements, including `x` and `y`, and exposes leaf support and coefficients. Inspect the feature definitions and leaf sample sizes before drawing business conclusions. Category values in `splits()` appear as internal codes. Coefficients and paths describe the prediction model; they do not establish what happens if a business changes a feature.
+The real tree splits on named size measurements, including `x` and `y`, and exposes leaf support and coefficients. Inspect the feature definitions and leaf sample sizes before drawing business conclusions. A category split in `splits()` lists its left-hand level names under `levels`. Coefficients and paths describe the prediction model; they do not establish what happens if a business changes a feature.
 
 For more on local slopes and the fair comparison setup, see the [model tree regression reference](../concepts/piecewise-linear-and-cubist.md).

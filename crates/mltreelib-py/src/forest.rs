@@ -192,7 +192,7 @@ impl PyModelForest {
         let HandOff::Fit(prepared) = self.convert(py, "fit", (x, y), Some(&kwargs))? else {
             unreachable!("fit hands off its inputs")
         };
-        let Prepared { names, x, y, w, params: tree, vocabs, class_labels, class_values, dropped_indices, dropped_names } = *prepared;
+        let Prepared { names, x, y, w, params: tree, vocabs, class_labels, class_values, dropped_indices, dropped_names, bool_columns } = *prepared;
         let params = self.params.clone();
         // Members fit in parallel; a Python gain callable re-acquires the GIL.
         let check = tree.data_check != DataCheck::Off;
@@ -206,6 +206,9 @@ impl PyModelForest {
             .map_err(PyValueError::new_err)?;
         forest.options = self.template.params.clone();
         forest.set_metadata(&category_levels(&vocabs), class_labels.as_deref(), class_values.as_deref());
+        for member in &mut forest.members {
+            member.bool_columns = bool_columns.clone();
+        }
         if let Some(member) = forest.members.iter().find(|m| !m.categorical_leaf_warnings().is_empty()) {
             warn_categorical_leaves(py, member)?;
         }
