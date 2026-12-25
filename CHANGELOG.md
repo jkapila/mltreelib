@@ -4,6 +4,7 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 
 ## Unreleased
 
+- **Breaking fix:** AFT linear leaves (`leaf_family="aft"`) paired each sorted survival time with another row's predictors, so coefficients were wrong and changed with the row order. Predicted survival, hazard and risk of these models change; refit them.
 - **Fix:** weighted MARS fits space their knots from the total weight, not the row count, and ignore zero-weight rows when placing them, so an integer weight gives the same model as repeating the row. Unweighted fits are unchanged.
 - **Fix:** MARS no longer silently ignores a numeric column with few distinct values, such as a 0/1 flag. A two-valued column enters as a linear term. Models with such columns change.
 - **Breaking fix:** MARS leaves and `MarsRegressor` no longer depend on the units of a column. A fixed ridge penalty and fixed numerical cut-offs made a rescaled column give a different, sometimes much worse, model. `ridge_lambda` now applies to basis columns scaled to unit mean square, in binomial and Poisson fits too. MARS predictions can change slightly on columns of ordinary size.

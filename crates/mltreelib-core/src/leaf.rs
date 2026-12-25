@@ -1616,18 +1616,19 @@ pub(crate) fn fit_leaf_model_unchecked(
         || family == LeafFamily::Spline
     {
         let events = control.events.as_ref();
-        let mut records: Vec<(f64, f64, f64)> = rows
+        // Sorted by time; the row index keeps each time with its own predictors.
+        let mut records: Vec<(f64, f64, f64, usize)> = rows
             .iter()
             .filter(|&&r| w[r] > 0.0 && y[r] >= 0.0 && y[r].is_finite())
             .map(|&r| {
                 let e = events.and_then(|evs| evs.get(r)).copied().unwrap_or(1.0);
-                (y[r], e, w[r])
+                (y[r], e, w[r], r)
             })
             .collect();
         records.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
 
         let mut distinct_event_times: Vec<f64> = Vec::new();
-        for &(t, e, _) in &records {
+        for &(t, e, ..) in &records {
             if e > 0.0
                 && (distinct_event_times.is_empty() || *distinct_event_times.last().unwrap() < t)
             {
@@ -1636,7 +1637,7 @@ pub(crate) fn fit_leaf_model_unchecked(
         }
 
         let mut causes: Vec<usize> = Vec::new();
-        for &(_, e, _) in &records {
+        for &(_, e, ..) in &records {
             let cause_id = e.round() as usize;
             if cause_id > 0 && !causes.contains(&cause_id) {
                 causes.push(cause_id);
@@ -1662,7 +1663,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             let mut dj = 0.0;
             let mut nj = 0.0;
             let mut dj_cause = vec![0.0; causes.len()];
-            for &(ti, ei, wi) in &records {
+            for &(ti, ei, wi, _) in &records {
                 if ti >= tj {
                     nj += wi;
                     if (ti - tj).abs() < 1e-9 && ei > 0.0 {
@@ -1758,9 +1759,8 @@ pub(crate) fn fit_leaf_model_unchecked(
                 let (any_missing, dim) = compute_leaf_design(cols, rows, &chosen);
                 let mut g = Gram::new(dim);
                 let mut row = vec![0.0; dim];
-                for (rec_idx, &r) in rows.iter().enumerate() {
+                for (&(.., r), &target) in records.iter().zip(&log_times) {
                     design_row(&mut row, cols, r, &chosen, any_missing);
-                    let target = log_times[rec_idx.min(log_times.len() - 1)];
                     g.add_row(&row, target, w[r]);
                 }
                 let lin = fit_linear(
@@ -1775,14 +1775,14 @@ pub(crate) fn fit_leaf_model_unchecked(
                 beta = lin.coef;
             }
             let mut res_sq = 0.0;
-            for (rec_idx, &r) in rows.iter().enumerate() {
+            for (&(.., r), &log_time) in records.iter().zip(&log_times) {
                 let mut pred = alpha;
                 for j in 0..p {
                     let c = chosen[j];
                     let v = cols[c][r].unwrap_or(0.0);
                     pred += beta[j] * v;
                 }
-                let diff = log_times[rec_idx.min(log_times.len() - 1)] - pred;
+                let diff = log_time - pred;
                 res_sq += w[r] * diff * diff;
             }
             let scale = if sum_w > 0.0 {
