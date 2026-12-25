@@ -27,7 +27,7 @@ This file records user-visible changes. [GitHub Releases](https://github.com/jka
 - **Breaking fix:** `AnomalyModel(kind="eif")` and `ExtendedIsolationTree` cut categorical codes as numbers, so scores followed the order in which levels were seen. They now raise `ValueError` for text or declared categorical columns: not currently implemented.
 - `AnomalyModel` (`hst`, `rct`, `active`, `pca`, `nmf`), `ClusterModel` (`cltree`, `hdbscan`, `urf`, and `pct` with neither `y` nor a numeric column), `ComponentModel`, `RuleModel`, `MarsRegressor`, `GamRegressor` and their core classes raise the same clear error. `ComponentModel.fit`, `RuleModel.fit`, `MarsRegressor.fit` and `GamRegressor.fit` accept `dtypes` for that check.
 - Printed and Graphviz trees show level names in categorical splits.
-- k-NN leaves that encode a categorical column keep every neighbour tied at the k-th distance, so row order no longer picks among them. Numeric-only k-NN leaves are unchanged.
+- **Fix:** k-NN leaves keep every neighbour tied at the k-th distance, so row order no longer picks among them. Before, numeric-only leaves changed with the row order when distances tied, as they do on integer columns. Predictions change where there are ties.
 - **Fix:** categorical splits order levels by total sample weight, not row count, so an integer weight now gives the same tree as repeating the row. Levels seen only on zero-weight rows no longer take part. Unweighted fits are unchanged.
 - **Fix:** the `target`, `m_estimate`, `count` and `woe` leaf encodings now use sample weights. Unweighted fits are unchanged.
 - **Fix:** `ModelTree.permutation_importance` and `feature_importance(method="permutation")` accept the rows that `predict` accepts, text columns included.

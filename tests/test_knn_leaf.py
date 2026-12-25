@@ -139,3 +139,18 @@ def test_knn_leaf_missing_data_gower():
     # First query near [1, 2], second near [3, 4]
     assert preds[0] < 15.0
     assert preds[1] > 15.0
+
+
+def test_knn_leaf_tied_neighbours_do_not_depend_on_row_order():
+    rng = np.random.default_rng(1)
+    X = rng.integers(0, 4, (200, 2)).astype(float)  # many equal distances
+    y = rng.normal(size=200)
+
+    def predict(order):
+        tree = ModelTree(max_depth=0, leaf="knn")
+        tree.fit(X[order].tolist(), y[order].tolist())
+        return np.array(tree.predict(X.tolist()))
+
+    base = predict(np.arange(200))
+    for _ in range(3):
+        np.testing.assert_allclose(predict(rng.permutation(200)), base, rtol=1e-10, atol=1e-12)

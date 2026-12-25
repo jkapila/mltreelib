@@ -2085,7 +2085,7 @@ pub(crate) fn fit_leaf_model_unchecked(
             control.knn_p,
             family,
             n_classes,
-            !control.raw_cols.is_empty(),
+            true, // keep every neighbour tied at the k-th distance: row order must not pick
         );
         let constant_reason = chosen.is_empty().then_some(ConstantReason::NoColumn);
         return LeafModel {
