@@ -135,3 +135,14 @@ def test_mars_leaf_does_not_depend_on_column_units(family):
     base = predict(1.0)
     for factors in (1e-5, 1e-2, 1e2, 1e6, np.array([1e-4, 1, 1e4, 1, 1])):
         np.testing.assert_allclose(predict(factors), base, rtol=1e-8, atol=1e-8)
+
+
+@pytest.mark.parametrize("levels", [2, 5])
+def test_mars_leaf_uses_a_column_with_few_distinct_values(levels):
+    rng = np.random.default_rng(3)
+    X = np.column_stack([rng.integers(0, levels, 400), rng.random(400)])
+    y = 5 * X[:, 0] + X[:, 1] + rng.normal(0, 0.1, 400)
+    tree = ModelTree(max_depth=0, leaf="mars")
+    tree.fit(X.tolist(), y.tolist())
+    # the noise has standard deviation 0.1; without the column the error is above 2
+    assert np.sqrt(np.mean((np.array(tree.predict(X.tolist())) - y) ** 2)) < 0.15

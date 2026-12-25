@@ -425,11 +425,23 @@ impl MarsRegressor {
                     col_vals.dedup();
 
                     let n_unique = col_vals.len();
-                    if n_unique <= endspan * 2 {
+                    if n_unique < 2 {
+                        continue;
+                    }
+                    let few = n_unique <= endspan * 2;
+                    if few && n_unique == 2 {
+                        // No value to put a knot on: a two-valued column enters linearly.
+                        let mut cand = parent.clone();
+                        cand.factors.push(HingeFactor::linear(j));
+                        let score = eval_pair_fast_mars_score(&cand, None, x, &residuals, weights);
+                        candidate_pool.push((cand, None, score));
                         continue;
                     }
 
-                    let knots: Vec<f64> = if self.params.quantile_knots && n_unique > 30 {
+                    let knots: Vec<f64> = if few {
+                        // Too few values to keep `endspan` of them off each end.
+                        col_vals[1..n_unique - 1].to_vec()
+                    } else if self.params.quantile_knots && n_unique > 30 {
                         let max_cand = 35;
                         let n_cand = max_cand.min(n_unique.saturating_sub(endspan * 2));
                         let mut cand = Vec::with_capacity(n_cand);
