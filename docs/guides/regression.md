@@ -802,7 +802,7 @@ Use `summary()` and `leaf_summary(i)` to inspect support and coefficients, and `
 
 ### Check predictions far from the leaf's data
 
-A linear leaf extrapolates. `predict` never clips the value. It emits one `LeafExtrapolationWarning` per call when a prediction is farther from the leaf's target mean than the leaf's target range. The warning names up to three worst rows and the column outside the leaf's training range. It applies to regression `response` and `adjusted` predictions. The linear tree of section 2 raises it on one test diamond:
+A linear leaf extrapolates. `predict` never clips the value. It emits one `LeafExtrapolationWarning` per call when a prediction is farther from the leaf's target mean than the leaf's target range. The warning names up to three worst rows and the column outside the leaf's training range. It applies to regression `response` and `adjusted` predictions. The linear tree of section 2 raises it on one test diamond, and the same message carries the data check described below:
 
 <!-- run -->
 ```python
@@ -821,10 +821,35 @@ print(caught[0].message)
 1 of 2000 predictions are far from their leaf's training targets (distance from the target mean is more than the target range).
   row 1076, leaf 10: prediction -7618.64; 472 leaf rows with targets 3148 to 15152.
     Column 'y' = 0; the leaf saw 6.08 to 7.18, all training data 3.68 to 9.94. The part past the leaf's range contributes -17914.1.
+4 of 2000 rows have a value that does not fit its leaf (more than 10 scales from the leaf's median).
+  row 1683, leaf 8: 'z' = 0; 8 in 10 leaf rows have 3.89 to 4.16 (1 more in this row).
+  row 1076, leaf 10: 'z' = 0; 8 in 10 leaf rows have 3.94 to 4.29 (2 more in this row).
+  row 1306, leaf 15: 'z' = 0; 8 in 10 leaf rows have 4.88 to 5.45.
+1 of 2000 rows have a level their leaf never saw, for example row 304: 'clarity' = 'IF'.
 Predictions are unchanged; check these rows.
 ```
 
-That row records `z = 0`, which no diamond has. Check the record before you use its price. Silence the warning with `warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)`. A warning does not prove that a prediction is wrong, and a quiet call does not prove that it is right. Snapshots saved by older versions warn without naming a column.
+That row records `z = 0`, which no diamond has. Check the record before you use its price. Silence the warning with `warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)`. `category=LeafDataWarning` also silences the data check reports, and `data_check="off"` turns that check off. A warning does not prove that a prediction is wrong, and a quiet call does not prove that it is right. Snapshots saved by older versions warn without naming a column.
+
+### Find the rows that do not fit their leaf
+
+The same call also checks the input values against what each leaf saw in training, and `fit` does the same for the training rows. `data_checks(x)` lists the records:
+
+<!-- run -->
+```python
+records = trees["linear"].data_checks(test)["rows"]
+print(len({r["row"] for r in records}), "test rows to check")
+worst = max((r for r in records if r["kind"] == "far"), key=lambda r: r["score"])
+print({k: worst[k] for k in ("row", "column", "value", "low", "high")})
+```
+
+<!-- output -->
+```text
+5 test rows to check
+{'row': 1683, 'column': 'z', 'value': 0.0, 'low': 3.89, 'high': 4.16}
+```
+
+`low` and `high` hold 8 in 10 of the leaf's rows. A record is a reason to check the source, not proof of an error. The [model reference](../reference/model.md#leaf-data-checks) gives the rule, the `data_check` and `input_limit` settings and what the check misses.
 
 **Next:** repeat the comparison on synthetic data with raw category labels and 15% missing numeric inputs, because the real training columns used so far had no missing values.
 

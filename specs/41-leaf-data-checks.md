@@ -1,6 +1,6 @@
 # Spec 41: Leaf Data Checks
 
-Status: Proposed
+Status: Built (awaiting review)
 
 Scope boundary: this spec owns how a fitted tree reports input values that do not belong in their leaf, at fit and at prediction, and the user's choice to allow or refuse them. It extends the leaf extrapolation warning, which looks at the prediction. It starts after contrast coding lands. It does not repair data.
 
@@ -30,7 +30,33 @@ The minimum and maximum fail because bad training rows stretch them: once a leaf
 
 The same rule at fit, with 10 interquartile ranges, found the bad rows 84 of 84 times and all 23 distinct rows. It flagged about 16 other training rows per split. Several of those look like real errors that the hand-written definition missed: rows 3975, 20816 and 45979 have a height equal to their weight (1.41, 1.53 and 1.07), and rows 48037, 5337 and 23784 record a depth of 43 or 44 where their own sizes give 63 to 66.
 
-The threshold was chosen on this dataset. It is not yet tested on others.
+The threshold was chosen on this dataset. The chosen rule below was then measured on others.
+
+## Chosen rule
+
+A value is reported when `|value - leaf median| / scale > 10`, with `scale = max(IQR, (q90 - q10) / 2, training IQR / 10)`. A leaf whose IQR is 0 uses the nearest ancestor's IQR, then the training standard deviation. Only columns on the leaf's path or line are scored. Quantiles are linear (numpy type 7), unweighted over rows with positive weight. A forest reports a cell when at least half of the members using its column do.
+
+The column check at fit uses the whole column (median and IQR, standard deviation if the IQR is 0). It reports one value repeated among the far ones (at least 20 rows and 0.1%), otherwise a far share of at least 5%.
+
+Reproduce with `benchmarks/suites/leaf_data_checks.py` (rules), `--patterns` (column check) and `--built` (the shipped check). Held-out rows, linear trees of depth 6, 5 splits:
+
+| Data | Rows flagged per 10,000 | Interquartile rule above |
+|---|---:|---:|
+| diamonds (31 of 31 bad rows found) | 6 | |
+| miami_housing | 23 | 95 |
+| GiveMeSomeCredit | 132 | 1,982 |
+| taiwanese_bankruptcy_prediction | 2,866 | 5,388 |
+
+Held back from the design: heloc 43, physiochemical_protein 26, credit_card_clients_default 797, superconductivity 259.
+
+**Against the rule.**
+
+- It is quiet about bad values that are common. The floors that stop false alarms also hide the GiveMeSomeCredit codes 96 and 98, long-tailed money ratios and many planted zeros. The column check covers the codes, but not zeros planted in 10% of Miami's two area columns, which are within 10 interquartile ranges.
+- `error` can refuse many honest rows: 29% on the Taiwanese data.
+- On Food_Delivery_Time a deep tree isolates the zero coordinates, so they look normal in their leaf (674 of 6,202 found at depth 6, 5,562 at depth 3). The column check reports them.
+- The column check uses the whole column because leaf scales found only 29 of 264 GiveMeSomeCredit codes at depth 6.
+- A level missing from a leaf is common with many levels: 13% of Food_Delivery_Time test rows (rider ids) and 5% of churn rows.
+- A forest rule of "any member" flagged 3 to 8 times as many rows on GiveMeSomeCredit and Food_Delivery_Time as "half of the members", and found no more of the bad diamonds.
 
 ## User Stories
 
@@ -51,7 +77,8 @@ The threshold was chosen on this dataset. It is not yet tested on others.
 - **Leaf statistics:** median and quartiles for each numeric column, computed from the leaf's training rows and saved with the model. Older snapshots skip the check and say so.
 - **Only columns that can affect the result by default:** those the leaf model or its path uses. A listing of all columns is available on request.
 - **One warning per call,** naming the worst few rows and the total. The complete list is a method result with one record per row and column.
-- **Zero spread.** When a leaf's quartiles are equal, the interquartile range gives no scale. The rule for that case is open; it must be neither silent nor noisy.
+- **Zero spread.** See the chosen rule: ancestor IQR, then standard deviation; a column that never varied is not scored.
+- **Unseen levels** are reported and never refused. How they are predicted is unchanged.
 - **No repair.** The check never fills, drops or recodes a value.
 - The existing prediction warning stays or merges into this one, so that a user sees one message, not two.
 

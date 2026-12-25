@@ -96,6 +96,27 @@ core_defaults()
 
 Defaults of the Rust core parameter struct (for parity checks with the constructor).
 
+### ModelTree.data_checks
+
+```python
+data_checks(self, /, x=None, *, all_columns=False)
+```
+
+Values that do not fit their leaf.
+
+Args:
+    x: rows to check (training or new rows); None lists the columns only.
+    all_columns: also check columns the leaf's line and path do not read.
+
+Returns: a dict. "rows" has one dict per cell of `x`: `row`, `column`,
+`kind` ("far" or "unseen_level"), `value`, the leaf's `median`, `low` and
+`high` (10% and 90% quantiles), `score` (distance from the median in
+scales) and `leaf`. "columns" lists the training columns with a repeated,
+or a large share of, far values: `column`, `value` (None for a share),
+`rows`, `of`, `low`, `high`.
+
+Raises: ValueError for a model saved by a version without the check.
+
 ### ModelTree.explain_knn
 
 ```python
@@ -271,7 +292,7 @@ when the column is shuffled across rows.
 ### ModelTree.predict
 
 ```python
-predict(self, /, x, kind='response', times=None, neighbors=None, cause=None, *, coverage=None, alpha=None, threshold=0.5, on_missing_columns='warn')
+predict(self, /, x, kind='response', times=None, neighbors=None, cause=None, *, coverage=None, alpha=None, threshold=0.5, on_missing_columns='warn', data_check=None)
 ```
 
 Predict with flexible output kinds:
@@ -567,6 +588,15 @@ config(self)
 
 Effective forest and member options.
 
+### ModelForest.data_checks
+
+```python
+data_checks(self, x=None, *, all_columns=False)
+```
+
+Values of ``x`` that do not fit their leaf, and the training columns
+to look at; see ``ModelTree.data_checks``.
+
 ### ModelForest.feature_importances
 
 ```python
@@ -621,10 +651,12 @@ Out-of-bag score: ``rmse``/``r2`` or ``log_loss``/``accuracy``, and ``rows``.
 ### ModelForest.predict
 
 ```python
-predict(self, x)
+predict(self, x, *, data_check=None)
 ```
 
 Mean member prediction, or the voted class labels.
+
+``data_check`` overrides the model's setting for this call.
 
 ### ModelForest.predict_proba
 
@@ -749,6 +781,27 @@ core_defaults(self, *args, **kwargs)
 ```
 
 Defaults of the Rust core parameter struct (for parity checks with the constructor).
+
+### ModelStump.data_checks
+
+```python
+data_checks(self, *args, **kwargs)
+```
+
+Values that do not fit their leaf.
+
+Args:
+    x: rows to check (training or new rows); None lists the columns only.
+    all_columns: also check columns the leaf's line and path do not read.
+
+Returns: a dict. "rows" has one dict per cell of `x`: `row`, `column`,
+`kind` ("far" or "unseen_level"), `value`, the leaf's `median`, `low` and
+`high` (10% and 90% quantiles), `score` (distance from the median in
+scales) and `leaf`. "columns" lists the training columns with a repeated,
+or a large share of, far values: `column`, `value` (None for a share),
+`rows`, `of`, `low`, `high`.
+
+Raises: ValueError for a model saved by a version without the check.
 
 ### ModelStump.explain_knn
 
