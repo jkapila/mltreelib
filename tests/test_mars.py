@@ -1,5 +1,6 @@
 import numpy as np
-from mltreelib import MarsRegressor
+import pytest
+from mltreelib import MarsRegressor, ModelTree
 
 
 def test_mars_regressor_1d_hinge():
@@ -111,3 +112,26 @@ def test_model_tree_with_mars_leaf():
     r2 = 1.0 - (rmse**2 * len(y)) / ss_tot
     assert rmse < 5.0
     assert r2 > 0.85
+
+
+@pytest.mark.parametrize("family", ["gaussian", "binomial", "poisson"])
+def test_mars_leaf_does_not_depend_on_column_units(family):
+    rng = np.random.default_rng(7)
+    X = rng.random((600, 5))
+    eta = 2 * np.sin(np.pi * X[:, 0] * X[:, 1]) + 4 * (X[:, 2] - 0.5) ** 2 + X[:, 3] - 2
+    if family == "binomial":
+        y = (rng.random(600) < 1 / (1 + np.exp(-3 * eta))).astype(float)
+    elif family == "poisson":
+        y = rng.poisson(np.exp(eta)).astype(float)
+    else:
+        y = eta + rng.normal(0, 0.1, 600)
+
+    def predict(factors):
+        Z = (X * factors).tolist()
+        tree = ModelTree(max_depth=0, leaf="mars", family=family, mars_degree=2)
+        tree.fit(Z[:400], y[:400].tolist())
+        return np.array(tree.predict(Z[400:]))
+
+    base = predict(1.0)
+    for factors in (1e-5, 1e-2, 1e2, 1e6, np.array([1e-4, 1, 1e4, 1, 1])):
+        np.testing.assert_allclose(predict(factors), base, rtol=1e-8, atol=1e-8)
