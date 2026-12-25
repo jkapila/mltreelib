@@ -226,7 +226,9 @@ impl PyModelForest {
     fn predict(&mut self, py: Python<'_>, x: Bound<'_, PyAny>, data_check: Option<&str>) -> PyResult<Py<PyAny>> {
         let x = self.rows(py, x)?;
         let mode = datacheck::mode_of(data_check, &self.forest()?.members[0].params)?;
-        if self.forest()?.is_classification() {
+        let tree = &self.forest()?.members[0];
+        // 0/1 targets without labels return numbers, and that path reports below.
+        if tree.class_values.is_some() || tree.class_labels.is_some() {
             self.check_call(py, &x, mode)?;
         } else {
             let forest = self.inner.as_ref().expect("checked above");

@@ -267,3 +267,15 @@ def test_retrain_with_reordered_columns_names_the_right_column():
     model.retrain([[b, a] for a, b in x], y, col_names=["large", "small"])
     (record,) = model.data_checks([[1500.0, 500.0]])["rows"]
     assert record["column"] == "small"
+
+
+@pytest.mark.parametrize("labels", [(0, 1), ("no", "yes")])
+def test_two_class_forest_gives_one_message(labels):
+    x = [[float(i % 10), float(i % 7)] for i in range(200)]
+    y = [labels[int(row[0] + row[1] > 7)] for row in x]
+    forest = ModelForest(n_estimators=3, max_depth=2, leaf_family="binomial", random_state=1).fit(x, y)
+    for call in (forest.predict, forest.predict_proba):
+        with warnings.catch_warnings(record=True) as seen:
+            warnings.simplefilter("always")
+            call([[900.0, 1.0]])
+        assert len(seen) == 1, [str(w.message) for w in seen]

@@ -1,6 +1,6 @@
 # Spec 41: Leaf Data Checks
 
-Status: Built (awaiting review)
+Status: Built, reviewed 2026-12-25
 
 Scope boundary: this spec owns how a fitted tree reports input values that do not belong in their leaf, at fit and at prediction, and the user's choice to allow or refuse them. It extends the leaf extrapolation warning, which looks at the prediction. It starts after contrast coding lands. It does not repair data.
 
