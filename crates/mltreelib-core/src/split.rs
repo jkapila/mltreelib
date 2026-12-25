@@ -272,6 +272,13 @@ pub(crate) fn histogram_codes(
         cols.iter().enumerate().map(build).collect()
     }
 }
+/// Stable-move the levels with at least `floor` rows to the front and return
+/// their count. Only they can be on the left side of a split.
+fn eligible_first<T>(levels: &mut [T], floor: usize, rows: impl Fn(&T) -> usize) -> usize {
+    levels.sort_by_key(|l| rows(l) < floor);
+    levels.iter().filter(|l| rows(l) >= floor).count()
+}
+
 /// Column-independent parent statistics for one node's scan — valid
 /// under the `all` leaf-column policy, where the design class does not
 /// depend on which column is being scanned.
@@ -1077,6 +1084,18 @@ impl<'a> Grower<'a> {
         floor.max(share)
     }
 
+    /// Weighted target mean of every row in the node, missing level or not.
+    fn node_target_mean(&self, rows: &[usize]) -> f64 {
+        let (sw, swy) = rows.iter().fold((0.0, 0.0), |(sw, swy), &r| (sw + self.w[r], swy + self.w[r] * self.y[r]));
+        if sw > 0.0 { swy / sw } else { 0.0 }
+    }
+
+    /// `cat_order="target_mean"` sort key: the level mean pulled to the node mean.
+    fn level_score(&self, sw: f64, swy: f64, node_mean: f64) -> f64 {
+        let m = self.params.cat_smooth;
+        if sw + m <= 0.0 { 0.0 } else { (swy + m * node_mean) / (sw + m) }
+    }
+
     /// Categorical scan — binary level partitions per `cat_order` /
     /// `cat_search`. Levels are distinct non-missing values; missing rows
     /// are scored in both directions. Monotone constraints are ignored
@@ -1162,7 +1181,8 @@ impl<'a> Grower<'a> {
                     });
                 }
                 CatOrder::TargetMean => {
-                    let wmean = |sw: f64, swy: f64| if sw <= 0.0 { 0.0 } else { swy / sw };
+                    let mu = self.node_target_mean(rows);
+                    let wmean = |sw: f64, swy: f64| self.level_score(sw, swy, mu);
                     scratch.level_moments.sort_by(|a, b| {
                         wmean(b.2, b.3)
                             .partial_cmp(&wmean(a.2, a.3))
@@ -1182,6 +1202,7 @@ impl<'a> Grower<'a> {
                     });
                 }
             }
+            let ke = eligible_first(&mut scratch.level_moments, self.params.level_floor(), |l| l.1);
             st.group_ns += t0.elapsed().as_nanos() as u64;
             let t1 = Instant::now();
 
@@ -1329,7 +1350,7 @@ impl<'a> Grower<'a> {
                     let (mut ln, mut lsw, mut lswy, mut lswy2, mut lsw_prot) = (0usize, 0.0, 0.0, 0.0, 0.0);
                     let (mut ls1_y1, mut ls0_y1, mut ls1_y0, mut ls0_y0) = (0.0, 0.0, 0.0, 0.0);
                     let mut left_indices = Vec::with_capacity(k);
-                    for i in 1..k {
+                    for i in 1..=ke.min(k - 1) {
                         let (_, cn, csw, cswy, cswy2, csw_prot, cs1_y1, cs0_y1, cs1_y0, cs0_y0) = scratch.level_moments[i - 1];
                         ln += cn;
                         lsw += csw;
@@ -1345,7 +1366,7 @@ impl<'a> Grower<'a> {
                     }
                 }
                 CatSearch::SingleVsRest => {
-                    for i in 0..k {
+                    for i in 0..ke {
                         let (_, ln, lsw, lswy, lswy2, lsw_prot, s1_y1, s0_y1, s1_y0, s0_y0) = scratch.level_moments[i];
                         let hit = eval_split(&[i], ln, lsw, lswy, lswy2, lsw_prot, s1_y1, s0_y1, s1_y0, s0_y0, &mut best);
                         if hit {
@@ -1357,7 +1378,7 @@ impl<'a> Grower<'a> {
                     let (mut ln, mut lsw, mut lswy, mut lswy2, mut lsw_prot) = (0usize, 0.0, 0.0, 0.0, 0.0);
                     let (mut ls1_y1, mut ls0_y1, mut ls1_y0, mut ls0_y0) = (0.0, 0.0, 0.0, 0.0);
                     let mut left_indices = Vec::with_capacity(k);
-                    for i in 1..k {
+                    for i in 1..=ke.min(k - 1) {
                         let (_, cn, csw, cswy, cswy2, csw_prot, cs1_y1, cs0_y1, cs1_y0, cs0_y0) = scratch.level_moments[i - 1];
                         ln += cn;
                         lsw += csw;
@@ -1371,7 +1392,7 @@ impl<'a> Grower<'a> {
                         left_indices.push(i - 1);
                         eval_split(&left_indices, ln, lsw, lswy, lswy2, lsw_prot, ls1_y1, ls0_y1, ls1_y0, ls0_y0, &mut best);
                     }
-                    for i in 0..k {
+                    for i in 0..ke {
                         let (_, ln, lsw, lswy, lswy2, lsw_prot, s1_y1, s0_y1, s1_y0, s0_y0) = scratch.level_moments[i];
                         eval_split(&[i], ln, lsw, lswy, lswy2, lsw_prot, s1_y1, s0_y1, s1_y0, s0_y0, &mut best);
                     }
@@ -1442,7 +1463,8 @@ impl<'a> Grower<'a> {
                     });
                 }
                 CatOrder::TargetMean => {
-                    let wmean = |sw: f64, swy: f64| if sw <= 0.0 { 0.0 } else { swy / sw };
+                    let mu = self.node_target_mean(rows);
+                    let wmean = |sw: f64, swy: f64| self.level_score(sw, swy, mu);
                     levels.sort_by(|a, b| {
                         wmean(b.2, b.3)
                             .partial_cmp(&wmean(a.2, a.3))
@@ -1461,6 +1483,7 @@ impl<'a> Grower<'a> {
                 }
             }
 
+            let ke = eligible_first(&mut levels, self.params.level_floor(), |l| l.1);
             st.group_ns += t0.elapsed().as_nanos() as u64;
             let t1 = Instant::now();
             let k = levels.len();
@@ -1544,7 +1567,7 @@ impl<'a> Grower<'a> {
                 let mut left_counts = vec![0.0; nc];
                 let mut ln = 0;
                 let mut lsw = 0.0;
-                for (i, (_, count, weight, _, histogram)) in levels[..k - 1].iter().enumerate() {
+                for (i, (_, count, weight, _, histogram)) in levels[..ke.min(k - 1)].iter().enumerate() {
                     ln += count;
                     lsw += weight;
                     for (total, mass) in left_counts.iter_mut().zip(histogram) {
@@ -1557,7 +1580,7 @@ impl<'a> Grower<'a> {
                 self.params.cat_search,
                 CatSearch::SingleVsRest | CatSearch::Both
             ) {
-                for (i, (_, count, weight, _, histogram)) in levels.iter().enumerate() {
+                for (i, (_, count, weight, _, histogram)) in levels[..ke].iter().enumerate() {
                     evaluate(i..i + 1, *count, *weight, histogram);
                 }
             }
@@ -1615,13 +1638,10 @@ impl<'a> Grower<'a> {
                 });
             }
             CatOrder::TargetMean => {
+                let mu = self.node_target_mean(rows);
                 let wmean = |p: &[(f64, f64)]| {
                     let sw: f64 = p.iter().map(|&(_, w)| w).sum();
-                    if sw <= 0.0 {
-                        0.0
-                    } else {
-                        p.iter().map(|&(y, w)| w * y).sum::<f64>() / sw
-                    }
+                    self.level_score(sw, p.iter().map(|&(y, w)| w * y).sum(), mu)
                 };
                 levels.sort_by(|a, b| {
                     wmean(&b.1)
@@ -1645,6 +1665,7 @@ impl<'a> Grower<'a> {
                 });
             }
         }
+        let ke = eligible_first(&mut levels, self.params.level_floor(), |l| l.1.len());
         st.group_ns += t0.elapsed().as_nanos() as u64;
         let t1 = Instant::now();
 
@@ -1653,20 +1674,20 @@ impl<'a> Grower<'a> {
         let mut candidates: Vec<Vec<usize>> = Vec::new();
         match self.params.cat_search {
             CatSearch::Cumulative => {
-                for i in 1..k {
+                for i in 1..=ke.min(k - 1) {
                     candidates.push((0..i).collect());
                 }
             }
             CatSearch::SingleVsRest => {
-                for i in 0..k {
+                for i in 0..ke {
                     candidates.push(vec![i]);
                 }
             }
             CatSearch::Both => {
-                for i in 1..k {
+                for i in 1..=ke.min(k - 1) {
                     candidates.push((0..i).collect());
                 }
-                for i in 0..k {
+                for i in 0..ke {
                     candidates.push(vec![i]);
                 }
             }
@@ -2559,6 +2580,7 @@ impl<'a> Grower<'a> {
                 .then(a.0.total_cmp(&b.0))
         });
 
+        let ke = eligible_first(&mut scratch.level_causal, self.params.level_floor(), |l| l.1.n_t + l.1.n_c);
         st.group_ns += t0.elapsed().as_nanos() as u64;
         let t1 = Instant::now();
 
@@ -2603,13 +2625,13 @@ impl<'a> Grower<'a> {
         };
 
         if matches!(self.params.cat_search, CatSearch::Cumulative | CatSearch::Both) {
-            for i in 1..k {
+            for i in 1..=ke.min(k - 1) {
                 let left_idx: Vec<usize> = (0..i).collect();
                 eval_split(&left_idx, &mut best);
             }
         }
         if matches!(self.params.cat_search, CatSearch::SingleVsRest | CatSearch::Both) {
-            for i in 0..k {
+            for i in 0..ke {
                 eval_split(&[i], &mut best);
             }
         }
@@ -3130,6 +3152,7 @@ impl<'a> Grower<'a> {
             mean_b.partial_cmp(&mean_a).unwrap_or(std::cmp::Ordering::Equal).then(a.0.total_cmp(&b.0))
         });
 
+        let ke = eligible_first(&mut scratch.level_survival, self.params.level_floor(), |l| l.1);
         st.group_ns += t0.elapsed().as_nanos() as u64;
         let t1 = Instant::now();
 
@@ -3192,15 +3215,9 @@ impl<'a> Grower<'a> {
             }
         };
 
-        if k <= 12 {
-            for i in 1..k {
-                eval_split(&(0..i).collect::<Vec<_>>(), &mut best);
-            }
-        } else {
-            let max_subsets = 32.min(k);
-            for i in 1..max_subsets {
-                eval_split(&(0..i).collect::<Vec<_>>(), &mut best);
-            }
+        let top = if k <= 12 { k } else { 32 };
+        for i in 1..top.min(ke + 1) {
+            eval_split(&(0..i).collect::<Vec<_>>(), &mut best);
         }
 
         st.scan_ns += t1.elapsed().as_nanos() as u64;
@@ -3546,9 +3563,10 @@ impl<'a> Grower<'a> {
         }
         if categorical {
             let weight = |rs: &[usize]| rs.iter().map(|&r| self.w[r]).sum::<f64>();
+            let mu = self.node_target_mean(rows);
             let target_mean = |rs: &[usize]| {
                 let sw: f64 = rs.iter().map(|&r| self.w[r]).sum();
-                rs.iter().map(|&r| self.w[r] * self.y[r]).sum::<f64>() / sw
+                self.level_score(sw, rs.iter().map(|&r| self.w[r] * self.y[r]).sum(), mu)
             };
             match &self.params.cat_order {
                 CatOrder::FrequencyDesc => groups.sort_by(|a, b| {
@@ -3565,6 +3583,11 @@ impl<'a> Grower<'a> {
                 }),
             }
         }
+        let ke = if categorical {
+            eligible_first(&mut groups, self.params.level_floor(), |g| g.1.len())
+        } else {
+            groups.len()
+        };
         let missing: Vec<usize> = rows.iter().copied()
             .filter(|&r| self.cols[j][r].is_none()).collect();
         let m = self.min_child(rows.len());
@@ -3596,8 +3619,8 @@ impl<'a> Grower<'a> {
         let k = groups.len();
         let cumulative = !categorical || !matches!(self.params.cat_search, CatSearch::SingleVsRest);
         let singles = categorical && !matches!(self.params.cat_search, CatSearch::Cumulative);
-        let n_cumulative = if cumulative { k - 1 } else { 0 };
-        for ci in 0..n_cumulative + if singles { k } else { 0 } {
+        let n_cumulative = if cumulative { ke.min(k - 1) } else { 0 };
+        for ci in 0..n_cumulative + if singles { ke } else { 0 } {
             let single = ci >= n_cumulative;
             let cut = if single { ci - n_cumulative } else { ci };
             let in_left = |gi: usize| if single { gi == cut } else { gi <= cut };

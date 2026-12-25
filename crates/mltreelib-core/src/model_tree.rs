@@ -246,6 +246,14 @@ pub struct ModelTreeParams {
     pub cat_order: CatOrder,
     /// Which candidate partitions categorical columns contribute.
     pub cat_search: CatSearch,
+    /// Rows a level needs in the node to be eligible for the left side; the
+    /// others go right. `None` = 10 under `CatOrder::TargetMean`, else off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_level_rows: Option<usize>,
+    /// `CatOrder::TargetMean` orders levels by `(sum_y + m * node_mean) / (n + m)`.
+    /// Absent in older snapshots, which did not smooth.
+    #[serde(default, with = "crate::persistence::float")]
+    pub cat_smooth: f64,
     /// Keep each leaf's t-digest (see `ModelTree::quantile` — any tau
     /// post-fit). `false` drops the digest after fit (leaner leaves);
     /// quantile queries then return NaN.
@@ -517,6 +525,89 @@ pub enum PurityMetric {
     Cv,
 }
 
+impl ModelTreeParams {
+    /// Resolved `min_level_rows`.
+    pub(crate) fn level_floor(&self) -> usize {
+        let auto = if self.cat_order == CatOrder::TargetMean { 10 } else { 0 };
+        self.min_level_rows.unwrap_or(auto)
+    }
+
+    /// Refuse the category settings where a splitter or target cannot honour them.
+    fn check_categories(&self, y: &[f64]) -> Result<(), String> {
+        if !(self.cat_smooth >= 0.0 && self.cat_smooth.is_finite()) {
+            return Err("cat_smooth must be a finite number >= 0".to_string());
+        }
+        if !self.dtypes.contains(&ColType::Categorical) {
+            return Ok(());
+        }
+        // These splitters partition levels with their own rule.
+        let own = if self.split_test == SplitTest::Mob || matches!(self.gain, GainFn::Mob) {
+            Some("split_test='mob'")
+        } else if self.split_test == SplitTest::Ctree || matches!(self.gain, GainFn::Ctree) {
+            Some("split_test='ctree'")
+        } else if self.target_vectors.is_some()
+            && matches!(self.gain, GainFn::Wasserstein2 | GainFn::EnergyDistance | GainFn::Mmd { .. })
+        {
+            Some("vector-target split gains")
+        } else {
+            None
+        };
+        if let Some(own) = own.filter(|_| self.min_level_rows.is_some_and(|m| m > 0)) {
+            return Err(format!("min_level_rows is not currently implemented for {own}"));
+        }
+        if self.cat_order != CatOrder::TargetMean {
+            return Ok(());
+        }
+        let survival = matches!(self.leaf_family, LeafFamily::Survival | LeafFamily::Aft | LeafFamily::Cure)
+            || self.events.is_some()
+            || matches!(
+                self.gain,
+                GainFn::Martingale
+                    | GainFn::LogRank
+                    | GainFn::LogRankWeighted { .. }
+                    | GainFn::GrayTest { .. }
+                    | GainFn::SurvivalBrier
+                    | GainFn::PseudoValue
+                    | GainFn::Rmst
+                    | GainFn::AftDeviance
+            );
+        // Class codes of an ordinal leaf are ordered, so their mean is too.
+        let nominal = match self.leaf {
+            LeafKind::Classifier(k) => !k.is_ordinal(),
+            _ => {
+                self.task == ModelTask::Classification
+                    || self.leaf_family == LeafFamily::Softmax
+                    || matches!(self.leaf, LeafKind::Prob | LeafKind::Odds | LeafKind::LogOdds)
+                    || matches!(self.gain, GainFn::Hellinger)
+                    || crate::split::uses_class_histogram(&self.gain)
+            }
+        };
+        let mut classes: Vec<u64> = Vec::new();
+        if nominal {
+            for v in y {
+                if !classes.contains(&v.to_bits()) {
+                    classes.push(v.to_bits());
+                    if classes.len() > 2 {
+                        break;
+                    }
+                }
+            }
+        }
+        let kind = if matches!(self.gain, GainFn::Causal) {
+            "causal targets"
+        } else if survival {
+            "survival targets"
+        } else if self.target_vectors.is_some() {
+            "vector targets"
+        } else if classes.len() > 2 {
+            "more than two classes"
+        } else {
+            return Ok(());
+        };
+        Err(format!("cat_order='target_mean' is not currently implemented for {kind}"))
+    }
+}
+
 impl Default for ModelTreeParams {
     fn default() -> Self {
         Self {
@@ -548,6 +639,8 @@ impl Default for ModelTreeParams {
             split_precision: Some(0.001),
             cat_order: CatOrder::FrequencyDesc,
             cat_search: CatSearch::Cumulative,
+            min_level_rows: None,
+            cat_smooth: 10.0,
             leaf_digest: true,
             verbose: 0,
             alpha: 0.0,
@@ -749,6 +842,9 @@ pub struct ModelTree {
     pub col_names: Vec<String>,
     /// Optional string-to-code vocabulary attached by the language bindings.
     pub category_levels: Vec<Option<std::collections::BTreeMap<String, f64>>>,
+    /// Categorical columns fitted on booleans, so 0 and 1 print as False and True.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bool_columns: Vec<usize>,
     /// Optional sorted string class labels when fitted on string targets.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub class_labels: Option<Vec<String>>,
@@ -1077,6 +1173,7 @@ impl ModelTree {
         if yv.is_empty() {
             return Err("no rows with an observed target and positive weight".to_string());
         }
+        params.check_categories(&yv)?;
         if kept_rows.len() < n_all {
             if let Some(ref tr) = params.treatments {
                 params.treatments = Some(
@@ -1426,6 +1523,7 @@ impl ModelTree {
         let mut tree = Self {
             col_names,
             category_levels: Vec::new(),
+            bool_columns: Vec::new(),
             class_labels: None,
             class_values: None,
             params,
@@ -2971,6 +3069,7 @@ impl ModelTree {
                     RuleCondition {
                         col: sp.col,
                         col_name: col_name.clone(),
+                        labels: Some(set.iter().map(|&v| self.level_label(sp.col, v)).collect()),
                         op: ConditionOp::InSet(set),
                         threshold: 0.0,
                         grid: None,
@@ -2982,6 +3081,7 @@ impl ModelTree {
                         op: ConditionOp::LessOrEqual,
                         threshold: sp.threshold,
                         grid,
+                        labels: None,
                     }
                 };
 
@@ -2990,6 +3090,7 @@ impl ModelTree {
                     RuleCondition {
                         col: sp.col,
                         col_name,
+                        labels: Some(set.iter().map(|&v| self.level_label(sp.col, v)).collect()),
                         op: ConditionOp::NotInSet(set),
                         threshold: 0.0,
                         grid: None,
@@ -3001,6 +3102,7 @@ impl ModelTree {
                         op: ConditionOp::GreaterThan,
                         threshold: sp.threshold,
                         grid,
+                        labels: None,
                     }
                 };
 
@@ -4087,6 +4189,12 @@ impl ModelTree {
         cfg.insert("maxsurrogate".to_string(), self.params.maxsurrogate.to_string());
         cfg.insert("cat_order".to_string(), format!("{:?}", self.params.cat_order));
         cfg.insert("cat_search".to_string(), format!("{:?}", self.params.cat_search));
+        if self.params.level_floor() > 0 {
+            cfg.insert("min_level_rows".to_string(), self.params.level_floor().to_string());
+        }
+        if self.params.cat_order == CatOrder::TargetMean {
+            cfg.insert("cat_smooth".to_string(), self.params.cat_smooth.to_string());
+        }
         cfg.insert("extratrees".to_string(), format!("{}", self.params.extratrees));
         cfg.insert("ebm_fast".to_string(), format!("{}", self.params.ebm_fast));
         if let Some(cs) = self.params.col_sample {

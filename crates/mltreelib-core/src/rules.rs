@@ -42,6 +42,8 @@ pub struct RuleCondition {
     pub threshold: f64,
     /// Split-precision grid the tree compares on (`None` = raw values).
     pub grid: Option<f64>,
+    /// Printed level names of a set condition; matching uses the codes in `op`.
+    pub labels: Option<Vec<String>>,
 }
 
 impl RuleCondition {
@@ -53,6 +55,13 @@ impl RuleCondition {
                 (v * q).round() / q
             }
             _ => v,
+        }
+    }
+
+    fn level_list(&self, vals: &[f64]) -> String {
+        match &self.labels {
+            Some(labels) => labels.join(", "),
+            None => vals.iter().map(f64::to_string).collect::<Vec<_>>().join(", "),
         }
     }
 
@@ -75,8 +84,8 @@ impl fmt::Display for RuleCondition {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.op {
             ConditionOp::IsMissing => write!(f, "{} is missing", self.col_name),
-            ConditionOp::InSet(vals) => write!(f, "{} in {:?}", self.col_name, vals),
-            ConditionOp::NotInSet(vals) => write!(f, "{} not in {:?}", self.col_name, vals),
+            ConditionOp::InSet(vals) => write!(f, "{} in [{}]", self.col_name, self.level_list(vals)),
+            ConditionOp::NotInSet(vals) => write!(f, "{} not in [{}]", self.col_name, self.level_list(vals)),
             ConditionOp::LessOrEqual => write!(f, "{} <= {:.4}", self.col_name, self.threshold),
             ConditionOp::GreaterThan => write!(f, "{} > {:.4}", self.col_name, self.threshold),
         }
@@ -220,6 +229,7 @@ impl Rule {
                     op: ConditionOp::GreaterThan,
                     threshold: gt,
                     grid,
+                    labels: None,
                 });
             }
             if let Some(le) = min_le {
@@ -229,6 +239,7 @@ impl Rule {
                     op: ConditionOp::LessOrEqual,
                     threshold: le,
                     grid,
+                    labels: None,
                 });
             }
             simplified.extend(other_conds);

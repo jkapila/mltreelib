@@ -118,16 +118,41 @@ impl ModelTree {
 impl ModelTree {
     /// The levels of categorical split `ci`, by name when the column has names.
     fn level_set(&self, col: usize, ci: usize) -> String {
-        let levels = self.category_levels.get(col).and_then(Option::as_ref);
         self.cat_parts[ci]
             .iter()
-            .map(|v| {
-                levels
-                    .and_then(|l| l.iter().find(|(_, code)| *code == v))
-                    .map_or_else(|| fmt_cut(*v), |(name, _)| name.clone())
-            })
+            .map(|&v| self.level_label(col, v))
             .collect::<Vec<_>>()
             .join(",")
+    }
+
+    /// Level codes of categorical split `ci` (the levels that go left).
+    pub fn split_levels(&self, ci: usize) -> &[f64] {
+        &self.cat_parts[ci]
+    }
+
+    /// The fitted name of level `code` in column `col`, if it was text.
+    pub fn level_name(&self, col: usize, code: f64) -> Option<&str> {
+        let levels = self.category_levels.get(col)?.as_ref()?;
+        levels.iter().find(|(_, &c)| c == code).map(|(name, _)| name.as_str())
+    }
+
+    /// A level as printed. A name that would be ambiguous inside a list of
+    /// levels is quoted and escaped.
+    pub(crate) fn level_label(&self, col: usize, code: f64) -> String {
+        if self.bool_columns.contains(&col) && (code == 0.0 || code == 1.0) {
+            return if code == 1.0 { "True" } else { "False" }.to_string();
+        }
+        match self.level_name(col, code) {
+            Some(name)
+                if name.is_empty()
+                    || name.trim() != name
+                    || name.contains(|c: char| c.is_control() || ",[]{}\"'\\".contains(c)) =>
+            {
+                format!("{name:?}")
+            }
+            Some(name) => name.to_string(),
+            None => code.to_string(),
+        }
     }
 }
 

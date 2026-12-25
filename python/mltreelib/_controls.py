@@ -23,6 +23,8 @@ _GROWTH_FIELDS = frozenset(
         "seed",
         "cat_order",
         "cat_search",
+        "min_level_rows",
+        "cat_smooth",
         "tree_monotone",
         "col_weights",
         "interaction_groups",
