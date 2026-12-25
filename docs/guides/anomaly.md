@@ -1,197 +1,235 @@
-# Anomaly detection in Python: operational triage review queues
+# Anomaly detection in Python: fill a review queue
 
-Use a fixed review budget to surface unusual operating states without synthetic imputation. The goal is a prioritized list of suspicious records an analyst can inspect within operational constraints.
+`AnomalyModel` gives every row a score. A higher score means the row is easier to separate from the rows the model learned from. This page fits the default model on truck sensor data, ranks unseen rows and checks the queue against known failures.
 
-```mermaid
-flowchart LR
-    A["Raw Telemetry Stream\n(Sensors, Intermittent Dropouts)"] --> B["AnomalyModel(kind='eif')\n(Oblique Random Cuts)"]
-    B --> C["Continuous Anomaly Scores\ns(x) in [0, 1]"]
-    C --> D{"Operational Review Budget\n(e.g., Top 5% of Volume)"}
-    D -- "Above Threshold" --> E["High-Priority Review Queue\n(Analyst Inspection)"]
-    D -- "Below Threshold" --> F["Automated Clearance\n(Normal Operations)"]
+It does not cover clustering or supervised classification. If you have enough labelled failures, use a [classifier](classification.md) instead.
 
-    classDef dataBox fill:#1e293b,stroke:#475569,stroke-width:2px,color:#ffffff;
-    classDef engineBox fill:#4338ca,stroke:#6366f1,stroke-width:2px,color:#ffffff;
-    classDef scoreBox fill:#0369a1,stroke:#0284c7,stroke-width:2px,color:#ffffff;
-    classDef gateBox fill:#b45309,stroke:#d97706,stroke-width:2px,color:#ffffff;
-    classDef alertBox fill:#881337,stroke:#9f1239,stroke-width:2px,color:#ffffff;
-    classDef passBox fill:#065f46,stroke:#059669,stroke-width:2px,color:#ffffff;
+## 1. What the method does
 
-    class A dataBox;
-    class B engineBox;
-    class C scoreBox;
-    class D gateBox;
-    class E alertBox;
-    class F passBox;
-```
+The default kind is `eif`, an Extended Isolation Tree. It cuts the data with random hyperplanes. A row that a few cuts separate from the rest gets a high score. Scores lie in [0, 1]. They rank rows and are not probabilities.
 
----
+It is **one tree**, not a forest. An isolation forest averages many trees, and `AnomalyModel` does not currently do that. So the scores depend on the seed, and many rows can share one score.
 
-## 1. Domain Context & The Ghost Anomaly Problem
+Before the cuts, each column is standardized with its training mean and standard deviation. `extension_level` sets how many columns one cut uses. By default it uses all of them. `extension_level=1` uses one column per cut, as the standard isolation tree does.
 
-Standard Isolation Forests construct trees by sampling orthogonal, axis-aligned cuts. On correlated or multi-modal feature distributions, axis-aligned splits produce artificial rectangular bands of low average path length, creating false-positive "ghost" anomalies in empty spaces between normal clusters.
+**Next:** step 2 says which problems this fits, before any code.
 
-`AnomalyModel(kind="eif")` implements **Extended Isolation Forest (EIF)**, standardizing each continuous column by its training mean and standard deviation before sampling random oblique hyperplanes whose normal vectors have Gaussian components on `extension_level` randomly chosen coordinates (using the observed active subspace when some coordinates are missing). At the default (full extension, all continuous coordinates) the normal direction is uniform on the standardized sphere, so scoring contours are invariant to feature units and avoid axis-aligned artifacts. With a smaller `extension_level` the cuts use fewer coordinates and the contours are not rotation-invariant; `extension_level=1` is the axis-aligned standard isolation forest.
+## 2. When to use it
 
-![Extended Isolation Forest vs Axis-Aligned Isolation Forest Density Contours](../assets/unsupervised_clusters_anomalies.png)
+Use it when you have many normal rows, few or no labels, numeric columns, and a fixed number of rows a person can review. Missing values stay missing: the model does not impute them.
 
-**Next:** fit `AnomalyModel(kind="eif")` on the normal training rows and score held-out telemetry, which applies the oblique-cut model described above.
+Do not use it for text or category columns. `eif`, `hst`, `rct`, `active`, `pca` and `nmf` refuse them: not currently implemented. `context` reads integer symbol ids, and text is not currently implemented there. Only `det` accepts category columns.
 
----
+**Next:** step 3 fits the default model, which needs only the normal rows and column names.
 
-## 2. Fit the Reference Model and Score New Rows
+## 3. A minimal example
 
-The example below uses `Dataset.load("APSFailure")`. A Shuttle variant is described at the end of this page.
+The data is [APSFailure](https://www.openml.org/d/46908): air pressure system records from Scania trucks. All 76,000 rows are used, with six sensor columns. The label `pos` marks a failure of that system.
 
-This snippet loads the first 10,000 rows of `APSFailure` into a `Dataset`, splits them in row order into 7,000 training and 3,000 test rows, fits an `AnomalyModel` (`kind="eif"`, `max_depth=10`) on the normal training rows, and evaluates the top 5% review budget and ROC-AUC with `MetricsReport`.
+The block makes a seeded 70% / 30% split, then fits on the training rows labelled `neg`. The labels only choose the normal rows. The model never reads them.
 
-<!-- run -->
-```python
-from mltreelib import AnomalyModel, MetricsReport
-from mltreelib.data import Dataset
+??? example "Code: load the data and fit"
+    <!-- run -->
+    ```python
+    from mltreelib import AnomalyModel, MetricsReport
+    from mltreelib.data import Dataset
 
-# 1. Load industrial sensor telemetry (first 10,000 rows in file order)
-features = ["aa_000", "ab_000", "ac_000", "ad_000", "ae_000", "af_000"]
-ds_full = Dataset.load(
-    "APSFailure", target="AirPressureSystemFailure", features=features
-)
-n_sample = 10000
-ds, _ = ds_full.split(test_size=ds_full.n_rows - n_sample, time=True)
-train, test = ds.split(test_size=3000, time=True)
+    features = ["aa_000", "ab_000", "ac_000", "ad_000", "ae_000", "af_000"]
+    ds = Dataset.load(
+        "APSFailure", target="AirPressureSystemFailure", features=features
+    )
+    train, test = ds.split(test_size=0.3, seed=42)
+    normal = [row for row, label in zip(train.x, train.y) if label == "neg"]
 
-y_train = [1 if v in ("pos", "1", 1) else 0 for v in train.y]
-y_test = [1 if v in ("pos", "1", 1) else 0 for v in test.y]
-X_train = [x for x, label in zip(train.x, y_train) if label == 0]  # Fit reference on normal operating states
-X_test = test.x
+    model = AnomalyModel(seed=42).fit(normal, col_names=features)
+    print(model)
+    print(f"rows={ds.n_rows} fit_rows={len(normal)} test_rows={test.n_rows}")
+    ```
 
-# 2. Fit Extended Isolation Forest (oblique cuts, depth=10)
-tree = AnomalyModel(kind="eif", max_depth=10, seed=42)
-tree.fit(X_train, col_names=features)
+    <!-- output -->
+    ```text
+    AnomalyModel(kind='eif', max_depth=10, min_rows=20, contamination=0.05)
+    rows=76000 fit_rows=52239 test_rows=22800
+    ```
 
-# 3. Score held-out telemetry
-scores = tree.predict(X_test, kind="score")
+**Next:** step 4 scores the test rows and reads the result, using `model` and `test` from this block.
 
-# 4. Allocate fixed 5% operational review budget
-budget = round(0.05 * len(scores))
-order = sorted(range(len(scores)), key=lambda i: (-scores[i], i))
+## 4. Read the output
 
-hits = sum(y_test[i] for i in order[:budget])
-total_anomalies = sum(y_test)
-print(f"Review Budget Size : {budget} records (Top 5%)")
-print(f"Precision at Budget: {hits / budget:.4f}")
-print(f"Recall at Budget   : {hits / max(1, total_anomalies):.4f}")
+The block ranks the test rows by score and reviews the top 5%. Precision is the share of reviewed rows that are failures. Recall is the share of all failures that the queue holds.
 
-cutoff = scores[order[budget - 1]]
-y_pred = [1 if s >= cutoff else 0 for s in scores]
-# EIF scores lie in [0, 1] and rank rows; they are not calibrated probabilities
-rep = MetricsReport("classification", y_true=y_test, y_pred=y_pred, proba=scores)
-print(f"ROC-AUC            : {rep['auc']:.4f}")
-```
+??? example "Code: score the test rows and measure a 5% queue"
+    <!-- run -->
+    ```python
+    scores = model.predict(test.x, kind="score")
+    failed = [1 if label == "pos" else 0 for label in test.y]
 
-<!-- output -->
-```text
-Review Budget Size : 150 records (Top 5%)
-Precision at Budget: 0.2333
-Recall at Budget   : 0.5738
-ROC-AUC            : 0.9373
-```
+    budget = round(0.05 * len(scores))
+    queue = sorted(range(len(scores)), key=lambda i: (-scores[i], i))[:budget]
+    hits = sum(failed[i] for i in queue)
 
-**Reading the default result:** with per-column training standardization and observed-subspace projection, the default full extension reaches precision 0.2333, recall 0.5738 and ROC-AUC 0.9373 on these six sparse, differently scaled count columns. The same code with `extension_level=1` (axis-aligned cuts) gives precision 0.2133, recall 0.5246 and ROC-AUC 0.8354. Compare both on your own data, since high missingness or axis-aligned clusters can still shift which extension level works best.
+    report = MetricsReport(
+        "classification", y_true=failed, y_pred=[0] * len(failed), proba=scores
+    )
+    print(f"failures in test : {sum(failed)}")
+    print(f"queue size       : {budget}")
+    print(f"precision        : {hits / budget:.4f}")
+    print(f"recall           : {hits / sum(failed):.4f}")
+    print(f"ROC-AUC          : {report['auc']:.4f}")
+    print(f"distinct scores  : {len(set(scores))}")
+    print(f"labelled 1       : {sum(model.predict(test.x))}")
+    ```
 
-**What to read in the output:** precision and recall at the top-5% review budget measure how many true failures land in the 150 highest-scoring rows, and `ROC-AUC` summarizes ranking across all 3,000 test rows.
+    <!-- output -->
+    ```text
+    failures in test : 414
+    queue size       : 1140
+    precision        : 0.2026
+    recall           : 0.5580
+    ROC-AUC          : 0.8586
+    distinct scores  : 17
+    labelled 1       : 544
+    ```
 
-`kind="binary"` returns labels from the fitted threshold, and `kind="score"` returns the same scores as `score_samples()`. The extended isolation tree and its aliases also expose `kind="path_length"`.
+Look at `distinct scores` first. Many rows share one score, so the order inside a tie is the row order. `labelled 1` counts the rows that `predict` flags at the fitted threshold. `contamination` sets that threshold from the training scores. A tied group on the threshold is labelled 0, so the flagged share can be below `contamination`: the summary below shows a `flagged_rate` of 0.014989 for a setting of 0.05.
 
-For NMF, `AnomalyModel(kind="nmf", solver="mu")` selects multiplicative updates. `None` uses ComponentModel's default, currently `"hals"`; `"als"` is also available. Other anomaly kinds reject a non-None `solver`.
+`summary()` describes the training rows. It lists the threshold and the ten highest-scoring rows.
 
-For PCA and NMF, roundoff-sized training residuals are treated as tied.
-The cutoff stays within observed training scores, so larger residuals remain detectable. Raw scores stay unchanged.
+??? example "Code: print the model summary"
+    <!-- run -->
+    ```python
+    print(model.summary())
+    ```
 
-For a fitted EIF, `tree.save("anomalies.json")` stores the model and fitted threshold. Use `AnomalyModel.load("anomalies.json")` to restore scoring and labels. The [API reference](../reference/api/anomaly.md) lists the JSON and byte methods.
+    <!-- output -->
+    ```text
+    ==============================================================================
+    Model Report: Anomaly Detection Model
+    ==============================================================================
+    1. OBJECTIVE
+    ------------------------------------------------------------------------------
+      Target Goal:       Unsupervised Anomaly & Novelty Scoring
+      Form:              score(x) > threshold (calibrated)
+      Direction:         minimize
+      Method:            Anomaly Model (EIF)
+      Structure:         contamination=0.0500
 
-**Next:** the engine table lists the other `kind` values, to check whether a different engine suits your data better than the EIF used above.
+    2. DIAGNOSTICS
+    ------------------------------------------------------------------------------
+      Converged:         Yes
+      Stop Reason:       Tree construction & threshold calibration completed
+      Quality Metrics:
+        - flagged_rate        : 0.014989
+        - n_flagged           : 783.000000
+        - threshold           : 0.409291
 
----
+    Top-Cases Review Queue:
+      Rank    Row      Score  Threshold     Pct  Standardized Deviations (|z|)
+         1  39809     0.9674     0.4093  100.0%  ad_000(|z|=199.11), ac_000(|z|=0.45)
+         2  26549     0.9358     0.4093  100.0%  aa_000(|z|=197.68)
+         3   3078     0.8471     0.4093  100.0%  ae_000(|z|=126.04), af_000(|z|=101.19)
+         4  15194     0.8471     0.4093  100.0%  ae_000(|z|=126.04), af_000(|z|=101.19)
+         5  16399     0.8194     0.4093  100.0%  ae_000(|z|=49.86), af_000(|z|=23.42)
+         6  16489     0.8194     0.4093  100.0%  ab_000(|z|=37.75), ac_000(|z|=0.45)
+         7  17714     0.8194     0.4093  100.0%  ab_000(|z|=28.12), aa_000(|z|=0.44)
+         8  18951     0.8194     0.4093  100.0%  ab_000(|z|=57.57), af_000(|z|=3.74)
+         9  22112     0.8194     0.4093  100.0%  ab_000(|z|=28.12), af_000(|z|=22.63)
+        10  49361     0.8194     0.4093  100.0%  ae_000(|z|=72.12), af_000(|z|=57.29)
+      Note: Standardized deviations rank marginal |x - mean| / std across numeric features, not engine attribution.
 
-## 3. Understand the Anomaly Engine Family
+    ==============================================================================
+    ```
 
-`AnomalyModel` provides a unified interface across multiple tree-based anomaly engines:
+`Row` is the position in the training rows that you passed to `fit`. `|z|` is how far a column is from its training mean, in standard deviations. It helps a reviewer, but it is not the model's attribution of the score.
 
-| Engine (`kind`) | Core Mechanism | Best Used For |
+**Next:** step 5 changes the settings that move these numbers most.
+
+## 5. Options that matter
+
+| Option | Default | What it changes |
 |---|---|---|
-| **`"eif"`** | Oblique random hyperplanes with Gaussian normals on `extension_level` coordinates | Multi-modal, correlated continuous telemetry without ghost artifacts |
-| **`"isolation"`** | Alias of `"eif"` (same engine). For axis-aligned cuts set `extension_level=1` | Same as `"eif"` |
-| **`"det"`** | Density Estimation Trees (piecewise constant density) | Piecewise-constant density estimate; scores are step functions of the leaf, not an exact density |
-| **`"hst"`** | Streaming Half-Space Trees with mass-based scoring | Online, real-time sliding window data streams |
-| **`"rct"`** | Robust Random Cut Trees (co-displacement scoring) | Dynamic time-series streams with concept drift |
-| **`"active"`** | Active learning tree with expert feedback loops | Human-in-the-loop analyst triage queues |
+| `contamination` | `0.05` | Share of training rows above the threshold. Changes `predict` labels, not scores. |
+| `seed` | `42` | The random cuts. Check more than one. |
+| `extension_level` | all columns | Columns per cut. `1` cuts one column at a time. |
+| `max_depth` | `10` | Depth of each tree. |
+| `subsample_size` | all rows | Training rows the tree is grown on. |
 
-> [!NOTE]
-> `AnomalyModel` defaults to `max_depth=10` and `min_rows=20` (unlike `ModelTree`, which defaults to `max_depth=6` and `min_rows=15`).
+The block below refits with three seeds and two extension levels.
+
+??? example "Code: compare seeds and extension levels"
+    <!-- run -->
+    ```python
+    print(f"{'extension':>9} {'seed':>4} {'distinct':>8} {'ROC-AUC':>8}")
+    for level in (None, 1):
+        for seed in (1, 2, 3):
+            other = AnomalyModel(seed=seed, extension_level=level)
+            s = other.fit(normal, col_names=features).predict(test.x, kind="score")
+            r = MetricsReport(
+                "classification", y_true=failed, y_pred=[0] * len(failed), proba=s
+            )
+            name = "full" if level is None else str(level)
+            print(f"{name:>9} {seed:>4} {len(set(s)):>8} {r['auc']:>8.4f}")
+    ```
+
+    <!-- output -->
+    ```text
+    extension seed distinct  ROC-AUC
+         full    1       19   0.8955
+         full    2       28   0.8530
+         full    3       14   0.6978
+            1    1       45   0.8698
+            1    2       35   0.9133
+            1    3       63   0.9241
+    ```
+
+Read the spread across seeds before you trust one number.
+
+`kind` selects another engine:
+
+| `kind` | Mechanism | Category columns |
+|---|---|---|
+| `"eif"` (default, alias `"isolation"`) | Random hyperplanes | not currently implemented |
+| `"det"` | Density estimation tree | used: levels are groups |
+| `"hst"` | Half-space trees for streams | not currently implemented |
+| `"rct"` | Random cut trees, co-displacement | not currently implemented |
+| `"active"` | Tree that learns from reviewer feedback | not currently implemented |
+| `"context"` | Context tree over integer symbol sequences | integer ids only |
+| `"pca"`, `"nmf"` | Reconstruction error of a component model | not currently implemented |
+
+`AnomalyModel` defaults to `max_depth=10` and `min_rows=20`. `ModelTree` defaults to 6 and 15. `solver` applies to `kind="nmf"` only.
+
+**Next:** step 6 saves the fitted model so that the scoring service uses the same threshold.
+
+## 6. Save and load
+
+??? example "Code: save, load and compare the scores"
+    <!-- run -->
+    ```python
+    model.save("anomalies.json")
+    restored = AnomalyModel.load("anomalies.json")
+    print(restored.predict(test.x, kind="score") == scores)
+    ```
+
+    <!-- output -->
+    ```text
+    True
+    ```
+
+## Limits
+
+- `eif` is one tree. Results depend on the seed, as step 5 shows.
+- On columns with a few very large values, most rows can share a few scores.
+- Scores rank rows. They are not probabilities, and a high score is not proof of a fault.
+- The labels on this page only check the queue. Without labels, review a sample to learn the precision.
+- A split by row does not test drift over time. Use a time split when your rows have dates.
+- Text and category columns: see step 2.
 
 ## Shuttle benchmark (optional, needs a manual download)
 
-The UCI Statlog Shuttle data is not bundled. Place `shuttle.trn` and `shuttle.tst` in `datasets/external/shuttle/`, then run [`examples/guides/anomaly_shuttle_evaluation.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/anomaly_shuttle_evaluation.py) with `uv run python`. It fits an EIF on class-1 training rows and treats the other classes as an anomaly proxy, printing precision and recall at 1%, 5% and 10% review budgets. This page does not show its output. It needs matplotlib for the figure.
+The UCI Statlog Shuttle data is not bundled. Place `shuttle.trn` and `shuttle.tst` in `datasets/external/shuttle/`, then run [`examples/guides/anomaly_shuttle_evaluation.py`](https://github.com/jkapila/mltreelib/blob/main/examples/guides/anomaly_shuttle_evaluation.py) with `uv run python`. It fits an EIF on class-1 training rows and treats the other classes as an anomaly proxy. It prints precision and recall at 1%, 5% and 10% review budgets. This page does not show its output. The script needs matplotlib for its figure.
 
-## Reviewing top cases (`summary()` and `report`)
+## Related
 
-Call `model.summary()` to print the four-section `ModelReport` together with the **Top-Cases Review Queue** (rank, row index, score, empirical percentile, and marginal standardized feature deviations `|z|`).
-
-<!-- run -->
-```python
-import random
-from mltreelib import AnomalyModel
-
-rng = random.Random(42)
-x = [[rng.gauss(0.0, 1.0) for _ in range(3)] for _ in range(60)]
-model = AnomalyModel(kind="eif", max_depth=6, min_rows=20, contamination=0.1, seed=42)
-model.fit(x, col_names=["f0", "f1", "f2"])
-print(model.summary())
-```
-
-<!-- output -->
-```text
-==============================================================================
-Model Report: Anomaly Detection Model
-==============================================================================
-1. OBJECTIVE
-------------------------------------------------------------------------------
-  Target Goal:       Unsupervised Anomaly & Novelty Scoring
-  Form:              score(x) > threshold (calibrated)
-  Direction:         minimize
-  Method:            Anomaly Model (EIF)
-  Structure:         contamination=0.1000
-
-2. DIAGNOSTICS
-------------------------------------------------------------------------------
-  Converged:         Yes
-  Stop Reason:       Tree construction & threshold calibration completed
-  Quality Metrics:
-    - flagged_rate        : 0.050000
-    - n_flagged           : 3.000000
-    - threshold           : 0.685511
-
-Top-Cases Review Queue:
-  Rank    Row      Score  Threshold     Pct  Standardized Deviations (|z|)
-     1     21     0.7534     0.6855  100.0%  f2(|z|=1.67), f1(|z|=1.08)
-     2     36     0.7534     0.6855  100.0%  f0(|z|=2.80), f1(|z|=0.80)
-     3     54     0.7534     0.6855  100.0%  f1(|z|=2.48), f0(|z|=0.19)
-     4     31     0.6855     0.6855   95.0%  f0(|z|=1.27), f1(|z|=1.02)
-     5     41     0.6855     0.6855   95.0%  f0(|z|=1.49), f1(|z|=1.00)
-     6     45     0.6855     0.6855   95.0%  f1(|z|=1.76), f0(|z|=0.53)
-     7     48     0.6855     0.6855   95.0%  f2(|z|=1.80), f0(|z|=0.82)
-     8     26     0.6238     0.6855   88.3%  f2(|z|=0.94), f1(|z|=0.84)
-     9     27     0.6238     0.6855   88.3%  f1(|z|=2.17), f2(|z|=1.30)
-    10     33     0.6238     0.6855   88.3%  f1(|z|=1.83), f0(|z|=0.54)
-  Note: Standardized deviations rank marginal |x - mean| / std across numeric features, not engine attribution.
-
-==============================================================================
-```
-
----
-
-## Next Steps
-
-- For unsupervised clustering with rule extraction, study **[Unsupervised Trees](../concepts/clustering-trees.md)**.
-- For missing sensor routing under telemetry dropouts, review **[Native Missing Data](../concepts/missing-data-routing.md)**.
-- See the full **[Anomaly API Reference](../reference/api/anomaly.md)**.
+- [Clustering trees](../concepts/clustering-trees.md)
+- [Missing data routing](../concepts/missing-data-routing.md)
+- [Anomaly API reference](../reference/api/anomaly.md)

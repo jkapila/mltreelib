@@ -3106,6 +3106,9 @@ fn extract_leaf_control<'py>(
 ///
 /// - `leaf='linear'`: leaf model kind. Classifier kinds are `"ordinal_logit"`, `"ordinal_probit"`,
 ///   `"lda"`, `"rda"` and `"naive_bayes"`.
+///   The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="survival"` or `"tobit"`, are experimental.
+///   Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+///   The tobit fit can stop short of the best likelihood on some data.
 /// - `lda_shrinkage=None` (Ledoit-Wolf), `rda_lambda=0.5`, `rda_gamma=0.1`, `bayes_smoothing=1.0`,
 ///   `bayes_var_smoothing=1e-9`: classifier leaf settings.
 /// - `leaf_family=None`: response family (default Gaussian, or inferred from the target).
@@ -4218,6 +4221,13 @@ fn gain_name(gain: &GainFn) -> &'static str {
     }
 }
 
+/// A decision tree with a model in each leaf.
+///
+/// The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="survival"` or `"tobit"`, are experimental.
+/// Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+/// The tobit fit can stop short of the best likelihood on some data.
+///
+/// Every parameter is described in the parameter reference.
 #[pyclass(name = "ModelTree", module = "mltreelib._core")]
 #[derive(Clone)]
 pub struct PyModelTree {
@@ -4873,7 +4883,7 @@ impl PyModelTree {
     ///     min_bin_rows: minimum rows per quantile bin for continuous features (default 1).
     ///     presort: upfront numeric column sorting (default false).
     ///   LEAF
-    ///     leaf: "linear", "mean", "median", "quantile" (with tau), "huber", or "mars"; for class
+    ///     leaf: "linear", "mean", "median", "quantile" (with tau), "huber", "mars" or "knn"; for class
     ///         labels also "ordinal_logit", "ordinal_probit", "lda", "rda", or "naive_bayes".
     ///     lda_shrinkage: LDA covariance shrinkage in [0, 1]; None = Ledoit-Wolf.
     ///     rda_lambda: RDA pooling in [0, 1]; 0 = QDA, 1 = LDA (default 0.5).
@@ -4882,6 +4892,10 @@ impl PyModelTree {
     ///     bayes_var_smoothing: naive Bayes variance floor as a share of the largest variance (default 1e-9).
     ///     leaf_family: "gaussian" (default), "binomial" (logit link), "poisson" (log link),
     ///        "probit", "gamma", "tweedie", "tobit", "softmax", "survival", or "heteroscedastic".
+    ///     The "mars", "knn", ordinal, "lda", "rda" and "naive_bayes" leaves, and
+    ///         leaf_family "survival" and "tobit", are experimental.
+    ///         Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+    ///         The tobit fit can stop short of the best likelihood on some data.
     ///     tau: quantile in (0, 1) for leaf="quantile".
     ///     l1: lasso penalty on leaf coefficients (with l2 = elastic net).
     ///     l2: ridge penalty on leaf coefficients (intercept free).
@@ -4911,7 +4925,8 @@ impl PyModelTree {
     ///     n_classes: number of distinct classes for softmax leaf family.
     ///   CATEGORICAL
     ///     cat_order: "frequency_desc", "target_mean", or a level-code list.
-    ///     cat_search: "cumulative", "single_vs_rest" or "both".
+    ///     cat_search: "cumulative", "single_vs_rest" or "both". With the
+    ///         squared-error gains, "single_vs_rest" stops at the first acceptable level.
     ///     min_level_rows: rows a level needs in a node to go left; rarer levels
     ///         go right. None = 10 with cat_order="target_mean", else off; 0 = off.
     ///     cat_smooth: with cat_order="target_mean", order levels by
@@ -4920,7 +4935,8 @@ impl PyModelTree {
     ///     monotone: per-column direction -1/0/+1 (XGBoost-style).
     ///     interaction_groups: feature groups allowed to interact.
     ///   BALANCE
-    ///     alpha: minimum child weight fraction of the node (grf).
+    ///     alpha: minimum child weight fraction of the node (grf). Not used by
+    ///         the "mob" and "ctree" searches or the vector-target gains.
     ///     imbalance_penalty: subtract this * (1/n_left + 1/n_right) from
     ///        the gain (grf-style).
     ///   PRUNING
@@ -4935,9 +4951,13 @@ impl PyModelTree {
     ///     maxsurrogate: backup splits routing rows missing the split
     ///        column (rpart lineage; 0 = off).
     ///   GATES
-    ///     split_test: "none" or "chow" (Gaussian-only significance gate).
+    ///     split_test: "none"; "chow" (F test on the chosen split, Gaussian only);
+    ///         "mob" or "ctree" (a test-based split search that replaces the gain
+    ///         search); or "effect" (causal trees only, their default). "mob" does
+    ///         not currently use sample weights as row counts.
     ///     split_alpha: significance level for split_test.
-    ///     bonferroni: divide split_alpha by the node's candidate count.
+    ///     bonferroni: "chow" divides split_alpha by the node's candidate split count;
+    ///         "mob" and "ctree" multiply p-values by the number of columns.
     ///   SCREENING
     ///     preselect: "none", "winnow", "boruta", "shadowmax", "variance",
     ///        "mutual_info" or "unitree" (per-variable surrogate trees

@@ -1,6 +1,6 @@
 ---
-title: "Anomaly trees: Extended Isolation Forest and friends"
-description: "How AnomalyModel isolates outliers: oblique-cut Extended Isolation Forest, density estimation trees, half-space and random-cut trees, with benchmarks and limits."
+title: "Anomaly trees: Extended Isolation Tree and friends"
+description: "How AnomalyModel isolates outliers: an oblique-cut Extended Isolation Tree, density estimation trees, half-space and random-cut trees, with benchmarks and limits."
 keywords:
   - anomaly detection trees
   - AnomalyModel
@@ -8,14 +8,18 @@ keywords:
   - isolation forest ghosting
 ---
 
-# Anomaly trees: Extended Isolation Forest and friends
+# Anomaly trees: Extended Isolation Tree and friends
 
 Review budgets are limited, so an anomaly model must rank true failures into the top 1% to 5% of a triage queue. Standard isolation forests cut on one feature at a time, which leaves coordinate-axis "ghost" artifacts. `AnomalyModel` is the single entry point for tree-based anomaly detection. Pick the engine with `kind`:
 
-- `kind="eif"`: Extended Isolation Forest with random oblique hyperplanes.
+- `kind="eif"`: one Extended Isolation Tree with random oblique hyperplanes.
 - `kind="det"`: density estimation tree (piecewise density).
 - `kind="hst"`: half-space trees for streaming data.
 - `kind="rct"`: random cut trees.
+
+`eif` is **one tree**, not a forest. An isolation forest averages many random trees, and `AnomalyModel` does not currently do that. So the score of a row depends on the `seed`. Fit a few seeds and compare before you trust one ranking.
+
+Category columns: `det` accepts them, and each level is a group. `context` takes integer symbol ids; text is not currently implemented there. `eif`, `hst`, `rct`, `active`, `pca` and `nmf` refuse them: not currently implemented.
 
 For a task-first walkthrough on real telemetry, see [Anomaly detection in Python](../guides/anomaly.md). To find segments instead, see [Clustering trees](clustering-trees.md).
 
@@ -25,7 +29,7 @@ Script: [`benchmarks/suites/unsupervised_trees.py`](https://github.com/jkapila/m
 
 ## 1. Mechanics
 
-### Extended Isolation Forest with oblique cuts
+### Extended Isolation Tree with oblique cuts
 Standard Isolation Forests isolate points by picking a random feature $j$ and a random threshold $\theta \in [\min x_j, \max x_j]$. This creates **ghost artifacts**: empty regions aligned parallel to coordinate axes receive artificially short isolation paths.
 
 Extended Isolation Forest (Hariri et al., 2019) branches using random normal hyperplanes:
@@ -35,7 +39,7 @@ $$(\mathbf{x} - \mathbf{p})^T \mathbf{n} \le 0$$
 - $\mathbf{p} \sim \text{Uniform}(\min \mathbf{X}, \max \mathbf{X})$: A random pivot point in the bounding box.
 - $\mathbf{n} \sim \mathcal{N}(0, \mathbf{I})$ with $\|\mathbf{n}\|_2 = 1$: A unit normal vector pointing in an arbitrary spherical direction.
 
-The anomaly score for sample $\mathbf{x}$ across $T$ trees is:
+The method as published averages over $T$ trees. `mltreelib` uses $T = 1$. The anomaly score for sample $\mathbf{x}$ is:
 
 $$s(\mathbf{x}, n) = 2^{-\frac{\mathbb{E}[h(\mathbf{x})]}{c(n)}}$$
 
@@ -71,8 +75,69 @@ from mltreelib import AnomalyModel
 
 eif = AnomalyModel(kind="eif", max_depth=8, seed=42)
 eif.fit(X_telemetry)
-anomaly_scores = eif.predict_score(X_telemetry)
+anomaly_scores = eif.score_samples(X_telemetry)
 ```
+
+### The single-tree classes behind `AnomalyModel`
+
+Each `kind` has a class that you can call directly. Here 60 rows lie on a line with small noise, and one extra row breaks the pattern. The block prints which row each class scores highest.
+
+<!-- run -->
+```python
+import random
+
+from mltreelib import (
+    ActiveAnomalyTree, ContextAnomalyTree, DensityEstimationTree,
+    ExtendedIsolationTree, GritBot, HalfSpaceTree, RandomCutTree,
+)
+
+rng = random.Random(7)
+rows = [[float(i), 2.0 * i + rng.gauss(0.0, 1.0)] for i in range(60)]
+rows.append([30.0, 200.0])  # the odd row, index 60
+
+def top(scores):
+    return max(range(len(scores)), key=scores.__getitem__)
+
+eif_tree = ExtendedIsolationTree(seed=42)
+eif_tree.fit(rows)
+print("isolation :", top(eif_tree.anomaly_score(rows)))
+det_tree = DensityEstimationTree(max_depth=4)
+det_tree.fit(rows)
+print("density   :", top(det_tree.predict_anomaly_score(rows)))
+hs_tree = HalfSpaceTree(max_depth=4, seed=42)
+hs_tree.fit(rows)
+print("half-space:", top(hs_tree.anomaly_score(rows)))
+rc_tree = RandomCutTree(seed=42)
+rc_tree.fit(rows)
+print("random cut:", top(rc_tree.codisp(rows)))
+active = ActiveAnomalyTree(max_depth=4, seed=42)
+active.fit(rows)
+print("active    :", top(active.anomaly_score(rows)))
+
+context = ContextAnomalyTree(max_depth=2, alphabet_size=4)
+context.fit([[0, 1, 2, 3] * 10])
+print("P(1 after 0):", round(context.conditional_prob([0], 1), 4))
+print("P(3 after 0):", round(context.conditional_prob([0], 3), 4))
+
+bot = GritBot(min_items=20)
+for hit in bot.scan(rows, col_names=["x", "y"]):
+    print(hit["summary"])
+```
+
+<!-- output -->
+```text
+isolation : 60
+density   : 56
+half-space: 50
+random cut: 60
+active    : 0
+P(1 after 0): 0.1154
+P(3 after 0): 0.0385
+case 61: [0.0000] y = 200.00 (32 cases, mean 88.90, 96.9% <= 116.70) where x > 28.5000 [30.00]
+case 61: [0.0000] y = 200.00 (61 cases, mean 59.98, 98.4% <= 116.70)
+```
+
+The odd row is index 60, which `GritBot` calls case 61. The isolation and random cut trees rank it first. The density, half-space and active trees do not on this data. The active tree has had no feedback yet.
 
 **Next:** the worked example applies the same `kind="eif"` model to labeled telemetry and measures how many of the 60 true anomalies fall in a 5% review budget.
 
