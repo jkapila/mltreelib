@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="How AnomalyModel isolates outliers: oblique-cut Extended Isolation Forest, density estimation trees, half-space and random-cut trees, with benchmarks and limits.">
+        <meta name="description" content="How AnomalyModel isolates outliers: an oblique-cut Extended Isolation Tree, density estimation trees, half-space and random-cut trees, with benchmarks and limits.">
       
       
       
@@ -28,7 +28,7 @@
     
     
       
-        <title>Anomaly trees: Extended Isolation Forest and friends - mltreelib v0.4.22</title>
+        <title>Anomaly trees: Extended Isolation Tree and friends - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,13 +140,13 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Anomaly trees: Extended Isolation Forest and friends
+              Anomaly trees: Extended Isolation Tree and friends
             
           </span>
         </div>
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -839,10 +839,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#extended-isolation-forest-with-oblique-cuts" class="md-nav__link">
+  <a href="#extended-isolation-tree-with-oblique-cuts" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Extended Isolation Forest with oblique cuts
+        Extended Isolation Tree with oblique cuts
       </span>
     </span>
   </a>
@@ -890,6 +890,23 @@
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="3. Python usage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-single-tree-classes-behind-anomalymodel" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The single-tree classes behind <code>AnomalyModel</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2621,10 +2638,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#extended-isolation-forest-with-oblique-cuts" class="md-nav__link">
+  <a href="#extended-isolation-tree-with-oblique-cuts" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Extended Isolation Forest with oblique cuts
+        Extended Isolation Tree with oblique cuts
       </span>
     </span>
   </a>
@@ -2672,6 +2689,23 @@
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="3. Python usage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-single-tree-classes-behind-anomalymodel" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The single-tree classes behind <code>AnomalyModel</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2736,19 +2770,21 @@
   
 
 
-<h1 id="anomaly-trees-extended-isolation-forest-and-friends">Anomaly trees: Extended Isolation Forest and friends<a class="headerlink" href="#anomaly-trees-extended-isolation-forest-and-friends" title="Permanent link">&para;</a></h1>
+<h1 id="anomaly-trees-extended-isolation-tree-and-friends">Anomaly trees: Extended Isolation Tree and friends<a class="headerlink" href="#anomaly-trees-extended-isolation-tree-and-friends" title="Permanent link">&para;</a></h1>
 <p>Review budgets are limited, so an anomaly model must rank true failures into the top 1% to 5% of a triage queue. Standard isolation forests cut on one feature at a time, which leaves coordinate-axis "ghost" artifacts. <code>AnomalyModel</code> is the single entry point for tree-based anomaly detection. Pick the engine with <code>kind</code>:</p>
 <ul>
-<li><code>kind="eif"</code>: Extended Isolation Forest with random oblique hyperplanes.</li>
+<li><code>kind="eif"</code>: one Extended Isolation Tree with random oblique hyperplanes.</li>
 <li><code>kind="det"</code>: density estimation tree (piecewise density).</li>
 <li><code>kind="hst"</code>: half-space trees for streaming data.</li>
 <li><code>kind="rct"</code>: random cut trees.</li>
 </ul>
+<p><code>eif</code> is <strong>one tree</strong>, not a forest. An isolation forest averages many random trees, and <code>AnomalyModel</code> does not currently do that. So the score of a row depends on the <code>seed</code>. Fit a few seeds and compare before you trust one ranking.</p>
+<p>Category columns: <code>det</code> accepts them, and each level is a group. <code>context</code> takes integer symbol ids; text is not currently implemented there. <code>eif</code>, <code>hst</code>, <code>rct</code>, <code>active</code>, <code>pca</code> and <code>nmf</code> refuse them: not currently implemented.</p>
 <p>For a task-first walkthrough on real telemetry, see <a href="../../guides/anomaly/">Anomaly detection in Python</a>. To find segments instead, see <a href="../clustering-trees/">Clustering trees</a>.</p>
 <p>Script: <a href="https://github.com/jkapila/mltreelib/blob/main/benchmarks/suites/unsupervised_trees.py"><code>benchmarks/suites/unsupervised_trees.py</code></a>.</p>
 <hr />
 <h2 id="1-mechanics">1. Mechanics<a class="headerlink" href="#1-mechanics" title="Permanent link">&para;</a></h2>
-<h3 id="extended-isolation-forest-with-oblique-cuts">Extended Isolation Forest with oblique cuts<a class="headerlink" href="#extended-isolation-forest-with-oblique-cuts" title="Permanent link">&para;</a></h3>
+<h3 id="extended-isolation-tree-with-oblique-cuts">Extended Isolation Tree with oblique cuts<a class="headerlink" href="#extended-isolation-tree-with-oblique-cuts" title="Permanent link">&para;</a></h3>
 <p>Standard Isolation Forests isolate points by picking a random feature <span class="arithmatex">\(j\)</span> and a random threshold <span class="arithmatex">\(\theta \in [\min x_j, \max x_j]\)</span>. This creates <strong>ghost artifacts</strong>: empty regions aligned parallel to coordinate axes receive artificially short isolation paths.</p>
 <p>Extended Isolation Forest (Hariri et al., 2019) branches using random normal hyperplanes:</p>
 <div class="arithmatex">\[(\mathbf{x} - \mathbf{p})^T \mathbf{n} \le 0\]</div>
@@ -2756,7 +2792,7 @@
 <li><span class="arithmatex">\(\mathbf{p} \sim \text{Uniform}(\min \mathbf{X}, \max \mathbf{X})\)</span>: A random pivot point in the bounding box.</li>
 <li><span class="arithmatex">\(\mathbf{n} \sim \mathcal{N}(0, \mathbf{I})\)</span> with <span class="arithmatex">\(\|\mathbf{n}\|_2 = 1\)</span>: A unit normal vector pointing in an arbitrary spherical direction.</li>
 </ul>
-<p>The anomaly score for sample <span class="arithmatex">\(\mathbf{x}\)</span> across <span class="arithmatex">\(T\)</span> trees is:</p>
+<p>The method as published averages over <span class="arithmatex">\(T\)</span> trees. <code>mltreelib</code> uses <span class="arithmatex">\(T = 1\)</span>. The anomaly score for sample <span class="arithmatex">\(\mathbf{x}\)</span> is:</p>
 <div class="arithmatex">\[s(\mathbf{x}, n) = 2^{-\frac{\mathbb{E}[h(\mathbf{x})]}{c(n)}}\]</div>
 <p>where <span class="arithmatex">\(h(\mathbf{x})\)</span> is the observed isolation tree depth, and <span class="arithmatex">\(c(n) = 2 \ln(n - 1) + 0.5772156649 - \frac{2(n-1)}{n}\)</span> is the average depth of unsuccessful binary searches. An anomaly score <span class="arithmatex">\(s \to 1.0\)</span> indicates an unmistakable outlier, while <span class="arithmatex">\(s &lt; 0.5\)</span> indicates normal inlier space.</p>
 <p><strong>Next:</strong> the benchmark tests the oblique cuts from step 1 against axis-aligned cuts on a 2D mixture with 40 outliers.</p>
@@ -2804,8 +2840,62 @@
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">eif</span> <span class="o">=</span> <span class="n">AnomalyModel</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"eif"</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">eif</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_telemetry</span><span class="p">)</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">anomaly_scores</span> <span class="o">=</span> <span class="n">eif</span><span class="o">.</span><span class="n">predict_score</span><span class="p">(</span><span class="n">X_telemetry</span><span class="p">)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">anomaly_scores</span> <span class="o">=</span> <span class="n">eif</span><span class="o">.</span><span class="n">score_samples</span><span class="p">(</span><span class="n">X_telemetry</span><span class="p">)</span>
 </span></code></pre></div>
+<h3 id="the-single-tree-classes-behind-anomalymodel">The single-tree classes behind <code>AnomalyModel</code><a class="headerlink" href="#the-single-tree-classes-behind-anomalymodel" title="Permanent link">&para;</a></h3>
+<p>Each <code>kind</code> has a class that you can call directly. Here 60 rows lie on a line with small noise, and one extra row breaks the pattern. The block prints which row each class scores highest.</p>
+<!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">ActiveAnomalyTree</span><span class="p">,</span> <span class="n">ContextAnomalyTree</span><span class="p">,</span> <span class="n">DensityEstimationTree</span><span class="p">,</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">ExtendedIsolationTree</span><span class="p">,</span> <span class="n">GritBot</span><span class="p">,</span> <span class="n">HalfSpaceTree</span><span class="p">,</span> <span class="n">RandomCutTree</span><span class="p">,</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">)</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="n">rng</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="n">rows</span> <span class="o">=</span> <span class="p">[[</span><span class="nb">float</span><span class="p">(</span><span class="n">i</span><span class="p">),</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">i</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">gauss</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">60</span><span class="p">)]</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="mf">30.0</span><span class="p">,</span> <span class="mf">200.0</span><span class="p">])</span>  <span class="c1"># the odd row, index 60</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">def</span><span class="w"> </span><span class="nf">top</span><span class="p">(</span><span class="n">scores</span><span class="p">):</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">scores</span><span class="p">)),</span> <span class="n">key</span><span class="o">=</span><span class="n">scores</span><span class="o">.</span><span class="fm">__getitem__</span><span class="p">)</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="n">eif_tree</span> <span class="o">=</span> <span class="n">ExtendedIsolationTree</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="n">eif_tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"isolation :"</span><span class="p">,</span> <span class="n">top</span><span class="p">(</span><span class="n">eif_tree</span><span class="o">.</span><span class="n">anomaly_score</span><span class="p">(</span><span class="n">rows</span><span class="p">)))</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="n">det_tree</span> <span class="o">=</span> <span class="n">DensityEstimationTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="n">det_tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"density   :"</span><span class="p">,</span> <span class="n">top</span><span class="p">(</span><span class="n">det_tree</span><span class="o">.</span><span class="n">predict_anomaly_score</span><span class="p">(</span><span class="n">rows</span><span class="p">)))</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="n">hs_tree</span> <span class="o">=</span> <span class="n">HalfSpaceTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="n">hs_tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"half-space:"</span><span class="p">,</span> <span class="n">top</span><span class="p">(</span><span class="n">hs_tree</span><span class="o">.</span><span class="n">anomaly_score</span><span class="p">(</span><span class="n">rows</span><span class="p">)))</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="n">rc_tree</span> <span class="o">=</span> <span class="n">RandomCutTree</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="n">rc_tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"random cut:"</span><span class="p">,</span> <span class="n">top</span><span class="p">(</span><span class="n">rc_tree</span><span class="o">.</span><span class="n">codisp</span><span class="p">(</span><span class="n">rows</span><span class="p">)))</span>
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="n">active</span> <span class="o">=</span> <span class="n">ActiveAnomalyTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="n">active</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"active    :"</span><span class="p">,</span> <span class="n">top</span><span class="p">(</span><span class="n">active</span><span class="o">.</span><span class="n">anomaly_score</span><span class="p">(</span><span class="n">rows</span><span class="p">)))</span>
+</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>
+</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="n">context</span> <span class="o">=</span> <span class="n">ContextAnomalyTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">alphabet_size</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="n">context</span><span class="o">.</span><span class="n">fit</span><span class="p">([[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span> <span class="o">*</span> <span class="mi">10</span><span class="p">])</span>
+</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"P(1 after 0):"</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">conditional_prob</span><span class="p">([</span><span class="mi">0</span><span class="p">],</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+</span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"P(3 after 0):"</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">conditional_prob</span><span class="p">([</span><span class="mi">0</span><span class="p">],</span> <span class="mi">3</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a>
+</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="n">bot</span> <span class="o">=</span> <span class="n">GritBot</span><span class="p">(</span><span class="n">min_items</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+</span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a><span class="k">for</span> <span class="n">hit</span> <span class="ow">in</span> <span class="n">bot</span><span class="o">.</span><span class="n">scan</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">]):</span>
+</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">hit</span><span class="p">[</span><span class="s2">"summary"</span><span class="p">])</span>
+</span></code></pre></div>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>isolation : 60
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>density   : 56
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>half-space: 50
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>random cut: 60
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>active    : 0
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>P(1 after 0): 0.1154
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>P(3 after 0): 0.0385
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>case 61: [0.0000] y = 200.00 (32 cases, mean 88.90, 96.9% &lt;= 116.70) where x &gt; 28.5000 [30.00]
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>case 61: [0.0000] y = 200.00 (61 cases, mean 59.98, 98.4% &lt;= 116.70)
+</span></code></pre></div>
+<p>The odd row is index 60, which <code>GritBot</code> calls case 61. The isolation and random cut trees rank it first. The density, half-space and active trees do not on this data. The active tree has had no feedback yet.</p>
 <p><strong>Next:</strong> the worked example applies the same <code>kind="eif"</code> model to labeled telemetry and measures how many of the 60 true anomalies fall in a 5% review budget.</p>
 <hr />
 <h2 id="4-worked-example-triage-with-anomalymodel">4. Worked example: triage with <code>AnomalyModel</code><a class="headerlink" href="#4-worked-example-triage-with-anomalymodel" title="Permanent link">&para;</a></h2>
@@ -2813,71 +2903,71 @@
 <p><code>AnomalyModel(kind="eif")</code> evaluates random oblique hyperplanes through feature space, isolating anomalies with significantly shorter recursive path lengths than normal instances.</p>
 <p><img alt="NASA Shuttle Anomaly Review Budget vs Random Baseline" src="../../assets/guides/anomaly-shuttle.svg" /></p>
 <h3 id="complete-end-to-end-example">Complete End-to-End Example<a class="headerlink" href="#complete-end-to-end-example" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnomalyModel</span><span class="p">,</span> <span class="n">Metrics</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># 1. Generate realistic multi-sensor telemetry with injected failure anomalies</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">2026</span><span class="p">)</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">n_normal</span> <span class="o">=</span> <span class="mi">2000</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">n_anomalies</span> <span class="o">=</span> <span class="mi">60</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="c1"># Normal operational cluster (engine cruise telemetry)</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">normal_sensor1</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="mf">120.0</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="mf">12.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_normal</span><span class="p">)</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">normal_sensor2</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="mf">85.0</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="mf">8.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_normal</span><span class="p">)</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="n">normal_vibration</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">exponential</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_normal</span><span class="p">)</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="c1"># Injected anomalous sensor drift (bearing failure and thermal spikes)</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="n">outlier_sensor1</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mf">180.0</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">240.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_anomalies</span><span class="p">)</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="n">outlier_sensor2</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mf">130.0</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">160.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_anomalies</span><span class="p">)</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="n">outlier_vibration</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mf">15.0</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">30.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_anomalies</span><span class="p">)</span>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>    <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">normal_sensor1</span><span class="p">,</span> <span class="n">outlier_sensor1</span><span class="p">]),</span>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>    <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">normal_sensor2</span><span class="p">,</span> <span class="n">outlier_sensor2</span><span class="p">]),</span>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>    <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">normal_vibration</span><span class="p">,</span> <span class="n">outlier_vibration</span><span class="p">]),</span>
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="p">])</span>
-</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="n">y_true</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">n_normal</span> <span class="o">+</span> <span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">n_anomalies</span><span class="p">)</span>
-</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>
-</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="n">feature_names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"temp_primary"</span><span class="p">,</span> <span class="s2">"temp_secondary"</span><span class="p">,</span> <span class="s2">"vibration_rms"</span><span class="p">]</span>
-</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>
-</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="c1"># 2. Instantiate and fit AnomalyModel using oblique hyperplane isolation</span>
-</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="n">model</span> <span class="o">=</span> <span class="n">AnomalyModel</span><span class="p">(</span>
-</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>    <span class="n">kind</span><span class="o">=</span><span class="s2">"eif"</span><span class="p">,</span>             <span class="c1"># Extended isolation tree</span>
-</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>    <span class="n">contamination</span><span class="o">=</span><span class="mf">0.03</span><span class="p">,</span>     <span class="c1"># Anticipated 3% anomaly prevalence</span>
-</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>    <span class="n">max_depth</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
-</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">2026</span><span class="p">,</span>
-</span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a><span class="p">)</span>
-</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="n">feature_names</span><span class="p">)</span>
-</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a>
-</span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a><span class="c1"># 3. Extract continuous anomaly scores and binary classifications</span>
-</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="n">scores</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">score_samples</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>  <span class="c1"># Normalized anomaly score in [0, 1]</span>
-</span><span id="__span-1-39"><a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a><span class="n">is_anomaly</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>    <span class="c1"># Calibrated binary flag: 1 = anomaly, 0 = inlier</span>
-</span><span id="__span-1-40"><a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a>
-</span><span id="__span-1-41"><a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a><span class="c1"># 4. Measure triage efficiency at 5% inspection budget</span>
-</span><span id="__span-1-42"><a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a><span class="n">budget</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mf">0.05</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">X</span><span class="p">))</span>
-</span><span id="__span-1-43"><a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a><span class="n">ranked_indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">scores</span><span class="p">))[:</span><span class="n">budget</span><span class="p">]</span>
-</span><span id="__span-1-44"><a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a><span class="n">caught</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">y_true</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ranked_indices</span><span class="p">)</span>
-</span><span id="__span-1-45"><a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a>
-</span><span id="__span-1-46"><a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Total Rows: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">X</span><span class="p">)</span><span class="si">}</span><span class="s2"> | True Anomalies: </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-1-47"><a id="__codelineno-1-47" name="__codelineno-1-47" href="#__codelineno-1-47"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Reviewed Top </span><span class="si">{</span><span class="n">budget</span><span class="si">}</span><span class="s2"> Cases (5% Operational Budget):"</span><span class="p">)</span>
-</span><span id="__span-1-48"><a id="__codelineno-1-48" name="__codelineno-1-48" href="#__codelineno-1-48"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Captured: </span><span class="si">{</span><span class="n">caught</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span><span class="si">}</span><span class="s2"> anomalies (</span><span class="si">{</span><span class="n">caught</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nb">sum</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2"> recall)"</span><span class="p">)</span>
-</span><span id="__span-1-49"><a id="__codelineno-1-49" name="__codelineno-1-49" href="#__codelineno-1-49"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Precision: </span><span class="si">{</span><span class="n">caught</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">budget</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-1-50"><a id="__codelineno-1-50" name="__codelineno-1-50" href="#__codelineno-1-50"></a>
-</span><span id="__span-1-51"><a id="__codelineno-1-51" name="__codelineno-1-51" href="#__codelineno-1-51"></a><span class="c1"># 5. Review top anomaly profiles</span>
-</span><span id="__span-1-52"><a id="__codelineno-1-52" name="__codelineno-1-52" href="#__codelineno-1-52"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Top 3 Flagged Anomalies:"</span><span class="p">)</span>
-</span><span id="__span-1-53"><a id="__codelineno-1-53" name="__codelineno-1-53" href="#__codelineno-1-53"></a><span class="k">for</span> <span class="n">rank</span><span class="p">,</span> <span class="n">idx</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ranked_indices</span><span class="p">[:</span><span class="mi">3</span><span class="p">],</span> <span class="mi">1</span><span class="p">):</span>
-</span><span id="__span-1-54"><a id="__codelineno-1-54" name="__codelineno-1-54" href="#__codelineno-1-54"></a>    <span class="n">vals</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">feature_names</span><span class="p">,</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">X</span><span class="p">[</span><span class="n">idx</span><span class="p">]]))</span>
-</span><span id="__span-1-55"><a id="__codelineno-1-55" name="__codelineno-1-55" href="#__codelineno-1-55"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Rank #</span><span class="si">{</span><span class="n">rank</span><span class="si">}</span><span class="s2"> (Score: </span><span class="si">{</span><span class="n">scores</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">) -&gt; </span><span class="si">{</span><span class="n">vals</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnomalyModel</span><span class="p">,</span> <span class="n">Metrics</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># 1. Generate realistic multi-sensor telemetry with injected failure anomalies</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">2026</span><span class="p">)</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">n_normal</span> <span class="o">=</span> <span class="mi">2000</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">n_anomalies</span> <span class="o">=</span> <span class="mi">60</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="c1"># Normal operational cluster (engine cruise telemetry)</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="n">normal_sensor1</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="mf">120.0</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="mf">12.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_normal</span><span class="p">)</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="n">normal_sensor2</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">loc</span><span class="o">=</span><span class="mf">85.0</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="mf">8.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_normal</span><span class="p">)</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="n">normal_vibration</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">exponential</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_normal</span><span class="p">)</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="c1"># Injected anomalous sensor drift (bearing failure and thermal spikes)</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="n">outlier_sensor1</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mf">180.0</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">240.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_anomalies</span><span class="p">)</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="n">outlier_sensor2</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mf">130.0</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">160.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_anomalies</span><span class="p">)</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="n">outlier_vibration</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mf">15.0</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">30.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n_anomalies</span><span class="p">)</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>    <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">normal_sensor1</span><span class="p">,</span> <span class="n">outlier_sensor1</span><span class="p">]),</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>    <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">normal_sensor2</span><span class="p">,</span> <span class="n">outlier_sensor2</span><span class="p">]),</span>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>    <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">normal_vibration</span><span class="p">,</span> <span class="n">outlier_vibration</span><span class="p">]),</span>
+</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="p">])</span>
+</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="n">y_true</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">n_normal</span> <span class="o">+</span> <span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">n_anomalies</span><span class="p">)</span>
+</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>
+</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="n">feature_names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"temp_primary"</span><span class="p">,</span> <span class="s2">"temp_secondary"</span><span class="p">,</span> <span class="s2">"vibration_rms"</span><span class="p">]</span>
+</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>
+</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="c1"># 2. Instantiate and fit AnomalyModel using oblique hyperplane isolation</span>
+</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a><span class="n">model</span> <span class="o">=</span> <span class="n">AnomalyModel</span><span class="p">(</span>
+</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>    <span class="n">kind</span><span class="o">=</span><span class="s2">"eif"</span><span class="p">,</span>             <span class="c1"># Extended isolation tree</span>
+</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>    <span class="n">contamination</span><span class="o">=</span><span class="mf">0.03</span><span class="p">,</span>     <span class="c1"># Anticipated 3% anomaly prevalence</span>
+</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a>    <span class="n">max_depth</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+</span><span id="__span-3-33"><a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">2026</span><span class="p">,</span>
+</span><span id="__span-3-34"><a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="p">)</span>
+</span><span id="__span-3-35"><a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a><span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="n">feature_names</span><span class="p">)</span>
+</span><span id="__span-3-36"><a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a>
+</span><span id="__span-3-37"><a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a><span class="c1"># 3. Extract continuous anomaly scores and binary classifications</span>
+</span><span id="__span-3-38"><a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a><span class="n">scores</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">score_samples</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>  <span class="c1"># Normalized anomaly score in [0, 1]</span>
+</span><span id="__span-3-39"><a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a><span class="n">is_anomaly</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>    <span class="c1"># Calibrated binary flag: 1 = anomaly, 0 = inlier</span>
+</span><span id="__span-3-40"><a id="__codelineno-3-40" name="__codelineno-3-40" href="#__codelineno-3-40"></a>
+</span><span id="__span-3-41"><a id="__codelineno-3-41" name="__codelineno-3-41" href="#__codelineno-3-41"></a><span class="c1"># 4. Measure triage efficiency at 5% inspection budget</span>
+</span><span id="__span-3-42"><a id="__codelineno-3-42" name="__codelineno-3-42" href="#__codelineno-3-42"></a><span class="n">budget</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mf">0.05</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">X</span><span class="p">))</span>
+</span><span id="__span-3-43"><a id="__codelineno-3-43" name="__codelineno-3-43" href="#__codelineno-3-43"></a><span class="n">ranked_indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">scores</span><span class="p">))[:</span><span class="n">budget</span><span class="p">]</span>
+</span><span id="__span-3-44"><a id="__codelineno-3-44" name="__codelineno-3-44" href="#__codelineno-3-44"></a><span class="n">caught</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">y_true</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ranked_indices</span><span class="p">)</span>
+</span><span id="__span-3-45"><a id="__codelineno-3-45" name="__codelineno-3-45" href="#__codelineno-3-45"></a>
+</span><span id="__span-3-46"><a id="__codelineno-3-46" name="__codelineno-3-46" href="#__codelineno-3-46"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Total Rows: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">X</span><span class="p">)</span><span class="si">}</span><span class="s2"> | True Anomalies: </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-3-47"><a id="__codelineno-3-47" name="__codelineno-3-47" href="#__codelineno-3-47"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Reviewed Top </span><span class="si">{</span><span class="n">budget</span><span class="si">}</span><span class="s2"> Cases (5% Operational Budget):"</span><span class="p">)</span>
+</span><span id="__span-3-48"><a id="__codelineno-3-48" name="__codelineno-3-48" href="#__codelineno-3-48"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Captured: </span><span class="si">{</span><span class="n">caught</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span><span class="si">}</span><span class="s2"> anomalies (</span><span class="si">{</span><span class="n">caught</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nb">sum</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2"> recall)"</span><span class="p">)</span>
+</span><span id="__span-3-49"><a id="__codelineno-3-49" name="__codelineno-3-49" href="#__codelineno-3-49"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Precision: </span><span class="si">{</span><span class="n">caught</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">budget</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-3-50"><a id="__codelineno-3-50" name="__codelineno-3-50" href="#__codelineno-3-50"></a>
+</span><span id="__span-3-51"><a id="__codelineno-3-51" name="__codelineno-3-51" href="#__codelineno-3-51"></a><span class="c1"># 5. Review top anomaly profiles</span>
+</span><span id="__span-3-52"><a id="__codelineno-3-52" name="__codelineno-3-52" href="#__codelineno-3-52"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Top 3 Flagged Anomalies:"</span><span class="p">)</span>
+</span><span id="__span-3-53"><a id="__codelineno-3-53" name="__codelineno-3-53" href="#__codelineno-3-53"></a><span class="k">for</span> <span class="n">rank</span><span class="p">,</span> <span class="n">idx</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ranked_indices</span><span class="p">[:</span><span class="mi">3</span><span class="p">],</span> <span class="mi">1</span><span class="p">):</span>
+</span><span id="__span-3-54"><a id="__codelineno-3-54" name="__codelineno-3-54" href="#__codelineno-3-54"></a>    <span class="n">vals</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">feature_names</span><span class="p">,</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">X</span><span class="p">[</span><span class="n">idx</span><span class="p">]]))</span>
+</span><span id="__span-3-55"><a id="__codelineno-3-55" name="__codelineno-3-55" href="#__codelineno-3-55"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  Rank #</span><span class="si">{</span><span class="n">rank</span><span class="si">}</span><span class="s2"> (Score: </span><span class="si">{</span><span class="n">scores</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">) -&gt; </span><span class="si">{</span><span class="n">vals</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Total Rows: 2060 | True Anomalies: 60
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Reviewed Top 103 Cases (5% Operational Budget):
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  Captured: 58/60 anomalies (96.7% recall)
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>  Precision: 56.3%
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>Top 3 Flagged Anomalies:
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>  Rank #1 (Score: 0.8142) -&gt; {'temp_primary': 234.12, 'temp_secondary': 158.45, 'vibration_rms': 28.11}
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>  Rank #2 (Score: 0.7981) -&gt; {'temp_primary': 218.04, 'temp_secondary': 149.21, 'vibration_rms': 24.32}
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>  Rank #3 (Score: 0.7820) -&gt; {'temp_primary': 195.88, 'temp_secondary': 152.60, 'vibration_rms': 26.50}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Total Rows: 2060 | True Anomalies: 60
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Reviewed Top 103 Cases (5% Operational Budget):
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>  Captured: 58/60 anomalies (96.7% recall)
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>  Precision: 56.3%
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>Top 3 Flagged Anomalies:
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>  Rank #1 (Score: 0.8142) -&gt; {'temp_primary': 234.12, 'temp_secondary': 158.45, 'vibration_rms': 28.11}
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>  Rank #2 (Score: 0.7981) -&gt; {'temp_primary': 218.04, 'temp_secondary': 149.21, 'vibration_rms': 24.32}
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>  Rank #3 (Score: 0.7820) -&gt; {'temp_primary': 195.88, 'temp_secondary': 152.60, 'vibration_rms': 26.50}
 </span></code></pre></div>
 <hr />
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>

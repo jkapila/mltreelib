@@ -28,7 +28,7 @@
     
     
       
-        <title>Data Matrix Ingestion, Missing Routing & Categorical Encoders - mltreelib v0.4.22</title>
+        <title>Data Matrix Ingestion, Missing Routing & Categorical Encoders - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -646,6 +646,23 @@
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="2. Categorical Encoders: Empirical Bayes &amp; Ordered Target Encoding">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#category-splits-order-rare-levels-and-smoothing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Category splits: order, rare levels and smoothing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2589,6 +2606,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="2. Categorical Encoders: Empirical Bayes &amp; Ordered Target Encoding">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#category-splits-order-rare-levels-and-smoothing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Category splits: order, rare levels and smoothing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2769,26 +2803,48 @@
 </span></code></pre></div>
 <hr />
 <p><strong>Next:</strong> summarize each column's type, missing count and spread, because the engine checks these same properties before tree growth and isolates constant features.</p>
+<h3 id="category-splits-order-rare-levels-and-smoothing">Category splits: order, rare levels and smoothing<a class="headerlink" href="#category-splits-order-rare-levels-and-smoothing" title="Permanent link">&para;</a></h3>
+<p>A category split sends a set of levels left and the rest right. The tree does not try every set: it lines the levels up (<code>cat_order</code>) and tries the sets along that line (<code>cat_search</code>). The default order is by frequency. <code>cat_order="target_mean"</code> orders by target, highest first, using a mean pulled toward the node mean:</p>
+<div class="arithmatex">\[\text{score}(c) = \frac{\sum_{i \in c} w_i y_i + m\,\bar{y}_\text{node}}{\sum_{i \in c} w_i + m}, \qquad m = \texttt{cat\_smooth}\]</div>
+<p><span class="arithmatex">\(\bar{y}_\text{node}\)</span> covers every row in the node, rows with a missing level included. Gains are computed from the plain sums; only the order is smoothed.</p>
+<p>A level with one or two rows and an extreme average should not decide a split: its average is mostly noise. <code>min_level_rows</code> keeps such a level out of the left side. Below, one shop has a single large sale:</p>
+<!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">x</span> <span class="o">=</span> <span class="p">[[</span><span class="s2">"airport"</span><span class="p">]]</span> <span class="o">+</span> <span class="p">[[</span><span class="s2">"city"</span><span class="p">]]</span> <span class="o">*</span> <span class="mi">20</span> <span class="o">+</span> <span class="p">[[</span><span class="s2">"rural"</span><span class="p">]]</span> <span class="o">*</span> <span class="mi">20</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">y</span> <span class="o">=</span> <span class="p">[</span><span class="mf">100.0</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="mf">60.0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">20</span> <span class="o">+</span> <span class="p">[</span><span class="mf">10.0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">20</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">for</span> <span class="n">floor</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">):</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">,</span> <span class="n">cat_order</span><span class="o">=</span><span class="s2">"target_mean"</span><span class="p">,</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>                     <span class="n">cat_smooth</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">min_level_rows</span><span class="o">=</span><span class="n">floor</span><span class="p">,</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>                     <span class="n">cat_search</span><span class="o">=</span><span class="s2">"single_vs_rest"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">dtypes</span><span class="o">=</span><span class="p">[</span><span class="s2">"categorical"</span><span class="p">])</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">floor</span><span class="p">,</span> <span class="n">tree</span><span class="o">.</span><span class="n">splits</span><span class="p">()[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"levels"</span><span class="p">])</span>
+</span></code></pre></div>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>0 ['airport']
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>10 ['city']
+</span></code></pre></div>
+<p><code>single_vs_rest</code> takes the first level in the order that splits, so it shows the order. With no minimum the one-row <code>airport</code> leads. With the minimum, <code>airport</code> goes right and still counts in the mean of that side. The values of 10 for both settings are LightGBM's defaults for the same purpose and were not tuned here; with the minimum on, smoothing rarely changes the tree.</p>
+<hr />
 <h2 id="3-the-typed-ingestion-frame-variance-decomposition">3. The Typed Ingestion Frame &amp; Variance Decomposition<a class="headerlink" href="#3-the-typed-ingestion-frame-variance-decomposition" title="Permanent link">&para;</a></h2>
 <p>At the Rust core level, datasets are ingested into a typed frame. The engine automatically tracks column data types, computes realized variance shares, and isolates zero-variance or constant features before tree growth.</p>
 <p><img alt="Realized Variance Share Decomposition" src="../../assets/variance_shares.png" /></p>
 <!-- run -->
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">summarize</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">columns</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="s2">"cement"</span><span class="p">:</span> <span class="p">[</span><span class="mf">540.0</span><span class="p">,</span> <span class="mf">540.0</span><span class="p">,</span> <span class="mf">332.5</span><span class="p">],</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="s2">"water"</span><span class="p">:</span> <span class="p">[</span><span class="mf">162.0</span><span class="p">,</span> <span class="mf">162.0</span><span class="p">,</span> <span class="mf">228.0</span><span class="p">],</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="s2">"age"</span><span class="p">:</span> <span class="p">[</span><span class="mi">28</span><span class="p">,</span> <span class="mi">28</span><span class="p">,</span> <span class="mi">270</span><span class="p">],</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">}</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">columns</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">summarize</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">10</span><span class="si">}</span><span class="s2"> | missing: </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'n_missing'</span><span class="p">]</span><span class="si">}</span><span class="s2"> | mean: </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'mean'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> | std: </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'std'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">summarize</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">columns</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="s2">"cement"</span><span class="p">:</span> <span class="p">[</span><span class="mf">540.0</span><span class="p">,</span> <span class="mf">540.0</span><span class="p">,</span> <span class="mf">332.5</span><span class="p">],</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="s2">"water"</span><span class="p">:</span> <span class="p">[</span><span class="mf">162.0</span><span class="p">,</span> <span class="mf">162.0</span><span class="p">,</span> <span class="mf">228.0</span><span class="p">],</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="s2">"age"</span><span class="p">:</span> <span class="p">[</span><span class="mi">28</span><span class="p">,</span> <span class="mi">28</span><span class="p">,</span> <span class="mi">270</span><span class="p">],</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="p">}</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">columns</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">summarize</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">10</span><span class="si">}</span><span class="s2"> | missing: </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'n_missing'</span><span class="p">]</span><span class="si">}</span><span class="s2"> | mean: </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'mean'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> | std: </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'std'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></code></pre></div>
 <!-- output -->
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>cement     | missing: 0 | mean: 470.83 | std: 97.82
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>water      | missing: 0 | mean: 184.00 | std: 31.11
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>age        | missing: 0 | mean: 108.67 | std: 114.08
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>cement     | missing: 0 | mean: 470.83 | std: 97.82
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>water      | missing: 0 | mean: 184.00 | std: 31.11
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>age        | missing: 0 | mean: 108.67 | std: 114.08
 </span></code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">Related guides</p>

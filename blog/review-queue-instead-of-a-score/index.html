@@ -28,7 +28,7 @@
     
     
       
-        <title>A Review Queue Instead of a Score: Anomaly Detection at a Fixed Reviewer Budget - mltreelib v0.4.22</title>
+        <title>A Review Queue Instead of a Score: Anomaly Detection at a Fixed Reviewer Budget - mltreelib v0.5.0</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-11-28"
-    ,"dateModified": "2026-12-03"
+    ,"dateModified": "2026-12-24"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -2673,8 +2673,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-11-28</span>
-      <span> · Updated: 2026-12-03</span>
-      <span> · mltreelib v0.4.22</span>
+      <span> · Updated: 2026-12-24</span>
+      <span> · mltreelib v0.5.0</span>
     </div>
   
   
@@ -2750,7 +2750,9 @@
 <p><strong>Next:</strong> compare detectors at the capacity you actually plan to use.</p>
 <h2 id="how-do-you-fit-once-score-held-out-rows-and-compare-budgets">How do you fit once, score held-out rows and compare budgets?<a class="headerlink" href="#how-do-you-fit-once-score-held-out-rows-and-compare-budgets" title="Permanent link">&para;</a></h2>
 <p>The runnable example below uses the registered dataset and keeps the target outside the model's feature matrix. A positive anomaly score is not interpreted as a calibrated hazard probability. We compare only the descending ranking.</p>
-<!-- run -->
+<details class="example">
+<summary>Code: compare three anomaly detectors</summary>
+<p><!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnomalyModel</span><span class="p">,</span> <span class="n">load_dataset</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
@@ -2769,7 +2771,8 @@
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">order</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">scores</span><span class="p">)),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">i</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="n">scores</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">i</span><span class="p">))</span>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">found</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">test</span><span class="o">.</span><span class="n">y</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">order</span><span class="p">[:</span><span class="mi">100</span><span class="p">])</span>
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">: hazards@100=</span><span class="si">{</span><span class="n">found</span><span class="si">}</span><span class="s2">; precision=</span><span class="si">{</span><span class="n">found</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">100</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">; recall=</span><span class="si">{</span><span class="n">found</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nb">sum</span><span class="p">(</span><span class="n">test</span><span class="o">.</span><span class="n">y</span><span class="p">)</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span></code></pre></div>
+</span></code></pre></div></p>
+</details>
 <!-- output -->
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Train=1938; test=646; hazards=42
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>eif: hazards@100=13; precision=13.00%; recall=30.95%

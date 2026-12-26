@@ -28,7 +28,7 @@
     
     
       
-        <title>7. Distributional and censored leaves - mltreelib v0.4.22</title>
+        <title>7. Distributional and censored leaves - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -838,15 +838,15 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-tobit-regression-leaves-eliminating-attenuation-bias" class="md-nav__link">
+  <a href="#2-tobit-regression-leaves-with-a-fixed-error-scale" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Tobit Regression Leaves: Eliminating Attenuation Bias
+        2. Tobit Regression Leaves with a Fixed Error Scale
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. Tobit Regression Leaves: Eliminating Attenuation Bias">
+    <nav class="md-nav" aria-label="2. Tobit Regression Leaves with a Fixed Error Scale">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -878,6 +878,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-quantile-huber-negative-binomial-and-beta-leaves" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Quantile, Huber, negative binomial and beta leaves
+      </span>
+    </span>
+  </a>
   
 </li>
       
@@ -2904,15 +2915,15 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-tobit-regression-leaves-eliminating-attenuation-bias" class="md-nav__link">
+  <a href="#2-tobit-regression-leaves-with-a-fixed-error-scale" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Tobit Regression Leaves: Eliminating Attenuation Bias
+        2. Tobit Regression Leaves with a Fixed Error Scale
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="2. Tobit Regression Leaves: Eliminating Attenuation Bias">
+    <nav class="md-nav" aria-label="2. Tobit Regression Leaves with a Fixed Error Scale">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2944,6 +2955,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-quantile-huber-negative-binomial-and-beta-leaves" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Quantile, Huber, negative binomial and beta leaves
+      </span>
+    </span>
+  </a>
   
 </li>
       
@@ -2993,7 +3015,7 @@
     Support -- "Strictly Positive Multiplicative [Y &gt; 0]" --&gt; Gamma["Gamma Leaf\ng(mu) = log(mu)\nVar(Y) proportional to mu^2"]
     Support -- "Non-Negative Discrete Counts [0, 1, 2, ...]" --&gt; Poisson["Poisson Leaf\ng(mu) = log(mu)\nNo Negative Predictions"]
     Support -- "Zero-Inflated Continuous [Y &gt;= 0]" --&gt; Tweedie["Tweedie Compound Poisson\np in (1, 2)\nExact Pure Premium"]
-    Support -- "Corner Solutions &amp; Censored [Y &gt;= c]" --&gt; Tobit["Tobit Censored MLE\ny* = Xb + e, y = max(y*, c)\nCorrects OLS Attenuation"]
+    Support -- "Corner Solutions &amp; Censored [Y &gt;= c]" --&gt; Tobit["Tobit Censored MLE\ny* = Xb + e, y = max(y*, c)\nFixed unit error scale"]
 
     classDef targetBox fill:#1e293b,stroke:#475569,stroke-width:2px,color:#ffffff;
     classDef gateBox fill:#b45309,stroke:#d97706,stroke-width:2px,color:#ffffff;
@@ -3019,11 +3041,15 @@
 <div class="arithmatex">\[\log(\mu_i) = \mathbf{x}_i^T \boldsymbol{\beta}, \quad P(Y_i = y \mid \mathbf{x}_i) = \frac{\mu_i^y e^{-\mu_i}}{y!}\]</div>
 <p>Poisson leaves eliminate the primary failure mode of OLS trees: predicting negative event counts in low-intensity regions.</p>
 <h3 id="d-tobit-leaf-family-censored-normal-corner-solutions">D. Tobit Leaf Family (Censored Normal Corner Solutions)<a class="headerlink" href="#d-tobit-leaf-family-censored-normal-corner-solutions" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Tobit leaves</p>
+<p>Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. The fit can stop short of the best likelihood on some data.</p>
+</div>
 <p>When a continuous response is censored below threshold <span class="arithmatex">\(c\)</span> (e.g., hours worked or spending censored at zero):</p>
 <div class="arithmatex">\[y_i^* = \mathbf{x}_i^T \boldsymbol{\beta} + \epsilon_i, \quad \epsilon_i \sim \mathcal{N}(0, \sigma^2), \quad y_i = \max(y_i^*, c)\]</div>
-<p>Standard Ordinary Least Squares (OLS) suffers from severe downward <strong>attenuation bias</strong> because it treats corner zeros as uncensored linear observations. The Tobit leaf maximizes the exact censored log-likelihood:</p>
+<p>Standard Ordinary Least Squares (OLS) treats corner zeros as uncensored linear observations. The Tobit leaf fits the censored log-likelihood:</p>
 <div class="arithmatex">\[\ln L = \sum_{y_i = c} \ln\left[ 1 - \Phi\left(\frac{\mathbf{x}_i^T \boldsymbol{\beta} - c}{\sigma}\right) \right] + \sum_{y_i &gt; c} \left[ -\ln(\sigma) + \ln \phi\left(\frac{y_i - \mathbf{x}_i^T \boldsymbol{\beta}}{\sigma}\right) \right]\]</div>
-<p>The solver applies Newton-Raphson with the inverse Mills ratio <span class="arithmatex">\(\lambda(\alpha) = \frac{\phi(\alpha)}{1 - \Phi(\alpha)}\)</span>, recovering unbiased structural parameters.</p>
+<p>The implementation fixes <span class="arithmatex">\(\sigma=1\)</span>; it does not estimate the error scale. Estimates depend on that assumption.</p>
 <hr />
 <p><strong>Next:</strong> fit four of these families (Probit, Gamma, Tweedie and Tobit) on real benchmark datasets, because the formulas above define each leaf's target but do not show how it performs on data.</p>
 <h2 id="2-empirical-benchmark-suite-results">2. Empirical Benchmark Suite Results<a class="headerlink" href="#2-empirical-benchmark-suite-results" title="Permanent link">&para;</a></h2>
@@ -3047,11 +3073,8 @@
 <h3 id="d-tobit-on-mroz-female-labor-force-participation-753-women">D. Tobit on Mroz Female Labor Force Participation (753 Women)<a class="headerlink" href="#d-tobit-on-mroz-female-labor-force-participation-753-women" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Problem</strong>: Annual hours worked (43.2% of women report 0 hours; corner solution at 0).</li>
-<li><strong>OLS vs Tobit Attenuation Face-Off</strong>:</li>
-<li>Standard OLS flattens regression slopes toward zero due to corner zeros.</li>
-<li>In Leaf 0 (<span class="arithmatex">\(n=233\)</span>), OLS attenuation is 39.7% on young children (<code>kidslt6</code>), 50.7% on non-wife income (<code>nwifeinc</code>), and 92.2% on experience (<code>exper</code>).</li>
-<li>In Leaf 1 (<span class="arithmatex">\(n=201\)</span>), OLS attenuation on experience is 60.8%.</li>
-<li><strong>Attenuation Correction</strong>: The Tobit leaf via EM-IRLS recovers the structural response without truncation bias.</li>
+<li><strong>OLS and Tobit comparison</strong>: The reported Leaf 1 experience difference is 60.7% in the script output. This compares coefficient magnitudes across two fits; it does not measure bias. The fits can also have opposite signs: one reported experience coefficient is Tobit -35 and OLS +2.8.</li>
+<li>The benchmark uses raw hours and fixes <span class="arithmatex">\(\sigma=1\)</span> hour. In thousands of hours, that scale is 0.001. A fit with <span class="arithmatex">\(\sigma=1\)</span> on thousands of hours is a different model. Neither comparison establishes unbiased recovery.</li>
 </ul>
 <table>
 <thead>
@@ -3090,7 +3113,7 @@
 <td style="text-align: left;">Mroz Labor</td>
 <td style="text-align: center;">753</td>
 <td style="text-align: left;">Censored <span class="arithmatex">\(Y \ge 0\)</span></td>
-<td style="text-align: left;">Fixes severe OLS attenuation bias on corner solutions (up to 92.2% slope flattening on experience).</td>
+<td style="text-align: left;">Fits a censored likelihood with a fixed unit error scale.</td>
 </tr>
 </tbody>
 </table>
@@ -3098,6 +3121,10 @@
 <hr />
 <p><strong>Next:</strong> call the same families from Python, because the benchmark results above come from a script and <code>leaf_family</code> is how a user picks a family on a <code>ModelTree</code>.</p>
 <h2 id="3-python-usage-example">3. Python Usage Example<a class="headerlink" href="#3-python-usage-example" title="Permanent link">&para;</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Tobit leaves</p>
+<p>Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. The fit can stop short of the best likelihood on some data.</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># 1. Tobit Censored ModelTree on corner-solution data</span>
@@ -3126,14 +3153,14 @@
 <h2 id="4-worked-example-tweedie-tobit-and-heteroscedastic-trees">4. Worked example: Tweedie, Tobit and heteroscedastic trees<a class="headerlink" href="#4-worked-example-tweedie-tobit-and-heteroscedastic-trees" title="Permanent link">&para;</a></h2>
 <p>Classical decision trees minimize squared error (SSE) under the implicit assumption of homoscedastic Gaussian noise. Real-world business outcomes routinely violate this assumption:
 - <strong>Zero-Mass &amp; Positive Skew</strong>: Insurance claim amounts, operational losses, and customer lifetime spend have a point mass at zero and heavy positive tails.
-- <strong>Censored Boundaries</strong>: Sensor readings, wage hours, and follow-up clinical durations are truncated or floored at a boundary <span class="arithmatex">\(c\)</span>. Standard OLS suffers severe <strong>attenuation bias</strong> towards zero.
+- <strong>Censored Boundaries</strong>: Sensor readings, wage hours, and follow-up clinical durations are truncated or floored at a boundary <span class="arithmatex">\(c\)</span>. OLS treats the boundary values as uncensored observations.
 - <strong>Regime Volatility Shifts</strong>: Financial returns, algorithmic latencies, and machine vibrations exhibit shifts in variance with zero change in the conditional mean (<span class="arithmatex">\(\Delta \mu = 0\)</span>).</p>
 <p><code>mltreelib</code> supports generalized distributional leaves and split gains directly in Rust:</p>
 <pre class="mermaid"><code>flowchart TD
     A["Observed Response Distribution y"] --&gt; B{"Distributional Characteristics"}
 
     B -- "Zero-Inflated Continuous (y &gt;= 0)" --&gt; C["Tweedie Quasi-Deviance\nVar(μ) = μ^p (1 &lt; p &lt; 2)"]
-    B -- "Floored or Capped Boundary (y &gt;= c)" --&gt; D["Tobit Latent Censoring\nInverse Mills Ratio Attenuation Fix"]
+    B -- "Floored or Capped Boundary (y &gt;= c)" --&gt; D["Tobit Latent Censoring\nFixed Unit Error Scale"]
     B -- "Pure Volatility Shifts (Delta μ = 0)" --&gt; E["Heteroscedastic Gaussian NLL\nDeviance = W * ln(sigma^2)"]
     B -- "Bounded Rates y in (0, 1)" --&gt; F["Beta Regression Tree\nLogit link with precision phi"]
 
@@ -3200,9 +3227,13 @@
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>Top Tree Split: {'col': 'vehicle_age', 'threshold': 11.611, 'missing_left': True, 'gain': 884.137993982089}
 </span></code></pre></div>
 <hr />
-<h3 id="2-tobit-regression-leaves-eliminating-attenuation-bias">2. Tobit Regression Leaves: Eliminating Attenuation Bias<a class="headerlink" href="#2-tobit-regression-leaves-eliminating-attenuation-bias" title="Permanent link">&para;</a></h3>
-<p>When a response variable is censored at threshold <span class="arithmatex">\(c\)</span> (e.g. non-working hours in the Mroz labor survey where 43.2% of women report hours <span class="arithmatex">\(= 0\)</span>), standard OLS underestimates the true latent slopes by <strong>33% to 46%</strong> (attenuation bias).</p>
-<p>The Tobit model assumes a latent variable <span class="arithmatex">\(y^* = \mathbf{x}^\top \boldsymbol{\beta} + \epsilon\)</span> with observed outcome <span class="arithmatex">\(y = \max(y^*, c)\)</span>. <code>mltreelib</code> fits Tobit leaves using pure Rust EM/IRLS iterations:</p>
+<h3 id="2-tobit-regression-leaves-with-a-fixed-error-scale">2. Tobit Regression Leaves with a Fixed Error Scale<a class="headerlink" href="#2-tobit-regression-leaves-with-a-fixed-error-scale" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Tobit leaves</p>
+<p>Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. The fit can stop short of the best likelihood on some data.</p>
+</div>
+<p>When a response variable is censored at threshold <span class="arithmatex">\(c\)</span>, OLS and Tobit fit different models. The Mroz survey includes 43.2% zero-hour observations.</p>
+<p>The Tobit model assumes a latent variable <span class="arithmatex">\(y^* = \mathbf{x}^\top \boldsymbol{\beta} + \epsilon\)</span> with observed outcome <span class="arithmatex">\(y = \max(y^*, c)\)</span>. <code>mltreelib</code> fixes <span class="arithmatex">\(\sigma=1\)</span> and fits the censored likelihood:</p>
 <div class="arithmatex">\[\ln L = \sum_{y_i = c} \ln \left[ 1 - \Phi\left(\frac{\mathbf{x}_i^\top \boldsymbol{\beta} - c}{\sigma}\right) \right] + \sum_{y_i &gt; c} \left[ -\frac{1}{2}\ln(2\pi\sigma^2) - \frac{(y_i - \mathbf{x}_i^\top \boldsymbol{\beta})^2}{2\sigma^2} \right]\]</div>
 <h4 id="synthetic-attenuation-correction-proof">Synthetic Attenuation Correction Proof<a class="headerlink" href="#synthetic-attenuation-correction-proof" title="Permanent link">&para;</a></h4>
 <!-- run -->
@@ -3280,10 +3311,95 @@
 </ul>
 </div>
 <hr />
+<h2 id="5-quantile-huber-negative-binomial-and-beta-leaves">5. Quantile, Huber, negative binomial and beta leaves<a class="headerlink" href="#5-quantile-huber-negative-binomial-and-beta-leaves" title="Permanent link">&para;</a></h2>
+<p>These four families fit a linear model in each leaf and report their own diagnostics in <code>leaves()[i]["family_fit"]</code> and in the leaf summary.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><code>leaf_family</code></th>
+<th style="text-align: left;">What is fitted</th>
+<th style="text-align: left;">Reported per leaf</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>"quantile"</code> (<code>tau</code>)</td>
+<td style="text-align: left;">Conditional quantile by pinball loss</td>
+<td style="text-align: left;"><code>tau</code>, <code>pinball_loss</code>, <code>null_pinball_loss</code>, <code>pseudo_r1</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>"huber"</code> (<code>huber_delta</code>)</td>
+<td style="text-align: left;">M-regression with a weighted MAD scale</td>
+<td style="text-align: left;"><code>delta</code>, <code>scale</code>, <code>huber_loss</code>, <code>converged</code>, <code>iterations</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>"negative_binomial"</code> (<code>nb_alpha</code>)</td>
+<td style="text-align: left;">Counts with <code>V = mu + alpha mu^2</code> (NB2), log link</td>
+<td style="text-align: left;"><code>dispersion_parameter</code> (alpha), <code>estimated</code>, <code>at_bound</code>, <code>poisson_p_value</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>"beta"</code> (<code>beta_phi</code>)</td>
+<td style="text-align: left;">Rates strictly inside (0, 1), logit link; quasi-likelihood mean fit with a moment estimate of the precision</td>
+<td style="text-align: left;"><code>dispersion_parameter</code> (phi), <code>estimated</code>, <code>at_bound</code></td>
+</tr>
+</tbody>
+</table>
+<details class="example">
+<summary>Code</summary>
+<p><!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span><span class="p">,</span> <span class="n">fit_quantiles</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">rng</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">X</span> <span class="o">=</span> <span class="p">[[</span><span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">)]</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">600</span><span class="p">)]</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">y</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.0</span> <span class="o">+</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">gauss</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.3</span> <span class="o">+</span> <span class="mf">0.3</span> <span class="o">*</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">X</span><span class="p">]</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="n">dirty</span> <span class="o">=</span> <span class="p">[</span><span class="n">v</span> <span class="o">+</span> <span class="mf">30.0</span> <span class="k">if</span> <span class="n">i</span> <span class="o">%</span> <span class="mi">20</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">v</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">y</span><span class="p">)]</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="n">one_leaf</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">leaf</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">leaf_cols</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="n">curves</span> <span class="o">=</span> <span class="n">fit_quantiles</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">],</span> <span class="o">**</span><span class="n">one_leaf</span><span class="p">)</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="n">low</span><span class="p">,</span> <span class="n">mid</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">curves</span><span class="o">.</span><span class="n">predict</span><span class="p">([[</span><span class="mf">2.0</span><span class="p">]])</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"quantiles at x=2: </span><span class="si">{</span><span class="n">low</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">mid</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">high</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"crossing rows:"</span><span class="p">,</span> <span class="n">curves</span><span class="o">.</span><span class="n">crossings</span><span class="p">(</span><span class="n">X</span><span class="p">)[</span><span class="s2">"n_violating_rows"</span><span class="p">])</span>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="n">huber</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">leaf_family</span><span class="o">=</span><span class="s2">"huber"</span><span class="p">,</span> <span class="o">**</span><span class="n">one_leaf</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">dirty</span><span class="p">)</span><span class="o">.</span><span class="n">leaves</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"huber slope </span><span class="si">{</span><span class="n">huber</span><span class="p">[</span><span class="s1">'coef'</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">, scale </span><span class="si">{</span><span class="n">huber</span><span class="p">[</span><span class="s1">'family_fit'</span><span class="p">][</span><span class="s1">'scale'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>
+</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a><span class="k">def</span><span class="w"> </span><span class="nf">poisson</span><span class="p">(</span><span class="n">mean</span><span class="p">):</span>
+</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>    <span class="n">count</span><span class="p">,</span> <span class="n">product</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">()</span>
+</span><span id="__span-7-22"><a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>    <span class="k">while</span> <span class="n">product</span> <span class="o">&gt;</span> <span class="n">math</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">mean</span><span class="p">):</span>
+</span><span id="__span-7-23"><a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a>        <span class="n">count</span><span class="p">,</span> <span class="n">product</span> <span class="o">=</span> <span class="n">count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">product</span> <span class="o">*</span> <span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">()</span>
+</span><span id="__span-7-24"><a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a>    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
+</span><span id="__span-7-25"><a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>
+</span><span id="__span-7-26"><a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a><span class="n">counts</span> <span class="o">=</span> <span class="p">[</span><span class="n">poisson</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">gammavariate</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mf">0.5</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">])))</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">X</span><span class="p">]</span>
+</span><span id="__span-7-27"><a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a><span class="n">nb</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">leaf_family</span><span class="o">=</span><span class="s2">"negative_binomial"</span><span class="p">,</span> <span class="o">**</span><span class="n">one_leaf</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">counts</span><span class="p">)</span>
+</span><span id="__span-7-28"><a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a><span class="n">info</span> <span class="o">=</span> <span class="n">nb</span><span class="o">.</span><span class="n">leaves</span><span class="p">()[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"family_fit"</span><span class="p">]</span>
+</span><span id="__span-7-29"><a id="__codelineno-7-29" name="__codelineno-7-29" href="#__codelineno-7-29"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"nb alpha </span><span class="si">{</span><span class="n">info</span><span class="p">[</span><span class="s1">'dispersion_parameter'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">, Poisson vs NB p </span><span class="si">{</span><span class="n">info</span><span class="p">[</span><span class="s1">'poisson_p_value'</span><span class="p">]</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-7-30"><a id="__codelineno-7-30" name="__codelineno-7-30" href="#__codelineno-7-30"></a>
+</span><span id="__span-7-31"><a id="__codelineno-7-31" name="__codelineno-7-31" href="#__codelineno-7-31"></a><span class="n">rates</span> <span class="o">=</span> <span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">betavariate</span><span class="p">(</span><span class="mf">20.0</span> <span class="o">*</span> <span class="n">p</span><span class="p">,</span> <span class="mf">20.0</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">p</span><span class="p">))</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="mf">4.0</span> <span class="o">+</span> <span class="mf">0.1</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">X</span><span class="p">)]</span>
+</span><span id="__span-7-32"><a id="__codelineno-7-32" name="__codelineno-7-32" href="#__codelineno-7-32"></a><span class="n">beta</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">leaf_family</span><span class="o">=</span><span class="s2">"beta"</span><span class="p">,</span> <span class="o">**</span><span class="n">one_leaf</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">rates</span><span class="p">)</span>
+</span><span id="__span-7-33"><a id="__codelineno-7-33" name="__codelineno-7-33" href="#__codelineno-7-33"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"beta phi </span><span class="si">{</span><span class="n">beta</span><span class="o">.</span><span class="n">leaves</span><span class="p">()[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'family_fit'</span><span class="p">][</span><span class="s1">'dispersion_parameter'</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span></code></pre></div></p>
+</details>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>quantiles at x=2: 3.86 5.00 6.12
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>crossing rows: 0
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>huber slope 1.965, scale 0.660
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>nb alpha 0.457, Poisson vs NB p 1.5e-209
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>beta phi 18.7
+</span></code></pre></div>
+<p>Rules that apply to these leaves:</p>
+<ul>
+<li>A leaf with no more complete rows than leaf columns falls back to a constant and its summary says why. Estimating alpha or phi needs one more row than that.</li>
+<li><code>l1</code>, monotone and non-negative constraints raise an error for quantile, Huber and beta leaves (negative binomial accepts <code>l1</code>, not the constraints). <code>nb_alpha</code> and <code>beta_phi</code> raise for any other family.</li>
+<li>Quantile standard errors use the Powell kernel sandwich and appear only for unpenalized fits (<code>l2=0</code>). Huber leaves report no standard errors.</li>
+</ul>
+<hr />
 <h2 id="domain-limitations-operational-boundaries">Domain Limitations &amp; Operational Boundaries<a class="headerlink" href="#domain-limitations-operational-boundaries" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Tobit Normality Sensitivity</strong>:
-   Tobit maximum likelihood assumes normal errors <span class="arithmatex">\(\epsilon_i \sim \mathcal{N}(0, \sigma^2)\)</span> in the latent space. If latent errors are severely heteroscedastic or non-normal, Tobit estimates can be inconsistent.</li>
+   Tobit leaves assume normal errors with standard deviation fixed at 1. A different error scale, heteroscedasticity or non-normal errors can bias estimates.</li>
 <li><strong>Gamma Support Constraint</strong>:
    The Gamma deviance objective requires strictly positive outcomes (<span class="arithmatex">\(y_i &gt; 0\)</span>). If zero claims exist in insurance data, a Tweedie leaf (<span class="arithmatex">\(p \in (1, 2)\)</span>) or two-stage hurdle model must be used instead.</li>
 <li><strong>IRLS Convergence in Sparse Leaves</strong>:

@@ -42,8 +42,8 @@
   <!-- Panel 2: Tobit Censoring (Floor / Ceiling Bias) -->
   <g transform="translate(350, 30)">
     <rect width="260" height="260" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
-    <text x="16" y="28" class="title">Tobit Censoring Correction</text>
-    <text x="16" y="44" class="subtitle">OLS attenuation vs Latent Tobit split</text>
+    <text x="16" y="28" class="title">Tobit Censoring</text>
+    <text x="16" y="44" class="subtitle">Illustrative OLS and Tobit fits</text>
 
     <line x1="40" y1="210" x2="230" y2="210" class="axis"/>
     <line x1="40" y1="60" x2="40" y2="210" class="axis"/>
@@ -52,9 +52,9 @@
     <line x1="40" y1="180" x2="230" y2="180" stroke="#94a3b8" stroke-dasharray="2,2"/>
     <text x="225" y="174" text-anchor="end" font-size="9" fill="#94a3b8">Censor Limit (y=0)</text>
 
-    <!-- Biased OLS slope -->
+    <!-- Illustrative OLS slope -->
     <line x1="50" y1="175" x2="220" y2="105" class="line-tobit"/>
-    <!-- Unbiased Latent Tobit slope -->
+    <!-- Illustrative latent Tobit slope -->
     <line x1="50" y1="195" x2="220" y2="75" class="line-true"/>
 
     <!-- Points -->
@@ -69,9 +69,9 @@
 
     <!-- Legend -->
     <line x1="50" y1="235" x2="70" y2="235" class="line-true"/>
-    <text x="75" y="238" class="label">Tobit Split (Unbiased)</text>
+    <text x="75" y="238" class="label">Tobit Split</text>
     <line x1="160" y1="235" x2="180" y2="235" class="line-tobit"/>
-    <text x="185" y="238" class="label">CART OLS (Flawed)</text>
+    <text x="185" y="238" class="label">CART OLS</text>
   </g>
 
   <!-- Panel 3: Heteroscedastic Variance Splitting -->

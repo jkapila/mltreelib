@@ -28,7 +28,7 @@
     
     
       
-        <title>Clinical Triage with Missing Lab Values: What a Readmission Tree Can Actually Tell You - mltreelib v0.4.22</title>
+        <title>Clinical Triage with Missing Lab Values: What a Readmission Tree Can Actually Tell You - mltreelib v0.5.0</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-11-28"
-    ,"dateModified": "2026-12-03"
+    ,"dateModified": "2026-12-25"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -2673,8 +2673,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-11-28</span>
-      <span> · Updated: 2026-12-03</span>
-      <span> · mltreelib v0.4.22</span>
+      <span> · Updated: 2026-12-25</span>
+      <span> · mltreelib v0.5.0</span>
     </div>
   
   
@@ -2776,7 +2776,9 @@
 <p><strong>Next:</strong> run the native path and read its metrics before interpreting the comparison.</p>
 <h2 id="how-do-you-fit-the-native-routing-tree">How do you fit the native-routing tree?<a class="headerlink" href="#how-do-you-fit-the-native-routing-tree" title="Permanent link">&para;</a></h2>
 <p>The code below loads the registered dataset, records the target role, splits once, and fits only training encounters. <code>kind="proba"</code> returns risk scores rather than thresholded class decisions. No imputation step changes the feature values.</p>
-<!-- run -->
+<details class="example">
+<summary>Code: fit and score the readmission tree</summary>
+<p><!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">MetricsReport</span><span class="p">,</span> <span class="n">ModelTree</span><span class="p">,</span> <span class="n">load_dataset</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
@@ -2794,13 +2796,14 @@
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Train=</span><span class="si">{</span><span class="n">train</span><span class="o">.</span><span class="n">n_rows</span><span class="si">}</span><span class="s2">; test=</span><span class="si">{</span><span class="n">test</span><span class="o">.</span><span class="n">n_rows</span><span class="si">}</span><span class="s2">; test events=</span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">test</span><span class="o">.</span><span class="n">y</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="k">for</span> <span class="n">metric</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"auc"</span><span class="p">,</span> <span class="s2">"average_precision"</span><span class="p">,</span> <span class="s2">"brier"</span><span class="p">,</span> <span class="s2">"logloss"</span><span class="p">):</span>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">metric</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">report</span><span class="p">[</span><span class="n">metric</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span></code></pre></div>
+</span></code></pre></div></p>
+</details>
 <!-- output -->
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Train=53638; test=17880; test events=1573
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>auc: 0.6278
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>auc: 0.6279
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>average_precision: 0.1366
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>brier: 0.0783
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>logloss: 0.2873
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>logloss: 0.2872
 </span></code></pre></div>
 <p>Look at ranking and probability error separately. ROC-AUC measures ordering between positive and negative encounters. Average precision summarizes precision-recall performance, which is useful when positives are uncommon. Brier score measures squared probability error; log loss penalizes confident mistakes. A low Brier score alone does not prove calibration or clinical usefulness.</p>
 <p>The complete two-pipeline comparison, including both regenerated figures, is in <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/clinical_triage_missing_labs.py">the runnable script</a>:</p>
@@ -2822,14 +2825,14 @@
 <tbody>
 <tr>
 <td>Native missing routing</td>
-<td style="text-align: right;">0.6278</td>
+<td style="text-align: right;">0.6279</td>
 <td style="text-align: right;">0.1366</td>
 <td style="text-align: right;">0.0783</td>
-<td style="text-align: right;">0.2873</td>
+<td style="text-align: right;">0.2872</td>
 </tr>
 <tr>
 <td>Training median/mode baseline</td>
-<td style="text-align: right;">0.6284</td>
+<td style="text-align: right;">0.6285</td>
 <td style="text-align: right;">0.1367</td>
 <td style="text-align: right;">0.0783</td>
 <td style="text-align: right;">0.2871</td>

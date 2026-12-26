@@ -11,17 +11,17 @@ Data: 1030 rows (824 train, 206 test), 8 continuous inputs.
 
 Model Architecture                         | Test RMSE  | Test MAE   | Complexity | Fit Time 
 ------------------------------------------------------------------------------------------
-CART Mean Leaf (0D SSE)                    | 9.947      | 7.656      | 15 leaves  | 12.87  ms
-Binned Histogram Split (0D SSE)            | 10.029     | 7.709      | 15 leaves  | 2.28   ms
-Median Leaf (0D L1 Location)               | 9.971      | 7.642      | 15 leaves  | 3.24   ms
-OLS Linear Tree (shrinkage=0.0)            | 6.589      | 4.790      | 15 leaves  | 11.78  ms
-Hierarchical Shrunk Tree (shrinkage=10.0)  | 6.503      | 4.842      | 15 leaves  | 5.58   ms
-Huber Robust Linear Tree                   | 6.594      | 4.684      | 15 leaves  | 229.28 ms
-NNLS Non-Negative Linear Tree              | 6.785      | 4.944      | 15 leaves  | 3.19   ms
-Expectile Linear Tree (tau=0.75)           | 7.235      | 5.377      | 15 leaves  | 31.13  ms
-Quantile Linear Tree (tau=0.50)            | 9.860      | 7.568      | 15 leaves  | 2.90   ms
-MARS Quantile Knots (max_terms=15)         | 6.586      | 5.423      | 12 terms   | 26.81  ms
-Penalized B-Spline GAM (n_knots=8)         | 5.533      | 4.428      | 65 terms   | 27.93  ms
+CART Mean Leaf (0D SSE)                    | 9.947      | 7.656      | 15 leaves  | 16.17  ms
+Binned Histogram Split (0D SSE)            | 10.029     | 7.709      | 15 leaves  | 1.84   ms
+Median Leaf (0D L1 Location)               | 9.971      | 7.642      | 15 leaves  | 3.65   ms
+OLS Linear Tree (shrinkage=0.0)            | 6.582      | 4.833      | 15 leaves  | 9.17   ms
+Hierarchical Shrunk Tree (shrinkage=10.0)  | 6.554      | 4.911      | 15 leaves  | 2.35   ms
+Huber Robust Linear Tree                   | 6.781      | 4.812      | 15 leaves  | 22.48  ms
+NNLS Non-Negative Linear Tree              | 6.785      | 4.944      | 15 leaves  | 2.39   ms
+Expectile Linear Tree (tau=0.75)           | 7.235      | 5.377      | 15 leaves  | 39.45  ms
+Quantile Linear Tree (tau=0.50)            | 7.023      | 4.939      | 15 leaves  | 93.79  ms
+MARS Quantile Knots (max_terms=15)         | 6.586      | 5.423      | 12 terms   | 32.97  ms
+Penalized B-Spline GAM (n_knots=8)         | 5.533      | 4.428      | 65 terms   | 44.89  ms
 
 ================================================================================
 STUDY 2: Healthcare Insurance Expenses (Heavy-Tailed & Outliers)
@@ -31,27 +31,27 @@ Data: 1338 rows (1070 train, 268 test), 8 encoded features.
 
 Model Architecture                           | Test RMSE  | Test MAE   | MedAE      | Fit Time 
 --------------------------------------------------------------------------------------------
-CART Mean Leaf                               | 4523.7     | 2820.1     | 1869.2     | 1.39   ms
-OLS Linear Tree (shrinkage=0.0)              | 4355.1     | 2450.0     | 1181.1     | 3.11   ms
-Hierarchical Shrunk Tree (shrinkage=15.0)    | 4341.4     | 2505.9     | 1369.5     | 3.03   ms
-Group Lasso Tree (region group_l2=5.0)       | 6056.1     | 4305.4     | 2742.1     | 0.86   ms
-Huber Robust Linear Tree                     | 4315.7     | 1315.2     | 92.9       | 165.57 ms
-NNLS Non-Negative Linear Tree                | 4330.5     | 2392.7     | 1266.4     | 1.44   ms
-Expectile Linear Tree (tau=0.50)             | 4342.7     | 2468.4     | 1305.8     | 22.67  ms
-Median Leaf (0D L1 Location)                 | 4653.6     | 2543.6     | 1284.8     | 1.26   ms
-Huber Leaf (0D M-Location)                   | 4547.6     | 2608.8     | 1499.0     | 1.14   ms
-Quantile Linear (tau=0.10 Lower Risk)        | 5559.7     | 3344.8     | 1815.1     | 1.27   ms
-Quantile Linear (tau=0.50 Median)            | 4653.6     | 2543.6     | 1284.8     | 1.25   ms
-Quantile Linear (tau=0.90 Upper Risk)        | 6721.5     | 5503.5     | 4423.1     | 1.28   ms
-MARS Quantile Knots (max_terms=15)           | 11184.4    | 8918.7     | 6679.1     | 14.42  ms
-Penalized B-Spline GAM                       | 6020.3     | 4213.9     | 2727.2     | 18.45  ms
+CART Mean Leaf                               | 4523.7     | 2820.1     | 1869.2     | 1.59   ms
+OLS Linear Tree (shrinkage=0.0)              | 4357.2     | 2452.2     | 1188.5     | 1.49   ms
+Hierarchical Shrunk Tree (shrinkage=15.0)    | 4343.1     | 2506.5     | 1372.1     | 1.42   ms
+Group Lasso Tree (region group_l2=5.0)       | 6054.8     | 4300.2     | 2739.6     | 17.92  ms
+Huber Robust Linear Tree                     | 4316.8     | 1315.0     | 88.5       | 25.24  ms
+NNLS Non-Negative Linear Tree                | 4330.5     | 2392.7     | 1266.4     | 1.83   ms
+Expectile Linear Tree (tau=0.50)             | 4342.7     | 2468.4     | 1305.8     | 27.07  ms
+Median Leaf (0D L1 Location)                 | 4653.6     | 2543.6     | 1284.8     | 1.63   ms
+Huber Leaf (0D M-Location)                   | 4547.6     | 2608.8     | 1499.0     | 1.48   ms
+Quantile Linear (tau=0.10 Lower Risk)        | 4716.4     | 2315.4     | 913.6      | 114.01 ms
+Quantile Linear (tau=0.50 Median)            | 4310.1     | 1712.0     | 466.4      | 60.69  ms
+Quantile Linear (tau=0.90 Upper Risk)        | 4735.9     | 3646.8     | 2934.5     | 108.07 ms
+MARS Quantile Knots (max_terms=15)           | 11184.4    | 8918.7     | 6679.1     | 14.78  ms
+Penalized B-Spline GAM                       | 6020.3     | 4213.9     | 2727.2     | 23.95  ms
 
 --- Diagnostic: Multi-Tau Quantile Crossing Analysis ---
 Evaluated 268 held-out cases across quantiles [0.1, 0.5, 0.9]:
-  - Crossing Inversion Pairs: 4
-  - Rows with Violations:     4 / 268
-  - Crossing Violation Rate:  33.33%
-  - Maximum Dollar Violation: $3337.55
+  - Crossing Inversion Pairs: 0
+  - Rows with Violations:     0 / 268
+  - Crossing Violation Rate:  0.00%
+  - Maximum Dollar Violation: $0.00
 
 ================================================================================
 STUDY 3: Wine Quality (Overdispersed Counts & Bounded Score GLMs)
@@ -61,12 +61,12 @@ Data: 6497 rows (5197 train, 1300 test), 11 physicochemical features.
 
 Model Architecture                           | Test RMSE  | Test MAE   | Fit Time 
 ------------------------------------------------------------------------------
-CART Mean Leaf                               | 0.750      | 0.594      | 8.46   ms
-OLS Linear Tree (shrinkage=0.0)              | 0.725      | 0.573      | 13.62  ms
-Hierarchical Shrunk Tree (shrinkage=10.0)    | 0.725      | 0.573      | 12.89  ms
-Poisson GLM Tree (Log Link)                  | 0.743      | 0.587      | 128.63 ms
-Negative Binomial GLM Tree (Dispersion)      | 0.721      | 0.567      | 28.53  ms
-Beta Regression Tree (Rate / 10)             | 0.736      | 0.579      | 39.01  ms
+CART Mean Leaf                               | 0.750      | 0.594      | 11.16  ms
+OLS Linear Tree (shrinkage=0.0)              | 0.724      | 0.572      | 11.63  ms
+Hierarchical Shrunk Tree (shrinkage=10.0)    | 0.723      | 0.572      | 11.63  ms
+Poisson GLM Tree (Log Link)                  | 0.723      | 0.573      | 35.74  ms
+Negative Binomial GLM Tree (Dispersion)      | 0.721      | 0.567      | 112.06 ms
+Beta Regression Tree (Rate / 10)             | 0.736      | 0.579      | 76.98  ms
 
 ================================================================================
 STUDY 4: Controlled Synthetic Ground Truth & Group Sparsity
@@ -75,11 +75,11 @@ Goal: Verify exact group zeroing and smooth sine wave reconstruction.
 
 Model Configuration                          | Test RMSE  | Test MAE   | Fit Time 
 ------------------------------------------------------------------------------
-Standard OLS Linear Tree                     | 0.756      | 0.643      | 2.50   ms
-Coordinate Lasso Tree (l1=2.0)               | 0.920      | 0.776      | 0.84   ms
-Group Lasso Tree (group_l2=5.0)              | 0.925      | 0.779      | 0.80   ms
-Sparse-Group Lasso (l1=1.5, group_l2=4.0)    | 1.168      | 0.959      | 0.95   ms
-Penalized B-Spline GAM on Sine Feature       | 0.209      | 0.161      | 0.56   ms
+Standard OLS Linear Tree                     | 0.756      | 0.643      | 1.26   ms
+Coordinate Lasso Tree (l1=2.0)               | 0.924      | 0.778      | 0.68   ms
+Group Lasso Tree (group_l2=5.0)              | 0.924      | 0.776      | 1.54   ms
+Sparse-Group Lasso (l1=1.5, group_l2=4.0)    | 0.923      | 0.776      | 1.46   ms
+Penalized B-Spline GAM on Sine Feature       | 0.209      | 0.161      | 0.54   ms
 
 ================================================================================
 All regression benchmarks completed successfully.

@@ -28,7 +28,7 @@
     
     
       
-        <title>Rule-set models - mltreelib v0.4.22</title>
+        <title>Rule-set models - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -3042,6 +3042,8 @@
 <p>Unified Rule-Set Extraction and Pruning Model.</p>
 <p>Extracts, simplifies, and prunes transparent modular IF-THEN rules from decision trees
 using Quinlan's pessimistic error bound.</p>
+<p>Categorical columns: not currently implemented for a feature matrix
+(<code>kind="oner"</code> takes integer codes named in <code>categorical</code>).</p>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
 <p>kind : str, default="c50"
     Rule mining family: <code>"c50"</code>, <code>"c45"</code>, or <code>"tree"</code> (rules from a tree), or
@@ -3074,9 +3076,12 @@ bucket and are never imputed. <code>"zeror"</code> and <code>"oner"</code> canno
 </span></code></pre></div>
 <p>Return effective configuration dictionary.</p>
 <h3 id="rulemodelfit">RuleModel.fit<a class="headerlink" href="#rulemodelfit" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="s1">'Sequence[Sequence[Any]] | _CoreModelTree'</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="s1">'Sequence[float] | None'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">col_names</span><span class="p">:</span> <span class="s1">'Sequence[str] | None'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'RuleModel'</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="s1">'Sequence[Sequence[Any]] | _CoreModelTree'</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="s1">'Sequence[float] | None'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">col_names</span><span class="p">:</span> <span class="s1">'Sequence[str] | None'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">dtypes</span><span class="p">:</span> <span class="s1">'Sequence[str] | None'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'RuleModel'</span>
 </span></code></pre></div>
 <p>Fit rule set on training data (X, y) or extract rules from an existing tree.</p>
+<p>Categorical columns in a feature matrix, by text or by <code>dtypes</code>, are not
+currently implemented; <code>kind="oner"</code> takes integer codes named in
+<code>categorical</code>. An existing tree keeps its own handling.</p>
 <h3 id="rulemodelfrom_bytes">RuleModel.from_bytes<a class="headerlink" href="#rulemodelfrom_bytes" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">from_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'RuleModel'</span>
 </span></code></pre></div>

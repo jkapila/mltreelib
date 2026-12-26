@@ -28,7 +28,7 @@
     
     
       
-        <title>Parameters Catalog - mltreelib v0.4.22</title>
+        <title>Parameters Catalog - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -2066,6 +2066,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="4. Statistical Hypothesis Stopping &amp; Pre-Selection">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#uplift-trees-gaincausal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Uplift trees (<code>gain="causal"</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2665,6 +2682,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="4. Statistical Hypothesis Stopping &amp; Pre-Selection">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#uplift-trees-gaincausal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Uplift trees (<code>gain="causal"</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2778,10 +2812,10 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><strong><code>max_depth</code></strong></td>
-<td style="text-align: left;"><code>int</code></td>
-<td style="text-align: left;"><code>5</code></td>
-<td style="text-align: left;"><code>[1, 64]</code></td>
-<td style="text-align: left;">Maximum tree depth from root to any leaf. Set to <code>1</code> for decision stumps; increase to <code>8-12</code> to capture deep multi-way interactions.</td>
+<td style="text-align: left;"><code>int \| None</code></td>
+<td style="text-align: left;"><code>6</code></td>
+<td style="text-align: left;">Non-negative integer or <code>None</code></td>
+<td style="text-align: left;">Maximum tree depth. <code>0</code> creates a single leaf. <code>None</code> removes the depth limit. Other stopping rules still apply.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>max_leaf_nodes</code></strong></td>
@@ -2793,9 +2827,9 @@
 <tr>
 <td style="text-align: left;"><strong><code>min_rows</code></strong></td>
 <td style="text-align: left;"><code>int</code></td>
-<td style="text-align: left;"><code>50</code></td>
+<td style="text-align: left;"><code>15</code></td>
 <td style="text-align: left;"><code>[1, \infty)</code></td>
-<td style="text-align: left;">Minimum number of samples required to form a terminal leaf (<code>minbucket</code> in R / <code>min_child_samples</code> in LightGBM). Prevents overfitting to tiny sub-populations.</td>
+<td style="text-align: left;">Minimum rows in each child of a split (<code>minbucket</code> in R / <code>min_child_samples</code> in LightGBM), unless <code>minbucket</code> is set. <code>minprob</code> can raise the floor.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>minsplit</code></strong></td>
@@ -2808,8 +2842,8 @@
 <td style="text-align: left;"><strong><code>minprob</code></strong></td>
 <td style="text-align: left;"><code>float</code></td>
 <td style="text-align: left;"><code>0.02</code></td>
-<td style="text-align: left;"><code>(0.0, 0.5)</code></td>
-<td style="text-align: left;">Minimum fraction of training rows required in a terminal node (<span class="arithmatex">\(N_{\text{leaf}} / N \ge \text{minprob}\)</span>). Safeguards against isolated slivers.</td>
+<td style="text-align: left;"><code>[0.0, 0.5)</code></td>
+<td style="text-align: left;">Minimum share of the rows in the node being split (not of the training rows) that each child must hold. The floor is the larger of <code>ceil(minprob × node rows)</code> and <code>minbucket</code>, or <code>min_rows</code> when <code>minbucket</code> is <code>None</code>.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>min_gain</code></strong></td>
@@ -2843,24 +2877,59 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><strong><code>gain</code></strong></td>
-<td style="text-align: left;"><code>str \| None</code></td>
+<td style="text-align: left;"><code>str \| callable \| None</code></td>
 <td style="text-align: left;"><code>None</code></td>
-<td style="text-align: left;"><code>"entropy"</code>, <code>"gini"</code>, <code>"variance"</code></td>
-<td style="text-align: left;">Split evaluation objective. If <code>None</code>, automatically resolves to <code>"entropy"</code> for classification and <code>"variance"</code> for regression.</td>
+<td style="text-align: left;"><code>"sse"</code>, <code>"deviance"</code>, <code>"friedman_mse"</code>, <code>"absolute_error"</code>, <code>"huber"</code>, <code>"poisson"</code>, <code>"entropy"</code>, <code>"gini"</code>, <code>"gain_ratio"</code>, <code>"sdr"</code>, <code>"twoing"</code>, <code>"tweedie"</code>, <code>"tobit"</code>, <code>"heteroscedastic"</code> (<code>"gaussian_nll"</code>, <code>"ngboost"</code>), <code>"causal"</code> (<code>"uplift"</code>), <code>"logrank"</code>, <code>"tarone_ware"</code>, <code>"peto"</code>, <code>"gray"</code>, <code>"survival_brier"</code>, <code>"pseudo_value"</code>, <code>"rmst"</code>, <code>"aft_deviance"</code>, <code>"cv"</code>, <code>"martingale"</code>, <code>"mob"</code>, <code>"ctree"</code>, <code>"maxstat"</code>, <code>"hellinger"</code>, <code>"energy_distance"</code>, <code>"mmd"</code>, <code>"wasserstein"</code>, <code>"fair"</code></td>
+<td style="text-align: left;">Split rule. <code>None</code> is <code>"sse"</code>. With <code>task="classification"</code>, a gaussian leaf switches to a binomial or softmax leaf and <code>"sse"</code> becomes <code>"gini"</code>. <code>config()["gain"]</code> shows the rule in use.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>split_eval</code></strong></td>
 <td style="text-align: left;"><code>str</code></td>
 <td style="text-align: left;"><code>"fast"</code></td>
-<td style="text-align: left;"><code>"fast"</code>, <code>"exact"</code></td>
-<td style="text-align: left;">Split evaluation engine. <code>"fast"</code> utilizes SIMD vectorization and streaming histogram accumulators; <code>"exact"</code> re-evaluates all continuous thresholds without binning.</td>
+<td style="text-align: left;"><code>"fast"</code>, <code>"histogram"</code>, <code>"exhaustive"</code></td>
+<td style="text-align: left;">Split evaluation engine. <code>"histogram"</code> is opt-in and uses cardinality-adaptive numeric bins. SSE, deviance, Friedman MSE, and SDR use per-bin moments. Absolute error, Huber, Poisson, and classification gains group values by bin. ExtraTrees and protected-column fits also use grouping. Unsupported gains use the raw scan. Categorical features keep partition search.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>max_bins</code></strong></td>
+<td style="text-align: left;"><code>int</code></td>
+<td style="text-align: left;"><code>256</code></td>
+<td style="text-align: left;"><code>[2, ∞)</code></td>
+<td style="text-align: left;">Maximum numeric histogram bins per feature. Values below 2 raise an error. Low-cardinality features use exact unique-value boundaries. High-cardinality features use quantile cuts. The per-bin moment scan applies only to the gains listed under <code>split_eval</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>min_bin_rows</code></strong></td>
+<td style="text-align: left;"><code>int</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;"><code>[1, ∞)</code></td>
+<td style="text-align: left;">Minimum rows per high-cardinality quantile bin.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>retained_split_paths</code></strong></td>
+<td style="text-align: left;"><code>list[str]</code></td>
+<td style="text-align: left;">fitted diagnostic</td>
+<td style="text-align: left;"><code>"raw"</code>, <code>"histogram"</code>, <code>"categorical_partition"</code>, <code>"oblique"</code>, <code>"exhaustive"</code></td>
+<td style="text-align: left;">Paths represented by retained splits. This does not claim that unselected candidate scans ran. The configured <code>split_eval</code> remains separate.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>scan_paths</code></strong></td>
+<td style="text-align: left;"><code>list[str]</code></td>
+<td style="text-align: left;">fitted diagnostic</td>
+<td style="text-align: left;"><code>"raw"</code>, <code>"histogram"</code>, <code>"categorical_partition"</code>, <code>"exhaustive"</code></td>
+<td style="text-align: left;">Column-scan paths executed, including rejected candidates. Oblique projections are reported through <code>retained_split_paths</code> when retained.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>realized_bin_counts</code></strong></td>
+<td style="text-align: left;"><code>list[int]</code></td>
+<td style="text-align: left;">fitted diagnostic</td>
+<td style="text-align: left;">non-negative integers</td>
+<td style="text-align: left;">Maximum non-empty numeric histogram-bin count observed per feature. Zero means raw or categorical scanning. Missing values count as a separate bin.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>split_precision</code></strong></td>
-<td style="text-align: left;"><code>int \| None</code></td>
-<td style="text-align: left;"><code>4</code></td>
-<td style="text-align: left;"><code>[1, 16]</code></td>
-<td style="text-align: left;">Decimal digit rounding applied to candidate thresholds. Rounds continuous splits (e.g. <code>3.1416</code> instead of <code>3.1415926535</code>) to prevent floating-point overfitting and improve explainability.</td>
+<td style="text-align: left;"><code>float \| None</code></td>
+<td style="text-align: left;"><code>0.001</code></td>
+<td style="text-align: left;"><code>&gt; 0</code></td>
+<td style="text-align: left;">Grid step for numeric split thresholds: candidates are rounded to multiples of this value. <code>None</code> scans the exact unique values. Integer columns ignore it.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>split_cols</code></strong></td>
@@ -2874,7 +2943,7 @@
 <td style="text-align: left;"><code>float \| None</code></td>
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;"><code>(0.0, 1.0]</code></td>
-<td style="text-align: left;">Fraction of features randomly subsampled at each split decision (<code>colsample_bytree</code> in XGBoost / <code>mtry</code> ratio). Injects stochastic decorrelation across ensemble trees.</td>
+<td style="text-align: left;">Fraction of features randomly subsampled at each split decision (<code>colsample_bytree</code> in XGBoost / <code>mtry</code> ratio). Injects stochastic decorrelation across ensemble trees. It applies to the default, MOB and ctree split searches. <code>ModelForest(kind="rf")</code> sets it from <code>max_features</code>.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>col_weights</code></strong></td>
@@ -2917,15 +2986,15 @@
 <td style="text-align: left;"><strong><code>purity_gate</code></strong></td>
 <td style="text-align: left;"><code>float \| None</code></td>
 <td style="text-align: left;"><code>None</code></td>
-<td style="text-align: left;"><code>(0.0, 1.0)</code></td>
-<td style="text-align: left;">Purity stopping criterion. If a node's target standard deviation or Gini impurity falls below this fraction of global variance, node splitting halts early.</td>
+<td style="text-align: left;"><code>&gt;= 0</code></td>
+<td style="text-align: left;">A node becomes a leaf when the weighted spread of its target is at most this value. The value is absolute: with <code>"sd"</code> it is in target units, with <code>"cv"</code> it is the standard deviation divided by the absolute mean. It is not a share of the root's spread. Nodes that hold a tail row (see <code>tail_quantile</code>) are not stopped.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>purity_gate_metric</code></strong></td>
 <td style="text-align: left;"><code>str</code></td>
 <td style="text-align: left;"><code>"sd"</code></td>
-<td style="text-align: left;"><code>"sd"</code>, <code>"iqr"</code>, <code>"mad"</code></td>
-<td style="text-align: left;">Metric for evaluating node purity: standard deviation (<code>"sd"</code>), interquartile range (<code>"iqr"</code>), or median absolute deviation (<code>"mad"</code>).</td>
+<td style="text-align: left;"><code>"sd"</code>, <code>"cv"</code></td>
+<td style="text-align: left;">How <code>purity_gate</code> measures spread: weighted standard deviation (<code>"sd"</code>) or coefficient of variation (<code>"cv"</code>).</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>tail_quantile</code></strong></td>
@@ -2945,8 +3014,8 @@
 <td style="text-align: left;"><strong><code>alpha</code></strong></td>
 <td style="text-align: left;"><code>float</code></td>
 <td style="text-align: left;"><code>0.0</code></td>
-<td style="text-align: left;"><code>[0.0, \infty)</code></td>
-<td style="text-align: left;">Structural complexity penalty subtracted from the candidate split gain (<span class="arithmatex">\(G' = G - \alpha\)</span>). Forces simpler tree topologies.</td>
+<td style="text-align: left;"><code>[0.0, 0.5]</code></td>
+<td style="text-align: left;">Least share of the node's total sample weight that each child of a split must hold (the <code>alpha</code> of grf). <code>0</code> turns it off. It does not change the gain. Not used by the <code>"mob"</code> and <code>"ctree"</code> searches or the vector-target gains.</td>
 </tr>
 </tbody>
 </table>
@@ -2967,9 +3036,9 @@
 <tr>
 <td style="text-align: left;"><strong><code>split_test</code></strong></td>
 <td style="text-align: left;"><code>str</code></td>
-<td style="text-align: left;"><code>"none"</code></td>
-<td style="text-align: left;"><code>"none"</code>, <code>"f_test"</code>, <code>"permutation"</code></td>
-<td style="text-align: left;">Formal statistical test evaluated on prospective splits. Halts recursion when null hypothesis of independence cannot be rejected.</td>
+<td style="text-align: left;"><code>"none"</code>; <code>"effect"</code> for <code>gain="causal"</code></td>
+<td style="text-align: left;"><code>"none"</code>, <code>"effect"</code>, <code>"chow"</code>, <code>"mob"</code>, <code>"ctree"</code></td>
+<td style="text-align: left;">A statistical stopping rule; a node with no passing split becomes a leaf. <code>"chow"</code> tests the split that the search chose: an F test of the two child fits against the parent fit (Gaussian leaves only; a split is kept when the test cannot be computed). <code>"mob"</code> and <code>"ctree"</code> replace the split search: they test each column, take the one with the smallest p-value and stop unless it is below <code>split_alpha</code>; <code>gain</code> and <code>alpha</code> are not used. <code>"effect"</code> tests the difference in treatment effect between the children and needs <code>gain="causal"</code>; the other three tests raise for causal trees. <code>split_test="mob"</code> does not currently use sample weights as row counts: a weight scales the row's score, but the sample size and the minimum rows count rows, so weight 3 is not the same as three copies of the row.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>split_alpha</code></strong></td>
@@ -2983,24 +3052,83 @@
 <td style="text-align: left;"><code>bool</code></td>
 <td style="text-align: left;"><code>False</code></td>
 <td style="text-align: left;"><code>True</code>, <code>False</code></td>
-<td style="text-align: left;">Applies Bonferroni multiplicity correction (<span class="arithmatex">\(p &lt; \alpha / P\)</span>) adjusting for the number of tested feature candidates. Eliminates selection bias toward high-cardinality features.</td>
+<td style="text-align: left;">Corrects the <code>split_test</code> level for multiple tests. <code>"chow"</code> divides <code>split_alpha</code> by the number of candidate splits tried in the node. <code>"mob"</code> and <code>"ctree"</code> multiply each column's p-value by the number of columns tested. It does nothing with <code>"none"</code>, and <code>"effect"</code> refuses it.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>preselect</code></strong></td>
 <td style="text-align: left;"><code>str</code></td>
 <td style="text-align: left;"><code>"none"</code></td>
-<td style="text-align: left;"><code>"none"</code>, <code>"variance"</code>, <code>"correlation"</code></td>
-<td style="text-align: left;">Heuristic screening step executed before split scans to discard uninformative columns.</td>
+<td style="text-align: left;"><code>"none"</code>, <code>"winnow"</code>, <code>"boruta"</code>, <code>"shadowmax"</code>, <code>"variance"</code>, <code>"mutual_info"</code>, <code>"unitree"</code></td>
+<td style="text-align: left;">Screens columns once, before the split search. <code>"winnow"</code>: absolute weighted correlation with the target. <code>"boruta"</code> and <code>"shadowmax"</code>: correlation must beat shuffled copies of the column. <code>"variance"</code>: weighted variance above the threshold. <code>"mutual_info"</code>: normalized mutual information. <code>"unitree"</code>: R² of a small tree on that column alone. The threshold is <code>min_relevance</code> (0 when unset). If no column passes, one column is still kept.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>min_relevance</code></strong></td>
 <td style="text-align: left;"><code>float \| None</code></td>
 <td style="text-align: left;"><code>None</code></td>
-<td style="text-align: left;"><code>[0.0, 1.0]</code></td>
-<td style="text-align: left;">Minimum correlation/mutual information required to include a feature in split search.</td>
+<td style="text-align: left;"><code>&gt;= 0</code></td>
+<td style="text-align: left;">Threshold of the <code>preselect</code> screen. Its scale depends on the screen: a correlation, a variance, a mutual information or an R². Setting it with <code>preselect="none"</code> turns on <code>"winnow"</code>.</td>
 </tr>
 </tbody>
 </table>
+<h3 id="uplift-trees-gaincausal">Uplift trees (<code>gain="causal"</code>)<a class="headerlink" href="#uplift-trees-gaincausal" title="Permanent link">&para;</a></h3>
+<p>With <code>gain="causal"</code> some defaults differ from other trees. A setting you pass always wins, and <code>config()</code> shows the values in use. A saved model keeps the settings it was fitted with.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>split_test</code></td>
+<td style="text-align: left;"><code>"effect"</code></td>
+<td style="text-align: left;">Welch z of the difference between the children's effects, corrected for the number of cut points searched and for the number of columns, at <code>split_alpha</code>. <code>"none"</code> turns the test off.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>leaf</code></td>
+<td style="text-align: left;"><code>"mean"</code></td>
+<td style="text-align: left;">Treated mean minus control mean.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>prune</code></td>
+<td style="text-align: left;"><code>"none"</code></td>
+<td style="text-align: left;">The test is the stopping rule. The default <code>cp_alpha</code> would remove most splits of a two-valued outcome.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>honesty</code></td>
+<td style="text-align: left;"><code>False</code></td>
+<td style="text-align: left;"><code>True</code> gives each leaf a 95% interval and costs power.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>min_arm_rows</code></td>
+<td style="text-align: left;"><code>20</code></td>
+<td style="text-align: left;">Least treated rows and least control rows in each child.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>min_arm_events</code></td>
+<td style="text-align: left;"><code>5</code></td>
+<td style="text-align: left;">For a two-valued outcome, least rows of each value in each arm of each child.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>correction</code></td>
+<td style="text-align: left;"><code>"none"</code></td>
+<td style="text-align: left;"><code>"doubly_robust"</code>: cross-fitted augmented inverse-probability scores, for treatment that was not given at random. Needs average leaves.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>overlap_limits</code></td>
+<td style="text-align: left;"><code>(0.05, 0.95)</code></td>
+<td style="text-align: left;">With the correction, rows whose treatment probability is outside are left out of the effect estimate, and counted in a warning.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>propensity</code> (argument of <code>fit</code>)</td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Known treatment probability per row; implies the correction.</td>
+</tr>
+</tbody>
+</table>
+<p>A causal fit warns with <code>UpliftWarning</code>, once per kind: leaves with few treated or control rows or events; treatment related to the columns (a logistic model on all columns, or a cut of one column, each at level 0.01); no reliable difference in effect found; rows outside the overlap limits. <code>retrain</code> is not currently implemented for causal trees.</p>
 <hr />
 <h2 id="5-categorical-handling-monotonicity-constraints">5. Categorical Handling &amp; Monotonicity Constraints<a class="headerlink" href="#5-categorical-handling-monotonicity-constraints" title="Permanent link">&para;</a></h2>
 <p>Native handling of categorical variables and directional domain knowledge.</p>
@@ -3017,17 +3145,31 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><strong><code>cat_order</code></strong></td>
-<td style="text-align: left;"><code>str \| None</code></td>
+<td style="text-align: left;"><code>str \| list \| None</code></td>
 <td style="text-align: left;"><code>None</code></td>
-<td style="text-align: left;"><code>"target"</code>, <code>"frequency"</code>, <code>"natural"</code></td>
-<td style="text-align: left;">Categorical level ordering strategy. <code>"target"</code> orders levels by target mean/rate, converting combinatorial <span class="arithmatex">\(2^{K-1}\)</span> subset search into linear <span class="arithmatex">\(O(K)\)</span> boundary scans (Fisher's exact theorem).</td>
+<td style="text-align: left;"><code>"frequency_desc"</code> (same as <code>None</code>), <code>"target_mean"</code>, or a list of level codes</td>
+<td style="text-align: left;">Order in which levels are scanned for a split. The default, <code>"frequency_desc"</code>, puts the levels with the most rows (sample weight) first; <code>"target_mean"</code> puts the highest smoothed target mean first (see <code>cat_smooth</code>). Ties go to the lower code. String levels are coded 0, 1, 2 in sorted name order. <code>"target_mean"</code> is not currently implemented for more than two unordered classes, or for vector, survival or causal targets; <code>split_test="mob"</code> and <code>"ctree"</code> order levels their own way.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>min_level_rows</code></strong></td>
+<td style="text-align: left;"><code>int \| None</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;"><code>0</code> (off) or a row count</td>
+<td style="text-align: left;">A level with fewer rows than this <strong>in the node</strong> (rows, not weight) cannot go left; it goes right and still counts in that side's rows and sums. A column with no level that can go left has no split there. <code>None</code> means 10 with <code>cat_order="target_mean"</code> and off otherwise. Not currently implemented for <code>split_test="mob"</code>, <code>"ctree"</code> or the vector-target gains.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>cat_smooth</code></strong></td>
+<td style="text-align: left;"><code>float</code></td>
+<td style="text-align: left;"><code>10.0</code></td>
+<td style="text-align: left;"><code>[0.0, \infty)</code></td>
+<td style="text-align: left;">Used by <code>cat_order="target_mean"</code> only: levels are ordered by <code>(sum_y + m * node_mean) / (n + m)</code>. <code>0</code> is the plain mean. Only the order changes, never a gain. Setting it with another order warns at <code>fit</code>.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>cat_search</code></strong></td>
 <td style="text-align: left;"><code>str</code></td>
 <td style="text-align: left;"><code>"cumulative"</code></td>
-<td style="text-align: left;"><code>"cumulative"</code>, <code>"exhaustive"</code></td>
-<td style="text-align: left;">Partition search algorithm across ordered levels. <code>"cumulative"</code> checks consecutive level subsets; <code>"exhaustive"</code> evaluates all partition subsets (small <span class="arithmatex">\(K\)</span> only).</td>
+<td style="text-align: left;"><code>"cumulative"</code>, <code>"single_vs_rest"</code>, <code>"both"</code></td>
+<td style="text-align: left;">Which partitions of the ordered levels are tried: consecutive subsets from the start of the order, each level against the rest, or both. With the squared-error gains (<code>"sse"</code>, <code>"friedman_mse"</code>, <code>"sdr"</code>, Gaussian <code>"deviance"</code>), <code>"single_vs_rest"</code> stops at the first level in <code>cat_order</code> whose split is acceptable (gain above <code>min_gain</code>), so a later level with a larger gain is not tried. With <code>"gini"</code>, <code>"entropy"</code>, <code>"gain_ratio"</code>, <code>"absolute_error"</code>, <code>"huber"</code>, <code>"poisson"</code> and causal trees, every level is tried and the best wins.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>monotone</code></strong></td>
@@ -3052,6 +3194,7 @@
 </tr>
 </tbody>
 </table>
+<p>Both values of 10 are LightGBM's defaults for the same purpose (<code>min_data_per_group</code> and <code>cat_smooth</code>); they were not tuned here. With the minimum on, smoothing rarely changes the tree. See <a href="../../concepts/data-matrix-and-routing/#category-splits-order-rare-levels-and-smoothing">category splits</a>.</p>
 <hr />
 <h2 id="6-pruning-honesty-missing-value-routing">6. Pruning, Honesty &amp; Missing Value Routing<a class="headerlink" href="#6-pruning-honesty-missing-value-routing" title="Permanent link">&para;</a></h2>
 <p>Controls post-fit pruning, missing value handling, and sample splitting.</p>
@@ -3128,8 +3271,50 @@
 <td style="text-align: left;"><strong><code>leaf</code></strong></td>
 <td style="text-align: left;"><code>str</code></td>
 <td style="text-align: left;"><code>"linear"</code></td>
-<td style="text-align: left;"><code>"linear"</code>, <code>"mean"</code>, <code>"median"</code>, <code>"quantile"</code>, <code>"huber"</code>, <code>"mars"</code>, <code>"knn"</code></td>
-<td style="text-align: left;">Mathematical formulation of the leaf model: piecewise linear OLS (<code>"linear"</code>), constant mean (<code>"mean"</code>), median (<code>"median"</code>), Huber robust regression (<code>"huber"</code>), adaptive splines (<code>"mars"</code>), or non-parametric nearest neighbors (<code>"knn"</code>).</td>
+<td style="text-align: left;"><code>"linear"</code>, <code>"mean"</code>, <code>"median"</code>, <code>"quantile"</code>, <code>"huber"</code>, <code>"mars"</code>, <code>"knn"</code>, <code>"ordinal_logit"</code>, <code>"ordinal_probit"</code>, <code>"lda"</code>, <code>"rda"</code>, <code>"naive_bayes"</code></td>
+<td style="text-align: left;">Mathematical formulation of the leaf model: piecewise linear OLS (<code>"linear"</code>), constant mean (<code>"mean"</code>), median (<code>"median"</code>), Huber robust regression (<code>"huber"</code>), adaptive splines (<code>"mars"</code>), or non-parametric nearest neighbors (<code>"knn"</code>). The last five are <a href="../model/#classifier-leaves">classifier leaves</a> and need class labels. <code>"mars"</code>, <code>"knn"</code>, <code>"ordinal_logit"</code>, <code>"ordinal_probit"</code>, <code>"lda"</code>, <code>"rda"</code> and <code>"naive_bayes"</code> are experimental. Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. <code>"mars"</code> with <code>leaf_family="softmax"</code> (three or more classes) is not currently implemented.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>class_smooth</code></strong></td>
+<td style="text-align: left;"><code>float \| None</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;"><code>[0, \infty)</code></td>
+<td style="text-align: left;">Pulls a softmax leaf's <a href="../model/#class-probabilities-in-softmax-leaves">class probabilities</a> toward the class shares of all training rows: <code>p = (n*p + m*share)/(n + m)</code>. <code>None</code> is <code>m = 1</code> for three or more classes and off otherwise; <code>0</code> turns it off. The tree does not change.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>lda_shrinkage</code></strong></td>
+<td style="text-align: left;"><code>float \| None</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;"><code>[0, 1]</code></td>
+<td style="text-align: left;">Shrinkage of the pooled covariance toward the scaled identity for <code>leaf="lda"</code>. <code>None</code> uses the Ledoit-Wolf estimate. With <code>standardize=True</code>, <code>1.0</code> is diagonal LDA.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>rda_lambda</code></strong></td>
+<td style="text-align: left;"><code>float</code></td>
+<td style="text-align: left;"><code>0.5</code></td>
+<td style="text-align: left;"><code>[0, 1]</code></td>
+<td style="text-align: left;"><code>leaf="rda"</code>: <code>0</code> keeps one covariance per class (QDA), <code>1</code> pools them (LDA).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>rda_gamma</code></strong></td>
+<td style="text-align: left;"><code>float</code></td>
+<td style="text-align: left;"><code>0.1</code></td>
+<td style="text-align: left;"><code>[0, 1]</code></td>
+<td style="text-align: left;"><code>leaf="rda"</code>: shrinkage of each covariance toward the scaled identity.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>bayes_smoothing</code></strong></td>
+<td style="text-align: left;"><code>float</code></td>
+<td style="text-align: left;"><code>1.0</code></td>
+<td style="text-align: left;"><code>[0, \infty)</code></td>
+<td style="text-align: left;"><code>leaf="naive_bayes"</code>: additive (Laplace) smoothing of class priors and category counts.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>bayes_var_smoothing</code></strong></td>
+<td style="text-align: left;"><code>float</code></td>
+<td style="text-align: left;"><code>1e-9</code></td>
+<td style="text-align: left;"><code>[0, \infty)</code></td>
+<td style="text-align: left;"><code>leaf="naive_bayes"</code>: variance floor, as a share of the largest variance in the leaf.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>knn_k</code></strong></td>
@@ -3177,15 +3362,15 @@
 <td style="text-align: left;"><strong><code>leaf_family</code></strong></td>
 <td style="text-align: left;"><code>str</code></td>
 <td style="text-align: left;"><code>"gaussian"</code></td>
-<td style="text-align: left;"><code>"gaussian"</code>, <code>"binomial"</code>, <code>"poisson"</code>, <code>"tweedie"</code>, <code>"tobit"</code>, <code>"softmax"</code></td>
-<td style="text-align: left;">Target distribution family for Generalized Linear Model (GLM) leaves. <code>"gaussian"</code> uses identity link, <code>"binomial"</code> uses logit link, <code>"poisson"</code> uses log link.</td>
+<td style="text-align: left;"><code>"gaussian"</code>, <code>"binomial"</code>, <code>"poisson"</code>, <code>"tweedie"</code>, <code>"tobit"</code>, <code>"softmax"</code>, <code>"quantile"</code>, <code>"huber"</code>, <code>"expectile"</code>, <code>"negative_binomial"</code>, <code>"beta"</code>, <code>"survival"</code>, <code>"aft"</code></td>
+<td style="text-align: left;">Target distribution family for Generalized Linear Model (GLM) leaves. <code>"gaussian"</code> uses identity link, <code>"binomial"</code> uses logit link, <code>"poisson"</code> uses log link. <code>"survival"</code> gives Kaplan-Meier leaves and <code>"aft"</code> a parametric model fitted by censored maximum likelihood (<code>aft_dist</code>). <code>"cure"</code> and <code>"spline"</code> are not currently implemented. <code>"tobit"</code> is experimental. Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. For <code>tobit</code>, the fit can also stop short of the best likelihood on some data.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>leaf_solver</code></strong></td>
 <td style="text-align: left;"><code>str</code></td>
 <td style="text-align: left;"><code>"auto"</code></td>
 <td style="text-align: left;"><code>"auto"</code>, <code>"irls"</code>, <code>"lbfgs"</code>, <code>"ccd"</code>, <code>"cmaes"</code>, <code>"shade"</code>, <code>"nes"</code>, <code>"ga"</code></td>
-<td style="text-align: left;">Local optimization solver for leaf regression models. The default <code>"auto"</code> uses IRLS, L-BFGS for supported smooth fits with at least 20 predictors and 200 rows, and CCD for Gaussian group penalties. Explicit choices: Iteratively Reweighted Least Squares / exact normal Cholesky (<code>"irls"</code>), Quasi-Newton L-BFGS with Armijo line search (<code>"lbfgs"</code>), Cyclic Coordinate Descent with active set (<code>"ccd"</code>), or SOTA continuous evolutionary algorithms: Covariance Matrix Adaptation Evolution Strategy (<code>"cmaes"</code>), Success-History Adaptive Differential Evolution (<code>"shade"</code>), Separable Natural Evolution Strategies (<code>"nes"</code>), or Real-Coded Genetic Algorithm with SBX crossover (<code>"ga"</code>).</td>
+<td style="text-align: left;">Local optimization solver for leaf regression models. The default <code>"auto"</code> uses IRLS, L-BFGS for supported smooth fits with at least 20 predictors and 200 rows, and CCD for Gaussian group penalties. A leaf that encodes categorical columns keeps the direct IRLS solve whatever its number of terms, for every family except tobit. Explicit choices: Iteratively Reweighted Least Squares / exact normal Cholesky (<code>"irls"</code>), Quasi-Newton L-BFGS with Armijo line search (<code>"lbfgs"</code>), Cyclic Coordinate Descent with active set (<code>"ccd"</code>), or SOTA continuous evolutionary algorithms: Covariance Matrix Adaptation Evolution Strategy (<code>"cmaes"</code>), Success-History Adaptive Differential Evolution (<code>"shade"</code>), Separable Natural Evolution Strategies (<code>"nes"</code>), or Real-Coded Genetic Algorithm with SBX crossover (<code>"ga"</code>).</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>leaf_cols</code></strong></td>
@@ -3193,6 +3378,13 @@
 <td style="text-align: left;"><code>"all"</code></td>
 <td style="text-align: left;"><code>"all"</code>, <code>"path_used"</code></td>
 <td style="text-align: left;">Feature policy for leaf linear models. <code>"all"</code> fits over all features (with L1/L2 shrinkage); <code>"path_used"</code> restricts the leaf model strictly to features split along that leaf's ancestry path (winnowing).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>leaf_encoding</code></strong></td>
+<td style="text-align: left;"><code>str</code></td>
+<td style="text-align: left;"><code>"contrast"</code></td>
+<td style="text-align: left;"><code>"contrast"</code>, <code>"one_hot"</code>, <code>"sum"</code>, <code>"target"</code>, <code>"m_estimate"</code>, <code>"count"</code>, <code>"woe"</code></td>
+<td style="text-align: left;">How linear and k-NN leaves encode categorical columns. k-NN leaves use one indicator per level for <code>"contrast"</code> and <code>"sum"</code>. MARS leaves do not use them. See <a href="../../concepts/piecewise-linear-and-cubist/#categorical-columns-in-linear-leaves">Categorical columns in linear leaves</a>.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>l1</code></strong></td>
@@ -3209,11 +3401,46 @@
 <td style="text-align: left;">Ridge regularization penalty on leaf linear coefficients. Stabilizes collinear inversion matrices in high-dimensional leaves.</td>
 </tr>
 <tr>
+<td style="text-align: left;"><strong><code>groups</code></strong></td>
+<td style="text-align: left;"><code>dict[str, list[int \| str]] \| None</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;">Disjoint coefficient groups</td>
+<td style="text-align: left;">Group declarations for CCD group penalties. Groups require a Gaussian linear leaf with <code>solver="auto"</code> or <code>solver="ccd"</code>; non-Gaussian linear leaves raise an error. Members can use design indices (including <code>1</code> for the first feature after the intercept) or feature names supplied to <code>fit(col_names=...)</code>. The intercept is excluded and overlapping groups fail before fitting.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>group_l2</code></strong></td>
+<td style="text-align: left;"><code>float</code></td>
+<td style="text-align: left;"><code>0.0</code></td>
+<td style="text-align: left;"><code>[0.0, \infty)</code></td>
+<td style="text-align: left;">Group penalty multiplier. A positive value requires coefficient groups and a Gaussian linear leaf. Explicit non-CCD solvers reject group controls.</td>
+</tr>
+<tr>
 <td style="text-align: left;"><strong><code>tau</code></strong></td>
 <td style="text-align: left;"><code>float</code></td>
 <td style="text-align: left;"><code>0.5</code></td>
 <td style="text-align: left;"><code>(0.0, 1.0)</code></td>
-<td style="text-align: left;">Quantile level when <code>leaf="quantile"</code>. Optimizes asymmetric pinball loss for conditional quantile forecasting.</td>
+<td style="text-align: left;">Quantile level when <code>leaf="quantile"</code> or <code>leaf_family="quantile"</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>huber_delta</code></strong></td>
+<td style="text-align: left;"><code>float</code></td>
+<td style="text-align: left;"><code>1.345</code></td>
+<td style="text-align: left;"><code>&gt; 0</code></td>
+<td style="text-align: left;">Huber tuning constant for <code>leaf_family="huber"</code>, in units of the MAD scale.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>nb_alpha</code></strong></td>
+<td style="text-align: left;"><code>float</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;"><code>&gt;= 0</code></td>
+<td style="text-align: left;">Fixed dispersion for <code>leaf_family="negative_binomial"</code>; estimated when <code>None</code>. An error for other families.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>beta_phi</code></strong></td>
+<td style="text-align: left;"><code>float</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;"><code>&gt; 0</code></td>
+<td style="text-align: left;">Fixed precision for <code>leaf_family="beta"</code>; estimated when <code>None</code>. An error for other families.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>tweedie_p</code></strong></td>
@@ -3227,7 +3454,7 @@
 <td style="text-align: left;"><code>float</code></td>
 <td style="text-align: left;"><code>0.0</code></td>
 <td style="text-align: left;"><span class="arithmatex">\(\mathbb{R}\)</span></td>
-<td style="text-align: left;">Censoring threshold <span class="arithmatex">\(y_c\)</span> when <code>leaf_family="tobit"</code>. Models left-censored Gaussian variables via expectation-maximization. Also the threshold used by the <code>gain="tobit"</code> split criterion, which is a hurdle criterion (see <a href="../../concepts/statistical-and-metric-splitting/#the-tobit-gain-is-a-hurdle-criterion">splitting criteria</a>).</td>
+<td style="text-align: left;">Censoring threshold <span class="arithmatex">\(y_c\)</span> when <code>leaf_family="tobit"</code>. Models left-censored Gaussian variables with error standard deviation fixed at 1. Also the threshold used by the <code>gain="tobit"</code> split criterion, which is a hurdle criterion (see <a href="../../concepts/statistical-and-metric-splitting/#the-tobit-gain-is-a-hurdle-criterion">splitting criteria</a>).</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong><code>leaf_digest</code></strong></td>
@@ -3256,6 +3483,27 @@
 <td style="text-align: left;"><code>2.0</code></td>
 <td style="text-align: left;"><code>[0.0, 10.0]</code></td>
 <td style="text-align: left;">Generalized cross-validation (GCV) penalty per knot for MARS leaf models.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>data_check</code></strong></td>
+<td style="text-align: left;"><code>str</code></td>
+<td style="text-align: left;"><code>"warn"</code></td>
+<td style="text-align: left;"><code>"warn"</code>, <code>"error"</code>, <code>"off"</code></td>
+<td style="text-align: left;">What to do with a value that does not fit its leaf. <code>"warn"</code> gives one warning per call. <code>"error"</code> also refuses such rows at prediction; <code>fit</code> still only warns. <code>"off"</code> skips the check. See <a href="../model/#leaf-data-checks">leaf data checks</a>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>data_check_k</code></strong></td>
+<td style="text-align: left;"><code>float</code></td>
+<td style="text-align: left;"><code>10.0</code></td>
+<td style="text-align: left;"><code>&gt; 0</code></td>
+<td style="text-align: left;">A value is reported when it is more than this many scales from the leaf's median.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>input_limit</code></strong></td>
+<td style="text-align: left;"><code>float \| None</code></td>
+<td style="text-align: left;"><code>None</code></td>
+<td style="text-align: left;"><code>&gt;= 0</code></td>
+<td style="text-align: left;">Holds a value within this many scales of the leaf's median before the leaf model reads it. This changes predictions. Every held row is reported.</td>
 </tr>
 </tbody>
 </table>

@@ -28,7 +28,7 @@
     
     
       
-        <title>4. Survival - mltreelib v0.4.22</title>
+        <title>4. Survival - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -2757,6 +2757,10 @@
 
 
 <h1 id="survival-trees-in-python-flchain-mortality-follow-up">Survival trees in Python: FLCHAIN mortality follow-up<a class="headerlink" href="#survival-trees-in-python-flchain-mortality-follow-up" title="Permanent link">&para;</a></h1>
+<div class="admonition note">
+<p class="admonition-title">What has been checked</p>
+<p>Kaplan-Meier leaves agree with R's <code>survfit</code> to 1e-15. The split rules and metrics have not been checked against a reference.</p>
+</div>
 <p>Use baseline measurements to estimate survival at one, three and five years. The event is death. If follow-up ends first, the row is right-censored.</p>
 <h2 id="1-get-the-data-and-define-the-evaluation">1. Get the data and define the evaluation<a class="headerlink" href="#1-get-the-data-and-define-the-evaluation" title="Permanent link">&para;</a></h2>
 <p>The <code>survival</code> package's <a href="https://cran.r-project.org/web/packages/survival/survival.pdf">FLCHAIN cohort</a> contains 7,874 people and right-censored follow-up. <code>futime</code> is follow-up in days and <code>death=1</code> records a death. We use age, sex, kappa, lambda and creatinine as predictors. We exclude <code>chapter</code>, which describes cause of death and is unavailable at prediction time. Creatinine is missing for 943 of the 5,500 training records and 407 of the 2,374 test records; values enter the tree without imputation.</p>
@@ -3042,7 +3046,7 @@ The bracket lookup, such as <code>report["harrell_c"]</code>, returns scalars on
 </span><span id="__span-5-39"><a id="__codelineno-5-39" name="__codelineno-5-39" href="#__codelineno-5-39"></a>      2    20  0.2052
 </span></code></pre></div>
 <p>The tree is grown for cause 1 only (<code>target_cause=1</code>), so the cause 2 curves come from the same leaves and are not tuned for cause 2.</p>
-<p><strong>Two-stage workflow.</strong> To get readable segments first and a survival curve per segment second, see the <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py">two-stage survival script</a> (segments from <code>ClusterModel(kind="pct")</code> or a shallow <code>ModelTree</code>, then <code>ModelTree(leaf_family="survival", gain="logrank")</code> per segment).</p>
+<p><strong>Two-stage workflow.</strong> To get readable segments first and a survival curve per segment second, see the <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py">two-stage survival script</a> (segments from <code>ClusterModel(kind="pct")</code> or a shallow <code>ModelTree</code>, then <code>ModelTree(leaf_family="survival", gain="logrank")</code> per segment). To fit each leaf's curve on all event rows of its customers, see <a href="../../blog/churn-prediction-who-leaves-and-when/#two-stages-with-the-full-purchase-data">two stages with the full purchase data</a>.</p>
 <h2 id="honest-survival-partitioning-research-track">Honest Survival Partitioning (Research Track)<a class="headerlink" href="#honest-survival-partitioning-research-track" title="Permanent link">&para;</a></h2>
 <blockquote>
 <p>[!WARNING]

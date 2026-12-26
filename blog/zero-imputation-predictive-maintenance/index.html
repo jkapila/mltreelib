@@ -28,7 +28,7 @@
     
     
       
-        <title>Zero-Imputation Predictive Maintenance: Native Missing-Value Decision Trees on 76,000 Scania Trucks - mltreelib v0.4.22</title>
+        <title>Zero-Imputation Predictive Maintenance: Native Missing-Value Decision Trees on 76,000 Scania Trucks - mltreelib v0.5.0</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-11-16"
-    ,"dateModified": "2026-12-03"
+    ,"dateModified": "2026-12-24"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -2751,8 +2751,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-11-16</span>
-      <span> · Updated: 2026-12-03</span>
-      <span> · mltreelib v0.4.22</span>
+      <span> · Updated: 2026-12-24</span>
+      <span> · mltreelib v0.5.0</span>
     </div>
   
   
@@ -2798,7 +2798,9 @@
 - <strong>Missing Telemetry</strong>: <strong>1,078,695 missing cells</strong> (8.35% of all telemetry data).</p>
 <p>Missing telemetry can reflect a failed sensor, a collection policy or a communication fault. The anonymized APS data does not establish which mechanism caused each missing value. Learned routing can use an association with failure without proving that sensor silence caused it.</p>
 <p>The runnable example below fits on a seeded training subset. It demonstrates missing-value routes. The archived study figures and results later on use their source script's NumPy partitions, so their exact split counts are not predictions from this snippet.</p>
-<!-- run -->
+<details class="example">
+<summary>Code: load the data and fit the tree</summary>
+<p><!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span><span class="p">,</span> <span class="n">dataset_path</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
@@ -2823,7 +2825,8 @@
 </span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>    <span class="n">prune</span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span>
 </span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="p">)</span>
 </span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>
-</span></code></pre></div>
+</span></code></pre></div></p>
+</details>
 <p>At a candidate split on feature <span class="arithmatex">\(j\)</span>, <code>mltreelib</code> compares two missing-value directions:
 1. Non-missing samples split by threshold <span class="arithmatex">\(x_{ij} \le \theta\)</span>, with all missing records routed to the left branch (<code>missing_left = true</code>).
 2. Non-missing samples split by threshold <span class="arithmatex">\(x_{ij} \le \theta\)</span>, with all missing records routed to the right branch (<code>missing_left = false</code>).</p>
@@ -2831,11 +2834,14 @@
 <hr />
 <h2 id="which-native-split-routes-did-the-tree-discover">Which native split routes did the tree discover?<a class="headerlink" href="#which-native-split-routes-did-the-tree-discover" title="Permanent link">&para;</a></h2>
 <p>Fitting <code>ModelTree</code> with <code>max_depth=4</code> on 50,000 training trucks uncovers clear split conditions and learned missing-value routes:</p>
-<!-- run -->
+<details class="example">
+<summary>Code: print splits and missing routes</summary>
+<p><!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">tree</span><span class="o">.</span><span class="n">splits</span><span class="p">():</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="n">routed</span> <span class="o">=</span> <span class="s2">"Left"</span> <span class="k">if</span> <span class="n">s</span><span class="p">[</span><span class="s2">"missing_left"</span><span class="p">]</span> <span class="k">else</span> <span class="s2">"Right"</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Split: </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'col'</span><span class="p">]</span><span class="si">}</span><span class="s2"> &lt;= </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'threshold'</span><span class="p">]</span><span class="si">:</span><span class="s2">,.2f</span><span class="si">}</span><span class="s2"> | Missing routed: </span><span class="si">{</span><span class="n">routed</span><span class="si">}</span><span class="s2"> (Gain = </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'gain'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
-</span></code></pre></div>
+</span></code></pre></div></p>
+</details>
 <!-- output -->
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Split: bc_000 &lt;= 1,228.00 | Missing routed: Left (Gain = 10.33)
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Split: az_000 &lt;= 8,106.00 | Missing routed: Left (Gain = 31.55)

@@ -28,7 +28,7 @@
     
     
       
-        <title>Model Inspection, Path Rules & Explainable Stumps - mltreelib v0.4.22</title>
+        <title>Model Inspection, Path Rules & Explainable Stumps - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -2676,7 +2676,7 @@
 <p><img alt="Auditable Graphviz Decision Tree Export" src="../../assets/guides/real-concrete-tree.svg" /></p>
 <hr />
 <h2 id="1-graphviz-dot-export-and-rule-extraction">1. Graphviz DOT Export and Rule Extraction<a class="headerlink" href="#1-graphviz-dot-export-and-rule-extraction" title="Permanent link">&para;</a></h2>
-<p>The DOT export labels each split (<code>Cement &lt;= 341.9</code>), and each node with <code>n</code>, the deviance <code>dev</code> (internal nodes) or the leaf mean <code>yval</code>. Categorical splits print the integer codes of the level set (<code>col in {0,2}</code>), not the level names; map codes back with your own encoding. Rendering is left to Graphviz.</p>
+<p>The DOT export labels each split (<code>Cement &lt;= 341.9</code>), and each node with <code>n</code>, the deviance <code>dev</code> (internal nodes) or the leaf mean <code>yval</code>. Categorical splits print level names (<code>col in {red,blue}</code>); a name with a comma, quote or bracket is quoted. Integer and boolean categories keep their own value. Rendering is left to Graphviz.</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>

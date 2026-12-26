@@ -28,7 +28,7 @@
     
     
       
-        <title>14. Get the real datasets - mltreelib v0.4.22</title>
+        <title>14. Get the real datasets - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -2620,7 +2620,7 @@
 </table>
 <p>For the full TabArena collection, see the <a href="https://github.com/jkapila/mltreelib/blob/main/datasets/MANIFEST.md">dataset manifest</a>.</p>
 <h2 id="1-secondary-example-bank-churn">1. Secondary example: bank churn<a class="headerlink" href="#1-secondary-example-bank-churn" title="Permanent link">&para;</a></h2>
-<p>Use <a href="https://www.openml.org/d/46911">OpenML 46911</a> at <code>datasets/Bank_Customer_Churn.parquet</code> to compare three interfaces on the same mixed feature schema. The script fits a churn classifier, a cluster tree and an anomaly tree. Only the classifier uses churn labels.</p>
+<p>Use <a href="https://www.openml.org/d/46911">OpenML 46911</a> at <code>datasets/Bank_Customer_Churn.parquet</code> to compare three interfaces on the same table. The script fits a churn classifier, a cluster tree and an anomaly tree. The anomaly tree (<code>kind="eif"</code>) uses the numeric columns only. Only the classifier uses churn labels.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/guides/real_data_workflow.py
 </span></code></pre></div>
 <p><img alt="Held-out churn precision–recall and probability diagnostic" src="../../assets/guides/real-data-churn.svg" /></p>

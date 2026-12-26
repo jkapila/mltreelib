@@ -28,7 +28,7 @@
     
     
       
-        <title>Comprehensive Regression Methods & Regularizers Showcase - mltreelib v0.4.22</title>
+        <title>Comprehensive Regression Methods & Regularizers Showcase - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -1992,10 +1992,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#block-zeroing-verification" class="md-nav__link">
+  <a href="#what-the-group-penalty-does-here" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Block Zeroing Verification
+        What the group penalty does here
       </span>
     </span>
   </a>
@@ -2821,10 +2821,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#block-zeroing-verification" class="md-nav__link">
+  <a href="#what-the-group-penalty-does-here" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Block Zeroing Verification
+        What the group penalty does here
       </span>
     </span>
   </a>
@@ -2892,7 +2892,7 @@
     B -- "Physical Continuous / Smooth" --&gt; C["Penalized B-Spline GAM\nB-splines + D2 penalty"]
     B -- "Linear Subgroups" --&gt; D["ModelTree\nOLS + Hierarchical Shrinkage"]
     B -- "Heavy Tails / Severe Outliers" --&gt; E["Huber M-Regression\nIterative MAD scale"]
-    B -- "Asymmetric Risk Envelopes" --&gt; F["Quantile Regression\nJoint taus + crossing check"]
+    B -- "Asymmetric Risk Envelopes" --&gt; F["Quantile Regression\nOne fit per tau + crossing check"]
     B -- "Overdispersed Counts" --&gt; G["Negative Binomial GLM\nVariance: mu + alpha*mu^2"]
     B -- "Grouped Dummy Blocks" --&gt; H["Group Lasso / SGL\nBlock proximal thresholding"]
 
@@ -2933,25 +2933,25 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Robust M-Estimation</strong></td>
-<td style="text-align: left;"><code>LeafKind::Linear</code> (<code>loss="huber"</code>)</td>
+<td style="text-align: left;"><code>LeafKind::Linear</code> (<code>leaf_family="huber"</code>)</td>
 <td style="text-align: left;">Piecewise quadratic/linear with iterative <span class="arithmatex">\(\hat{\sigma}_\text{MAD}\)</span> scale</td>
 <td style="text-align: left;">Outlier-contaminated responses and heavy tails</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Asymmetric Quantiles</strong></td>
-<td style="text-align: left;"><code>LeafKind::Linear</code> (<code>loss="quantile"</code>, <span class="arithmatex">\(\tau\)</span>)</td>
+<td style="text-align: left;"><code>LeafKind::Linear</code> (<code>leaf_family="quantile"</code>, <span class="arithmatex">\(\tau\)</span>)</td>
 <td style="text-align: left;">Pinball loss <span class="arithmatex">\(\rho_\tau(r) = r(\tau - \mathbb{1}(r &lt; 0))\)</span></td>
 <td style="text-align: left;">Conditional risk boundaries &amp; prediction intervals</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Smooth Asymmetric</strong></td>
-<td style="text-align: left;"><code>LeafKind::Linear</code> (<code>loss="expectile"</code>, <span class="arithmatex">\(\tau\)</span>)</td>
+<td style="text-align: left;"><code>LeafKind::Linear</code> (<code>leaf_family="expectile"</code>, <span class="arithmatex">\(\tau\)</span>)</td>
 <td style="text-align: left;">Asymmetric squared <span class="arithmatex">\(\rho_\tau^\text{exp}(r) = \|\tau - \mathbb{1}(r &lt; 0)\| r^2\)</span></td>
 <td style="text-align: left;">Differentiable asymmetric loss without pinball kinks</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Constrained Bounded</strong></td>
-<td style="text-align: left;"><code>LeafKind::Linear</code> (<code>nnls=True</code>)</td>
+<td style="text-align: left;"><code>LeafKind::Linear</code> (<code>non_negative=True</code>)</td>
 <td style="text-align: left;">Lawson-Hanson active-set <span class="arithmatex">\(\beta \ge 0\)</span></td>
 <td style="text-align: left;">Non-negative price, dosage, or mixing mixtures</td>
 </tr>
@@ -3023,38 +3023,45 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>OLS Linear Tree (shrinkage=0.0)</strong></td>
-<td style="text-align: center;">6.589</td>
-<td style="text-align: center;">4.790</td>
+<td style="text-align: center;">6.582</td>
+<td style="text-align: center;">4.833</td>
 <td style="text-align: center;">15 leaves</td>
-<td style="text-align: center;">11.4 ms</td>
+<td style="text-align: center;">9.2 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Hierarchical Shrunk Tree (<span class="arithmatex">\(\lambda=10.0\)</span>)</strong></td>
-<td style="text-align: center;"><strong>6.503</strong></td>
-<td style="text-align: center;"><strong>4.842</strong></td>
+<td style="text-align: center;"><strong>6.554</strong></td>
+<td style="text-align: center;"><strong>4.911</strong></td>
 <td style="text-align: center;">15 leaves</td>
-<td style="text-align: center;">5.5 ms</td>
+<td style="text-align: center;">2.4 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Huber Robust Linear Tree</strong></td>
-<td style="text-align: center;">6.594</td>
-<td style="text-align: center;">4.684</td>
+<td style="text-align: center;">6.781</td>
+<td style="text-align: center;">4.812</td>
 <td style="text-align: center;">15 leaves</td>
-<td style="text-align: center;">231.9 ms</td>
+<td style="text-align: center;">22.5 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>NNLS Non-Negative Linear Tree</strong></td>
 <td style="text-align: center;">6.785</td>
 <td style="text-align: center;">4.944</td>
 <td style="text-align: center;">15 leaves</td>
-<td style="text-align: center;">3.2 ms</td>
+<td style="text-align: center;">2.4 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Expectile Linear Tree (<span class="arithmatex">\(\tau=0.75\)</span>)</strong></td>
 <td style="text-align: center;">7.235</td>
 <td style="text-align: center;">5.377</td>
 <td style="text-align: center;">15 leaves</td>
-<td style="text-align: center;">33.7 ms</td>
+<td style="text-align: center;">39.5 ms</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Quantile Linear Tree (<span class="arithmatex">\(\tau=0.50\)</span>)</strong></td>
+<td style="text-align: center;">7.023</td>
+<td style="text-align: center;">4.939</td>
+<td style="text-align: center;">15 leaves</td>
+<td style="text-align: center;">93.8 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>MARS Adaptive Spline (<code>max_terms=15</code>)</strong></td>
@@ -3074,8 +3081,8 @@
 </table>
 <h3 id="key-findings">Key Findings<a class="headerlink" href="#key-findings" title="Permanent link">&para;</a></h3>
 <ol>
-<li><strong>Piecewise linear leaves crush 0D CART</strong>: Moving from constant leaves to local linear leaves reduces test RMSE from <span class="arithmatex">\(9.947\)</span> to <span class="arithmatex">\(6.589\)</span> (a 33.8% error reduction).</li>
-<li><strong>Hierarchical leaf shrinkage prevents local overfitting</strong>: Shrinking leaf equations toward parent nodes via <span class="arithmatex">\(\gamma = \frac{n}{n + \lambda}\)</span> drops test RMSE from <span class="arithmatex">\(6.589\)</span> to <span class="arithmatex">\(6.503\)</span>.</li>
+<li><strong>Piecewise linear leaves crush 0D CART</strong>: Moving from constant leaves to local linear leaves reduces test RMSE from <span class="arithmatex">\(9.947\)</span> to <span class="arithmatex">\(6.582\)</span> (a 33.8% error reduction).</li>
+<li><strong>Hierarchical leaf shrinkage prevents local overfitting</strong>: Shrinking leaf equations toward parent nodes via <span class="arithmatex">\(\gamma = \frac{n}{n + \lambda}\)</span> drops test RMSE from <span class="arithmatex">\(6.582\)</span> to <span class="arithmatex">\(6.554\)</span>.</li>
 <li><strong>Smooth additive B-splines dominate physical mixtures</strong>: The Penalized B-spline GAM achieves the lowest overall error (<span class="arithmatex">\(5.533\)</span> RMSE), capturing smooth monotonic physical interactions across curing ages and cement ratios.</li>
 </ol>
 <hr />
@@ -3102,89 +3109,87 @@
 <td style="text-align: center;">4,523.7</td>
 <td style="text-align: center;">2,820.1</td>
 <td style="text-align: center;">1,869.2</td>
-<td style="text-align: center;">1.2 ms</td>
+<td style="text-align: center;">1.6 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>OLS Linear Tree (shrinkage=0.0)</strong></td>
-<td style="text-align: center;">4,355.1</td>
-<td style="text-align: center;">2,450.0</td>
-<td style="text-align: center;">1,181.1</td>
-<td style="text-align: center;">3.1 ms</td>
+<td style="text-align: center;">4,357.2</td>
+<td style="text-align: center;">2,452.2</td>
+<td style="text-align: center;">1,188.5</td>
+<td style="text-align: center;">1.5 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Hierarchical Shrunk Tree (<span class="arithmatex">\(\lambda=15.0\)</span>)</strong></td>
-<td style="text-align: center;"><strong>4,341.4</strong></td>
-<td style="text-align: center;">2,505.9</td>
-<td style="text-align: center;">1,369.5</td>
-<td style="text-align: center;">3.2 ms</td>
+<td style="text-align: center;">4,343.1</td>
+<td style="text-align: center;">2,506.5</td>
+<td style="text-align: center;">1,372.1</td>
+<td style="text-align: center;">1.4 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Group Lasso Tree (<code>group_l2=5.0</code>)</strong></td>
-<td style="text-align: center;">6,056.1</td>
-<td style="text-align: center;">4,305.4</td>
-<td style="text-align: center;">2,742.1</td>
-<td style="text-align: center;">1.0 ms</td>
+<td style="text-align: center;">6,054.8</td>
+<td style="text-align: center;">4,300.2</td>
+<td style="text-align: center;">2,739.6</td>
+<td style="text-align: center;">17.9 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Huber Robust Linear Tree</strong></td>
-<td style="text-align: center;"><strong>4,315.7</strong></td>
-<td style="text-align: center;"><strong>1,315.2</strong></td>
-<td style="text-align: center;"><strong>92.9</strong></td>
-<td style="text-align: center;">168.0 ms</td>
+<td style="text-align: center;">4,316.8</td>
+<td style="text-align: center;"><strong>1,315.0</strong></td>
+<td style="text-align: center;"><strong>88.5</strong></td>
+<td style="text-align: center;">25.2 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>NNLS Non-Negative Linear Tree</strong></td>
 <td style="text-align: center;">4,330.5</td>
 <td style="text-align: center;">2,392.7</td>
 <td style="text-align: center;">1,266.4</td>
-<td style="text-align: center;">1.5 ms</td>
+<td style="text-align: center;">1.8 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Expectile Linear Tree (<span class="arithmatex">\(\tau=0.50\)</span>)</strong></td>
 <td style="text-align: center;">4,342.7</td>
 <td style="text-align: center;">2,468.4</td>
 <td style="text-align: center;">1,305.8</td>
-<td style="text-align: center;">23.4 ms</td>
+<td style="text-align: center;">27.1 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Quantile Linear (<span class="arithmatex">\(\tau=0.10\)</span> Lower Risk)</strong></td>
-<td style="text-align: center;">5,559.7</td>
-<td style="text-align: center;">3,344.8</td>
-<td style="text-align: center;">1,815.1</td>
-<td style="text-align: center;">1.3 ms</td>
+<td style="text-align: center;">4,716.4</td>
+<td style="text-align: center;">2,315.4</td>
+<td style="text-align: center;">913.6</td>
+<td style="text-align: center;">114.0 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Quantile Linear (<span class="arithmatex">\(\tau=0.50\)</span> Median)</strong></td>
-<td style="text-align: center;">4,653.6</td>
-<td style="text-align: center;">2,543.6</td>
-<td style="text-align: center;">1,284.8</td>
-<td style="text-align: center;">1.6 ms</td>
+<td style="text-align: center;"><strong>4,310.1</strong></td>
+<td style="text-align: center;">1,712.0</td>
+<td style="text-align: center;">466.4</td>
+<td style="text-align: center;">60.7 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Quantile Linear (<span class="arithmatex">\(\tau=0.90\)</span> Upper Risk)</strong></td>
-<td style="text-align: center;">6,721.5</td>
-<td style="text-align: center;">5,503.5</td>
-<td style="text-align: center;">4,423.1</td>
-<td style="text-align: center;">1.3 ms</td>
+<td style="text-align: center;">4,735.9</td>
+<td style="text-align: center;">3,646.8</td>
+<td style="text-align: center;">2,934.5</td>
+<td style="text-align: center;">108.1 ms</td>
 </tr>
 </tbody>
 </table>
 <h3 id="multi-tau-quantile-crossing-diagnostics">Multi-Tau Quantile Crossing Diagnostics<a class="headerlink" href="#multi-tau-quantile-crossing-diagnostics" title="Permanent link">&para;</a></h3>
 <p>Fitting independent quantile surfaces across <span class="arithmatex">\(\tau \in [0.10, 0.50, 0.90]\)</span> can cause quantile crossing when lines invert. <code>mltreelib</code> includes native diagnostic verification:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">detect_quantile_crossings</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">fit_quantiles</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">diag</span> <span class="o">=</span> <span class="n">detect_quantile_crossings</span><span class="p">(</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">predictions</span><span class="o">=</span><span class="p">[</span><span class="n">pred_q10</span><span class="p">,</span> <span class="n">pred_q50</span><span class="p">,</span> <span class="n">pred_q90</span><span class="p">],</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">taus</span><span class="o">=</span><span class="p">[</span><span class="mf">0.10</span><span class="p">,</span> <span class="mf">0.50</span><span class="p">,</span> <span class="mf">0.90</span><span class="p">]</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">)</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Violations:"</span><span class="p">,</span> <span class="n">diag</span><span class="p">[</span><span class="s2">"n_violations"</span><span class="p">],</span> <span class="s2">"Max Dollar Inversion:"</span><span class="p">,</span> <span class="n">diag</span><span class="p">[</span><span class="s2">"max_violation"</span><span class="p">])</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">curves</span> <span class="o">=</span> <span class="n">fit_quantiles</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.10</span><span class="p">,</span> <span class="mf">0.50</span><span class="p">,</span> <span class="mf">0.90</span><span class="p">],</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">curves</span><span class="o">.</span><span class="n">crossings</span><span class="p">(</span><span class="n">X_test</span><span class="p">)[</span><span class="s2">"n_violating_rows"</span><span class="p">])</span>
 </span></code></pre></div>
+<p><code>fit_quantiles</code> fits one tree per tau, so curves can cross; <code>enforce_monotone=True</code> reorders each row's predictions so a larger tau never predicts lower. For predictions you already have, pass one list per tau to <code>detect_quantile_crossings(preds_matrix, taus)</code>. In the run below, the script's three quantile trees do not cross on the held-out rows:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>--- Diagnostic: Multi-Tau Quantile Crossing Analysis ---
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Evaluated 268 held-out cases across quantiles [0.1, 0.5, 0.9]:
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  - Crossing Inversion Pairs: 4
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>  - Rows with Violations:     4 / 268
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  - Crossing Violation Rate:  1.49%
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>  - Maximum Dollar Violation: $3,337.55
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  - Crossing Inversion Pairs: 0
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>  - Rows with Violations:     0 / 268
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  - Crossing Violation Rate:  0.00%
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>  - Maximum Dollar Violation: $0.00
 </span></code></pre></div>
 <hr />
 <h2 id="study-3-overdispersed-counts-bounded-distributions-wine-quality">Study 3: Overdispersed Counts &amp; Bounded Distributions (Wine Quality)<a class="headerlink" href="#study-3-overdispersed-counts-bounded-distributions-wine-quality" title="Permanent link">&para;</a></h2>
@@ -3208,41 +3213,41 @@
 <td style="text-align: left;"><strong>CART Mean Leaf</strong></td>
 <td style="text-align: center;">0.750</td>
 <td style="text-align: center;">0.594</td>
-<td style="text-align: center;">9.6 ms</td>
+<td style="text-align: center;">11.2 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>OLS Linear Tree (shrinkage=0.0)</strong></td>
-<td style="text-align: center;">0.725</td>
-<td style="text-align: center;">0.573</td>
-<td style="text-align: center;">15.4 ms</td>
+<td style="text-align: center;">0.724</td>
+<td style="text-align: center;">0.572</td>
+<td style="text-align: center;">11.6 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Hierarchical Shrunk Tree (<span class="arithmatex">\(\lambda=10.0\)</span>)</strong></td>
-<td style="text-align: center;">0.725</td>
-<td style="text-align: center;">0.573</td>
-<td style="text-align: center;">15.6 ms</td>
+<td style="text-align: center;">0.723</td>
+<td style="text-align: center;">0.572</td>
+<td style="text-align: center;">11.6 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Poisson GLM Tree (Log Link)</strong></td>
-<td style="text-align: center;">0.743</td>
-<td style="text-align: center;">0.587</td>
-<td style="text-align: center;">131.8 ms</td>
+<td style="text-align: center;">0.723</td>
+<td style="text-align: center;">0.573</td>
+<td style="text-align: center;">35.7 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Negative Binomial GLM Tree (Dispersion)</strong></td>
 <td style="text-align: center;"><strong>0.721</strong></td>
 <td style="text-align: center;"><strong>0.567</strong></td>
-<td style="text-align: center;">29.9 ms</td>
+<td style="text-align: center;">112.1 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Beta Regression Tree (Scaled to <span class="arithmatex">\((0, 1)\)</span>)</strong></td>
 <td style="text-align: center;">0.736</td>
 <td style="text-align: center;">0.579</td>
-<td style="text-align: center;">42.8 ms</td>
+<td style="text-align: center;">77.0 ms</td>
 </tr>
 </tbody>
 </table>
-<p>The Negative Binomial GLM tree models conditional variance as <span class="arithmatex">\(V(\mu) = \mu + \alpha \mu^2\)</span>, outperforming both constant CART (<span class="arithmatex">\(0.750\)</span>) and Gaussian OLS (<span class="arithmatex">\(0.725\)</span>).</p>
+<p>The Negative Binomial GLM tree models conditional variance as <span class="arithmatex">\(V(\mu) = \mu + \alpha \mu^2\)</span>, with a slightly lower error than constant CART (<span class="arithmatex">\(0.750\)</span>) and Gaussian OLS (<span class="arithmatex">\(0.724\)</span>). The margin over OLS and Poisson is small.</p>
 <hr />
 <h2 id="study-4-controlled-ground-truth-structured-group-sparsity">Study 4: Controlled Ground Truth &amp; Structured Group Sparsity<a class="headerlink" href="#study-4-controlled-ground-truth-structured-group-sparsity" title="Permanent link">&para;</a></h2>
 <ul>
@@ -3264,36 +3269,36 @@
 <td style="text-align: left;"><strong>Standard OLS Linear Tree</strong></td>
 <td style="text-align: center;">0.756</td>
 <td style="text-align: center;">0.643</td>
-<td style="text-align: center;">2.4 ms</td>
+<td style="text-align: center;">1.3 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Coordinate Lasso Tree (<span class="arithmatex">\(L_1=2.0\)</span>)</strong></td>
-<td style="text-align: center;">0.920</td>
-<td style="text-align: center;">0.776</td>
-<td style="text-align: center;">0.8 ms</td>
+<td style="text-align: center;">0.924</td>
+<td style="text-align: center;">0.778</td>
+<td style="text-align: center;">0.7 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Group Lasso Tree (<span class="arithmatex">\(\text{group\_l2}=5.0\)</span>)</strong></td>
-<td style="text-align: center;">0.925</td>
-<td style="text-align: center;">0.779</td>
-<td style="text-align: center;">0.8 ms</td>
+<td style="text-align: center;">0.924</td>
+<td style="text-align: center;">0.776</td>
+<td style="text-align: center;">1.5 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Sparse-Group Lasso (<span class="arithmatex">\(L_1=1.5, \text{group\_l2}=4.0\)</span>)</strong></td>
-<td style="text-align: center;">1.168</td>
-<td style="text-align: center;">0.959</td>
-<td style="text-align: center;">0.8 ms</td>
+<td style="text-align: center;">0.923</td>
+<td style="text-align: center;">0.776</td>
+<td style="text-align: center;">1.5 ms</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Penalized B-Spline GAM on Sine Feature</strong></td>
 <td style="text-align: center;"><strong>0.209</strong></td>
 <td style="text-align: center;"><strong>0.161</strong></td>
-<td style="text-align: center;">0.7 ms</td>
+<td style="text-align: center;">0.5 ms</td>
 </tr>
 </tbody>
 </table>
-<h3 id="block-zeroing-verification">Block Zeroing Verification<a class="headerlink" href="#block-zeroing-verification" title="Permanent link">&para;</a></h3>
-<p>Under Group Lasso, the block norm of the uninformative noise features <span class="arithmatex">\(\|\beta_\text{noise}\|_2\)</span> is driven exactly to <span class="arithmatex">\(0.0\)</span>, selecting only the active signal group. The B-spline GAM smoothly recovers the true sine curve with an RMSE of <span class="arithmatex">\(0.209\)</span>.</p>
+<h3 id="what-the-group-penalty-does-here">What the group penalty does here<a class="headerlink" href="#what-the-group-penalty-does-here" title="Permanent link">&para;</a></h3>
+<p>At <code>group_l2=5.0</code> the noise-block coefficients are small (below 0.07 in absolute value) but not exactly zero in every leaf, so this run does not show block selection. The B-spline GAM recovers the sine curve with an RMSE of <span class="arithmatex">\(0.209\)</span>.</p>
 <hr />
 <h2 id="code-example-running-the-benchmark-suite">Code Example: Running the Benchmark Suite<a class="headerlink" href="#code-example-running-the-benchmark-suite" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -3316,22 +3321,21 @@
 </span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="c1"># 2. Fit a Smooth Penalized B-Spline GAM</span>
 </span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="n">gam</span> <span class="o">=</span> <span class="n">GamRegressor</span><span class="p">(</span>
 </span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>    <span class="n">n_knots</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
-</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>    <span class="n">spline_order</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
-</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>    <span class="n">l2_penalty</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
-</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>    <span class="n">fit_intercept</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="p">)</span>
-</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="n">gam</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
-</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="n">pred_gam</span> <span class="o">=</span> <span class="n">gam</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>
-</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>
-</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="c1"># 3. Fit a Huber Robust Linear Tree</span>
-</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a><span class="n">huber_tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span>
-</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>    <span class="n">leaf</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
-</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>    <span class="n">loss</span><span class="o">=</span><span class="s2">"huber"</span><span class="p">,</span>
-</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a>    <span class="n">huber_delta</span><span class="o">=</span><span class="mf">1.345</span><span class="p">,</span>
-</span><span id="__span-3-33"><a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a>    <span class="n">max_depth</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
-</span><span id="__span-3-34"><a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="p">)</span>
-</span><span id="__span-3-35"><a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a><span class="n">huber_tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
-</span><span id="__span-3-36"><a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a><span class="n">pred_huber</span> <span class="o">=</span> <span class="n">huber_tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>    <span class="n">degree</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>    <span class="n">lambda_val</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="p">)</span>
+</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="n">gam</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
+</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="n">pred_gam</span> <span class="o">=</span> <span class="n">gam</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>
+</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>
+</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="c1"># 3. Fit a Huber Robust Linear Tree</span>
+</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="n">huber_tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span>
+</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>    <span class="n">leaf</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span>
+</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>    <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"huber"</span><span class="p">,</span>
+</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>    <span class="n">huber_delta</span><span class="o">=</span><span class="mf">1.345</span><span class="p">,</span>
+</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a>    <span class="n">max_depth</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span>
+</span><span id="__span-3-33"><a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a><span class="p">)</span>
+</span><span id="__span-3-34"><a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="n">huber_tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
+</span><span id="__span-3-35"><a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a><span class="n">pred_huber</span> <span class="o">=</span> <span class="n">huber_tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>
 </span></code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">Related guides</p>
@@ -3358,17 +3362,17 @@
 </span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
 </span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>Model Architecture                         | Test RMSE  | Test MAE   | Complexity | Fit Time 
 </span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>------------------------------------------------------------------------------------------
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>CART Mean Leaf (0D SSE)                    | 9.947      | 7.656      | 15 leaves  | 12.87  ms
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>Binned Histogram Split (0D SSE)            | 10.029     | 7.709      | 15 leaves  | 2.28   ms
-</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>Median Leaf (0D L1 Location)               | 9.971      | 7.642      | 15 leaves  | 3.24   ms
-</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>OLS Linear Tree (shrinkage=0.0)            | 6.589      | 4.790      | 15 leaves  | 11.78  ms
-</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>Hierarchical Shrunk Tree (shrinkage=10.0)  | 6.503      | 4.842      | 15 leaves  | 5.58   ms
-</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>Huber Robust Linear Tree                   | 6.594      | 4.684      | 15 leaves  | 229.28 ms
-</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>NNLS Non-Negative Linear Tree              | 6.785      | 4.944      | 15 leaves  | 3.19   ms
-</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>Expectile Linear Tree (tau=0.75)           | 7.235      | 5.377      | 15 leaves  | 31.13  ms
-</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>Quantile Linear Tree (tau=0.50)            | 9.860      | 7.568      | 15 leaves  | 2.90   ms
-</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>MARS Quantile Knots (max_terms=15)         | 6.586      | 5.423      | 12 terms   | 26.81  ms
-</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>Penalized B-Spline GAM (n_knots=8)         | 5.533      | 4.428      | 65 terms   | 27.93  ms
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>CART Mean Leaf (0D SSE)                    | 9.947      | 7.656      | 15 leaves  | 16.17  ms
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>Binned Histogram Split (0D SSE)            | 10.029     | 7.709      | 15 leaves  | 1.84   ms
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>Median Leaf (0D L1 Location)               | 9.971      | 7.642      | 15 leaves  | 3.65   ms
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>OLS Linear Tree (shrinkage=0.0)            | 6.582      | 4.833      | 15 leaves  | 9.17   ms
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>Hierarchical Shrunk Tree (shrinkage=10.0)  | 6.554      | 4.911      | 15 leaves  | 2.35   ms
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>Huber Robust Linear Tree                   | 6.781      | 4.812      | 15 leaves  | 22.48  ms
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>NNLS Non-Negative Linear Tree              | 6.785      | 4.944      | 15 leaves  | 2.39   ms
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>Expectile Linear Tree (tau=0.75)           | 7.235      | 5.377      | 15 leaves  | 39.45  ms
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>Quantile Linear Tree (tau=0.50)            | 7.023      | 4.939      | 15 leaves  | 93.79  ms
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>MARS Quantile Knots (max_terms=15)         | 6.586      | 5.423      | 12 terms   | 32.97  ms
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>Penalized B-Spline GAM (n_knots=8)         | 5.533      | 4.428      | 65 terms   | 44.89  ms
 </span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>
 </span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>================================================================================
 </span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>STUDY 2: Healthcare Insurance Expenses (Heavy-Tailed &amp; Outliers)
@@ -3378,27 +3382,27 @@
 </span><span id="__span-4-31"><a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>
 </span><span id="__span-4-32"><a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>Model Architecture                           | Test RMSE  | Test MAE   | MedAE      | Fit Time 
 </span><span id="__span-4-33"><a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>--------------------------------------------------------------------------------------------
-</span><span id="__span-4-34"><a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a>CART Mean Leaf                               | 4523.7     | 2820.1     | 1869.2     | 1.39   ms
-</span><span id="__span-4-35"><a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>OLS Linear Tree (shrinkage=0.0)              | 4355.1     | 2450.0     | 1181.1     | 3.11   ms
-</span><span id="__span-4-36"><a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a>Hierarchical Shrunk Tree (shrinkage=15.0)    | 4341.4     | 2505.9     | 1369.5     | 3.03   ms
-</span><span id="__span-4-37"><a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a>Group Lasso Tree (region group_l2=5.0)       | 6056.1     | 4305.4     | 2742.1     | 0.86   ms
-</span><span id="__span-4-38"><a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a>Huber Robust Linear Tree                     | 4315.7     | 1315.2     | 92.9       | 165.57 ms
-</span><span id="__span-4-39"><a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>NNLS Non-Negative Linear Tree                | 4330.5     | 2392.7     | 1266.4     | 1.44   ms
-</span><span id="__span-4-40"><a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a>Expectile Linear Tree (tau=0.50)             | 4342.7     | 2468.4     | 1305.8     | 22.67  ms
-</span><span id="__span-4-41"><a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a>Median Leaf (0D L1 Location)                 | 4653.6     | 2543.6     | 1284.8     | 1.26   ms
-</span><span id="__span-4-42"><a id="__codelineno-4-42" name="__codelineno-4-42" href="#__codelineno-4-42"></a>Huber Leaf (0D M-Location)                   | 4547.6     | 2608.8     | 1499.0     | 1.14   ms
-</span><span id="__span-4-43"><a id="__codelineno-4-43" name="__codelineno-4-43" href="#__codelineno-4-43"></a>Quantile Linear (tau=0.10 Lower Risk)        | 5559.7     | 3344.8     | 1815.1     | 1.27   ms
-</span><span id="__span-4-44"><a id="__codelineno-4-44" name="__codelineno-4-44" href="#__codelineno-4-44"></a>Quantile Linear (tau=0.50 Median)            | 4653.6     | 2543.6     | 1284.8     | 1.25   ms
-</span><span id="__span-4-45"><a id="__codelineno-4-45" name="__codelineno-4-45" href="#__codelineno-4-45"></a>Quantile Linear (tau=0.90 Upper Risk)        | 6721.5     | 5503.5     | 4423.1     | 1.28   ms
-</span><span id="__span-4-46"><a id="__codelineno-4-46" name="__codelineno-4-46" href="#__codelineno-4-46"></a>MARS Quantile Knots (max_terms=15)           | 11184.4    | 8918.7     | 6679.1     | 14.42  ms
-</span><span id="__span-4-47"><a id="__codelineno-4-47" name="__codelineno-4-47" href="#__codelineno-4-47"></a>Penalized B-Spline GAM                       | 6020.3     | 4213.9     | 2727.2     | 18.45  ms
+</span><span id="__span-4-34"><a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a>CART Mean Leaf                               | 4523.7     | 2820.1     | 1869.2     | 1.59   ms
+</span><span id="__span-4-35"><a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>OLS Linear Tree (shrinkage=0.0)              | 4357.2     | 2452.2     | 1188.5     | 1.49   ms
+</span><span id="__span-4-36"><a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a>Hierarchical Shrunk Tree (shrinkage=15.0)    | 4343.1     | 2506.5     | 1372.1     | 1.42   ms
+</span><span id="__span-4-37"><a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a>Group Lasso Tree (region group_l2=5.0)       | 6054.8     | 4300.2     | 2739.6     | 17.92  ms
+</span><span id="__span-4-38"><a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a>Huber Robust Linear Tree                     | 4316.8     | 1315.0     | 88.5       | 25.24  ms
+</span><span id="__span-4-39"><a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>NNLS Non-Negative Linear Tree                | 4330.5     | 2392.7     | 1266.4     | 1.83   ms
+</span><span id="__span-4-40"><a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a>Expectile Linear Tree (tau=0.50)             | 4342.7     | 2468.4     | 1305.8     | 27.07  ms
+</span><span id="__span-4-41"><a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a>Median Leaf (0D L1 Location)                 | 4653.6     | 2543.6     | 1284.8     | 1.63   ms
+</span><span id="__span-4-42"><a id="__codelineno-4-42" name="__codelineno-4-42" href="#__codelineno-4-42"></a>Huber Leaf (0D M-Location)                   | 4547.6     | 2608.8     | 1499.0     | 1.48   ms
+</span><span id="__span-4-43"><a id="__codelineno-4-43" name="__codelineno-4-43" href="#__codelineno-4-43"></a>Quantile Linear (tau=0.10 Lower Risk)        | 4716.4     | 2315.4     | 913.6      | 114.01 ms
+</span><span id="__span-4-44"><a id="__codelineno-4-44" name="__codelineno-4-44" href="#__codelineno-4-44"></a>Quantile Linear (tau=0.50 Median)            | 4310.1     | 1712.0     | 466.4      | 60.69  ms
+</span><span id="__span-4-45"><a id="__codelineno-4-45" name="__codelineno-4-45" href="#__codelineno-4-45"></a>Quantile Linear (tau=0.90 Upper Risk)        | 4735.9     | 3646.8     | 2934.5     | 108.07 ms
+</span><span id="__span-4-46"><a id="__codelineno-4-46" name="__codelineno-4-46" href="#__codelineno-4-46"></a>MARS Quantile Knots (max_terms=15)           | 11184.4    | 8918.7     | 6679.1     | 14.78  ms
+</span><span id="__span-4-47"><a id="__codelineno-4-47" name="__codelineno-4-47" href="#__codelineno-4-47"></a>Penalized B-Spline GAM                       | 6020.3     | 4213.9     | 2727.2     | 23.95  ms
 </span><span id="__span-4-48"><a id="__codelineno-4-48" name="__codelineno-4-48" href="#__codelineno-4-48"></a>
 </span><span id="__span-4-49"><a id="__codelineno-4-49" name="__codelineno-4-49" href="#__codelineno-4-49"></a>--- Diagnostic: Multi-Tau Quantile Crossing Analysis ---
 </span><span id="__span-4-50"><a id="__codelineno-4-50" name="__codelineno-4-50" href="#__codelineno-4-50"></a>Evaluated 268 held-out cases across quantiles [0.1, 0.5, 0.9]:
-</span><span id="__span-4-51"><a id="__codelineno-4-51" name="__codelineno-4-51" href="#__codelineno-4-51"></a>  - Crossing Inversion Pairs: 4
-</span><span id="__span-4-52"><a id="__codelineno-4-52" name="__codelineno-4-52" href="#__codelineno-4-52"></a>  - Rows with Violations:     4 / 268
-</span><span id="__span-4-53"><a id="__codelineno-4-53" name="__codelineno-4-53" href="#__codelineno-4-53"></a>  - Crossing Violation Rate:  33.33%
-</span><span id="__span-4-54"><a id="__codelineno-4-54" name="__codelineno-4-54" href="#__codelineno-4-54"></a>  - Maximum Dollar Violation: $3337.55
+</span><span id="__span-4-51"><a id="__codelineno-4-51" name="__codelineno-4-51" href="#__codelineno-4-51"></a>  - Crossing Inversion Pairs: 0
+</span><span id="__span-4-52"><a id="__codelineno-4-52" name="__codelineno-4-52" href="#__codelineno-4-52"></a>  - Rows with Violations:     0 / 268
+</span><span id="__span-4-53"><a id="__codelineno-4-53" name="__codelineno-4-53" href="#__codelineno-4-53"></a>  - Crossing Violation Rate:  0.00%
+</span><span id="__span-4-54"><a id="__codelineno-4-54" name="__codelineno-4-54" href="#__codelineno-4-54"></a>  - Maximum Dollar Violation: $0.00
 </span><span id="__span-4-55"><a id="__codelineno-4-55" name="__codelineno-4-55" href="#__codelineno-4-55"></a>
 </span><span id="__span-4-56"><a id="__codelineno-4-56" name="__codelineno-4-56" href="#__codelineno-4-56"></a>================================================================================
 </span><span id="__span-4-57"><a id="__codelineno-4-57" name="__codelineno-4-57" href="#__codelineno-4-57"></a>STUDY 3: Wine Quality (Overdispersed Counts &amp; Bounded Score GLMs)
@@ -3408,12 +3412,12 @@
 </span><span id="__span-4-61"><a id="__codelineno-4-61" name="__codelineno-4-61" href="#__codelineno-4-61"></a>
 </span><span id="__span-4-62"><a id="__codelineno-4-62" name="__codelineno-4-62" href="#__codelineno-4-62"></a>Model Architecture                           | Test RMSE  | Test MAE   | Fit Time 
 </span><span id="__span-4-63"><a id="__codelineno-4-63" name="__codelineno-4-63" href="#__codelineno-4-63"></a>------------------------------------------------------------------------------
-</span><span id="__span-4-64"><a id="__codelineno-4-64" name="__codelineno-4-64" href="#__codelineno-4-64"></a>CART Mean Leaf                               | 0.750      | 0.594      | 8.46   ms
-</span><span id="__span-4-65"><a id="__codelineno-4-65" name="__codelineno-4-65" href="#__codelineno-4-65"></a>OLS Linear Tree (shrinkage=0.0)              | 0.725      | 0.573      | 13.62  ms
-</span><span id="__span-4-66"><a id="__codelineno-4-66" name="__codelineno-4-66" href="#__codelineno-4-66"></a>Hierarchical Shrunk Tree (shrinkage=10.0)    | 0.725      | 0.573      | 12.89  ms
-</span><span id="__span-4-67"><a id="__codelineno-4-67" name="__codelineno-4-67" href="#__codelineno-4-67"></a>Poisson GLM Tree (Log Link)                  | 0.743      | 0.587      | 128.63 ms
-</span><span id="__span-4-68"><a id="__codelineno-4-68" name="__codelineno-4-68" href="#__codelineno-4-68"></a>Negative Binomial GLM Tree (Dispersion)      | 0.721      | 0.567      | 28.53  ms
-</span><span id="__span-4-69"><a id="__codelineno-4-69" name="__codelineno-4-69" href="#__codelineno-4-69"></a>Beta Regression Tree (Rate / 10)             | 0.736      | 0.579      | 39.01  ms
+</span><span id="__span-4-64"><a id="__codelineno-4-64" name="__codelineno-4-64" href="#__codelineno-4-64"></a>CART Mean Leaf                               | 0.750      | 0.594      | 11.16  ms
+</span><span id="__span-4-65"><a id="__codelineno-4-65" name="__codelineno-4-65" href="#__codelineno-4-65"></a>OLS Linear Tree (shrinkage=0.0)              | 0.724      | 0.572      | 11.63  ms
+</span><span id="__span-4-66"><a id="__codelineno-4-66" name="__codelineno-4-66" href="#__codelineno-4-66"></a>Hierarchical Shrunk Tree (shrinkage=10.0)    | 0.723      | 0.572      | 11.63  ms
+</span><span id="__span-4-67"><a id="__codelineno-4-67" name="__codelineno-4-67" href="#__codelineno-4-67"></a>Poisson GLM Tree (Log Link)                  | 0.723      | 0.573      | 35.74  ms
+</span><span id="__span-4-68"><a id="__codelineno-4-68" name="__codelineno-4-68" href="#__codelineno-4-68"></a>Negative Binomial GLM Tree (Dispersion)      | 0.721      | 0.567      | 112.06 ms
+</span><span id="__span-4-69"><a id="__codelineno-4-69" name="__codelineno-4-69" href="#__codelineno-4-69"></a>Beta Regression Tree (Rate / 10)             | 0.736      | 0.579      | 76.98  ms
 </span><span id="__span-4-70"><a id="__codelineno-4-70" name="__codelineno-4-70" href="#__codelineno-4-70"></a>
 </span><span id="__span-4-71"><a id="__codelineno-4-71" name="__codelineno-4-71" href="#__codelineno-4-71"></a>================================================================================
 </span><span id="__span-4-72"><a id="__codelineno-4-72" name="__codelineno-4-72" href="#__codelineno-4-72"></a>STUDY 4: Controlled Synthetic Ground Truth &amp; Group Sparsity
@@ -3422,11 +3426,11 @@
 </span><span id="__span-4-75"><a id="__codelineno-4-75" name="__codelineno-4-75" href="#__codelineno-4-75"></a>
 </span><span id="__span-4-76"><a id="__codelineno-4-76" name="__codelineno-4-76" href="#__codelineno-4-76"></a>Model Configuration                          | Test RMSE  | Test MAE   | Fit Time 
 </span><span id="__span-4-77"><a id="__codelineno-4-77" name="__codelineno-4-77" href="#__codelineno-4-77"></a>------------------------------------------------------------------------------
-</span><span id="__span-4-78"><a id="__codelineno-4-78" name="__codelineno-4-78" href="#__codelineno-4-78"></a>Standard OLS Linear Tree                     | 0.756      | 0.643      | 2.50   ms
-</span><span id="__span-4-79"><a id="__codelineno-4-79" name="__codelineno-4-79" href="#__codelineno-4-79"></a>Coordinate Lasso Tree (l1=2.0)               | 0.920      | 0.776      | 0.84   ms
-</span><span id="__span-4-80"><a id="__codelineno-4-80" name="__codelineno-4-80" href="#__codelineno-4-80"></a>Group Lasso Tree (group_l2=5.0)              | 0.925      | 0.779      | 0.80   ms
-</span><span id="__span-4-81"><a id="__codelineno-4-81" name="__codelineno-4-81" href="#__codelineno-4-81"></a>Sparse-Group Lasso (l1=1.5, group_l2=4.0)    | 1.168      | 0.959      | 0.95   ms
-</span><span id="__span-4-82"><a id="__codelineno-4-82" name="__codelineno-4-82" href="#__codelineno-4-82"></a>Penalized B-Spline GAM on Sine Feature       | 0.209      | 0.161      | 0.56   ms
+</span><span id="__span-4-78"><a id="__codelineno-4-78" name="__codelineno-4-78" href="#__codelineno-4-78"></a>Standard OLS Linear Tree                     | 0.756      | 0.643      | 1.26   ms
+</span><span id="__span-4-79"><a id="__codelineno-4-79" name="__codelineno-4-79" href="#__codelineno-4-79"></a>Coordinate Lasso Tree (l1=2.0)               | 0.924      | 0.778      | 0.68   ms
+</span><span id="__span-4-80"><a id="__codelineno-4-80" name="__codelineno-4-80" href="#__codelineno-4-80"></a>Group Lasso Tree (group_l2=5.0)              | 0.924      | 0.776      | 1.54   ms
+</span><span id="__span-4-81"><a id="__codelineno-4-81" name="__codelineno-4-81" href="#__codelineno-4-81"></a>Sparse-Group Lasso (l1=1.5, group_l2=4.0)    | 0.923      | 0.776      | 1.46   ms
+</span><span id="__span-4-82"><a id="__codelineno-4-82" name="__codelineno-4-82" href="#__codelineno-4-82"></a>Penalized B-Spline GAM on Sine Feature       | 0.209      | 0.161      | 0.54   ms
 </span><span id="__span-4-83"><a id="__codelineno-4-83" name="__codelineno-4-83" href="#__codelineno-4-83"></a>
 </span><span id="__span-4-84"><a id="__codelineno-4-84" name="__codelineno-4-84" href="#__codelineno-4-84"></a>================================================================================
 </span><span id="__span-4-85"><a id="__codelineno-4-85" name="__codelineno-4-85" href="#__codelineno-4-85"></a>All regression benchmarks completed successfully.

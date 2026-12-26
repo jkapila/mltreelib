@@ -28,7 +28,7 @@
     
     
       
-        <title>Customer Churn Prediction: Who Leaves, and When? One Curve per Risk Group - mltreelib v0.4.22</title>
+        <title>Customer Churn Prediction: Who Leaves, and When? One Curve per Risk Group - mltreelib v0.5.0</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-12-02"
-    ,"dateModified": "2026-12-02"
+    ,"dateModified": "2026-12-25"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -1113,6 +1113,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Does honesty (split-sample estimation) help?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#two-stages-with-the-full-purchase-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Two stages with the full purchase data
       </span>
     </span>
   </a>
@@ -2690,6 +2701,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#two-stages-with-the-full-purchase-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Two stages with the full purchase data
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#which-churn-prediction-model-should-you-use" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2739,8 +2761,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-12-02</span>
-      <span> · Updated: 2026-12-02</span>
-      <span> · mltreelib v0.4.22</span>
+      <span> · Updated: 2026-12-25</span>
+      <span> · mltreelib v0.5.0</span>
     </div>
   
   
@@ -2754,6 +2776,10 @@
 <p><strong>Customer churn prediction</strong> usually means three classifiers: will this customer leave within 30, 60 or 90 days? Each one is fitted on its own, so their answers need not agree. On a real retailer's customers, the three probabilities fail to rise with the horizon for 18.4% (sd 7.6 points over 20 seeds) of held-out customers. A customer cannot be less likely to have left by day 90 than by day 30.</p>
 <p>The alternative here is two stages: a small risk tree, then one survival curve per leaf. The honest result is that it ties a single survival tree on accuracy. What it adds is one coherent curve for every risk group, including the long tail after day 90. All results are associations in past data, not causes.</p>
 <p>Companion post: <a href="../segregate-first-two-stage-survival-trees/">Customer segmentation: which RFM segments hold up</a> builds segments first and attaches the same kind of curves.</p>
+<div class="admonition note">
+<p class="admonition-title">Numbers updated 2026-12-26: a split score was corrected</p>
+<p>The split score for columns with missing values was corrected. Some honesty rows moved by small amounts. The conclusions did not change.</p>
+</div>
 <h2 id="what-do-three-separate-churn-classifiers-get-wrong">What do three separate churn classifiers get wrong?<a class="headerlink" href="#what-do-three-separate-churn-classifiers-get-wrong" title="Permanent link">&para;</a></h2>
 <p>They can contradict each other, and they stop at day 90. Three classifiers give a probability at 30, 60 and 90 days, with no 180-day answer and no curve to score. For 18.4% of held-out customers (sd 7.6 points over seeds) the three probabilities do not rise with the horizon. A survival curve cannot do this by construction. Their ranking quality is on par with the alternatives: C-index 0.7354, against 0.7392 for a survival tree (Table 2).</p>
 <h2 id="how-is-churn-defined-here">How is churn defined here?<a class="headerlink" href="#how-is-churn-defined-here" title="Permanent link">&para;</a></h2>
@@ -2768,11 +2794,14 @@
 <li><strong>Design A (four-class timing tree):</strong> a softmax <code>ModelTree</code> on the class of when life ended (0-30, 31-60, 61-90, more than 90 days), then a survival curve per leaf. <strong>A-ordinal</strong> regresses the duration capped at 180 days instead, which keeps the order of the classes that the multiclass tree ignores.</li>
 </ul>
 <p>The classes hold 69.8, 5.6, 7.0 and 17.6% of customers. The three stage-one targets pick almost the same splits (active days, recency, frequency, tenure); the retrained curves wash out most differences.</p>
+<details class="example">
+<summary>Code: 90-day risk tree, then survival retrain</summary>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">prune</span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">,</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>                 <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"binomial"</span><span class="p">,</span> <span class="n">gain</span><span class="o">=</span><span class="s2">"deviance"</span><span class="p">)</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="n">churned_within_90_days</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="n">names</span><span class="p">)</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">tree</span><span class="o">.</span><span class="n">retrain</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="p">(</span><span class="n">duration</span><span class="p">,</span> <span class="n">event</span><span class="p">),</span> <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">)</span>
 </span></code></pre></div>
+</details>
 <p>Check: after <code>retrain</code>, each leaf's S(90) equals the empirical share not churned among its rows, with a maximum difference of 3e-16, with and without honesty.</p>
 <h2 id="which-customers-are-at-risk-and-what-do-their-rules-say">Which customers are at risk, and what do their rules say?<a class="headerlink" href="#which-customers-are-at-risk-and-what-do-their-rules-say" title="Permanent link">&para;</a></h2>
 <p>The risk tree gives eight rules a marketing manager can read, an <strong>explainable AI</strong> summary in business terms. The table is Design B on seed 0, held-out customers, with S(h) the predicted share still active at day h.</p>
@@ -2926,18 +2955,18 @@
 <tr>
 <td style="text-align: left;">A, honesty flag</td>
 <td style="text-align: right;">6.0</td>
-<td style="text-align: right;">0.7356 &plusmn; 0.0114</td>
-<td style="text-align: right;">0.1147 &plusmn; 0.0046</td>
-<td style="text-align: right;">0.0228</td>
+<td style="text-align: right;">0.7351 &plusmn; 0.0113</td>
+<td style="text-align: right;">0.1148 &plusmn; 0.0045</td>
+<td style="text-align: right;">0.0219</td>
 <td style="text-align: right;">0.0173</td>
 </tr>
 <tr>
 <td style="text-align: left;">A, split sample</td>
 <td style="text-align: right;">5.9</td>
-<td style="text-align: right;">0.7369 &plusmn; 0.0146</td>
-<td style="text-align: right;">0.1154 &plusmn; 0.0046</td>
-<td style="text-align: right;">0.0258</td>
-<td style="text-align: right;">0.0210</td>
+<td style="text-align: right;">0.7341 &plusmn; 0.0172</td>
+<td style="text-align: right;">0.1156 &plusmn; 0.0046</td>
+<td style="text-align: right;">0.0260</td>
+<td style="text-align: right;">0.0212</td>
 </tr>
 <tr>
 <td style="text-align: left;">A-ordinal: capped duration, no honesty</td>
@@ -2950,18 +2979,18 @@
 <tr>
 <td style="text-align: left;">A-ordinal, honesty flag</td>
 <td style="text-align: right;">5.5</td>
-<td style="text-align: right;">0.7319 &plusmn; 0.0108</td>
-<td style="text-align: right;">0.1151 &plusmn; 0.0047</td>
-<td style="text-align: right;">0.0196</td>
-<td style="text-align: right;">0.0174</td>
+<td style="text-align: right;">0.7312 &plusmn; 0.0109</td>
+<td style="text-align: right;">0.1151 &plusmn; 0.0046</td>
+<td style="text-align: right;">0.0198</td>
+<td style="text-align: right;">0.0179</td>
 </tr>
 <tr>
 <td style="text-align: left;">A-ordinal, split sample</td>
 <td style="text-align: right;">5.8</td>
-<td style="text-align: right;">0.7337 &plusmn; 0.0153</td>
-<td style="text-align: right;">0.1155 &plusmn; 0.0048</td>
-<td style="text-align: right;">0.0261</td>
-<td style="text-align: right;">0.0196</td>
+<td style="text-align: right;">0.7311 &plusmn; 0.0147</td>
+<td style="text-align: right;">0.1157 &plusmn; 0.0046</td>
+<td style="text-align: right;">0.0259</td>
+<td style="text-align: right;">0.0194</td>
 </tr>
 <tr>
 <td style="text-align: left;">Three classifiers (30/60/90)</td>
@@ -3023,43 +3052,267 @@
 </tr>
 <tr>
 <td style="text-align: left;">A, flag</td>
-<td style="text-align: right;">+0.0018</td>
+<td style="text-align: right;">+0.0019</td>
 <td style="text-align: right;">2/20</td>
-<td style="text-align: right;">-0.0041</td>
-<td style="text-align: right;">16/20</td>
-<td style="text-align: right;">-0.0042</td>
+<td style="text-align: right;">-0.0050</td>
+<td style="text-align: right;">17/20</td>
+<td style="text-align: right;">-0.0047</td>
 </tr>
 <tr>
 <td style="text-align: left;">A, split</td>
-<td style="text-align: right;">+0.0025</td>
+<td style="text-align: right;">+0.0027</td>
 <td style="text-align: right;">1/20</td>
-<td style="text-align: right;">-0.0011</td>
-<td style="text-align: right;">11/20</td>
-<td style="text-align: right;">-0.0030</td>
+<td style="text-align: right;">-0.0008</td>
+<td style="text-align: right;">12/20</td>
+<td style="text-align: right;">-0.0057</td>
 </tr>
 <tr>
 <td style="text-align: left;">A-ordinal, flag</td>
 <td style="text-align: right;">+0.0017</td>
 <td style="text-align: right;">4/20</td>
-<td style="text-align: right;">-0.0061</td>
+<td style="text-align: right;">-0.0058</td>
 <td style="text-align: right;">16/20</td>
-<td style="text-align: right;">-0.0066</td>
+<td style="text-align: right;">-0.0073</td>
 </tr>
 <tr>
 <td style="text-align: left;">A-ordinal, split</td>
-<td style="text-align: right;">+0.0020</td>
-<td style="text-align: right;">1/20</td>
-<td style="text-align: right;">+0.0005</td>
+<td style="text-align: right;">+0.0023</td>
+<td style="text-align: right;">0/20</td>
+<td style="text-align: right;">+0.0003</td>
 <td style="text-align: right;">9/20</td>
-<td style="text-align: right;">-0.0048</td>
+<td style="text-align: right;">-0.0074</td>
 </tr>
 </tbody>
 </table>
-<p>Honesty worsens IBS by 0.0017 to 0.0025 (worse in 16 to 19 of 20 seeds in every case) and C-index by 0.003 to 0.007. Calibration at 90 days improves with the flag for the multiclass and ordinal trees (16 of 20 seeds, by 0.004 and 0.006) and is a coin flip for the binary tree (11 of 20). The split-sample version is no better than none on calibration (8 to 11 of 20), because its leaf curves rest on half the customers. Honest trees are also smaller, about 6 leaves against 7.6.</p>
+<p>Honesty worsens IBS by 0.0017 to 0.0027 (worse in 16 to 20 of 20 seeds in every case) and C-index by 0.004 to 0.007. Calibration at 90 days improves with the flag for the multiclass and ordinal trees (17 and 16 of 20 seeds, by 0.005 and 0.006) and is a coin flip for the binary tree (11 of 20). The split-sample version is no better than none on calibration (8 to 12 of 20), because its leaf curves rest on half the customers. Honest trees are also smaller, about 6 leaves against 7.6.</p>
 <p>In this data (about 3,000 training customers, strong signal) honesty is a small calibration gain at best, paid for in discrimination. It is not a win here. It does show why honest estimates exist: in seed 0, the honest leaf "active_days &gt; 5 AND recency_days &lt;= 43" had a stage-one churn estimate of 0.256 on the structure half, retrained survival says 0.384 churned by day 90, and held-out customers did 0.294. The structure-half estimate was optimistic; the estimation-half one was noisy.</p>
+<h2 id="two-stages-with-the-full-purchase-data">Two stages with the full purchase data<a class="headerlink" href="#two-stages-with-the-full-purchase-data" title="Permanent link">&para;</a></h2>
+<p>Stage 1 is the same 90-day classification tree, on one row per customer. Stage 2 fits the Kaplan-Meier curve of each leaf on <strong>all purchase days</strong> of the customers in that leaf, one row per purchase day, so no survival tree is grown. These curves answer a different question from the rest of this post: the days until the next purchase, not the days until churn.</p>
+<details class="example">
+<summary>Code: the complete script (needs <code>retail_snapshot.py</code> from the same folder)</summary>
+<p>Put <code>two_stage_full_data.py</code> next to <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/retail_snapshot.py"><code>retail_snapshot.py</code></a>, then run <code>uv run --with openpyxl --with matplotlib python examples/guides/two_stage_full_data.py</code>. Matplotlib only draws the figure.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="sd">"""Two stages on two tables: a churn classification tree on customers, then survival leaves on all their purchases.</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="sd">Usage:</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="sd">    uv run --with openpyxl --with matplotlib python examples/guides/two_stage_full_data.py</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="sd">(matplotlib only draws the figure; without it the script skips the figure.)</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="sd">Stage 1, one row per customer: features from the 12 months before the snapshot, target</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="sd">"churned within 90 days". A shallow classification ModelTree gives the segments.</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="sd">Stage 2, one row per purchase day: days until that customer's next purchase day, censored at the</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="sd">end of the data when there is none. Every row carries its customer's stage-1 features, so all</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="sd">rows of a customer go to the same leaf, and retrain() fits each leaf's curve on those rows only.</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="sd">No survival tree is grown.</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="sd">Customers are split before stage 1, so held-out customers appear in neither stage. A frequent</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="sd">buyer has more purchase rows and so more weight in a leaf's curve.</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="sd">"""</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)))</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="kn">import</span><span class="w"> </span><span class="nn">retail_snapshot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">R</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_online_retail_ii</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="n">DEPTH</span><span class="p">,</span> <span class="n">MIN_ROWS</span><span class="p">,</span> <span class="n">SEED</span> <span class="o">=</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">0</span>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="n">DAYS</span> <span class="o">=</span> <span class="p">(</span><span class="mi">30</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">180</span><span class="p">)</span>
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>
+</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>
+</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="k">def</span><span class="w"> </span><span class="nf">purchase_rows</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">prep</span><span class="p">):</span>
+</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="w">    </span><span class="sd">"""Full data: (customer features, days to the next purchase day, 1 = purchased again / 0 = censored)."""</span>
+</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>    <span class="n">rows</span><span class="p">,</span> <span class="n">time</span><span class="p">,</span> <span class="n">event</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+</span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a>    <span class="k">for</span> <span class="n">cid</span><span class="p">,</span> <span class="n">features</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a>        <span class="n">days</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">line</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">prep</span><span class="p">[</span><span class="s2">"buy"</span><span class="p">][</span><span class="n">cid</span><span class="p">]})</span>
+</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a>        <span class="k">for</span> <span class="n">day</span><span class="p">,</span> <span class="n">following</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">days</span><span class="p">,</span> <span class="n">days</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">+</span> <span class="p">[</span><span class="kc">None</span><span class="p">]):</span>
+</span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>            <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">features</span><span class="p">)</span>
+</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a>            <span class="n">time</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">((</span><span class="n">following</span> <span class="ow">or</span> <span class="n">prep</span><span class="p">[</span><span class="s2">"data_end"</span><span class="p">])</span> <span class="o">-</span> <span class="n">day</span><span class="p">))</span>
+</span><span id="__span-1-39"><a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a>            <span class="n">event</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">0.0</span> <span class="k">if</span> <span class="n">following</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="mf">1.0</span><span class="p">)</span>
+</span><span id="__span-1-40"><a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a>    <span class="k">return</span> <span class="n">rows</span><span class="p">,</span> <span class="n">time</span><span class="p">,</span> <span class="n">event</span>
+</span><span id="__span-1-41"><a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a>
+</span><span id="__span-1-42"><a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a>
+</span><span id="__span-1-43"><a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a><span class="k">def</span><span class="w"> </span><span class="nf">two_stage</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">churned</span><span class="p">,</span> <span class="n">prep</span><span class="p">):</span>
+</span><span id="__span-1-44"><a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a>    <span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="n">DEPTH</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="n">MIN_ROWS</span><span class="p">,</span> <span class="n">prune</span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">,</span> <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"binomial"</span><span class="p">,</span> <span class="n">gain</span><span class="o">=</span><span class="s2">"deviance"</span><span class="p">)</span>
+</span><span id="__span-1-45"><a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a>    <span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">churned</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="n">R</span><span class="o">.</span><span class="n">FEATURES</span><span class="p">)</span>
+</span><span id="__span-1-46"><a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a>    <span class="n">risk</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">tree</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="k">else</span> <span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">x</span><span class="p">))))</span>
+</span><span id="__span-1-47"><a id="__codelineno-1-47" name="__codelineno-1-47" href="#__codelineno-1-47"></a>    <span class="n">rows</span><span class="p">,</span> <span class="n">time</span><span class="p">,</span> <span class="n">event</span> <span class="o">=</span> <span class="n">purchase_rows</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">prep</span><span class="p">)</span>
+</span><span id="__span-1-48"><a id="__codelineno-1-48" name="__codelineno-1-48" href="#__codelineno-1-48"></a>    <span class="n">tree</span><span class="o">.</span><span class="n">retrain</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">event</span><span class="p">),</span> <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">)</span>
+</span><span id="__span-1-49"><a id="__codelineno-1-49" name="__codelineno-1-49" href="#__codelineno-1-49"></a>    <span class="k">return</span> <span class="n">tree</span><span class="p">,</span> <span class="n">risk</span>
+</span><span id="__span-1-50"><a id="__codelineno-1-50" name="__codelineno-1-50" href="#__codelineno-1-50"></a>
+</span><span id="__span-1-51"><a id="__codelineno-1-51" name="__codelineno-1-51" href="#__codelineno-1-51"></a>
+</span><span id="__span-1-52"><a id="__codelineno-1-52" name="__codelineno-1-52" href="#__codelineno-1-52"></a><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+</span><span id="__span-1-53"><a id="__codelineno-1-53" name="__codelineno-1-53" href="#__codelineno-1-53"></a>    <span class="n">prep</span> <span class="o">=</span> <span class="n">R</span><span class="o">.</span><span class="n">prepare</span><span class="p">(</span><span class="n">load_online_retail_ii</span><span class="p">())</span>
+</span><span id="__span-1-54"><a id="__codelineno-1-54" name="__codelineno-1-54" href="#__codelineno-1-54"></a>    <span class="n">d</span> <span class="o">=</span> <span class="n">R</span><span class="o">.</span><span class="n">build_snapshot</span><span class="p">(</span><span class="n">prep</span><span class="p">)</span>
+</span><span id="__span-1-55"><a id="__codelineno-1-55" name="__codelineno-1-55" href="#__codelineno-1-55"></a>    <span class="n">churned</span> <span class="o">=</span> <span class="n">R</span><span class="o">.</span><span class="n">churned_by</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="s2">"t"</span><span class="p">],</span> <span class="n">d</span><span class="p">[</span><span class="s2">"e"</span><span class="p">],</span> <span class="mi">90</span><span class="p">)</span>
+</span><span id="__span-1-56"><a id="__codelineno-1-56" name="__codelineno-1-56" href="#__codelineno-1-56"></a>    <span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">R</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="s2">"ids"</span><span class="p">]),</span> <span class="n">SEED</span><span class="p">)</span>
+</span><span id="__span-1-57"><a id="__codelineno-1-57" name="__codelineno-1-57" href="#__codelineno-1-57"></a>    <span class="n">ids</span><span class="p">,</span> <span class="n">x</span> <span class="o">=</span> <span class="n">R</span><span class="o">.</span><span class="n">take</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="s2">"ids"</span><span class="p">],</span> <span class="n">train</span><span class="p">),</span> <span class="n">R</span><span class="o">.</span><span class="n">take</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="s2">"x"</span><span class="p">],</span> <span class="n">train</span><span class="p">)</span>
+</span><span id="__span-1-58"><a id="__codelineno-1-58" name="__codelineno-1-58" href="#__codelineno-1-58"></a>    <span class="n">tree</span><span class="p">,</span> <span class="n">risk</span> <span class="o">=</span> <span class="n">two_stage</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">R</span><span class="o">.</span><span class="n">take</span><span class="p">(</span><span class="n">churned</span><span class="p">,</span> <span class="n">train</span><span class="p">),</span> <span class="n">prep</span><span class="p">)</span>
+</span><span id="__span-1-59"><a id="__codelineno-1-59" name="__codelineno-1-59" href="#__codelineno-1-59"></a>
+</span><span id="__span-1-60"><a id="__codelineno-1-60" name="__codelineno-1-60" href="#__codelineno-1-60"></a>    <span class="n">n_rows</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">purchase_rows</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">prep</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+</span><span id="__span-1-61"><a id="__codelineno-1-61" name="__codelineno-1-61" href="#__codelineno-1-61"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Stage 1: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> training customers, one row each, </span><span class="si">{</span><span class="n">R</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">R</span><span class="o">.</span><span class="n">take</span><span class="p">(</span><span class="n">churned</span><span class="p">,</span><span class="w"> </span><span class="n">train</span><span class="p">))</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2"> churned within 90 days"</span><span class="p">)</span>
+</span><span id="__span-1-62"><a id="__codelineno-1-62" name="__codelineno-1-62" href="#__codelineno-1-62"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Stage 2: </span><span class="si">{</span><span class="n">n_rows</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> purchase days of the same customers</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-1-63"><a id="__codelineno-1-63" name="__codelineno-1-63" href="#__codelineno-1-63"></a>
+</span><span id="__span-1-64"><a id="__codelineno-1-64" name="__codelineno-1-64" href="#__codelineno-1-64"></a>    <span class="n">test_ids</span><span class="p">,</span> <span class="n">test_x</span> <span class="o">=</span> <span class="n">R</span><span class="o">.</span><span class="n">take</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="s2">"ids"</span><span class="p">],</span> <span class="n">test</span><span class="p">),</span> <span class="n">R</span><span class="o">.</span><span class="n">take</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="s2">"x"</span><span class="p">],</span> <span class="n">test</span><span class="p">)</span>
+</span><span id="__span-1-65"><a id="__codelineno-1-65" name="__codelineno-1-65" href="#__codelineno-1-65"></a>    <span class="n">test_churned</span> <span class="o">=</span> <span class="n">R</span><span class="o">.</span><span class="n">take</span><span class="p">(</span><span class="n">churned</span><span class="p">,</span> <span class="n">test</span><span class="p">)</span>
+</span><span id="__span-1-66"><a id="__codelineno-1-66" name="__codelineno-1-66" href="#__codelineno-1-66"></a>    <span class="n">rules</span> <span class="o">=</span> <span class="p">{</span><span class="n">r</span><span class="o">.</span><span class="n">leaf_id</span><span class="p">:</span> <span class="n">R</span><span class="o">.</span><span class="n">rule_text</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">conditions</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">tree</span><span class="o">.</span><span class="n">extract_rules</span><span class="p">()</span><span class="o">.</span><span class="n">rules</span><span class="p">}</span>
+</span><span id="__span-1-67"><a id="__codelineno-1-67" name="__codelineno-1-67" href="#__codelineno-1-67"></a>    <span class="n">customers</span><span class="p">,</span> <span class="n">held_out</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">tree</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">test_x</span><span class="p">)</span>
+</span><span id="__span-1-68"><a id="__codelineno-1-68" name="__codelineno-1-68" href="#__codelineno-1-68"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"Share of purchases NOT yet followed by another one after h days: leaf curve / held-out customers"</span><span class="p">)</span>
+</span><span id="__span-1-69"><a id="__codelineno-1-69" name="__codelineno-1-69" href="#__codelineno-1-69"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"| Leaf | Rule | Churn risk | Customers | Purchase rows | "</span> <span class="o">+</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">h</span><span class="si">}</span><span class="s2"> days"</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">DAYS</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" |"</span><span class="p">)</span>
+</span><span id="__span-1-70"><a id="__codelineno-1-70" name="__codelineno-1-70" href="#__codelineno-1-70"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"| ---: | :--- | ---: | ---: | ---: |"</span> <span class="o">+</span> <span class="s2">" ---: |"</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">DAYS</span><span class="p">))</span>
+</span><span id="__span-1-71"><a id="__codelineno-1-71" name="__codelineno-1-71" href="#__codelineno-1-71"></a>    <span class="n">curves</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="__span-1-72"><a id="__codelineno-1-72" name="__codelineno-1-72" href="#__codelineno-1-72"></a>    <span class="k">for</span> <span class="n">leaf</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">risk</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">risk</span><span class="o">.</span><span class="n">get</span><span class="p">):</span>
+</span><span id="__span-1-73"><a id="__codelineno-1-73" name="__codelineno-1-73" href="#__codelineno-1-73"></a>        <span class="n">members</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">l</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">customers</span><span class="p">)</span> <span class="k">if</span> <span class="n">l</span> <span class="o">==</span> <span class="n">leaf</span><span class="p">]</span>
+</span><span id="__span-1-74"><a id="__codelineno-1-74" name="__codelineno-1-74" href="#__codelineno-1-74"></a>        <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">purchase_rows</span><span class="p">(</span><span class="n">R</span><span class="o">.</span><span class="n">take</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">members</span><span class="p">),</span> <span class="n">R</span><span class="o">.</span><span class="n">take</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">members</span><span class="p">),</span> <span class="n">prep</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+</span><span id="__span-1-75"><a id="__codelineno-1-75" name="__codelineno-1-75" href="#__codelineno-1-75"></a>        <span class="n">row</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="p">[</span><span class="n">members</span><span class="p">[</span><span class="mi">0</span><span class="p">]]]</span>
+</span><span id="__span-1-76"><a id="__codelineno-1-76" name="__codelineno-1-76" href="#__codelineno-1-76"></a>        <span class="n">curves</span><span class="p">[</span><span class="n">leaf</span><span class="p">]</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">,</span> <span class="n">times</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">181</span><span class="p">)))[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-1-77"><a id="__codelineno-1-77" name="__codelineno-1-77" href="#__codelineno-1-77"></a>        <span class="n">out</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">l</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">held_out</span><span class="p">)</span> <span class="k">if</span> <span class="n">l</span> <span class="o">==</span> <span class="n">leaf</span><span class="p">]</span>
+</span><span id="__span-1-78"><a id="__codelineno-1-78" name="__codelineno-1-78" href="#__codelineno-1-78"></a>        <span class="n">rows</span><span class="p">,</span> <span class="n">time</span><span class="p">,</span> <span class="n">event</span> <span class="o">=</span> <span class="n">purchase_rows</span><span class="p">(</span><span class="n">R</span><span class="o">.</span><span class="n">take</span><span class="p">(</span><span class="n">test_ids</span><span class="p">,</span> <span class="n">out</span><span class="p">),</span> <span class="n">R</span><span class="o">.</span><span class="n">take</span><span class="p">(</span><span class="n">test_x</span><span class="p">,</span> <span class="n">out</span><span class="p">),</span> <span class="n">prep</span><span class="p">)</span>
+</span><span id="__span-1-79"><a id="__codelineno-1-79" name="__codelineno-1-79" href="#__codelineno-1-79"></a>        <span class="n">seen</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">leaf_family</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">event</span><span class="p">))</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">rows</span><span class="p">[:</span><span class="mi">1</span><span class="p">],</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"survival"</span><span class="p">,</span> <span class="n">times</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">DAYS</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-1-80"><a id="__codelineno-1-80" name="__codelineno-1-80" href="#__codelineno-1-80"></a>        <span class="n">cells</span> <span class="o">=</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">curves</span><span class="p">[</span><span class="n">leaf</span><span class="p">][</span><span class="n">h</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> / </span><span class="si">{</span><span class="n">s</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">h</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">DAYS</span><span class="p">,</span> <span class="n">seen</span><span class="p">))</span>
+</span><span id="__span-1-81"><a id="__codelineno-1-81" name="__codelineno-1-81" href="#__codelineno-1-81"></a>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"| </span><span class="si">{</span><span class="n">leaf</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">rules</span><span class="p">[</span><span class="n">leaf</span><span class="p">]</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">risk</span><span class="p">[</span><span class="n">leaf</span><span class="p">]</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">members</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">cells</span><span class="si">}</span><span class="s2"> |"</span><span class="p">)</span>
+</span><span id="__span-1-82"><a id="__codelineno-1-82" name="__codelineno-1-82" href="#__codelineno-1-82"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Held-out customers: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">test_ids</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">R</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">test_churned</span><span class="p">)</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2"> churned within 90 days"</span><span class="p">)</span>
+</span><span id="__span-1-83"><a id="__codelineno-1-83" name="__codelineno-1-83" href="#__codelineno-1-83"></a>    <span class="n">draw</span><span class="p">(</span><span class="n">curves</span><span class="p">,</span> <span class="n">rules</span><span class="p">,</span> <span class="n">risk</span><span class="p">)</span>
+</span><span id="__span-1-84"><a id="__codelineno-1-84" name="__codelineno-1-84" href="#__codelineno-1-84"></a>
+</span><span id="__span-1-85"><a id="__codelineno-1-85" name="__codelineno-1-85" href="#__codelineno-1-85"></a>
+</span><span id="__span-1-86"><a id="__codelineno-1-86" name="__codelineno-1-86" href="#__codelineno-1-86"></a><span class="k">def</span><span class="w"> </span><span class="nf">draw</span><span class="p">(</span><span class="n">curves</span><span class="p">,</span> <span class="n">rules</span><span class="p">,</span> <span class="n">risk</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="s2">"docs/assets/two_stage_full_data.svg"</span><span class="p">):</span>
+</span><span id="__span-1-87"><a id="__codelineno-1-87" name="__codelineno-1-87" href="#__codelineno-1-87"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="__span-1-88"><a id="__codelineno-1-88" name="__codelineno-1-88" href="#__codelineno-1-88"></a>        <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span>
+</span><span id="__span-1-89"><a id="__codelineno-1-89" name="__codelineno-1-89" href="#__codelineno-1-89"></a>    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+</span><span id="__span-1-90"><a id="__codelineno-1-90" name="__codelineno-1-90" href="#__codelineno-1-90"></a>        <span class="nb">print</span><span class="p">(</span><span class="s2">"matplotlib is not installed: figure skipped"</span><span class="p">)</span>
+</span><span id="__span-1-91"><a id="__codelineno-1-91" name="__codelineno-1-91" href="#__codelineno-1-91"></a>        <span class="k">return</span>
+</span><span id="__span-1-92"><a id="__codelineno-1-92" name="__codelineno-1-92" href="#__codelineno-1-92"></a>    <span class="n">matplotlib</span><span class="o">.</span><span class="n">use</span><span class="p">(</span><span class="s2">"Agg"</span><span class="p">)</span>
+</span><span id="__span-1-93"><a id="__codelineno-1-93" name="__codelineno-1-93" href="#__codelineno-1-93"></a>    <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+</span><span id="__span-1-94"><a id="__codelineno-1-94" name="__codelineno-1-94" href="#__codelineno-1-94"></a>
+</span><span id="__span-1-95"><a id="__codelineno-1-95" name="__codelineno-1-95" href="#__codelineno-1-95"></a>    <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mf">6.5</span><span class="p">))</span>
+</span><span id="__span-1-96"><a id="__codelineno-1-96" name="__codelineno-1-96" href="#__codelineno-1-96"></a>    <span class="n">colours</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">get_cmap</span><span class="p">(</span><span class="s2">"viridis"</span><span class="p">)</span>
+</span><span id="__span-1-97"><a id="__codelineno-1-97" name="__codelineno-1-97" href="#__codelineno-1-97"></a>    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="p">(</span><span class="n">leaf</span><span class="p">,</span> <span class="n">curve</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">curves</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+</span><span id="__span-1-98"><a id="__codelineno-1-98" name="__codelineno-1-98" href="#__codelineno-1-98"></a>        <span class="n">ax</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">curve</span><span class="p">)),</span> <span class="n">curve</span><span class="p">,</span> <span class="n">where</span><span class="o">=</span><span class="s2">"post"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">colours</span><span class="p">(</span><span class="n">k</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">curves</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)),</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">risk</span><span class="p">[</span><span class="n">leaf</span><span class="p">]</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> risk: </span><span class="si">{</span><span class="n">rules</span><span class="p">[</span><span class="n">leaf</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-1-99"><a id="__codelineno-1-99" name="__codelineno-1-99" href="#__codelineno-1-99"></a>    <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s2">"Days since a purchase"</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">"Share with no further purchase yet"</span><span class="p">,</span> <span class="n">ylim</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Stage 1 finds the segments, stage 2 fits a curve on every purchase in them"</span><span class="p">)</span>
+</span><span id="__span-1-100"><a id="__codelineno-1-100" name="__codelineno-1-100" href="#__codelineno-1-100"></a>    <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">loc</span><span class="o">=</span><span class="s2">"upper center"</span><span class="p">,</span> <span class="n">bbox_to_anchor</span><span class="o">=</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.12</span><span class="p">),</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Stage-1 churn risk and rule"</span><span class="p">)</span>
+</span><span id="__span-1-101"><a id="__codelineno-1-101" name="__codelineno-1-101" href="#__codelineno-1-101"></a>    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-1-102"><a id="__codelineno-1-102" name="__codelineno-1-102" href="#__codelineno-1-102"></a>    <span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s2">"tight"</span><span class="p">)</span>
+</span><span id="__span-1-103"><a id="__codelineno-1-103" name="__codelineno-1-103" href="#__codelineno-1-103"></a>    <span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">".svg"</span><span class="p">,</span> <span class="s2">".png"</span><span class="p">),</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">110</span><span class="p">,</span> <span class="n">bbox_inches</span><span class="o">=</span><span class="s2">"tight"</span><span class="p">)</span>
+</span><span id="__span-1-104"><a id="__codelineno-1-104" name="__codelineno-1-104" href="#__codelineno-1-104"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Saved </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> and .png"</span><span class="p">)</span>
+</span><span id="__span-1-105"><a id="__codelineno-1-105" name="__codelineno-1-105" href="#__codelineno-1-105"></a>
+</span><span id="__span-1-106"><a id="__codelineno-1-106" name="__codelineno-1-106" href="#__codelineno-1-106"></a>
+</span><span id="__span-1-107"><a id="__codelineno-1-107" name="__codelineno-1-107" href="#__codelineno-1-107"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+</span><span id="__span-1-108"><a id="__codelineno-1-108" name="__codelineno-1-108" href="#__codelineno-1-108"></a>    <span class="n">main</span><span class="p">()</span>
+</span></code></pre></div>
+</details>
+<p>The run has 2,993 training customers, of whom 82.5% churned within 90 days, and 20,454 purchase days. It holds out 1,283 customers, of whom 82.1% churned. Each cell gives the share of purchases not yet followed by another one after h days: leaf curve / held-out customers.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Leaf</th>
+<th style="text-align: left;">Rule</th>
+<th style="text-align: right;">Churn risk</th>
+<th style="text-align: right;">Customers</th>
+<th style="text-align: right;">Purchase rows</th>
+<th style="text-align: right;">30 days</th>
+<th style="text-align: right;">60 days</th>
+<th style="text-align: right;">90 days</th>
+<th style="text-align: right;">180 days</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">frequency &gt; 10 AND active_days &gt; 5 AND recency_days &lt;= 15</td>
+<td style="text-align: right;">9%</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">4,301</td>
+<td style="text-align: right;">0.17 / 0.14</td>
+<td style="text-align: right;">0.04 / 0.03</td>
+<td style="text-align: right;">0.01 / 0.01</td>
+<td style="text-align: right;">0.00 / 0.00</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td style="text-align: left;">recency_days &gt; 15 AND frequency &gt; 10 AND active_days &gt; 5</td>
+<td style="text-align: right;">31%</td>
+<td style="text-align: right;">101</td>
+<td style="text-align: right;">2,579</td>
+<td style="text-align: right;">0.30 / 0.33</td>
+<td style="text-align: right;">0.08 / 0.10</td>
+<td style="text-align: right;">0.04 / 0.04</td>
+<td style="text-align: right;">0.01 / 0.02</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">active_days &gt; 5 AND avg_basket_items &gt; 196 AND frequency &lt;= 10</td>
+<td style="text-align: right;">46%</td>
+<td style="text-align: right;">154</td>
+<td style="text-align: right;">2,090</td>
+<td style="text-align: right;">0.63 / 0.66</td>
+<td style="text-align: right;">0.28 / 0.31</td>
+<td style="text-align: right;">0.13 / 0.15</td>
+<td style="text-align: right;">0.03 / 0.02</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">2 &lt; active_days &lt;= 5 AND recency_days &lt;= 26</td>
+<td style="text-align: right;">67%</td>
+<td style="text-align: right;">131</td>
+<td style="text-align: right;">1,051</td>
+<td style="text-align: right;">0.73 / 0.76</td>
+<td style="text-align: right;">0.50 / 0.49</td>
+<td style="text-align: right;">0.34 / 0.33</td>
+<td style="text-align: right;">0.10 / 0.08</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">active_days &gt; 5 AND frequency &lt;= 10 AND avg_basket_items &lt;= 196</td>
+<td style="text-align: right;">68%</td>
+<td style="text-align: right;">187</td>
+<td style="text-align: right;">2,298</td>
+<td style="text-align: right;">0.60 / 0.61</td>
+<td style="text-align: right;">0.30 / 0.29</td>
+<td style="text-align: right;">0.16 / 0.16</td>
+<td style="text-align: right;">0.04 / 0.04</td>
+</tr>
+<tr>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;">active_days &lt;= 2 AND tenure_days &lt;= 74</td>
+<td style="text-align: right;">83%</td>
+<td style="text-align: right;">140</td>
+<td style="text-align: right;">381</td>
+<td style="text-align: right;">0.73 / 0.79</td>
+<td style="text-align: right;">0.54 / 0.60</td>
+<td style="text-align: right;">0.45 / 0.54</td>
+<td style="text-align: right;">0.35 / 0.28</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">recency_days &gt; 26 AND 2 &lt; active_days &lt;= 5</td>
+<td style="text-align: right;">86%</td>
+<td style="text-align: right;">633</td>
+<td style="text-align: right;">4,011</td>
+<td style="text-align: right;">0.77 / 0.79</td>
+<td style="text-align: right;">0.56 / 0.58</td>
+<td style="text-align: right;">0.41 / 0.43</td>
+<td style="text-align: right;">0.18 / 0.18</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">tenure_days &gt; 74 AND active_days &lt;= 2</td>
+<td style="text-align: right;">96%</td>
+<td style="text-align: right;">1,537</td>
+<td style="text-align: right;">3,743</td>
+<td style="text-align: right;">0.90 / 0.89</td>
+<td style="text-align: right;">0.82 / 0.79</td>
+<td style="text-align: right;">0.76 / 0.73</td>
+<td style="text-align: right;">0.58 / 0.55</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Days until the next purchase for each leaf of the churn tree" src="../../assets/two_stage_full_data.svg" /></p>
+<p>Leaf 6 (9% churn risk) has almost no purchase still waiting at day 90 (0.01), while leaf 1 (96% risk) has 0.76. Frequent buyers contribute more rows, so they weigh more in a leaf's curve. Leaf 6 has 110 customers and 4,301 rows, and leaf 1 has 1,537 customers and 3,743 rows.</p>
+<p>The rows cover each customer's whole history, before and after the snapshot. Most stage-1 features come from the 365 days before the snapshot (<code>tenure_days</code> counts from the first purchase on record), and the stage-1 churn label comes from the purchases after it. Both sets of purchases are also among the stage-2 rows. Read the curves as a description of each segment, not as a tested forecast from the snapshot day.</p>
 <h2 id="which-churn-prediction-model-should-you-use">Which churn prediction model should you use?<a class="headerlink" href="#which-churn-prediction-model-should-you-use" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Only the best ranking or calibration:</strong> a single survival tree is as good (C-index 0.7392, IBS 0.1133). It is the simplest model.</li>
+<li><strong>Comparison baseline:</strong> a single survival tree matches the two-stage accuracy (C-index 0.7392, IBS 0.1133). It is here to check the two-stage design, not as the recommended workflow.</li>
 <li><strong>One coherent answer per risk group, from day 30 to the long tail, with readable rules:</strong> the two-stage design (B or A). Pick B if the business question is "who is at risk in 90 days", A if the timing classes matter.</li>
 <li><strong>Honesty:</strong> consider it only if you need leaf estimates that are not tuned to the same customers as the splits, and accept the loss in IBS and C.</li>
 <li><strong>Retire three separate classifiers</strong> when probabilities must be consistent across horizons.</li>
@@ -3072,9 +3325,9 @@
 <li>Other observations from the experiments: <code>extract_rules()</code> on a survival tree prints <code>THEN prediction = 0.0000</code> for every leaf (the conditions are right), and a regression <code>ModelTree</code> defaults to a linear leaf, so stage one sets <code>leaf="mean"</code>.</li>
 </ul>
 <h2 id="how-do-i-reproduce-it">How do I reproduce it?<a class="headerlink" href="#how-do-i-reproduce-it" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--with<span class="w"> </span>openpyxl<span class="w"> </span>--with<span class="w"> </span>matplotlib<span class="w"> </span>python<span class="w"> </span>examples/guides/churn_risk_timing.py
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--with<span class="w"> </span>openpyxl<span class="w"> </span>--with<span class="w"> </span>matplotlib<span class="w"> </span>python<span class="w"> </span>examples/guides/churn_risk_timing.py
 </span></code></pre></div>
-<p>The script downloads UCI Online Retail II once through <code>mltreelib.datasets.load_online_retail_ii</code> (rows returned unchanged, pinned SHA-256). Matplotlib only draws the figure. Cleaning, snapshot, features and the churn rule are in <code>examples/guides/retail_snapshot.py</code>, shared with the segmentation post (<code>examples/guides/two_stage_survival.py</code>). The unedited output is in <code>references/research/2026-12-02-churn-segmentation-experiments.md</code>. Source: <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/churn_risk_timing.py">churn_risk_timing.py</a>.</p>
+<p>The script downloads UCI Online Retail II once through <code>mltreelib.datasets.load_online_retail_ii</code> (rows returned unchanged, pinned SHA-256). Matplotlib only draws the figure. Cleaning, snapshot, features and the churn rule are in <code>examples/guides/retail_snapshot.py</code>, shared with the segmentation post (<code>examples/guides/two_stage_survival.py</code>). The unedited output is in <code>references/research/2026-12-02-churn-segmentation-experiments.md</code>, from the first run, before the correction. Source: <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/churn_risk_timing.py">churn_risk_timing.py</a>.</p>
 <p>Next: <a href="../segregate-first-two-stage-survival-trees/">Customer segmentation: which RFM segments hold up, and when do they churn</a>.</p>
 
 

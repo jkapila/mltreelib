@@ -28,7 +28,7 @@
     
     
       
-        <title>Piecewise Linear Model Trees & Quinlan M5/Cubist Rules - mltreelib v0.4.22</title>
+        <title>Piecewise Linear Model Trees & Quinlan M5/Cubist Rules - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -752,6 +752,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         3. Hierarchical Leaf Shrinkage
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#categorical-columns-in-linear-leaves" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Categorical columns in linear leaves
       </span>
     </span>
   </a>
@@ -2636,6 +2647,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#categorical-columns-in-linear-leaves" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Categorical columns in linear leaves
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2823,6 +2845,87 @@
 <p>In small leaf partitions (<span class="arithmatex">\(N &lt; 50\)</span>), unregularized OLS fits are vulnerable to high variance. <code>mltreelib</code> stabilizes leaf parameters by shrinking them toward the parent node's equation:</p>
 <div class="arithmatex">\[\hat{\boldsymbol{\beta}}_\text{leaf}^* = \gamma \hat{\boldsymbol{\beta}}_\text{leaf} + (1 - \gamma) \hat{\boldsymbol{\beta}}_\text{parent}, \qquad \gamma = \frac{n}{n + \lambda}\]</div>
 <p>Setting <code>shrinkage=10.0</code> prevents overfitting in sparse leaves while retaining sharp local adaptation in data-rich regimes.</p>
+<h2 id="categorical-columns-in-linear-leaves">Categorical columns in linear leaves<a class="headerlink" href="#categorical-columns-in-linear-leaves" title="Permanent link">&para;</a></h2>
+<p>A level name is an identity, not a number. Linear and k-NN leaves therefore encode each categorical column from the rows of the leaf, while the tree still splits on the original column. The default, <code>leaf_encoding="contrast"</code>, takes the most frequent level of the leaf as the baseline and gives every other level one coefficient relative to it. A tie goes to the first level by name, so row order never changes the model.</p>
+<!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">rows</span> <span class="o">=</span> <span class="p">[[</span><span class="s2">"red"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"red"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"red"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"green"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"green"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"blue"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"blue"</span><span class="p">]]</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">price</span> <span class="o">=</span> <span class="p">[</span><span class="mf">10.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">,</span> <span class="mf">60.0</span><span class="p">,</span> <span class="mf">60.0</span><span class="p">]</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">model</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">price</span><span class="p">,</span> <span class="n">dtypes</span><span class="o">=</span><span class="p">[</span><span class="s2">"categorical"</span><span class="p">],</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"colour"</span><span class="p">])</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">leaf</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">leaves</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">leaf</span><span class="p">[</span><span class="s2">"baselines"</span><span class="p">],</span> <span class="nb">round</span><span class="p">(</span><span class="n">leaf</span><span class="p">[</span><span class="s2">"intercept"</span><span class="p">],</span> <span class="mi">6</span><span class="p">))</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">coef</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">leaf</span><span class="p">[</span><span class="s2">"cols"</span><span class="p">],</span> <span class="n">leaf</span><span class="p">[</span><span class="s2">"coef"</span><span class="p">]):</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">coef</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="nb">print</span><span class="p">([</span><span class="nb">round</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">([[</span><span class="s2">"red"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"green"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"blue"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"pink"</span><span class="p">],</span> <span class="p">[</span><span class="kc">None</span><span class="p">]])])</span>
+</span></code></pre></div>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>['colour=red'] 10.0
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>colour[blue] 50.0
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>colour[green] 10.0
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>[10.0, 20.0, 60.0, 27.142857, 27.142857]
+</span></code></pre></div>
+<p><code>pink</code> was never seen and <code>None</code> is missing. Neither gets the baseline value: the row follows <code>leaf_na_policy</code>, which by default answers with the leaf mean (or the secondary model, when the leaf has one). The same applies to a level that exists in the data but has no row in this leaf.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><code>leaf_encoding</code></th>
+<th style="text-align: left;">Columns per categorical column with k levels</th>
+<th style="text-align: left;">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>"contrast"</code> (default)</td>
+<td style="text-align: left;">k - 1</td>
+<td style="text-align: left;">Coefficients are differences from the baseline level.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>"one_hot"</code></td>
+<td style="text-align: left;">k</td>
+<td style="text-align: left;">Needs <code>l1</code> or <code>l2</code> above 0, because an intercept and k indicators are not identified.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>"sum"</code></td>
+<td style="text-align: left;">k - 1</td>
+<td style="text-align: left;">Deviation coding; the baseline level is coded -1.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>"target"</code></td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">Leaf target mean of the level, smoothed by 10 rows.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>"m_estimate"</code></td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">Leaf target mean of the level, smoothed by 1 row.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>"count"</code></td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">Leaf rows of the level.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>"woe"</code></td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">Weight of evidence; binary targets only.</td>
+</tr>
+</tbody>
+</table>
+<p>Things to know before you read a summary or tune a model:</p>
+<ul>
+<li>With a ridge or lasso penalty the choice of baseline changes the fit, because the penalty pulls every level toward the baseline. The indicator columns are penalised on their own 0/1 scale, so a level with few rows is shrunk most.</li>
+<li><code>"target"</code>, <code>"m_estimate"</code> and <code>"woe"</code> read the target of the rows the leaf is fitted on. Their columns show no standard error, t or p value. They are not available for softmax or parametric survival leaves. Like <code>"count"</code>, they use the sample weights, so an integer weight means the same as repeating the row.</li>
+<li>One column gets at most 50 terms in a leaf. The rarest levels beyond that share one <code>[other]</code> term, and <code>fit</code> warns.</li>
+<li>k-NN leaves use one indicator per level under <code>"contrast"</code> and <code>"sum"</code>, so that all levels are equally far apart. Many rows then sit at the same distance, so every neighbour tied with the k-th one is kept and row order does not choose among them.</li>
+<li>MARS leaves do not currently use categorical columns: <code>fit</code> warns and names them. Use a linear leaf to model them.</li>
+<li><code>leaf_monotone</code> and <code>non_negative</code> raise for a categorical column. <code>l1</code> acts on each indicator separately. A coefficient group that names a categorical column covers all of its terms. <code>retrain(leaf_features=...)</code> names the original column.</li>
+<li>Classifier leaves (ordinal, LDA, RDA, naive Bayes) do not use this parameter.</li>
+<li>Models saved by earlier versions keep their old predictions.</li>
+</ul>
+<hr />
 <div class="admonition tip">
 <p class="admonition-title">Related guides</p>
 <ul>

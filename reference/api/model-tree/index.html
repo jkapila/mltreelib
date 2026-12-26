@@ -28,7 +28,7 @@
     
     
       
-        <title>ModelTree - mltreelib v0.4.22</title>
+        <title>ModelTree - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -2068,6 +2068,39 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#fit_quantiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        fit_quantiles
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#enforce_quantile_order" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        enforce_quantile_order
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detect_quantile_crossings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        detect_quantile_crossings
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#modeltree" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2128,6 +2161,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         ModelTree.core_defaults
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modeltreedata_checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelTree.data_checks
       </span>
     </span>
   </a>
@@ -2525,6 +2569,557 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#modelforest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ModelForest">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#modelforestapply" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.apply
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.config
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestdata_checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.data_checks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestfeature_importances" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.feature_importances
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestfit" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.fit
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestfrom_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.from_json
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestload" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.load
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestoob_predictions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.oob_predictions
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestoob_score" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.oob_score
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestpredict" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.predict
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestpredict_proba" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.predict_proba
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestreport" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.report
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestsave" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.save
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestsummary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.summary
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestto_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.to_json
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestclasses_" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.classes_
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestmember_seeds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.member_seeds
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestmembers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.members
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestsample_indices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.sample_indices
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#modelstump" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ModelStump">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpcdf" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.cdf
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.config
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpcore_defaults" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.core_defaults
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpdata_checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.data_checks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpexplain_knn" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.explain_knn
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpfit" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.fit
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpfrom_bytes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.from_bytes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpfrom_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.from_json
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpleaf_stats" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.leaf_stats
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpleaf_summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.leaf_summary
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpleaves" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.leaves
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpload" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.load
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppermutation_importance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.permutation_importance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppredict" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.predict
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppredict_adjusted" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.predict_adjusted
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppredict_interval" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.predict_interval
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppredict_label" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.predict_label
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppredict_proba" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.predict_proba
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppredict_vector" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.predict_vector
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpquantile" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.quantile
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpreport" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.report
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpretrain" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.retrain
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpsave" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.save
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpsummary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.summary
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpto_bytes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.to_bytes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpto_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.to_json
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumptraining_log" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.training_log
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpclasses_" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.classes_
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#growthcontrol" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2569,6 +3164,45 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         LeafControl.with_params
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#quantilecurves" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        QuantileCurves
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="QuantileCurves">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#quantilecurvescrossings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        QuantileCurves.crossings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#quantilecurvespredict" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        QuantileCurves.predict
       </span>
     </span>
   </a>
@@ -3016,6 +3650,39 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#fit_quantiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        fit_quantiles
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#enforce_quantile_order" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        enforce_quantile_order
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detect_quantile_crossings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        detect_quantile_crossings
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#modeltree" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3076,6 +3743,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         ModelTree.core_defaults
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modeltreedata_checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelTree.data_checks
       </span>
     </span>
   </a>
@@ -3473,6 +4151,557 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#modelforest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ModelForest">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#modelforestapply" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.apply
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.config
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestdata_checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.data_checks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestfeature_importances" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.feature_importances
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestfit" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.fit
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestfrom_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.from_json
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestload" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.load
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestoob_predictions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.oob_predictions
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestoob_score" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.oob_score
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestpredict" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.predict
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestpredict_proba" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.predict_proba
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestreport" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.report
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestsave" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.save
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestsummary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.summary
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestto_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.to_json
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestclasses_" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.classes_
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestmember_seeds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.member_seeds
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestmembers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.members
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelforestsample_indices" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelForest.sample_indices
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#modelstump" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ModelStump">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpcdf" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.cdf
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.config
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpcore_defaults" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.core_defaults
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpdata_checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.data_checks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpexplain_knn" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.explain_knn
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpfit" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.fit
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpfrom_bytes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.from_bytes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpfrom_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.from_json
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpleaf_stats" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.leaf_stats
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpleaf_summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.leaf_summary
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpleaves" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.leaves
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpload" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.load
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppermutation_importance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.permutation_importance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppredict" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.predict
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppredict_adjusted" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.predict_adjusted
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppredict_interval" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.predict_interval
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppredict_label" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.predict_label
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppredict_proba" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.predict_proba
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumppredict_vector" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.predict_vector
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpquantile" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.quantile
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpreport" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.report
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpretrain" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.retrain
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpsave" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.save
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpsummary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.summary
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpto_bytes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.to_bytes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpto_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.to_json
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumptraining_log" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.training_log
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#modelstumpclasses_" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ModelStump.classes_
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#growthcontrol" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3528,6 +4757,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#quantilecurves" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        QuantileCurves
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="QuantileCurves">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#quantilecurvescrossings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        QuantileCurves.crossings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#quantilecurvespredict" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        QuantileCurves.predict
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3554,26 +4822,45 @@
 <!-- generated by scripts/docs/gen_api_doc.py from the built module's docstrings - do not edit -->
 
 <p>The model tree: typed fit, split-search knobs, quantiles, training log. Guide: <a href="../../model/">Model</a>.</p>
-<h2 id="modeltree">ModelTree<a class="headerlink" href="#modeltree" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">ModelTree</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="n">growth_control</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_control</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+<h2 id="fit_quantiles">fit_quantiles<a class="headerlink" href="#fit_quantiles" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">fit_quantiles</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">taus</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">enforce_monotone</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">sample_weight</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">model_params</span><span class="p">)</span>
 </span></code></pre></div>
+<p>Fit one quantile model tree per tau and return :class:<code>QuantileCurves</code>.</p>
+<p><code>model_params</code> are <code>ModelTree</code> parameters, shared by every tau.</p>
+<h2 id="enforce_quantile_order">enforce_quantile_order<a class="headerlink" href="#enforce_quantile_order" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">enforce_quantile_order</span><span class="p">(</span><span class="n">preds_matrix</span><span class="p">,</span> <span class="n">taus</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Orders predictions across quantile levels row by row (monotone rearrangement).</p>
+<h2 id="detect_quantile_crossings">detect_quantile_crossings<a class="headerlink" href="#detect_quantile_crossings" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">detect_quantile_crossings</span><span class="p">(</span><span class="n">preds_matrix</span><span class="p">,</span> <span class="n">taus</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Detects row-level quantile crossing violations across multiple quantile predictions.</p>
+<h2 id="modeltree">ModelTree<a class="headerlink" href="#modeltree" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">ModelTree</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="n">growth_control</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_control</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>A decision tree with a model in each leaf.</p>
+<p>The classifier, <code>"mars"</code> and <code>"knn"</code> leaves, and <code>leaf_family="tobit"</code>, are experimental.
+Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+The tobit fit can stop short of the best likelihood on some data.</p>
+<p>Every parameter is described in the parameter reference.</p>
 <h3 id="modeltreeapply">ModelTree.apply<a class="headerlink" href="#modeltreeapply" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">apply</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">apply</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Return the leaf ID (0..n_leaves-1) for each input row.</p>
 <p>Args:
     x: raw rows of predictors.</p>
 <p>Returns: one integer leaf ID per row.</p>
 <h3 id="modeltreebreak_down">ModelTree.break_down<a class="headerlink" href="#modeltreebreak_down" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">break_down</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">row</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">break_down</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">row</span><span class="p">)</span>
 </span></code></pre></div>
 <p>DALEX-style break-down of one response-scale prediction.</p>
 <p>Args:
     row: one row of predictors (<code>None</code> = missing). Accepts mixed numeric and categorical strings.</p>
 <p>Returns: <code>{"baseline", "steps": [[column_name, contribution], ...],
-"residual", "prediction"}</code>; baseline + steps + residual == prediction.</p>
+"residual", "prediction"}</code>; baseline + steps + residual == prediction.
+Not currently implemented for softmax trees (<code>leaf_family="softmax"</code>).</p>
 <h3 id="modeltreecdf">ModelTree.cdf<a class="headerlink" href="#modeltreecdf" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">cdf</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">cdf</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Fitted binomial/Poisson CDF P(Y &lt;= value), conditional on each row.</p>
 <p>Args:
@@ -3583,19 +4870,33 @@
 this uses the fitted family, not the empirical target t-digest.</p>
 <p>Raises: ValueError for Gaussian leaves or an invalid threshold.</p>
 <h3 id="modeltreeconfig">ModelTree.config<a class="headerlink" href="#modeltreeconfig" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">config</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">config</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Return all hyperparameter values as a dict.</p>
 <h3 id="modeltreecore_defaults">ModelTree.core_defaults<a class="headerlink" href="#modeltreecore_defaults" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">core_defaults</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">core_defaults</span><span class="p">()</span>
 </span></code></pre></div>
 <p>Defaults of the Rust core parameter struct (for parity checks with the constructor).</p>
+<h3 id="modeltreedata_checks">ModelTree.data_checks<a class="headerlink" href="#modeltreedata_checks" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">data_checks</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">all_columns</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Values that do not fit their leaf.</p>
+<p>Args:
+    x: rows to check (training or new rows); None lists the columns only.
+    all_columns: also check columns the leaf's line and path do not read.</p>
+<p>Returns: a dict. "rows" has one dict per cell of <code>x</code>: <code>row</code>, <code>column</code>,
+<code>kind</code> ("far" or "unseen_level"), <code>value</code>, the leaf's <code>median</code>, <code>low</code> and
+<code>high</code> (10% and 90% quantiles), <code>score</code> (distance from the median in
+scales) and <code>leaf</code>. "columns" lists the training columns with a repeated,
+or a large share of, far values: <code>column</code>, <code>value</code> (None for a share),
+<code>rows</code>, <code>of</code>, <code>low</code>, <code>high</code>.</p>
+<p>Raises: ValueError for a model saved by a version without the check.</p>
 <h3 id="modeltreeexplain_knn">ModelTree.explain_knn<a class="headerlink" href="#modeltreeexplain_knn" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">explain_knn</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">explain_knn</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Explain a k-NN prediction for a single query row (neighbors, distances, targets, weights, aggregation).</p>
 <h3 id="modeltreeextract_rules">ModelTree.extract_rules<a class="headerlink" href="#modeltreeextract_rules" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">extract_rules</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prune</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cf</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span> <span class="n">simplify</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">extract_rules</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prune</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cf</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span> <span class="n">simplify</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Extract a C5.0-style rule set from this fitted tree.</p>
 <p><code>simplify="none"</code> keeps one rule per leaf (reproduces <code>predict</code>);
@@ -3604,16 +4905,18 @@ bound and needs <code>x</code>, <code>y</code>. <code>prune</code> is the legacy
 Survival rule text reports the Kaplan-Meier median or states that it
 is not reached. Numeric rule predictions remain unchanged.</p>
 <h3 id="modeltreefast_interactions">ModelTree.fast_interactions<a class="headerlink" href="#modeltreefast_interactions" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">fast_interactions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">fast_interactions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Returns list of detected pairwise feature interactions from EBM FAST screening.</p>
 <h3 id="modeltreefeature_importance">ModelTree.feature_importance<a class="headerlink" href="#modeltreefeature_importance" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">feature_importance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'gain'</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_repeats</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">feature_importance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'gain'</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_repeats</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Feature importance — supports <code>"gain"</code> (default, rpart split gain share),
 <code>"shapley"</code> (mean absolute TreeSHAP over rows), or <code>"permutation"</code> (score degradation).</p>
+<p>Experimental for <code>"shapley"</code>: it emits <code>UnstableAPIWarning</code>, is wrong for linear,
+MARS and k-NN leaves, and raises ValueError for oblique splits and softmax trees.</p>
 <h3 id="modeltreefit">ModelTree.fit<a class="headerlink" href="#modeltreefit" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">w</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dtypes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">control</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">id_col</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group_col</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">treatment</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_classes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sample_weight</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">row_weights</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">col_weights</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">feature_weights</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">train_groups</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">train_ids</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fairness_penalty</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">protected_col</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">protected_attribute</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fairness_metric</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sporf_d</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sporf_projections</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">extratrees</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ebm_fast</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">y_missing</span><span class="o">=</span><span class="s1">'warn'</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">w</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dtypes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">control</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">id_col</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group_col</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">treatment</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_classes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sample_weight</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">row_weights</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">col_weights</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">feature_weights</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">train_groups</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">train_ids</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fairness_penalty</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">protected_col</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">protected_attribute</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fairness_metric</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sporf_d</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sporf_projections</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">extratrees</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ebm_fast</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">y_missing</span><span class="o">=</span><span class="s1">'warn'</span><span class="p">,</span> <span class="n">propensity</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Fit the tree on row-major data using the selected leaf family.</p>
 <p>Args:
@@ -3623,22 +4926,24 @@ is not reached. Numeric rule predictions remain unchanged.</p>
        Binomial targets are 0 or 1; Poisson targets are finite
        nonnegative counts or rates (including fractional values).
        Gaussian targets retain ordinary regression.
+    event: optional survival event indicators.
+    treatment: optional treatment indicators for causal fits.
     w: optional per-row sample weights (row weightage); zero-weight
        rows are ignored.
     dtypes: optional per-column types — "numeric" (default) or
        "categorical" (values are level codes; the split search
        partitions levels, no encoding).</p>
-<p>Returns: nothing; the fitted tree replaces the inner model.</p>
+<p>Returns: the fitted model.</p>
 <h3 id="modeltreefrom_bytes">ModelTree.from_bytes<a class="headerlink" href="#modeltreefrom_bytes" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">from_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">from_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Restore a fitted model from UTF-8 JSON bytes.</p>
 <h3 id="modeltreefrom_json">ModelTree.from_json<a class="headerlink" href="#modeltreefrom_json" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">from_json</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">from_json</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Restore a fitted model from versioned JSON.</p>
 <h3 id="modeltreeleaf_samples">ModelTree.leaf_samples<a class="headerlink" href="#modeltreeleaf_samples" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">leaf_samples</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">id_col</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="n">leaf_samples</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">id_col</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Return row indices or entity IDs grouped by leaf ID: {leaf_id: [indices_or_ids]}.</p>
 <p>Args:
@@ -3649,22 +4954,26 @@ is not reached. Numeric rule predictions remain unchanged.</p>
     col_names: optional data column names when x has different layout than training data.</p>
 <p>Returns: dict mapping integer leaf_id to a list of row indices or entity IDs.</p>
 <h3 id="modeltreeleaf_stats">ModelTree.leaf_stats<a class="headerlink" href="#modeltreeleaf_stats" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">leaf_stats</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">leaf_stats</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Return the list of 0D stats dictionaries for all leaves.</p>
 <h3 id="modeltreeleaf_summary">ModelTree.leaf_summary<a class="headerlink" href="#modeltreeleaf_summary" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">leaf_summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">leaf_id</span><span class="p">,</span> <span class="n">query</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="n">leaf_summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">leaf_id</span><span class="p">,</span> <span class="n">query</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Format a leaf's model summary (with optional 1-row <code>query</code> for k-NN neighbor inspection).</p>
 <h3 id="modeltreeleaves">ModelTree.leaves<a class="headerlink" href="#modeltreeleaves" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">leaves</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">leaves</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Fitted leaf models with their empirical target distribution stats.</p>
 <p>Args: none.</p>
 <p>Returns: one dict per leaf with <code>cols</code>, <code>coef</code>, <code>na_coef</code>,
 <code>intercept</code>, <code>na_fallback</code> (secondary model dict with <code>cols</code>, <code>coef</code>,
 <code>intercept</code>, <code>n</code>, or None), <code>na_warnings</code>, <code>response_constant</code>, <code>n</code>, <code>mean</code>, <code>std</code>, <code>min</code>, <code>max</code>,
-<code>quantiles</code>, <code>fit_summary</code>.
+<code>quantiles</code>, <code>fit_summary</code>, <code>family_fit</code>.
+<code>family_fit</code> is None except for a fitted quantile leaf (<code>tau</code>, <code>pinball_loss</code>,
+<code>null_pinball_loss</code>, <code>pseudo_r1</code>), Huber leaf (<code>delta</code>, <code>scale</code>, <code>huber_loss</code>,
+<code>converged</code>, <code>iterations</code>), or negative binomial / beta leaf
+(<code>dispersion_parameter</code>: alpha or phi, <code>estimated</code>, <code>at_bound</code>, <code>poisson_p_value</code>).
 <code>fit_summary</code> is None unless a Gaussian linear leaf has valid statistics; else a dict with
 <code>penalty</code> (None, "ridge", "lasso", "elastic_net"), <code>residual_se</code>, <code>r_squared</code>,
 <code>adj_r_squared</code>, <code>effective_df</code>, <code>df_residual</code>, <code>n_nonzero</code> (l1 only) and, for OLS and
@@ -3674,38 +4983,44 @@ Linear <code>coef</code>, <code>na_coef</code>, and <code>intercept</code> use t
 Constant leaves have no link-scale coefficient vector: <code>intercept</code>
 is <code>None</code>, while <code>response_constant</code> is the response-scale constant.</p>
 <h3 id="modeltreeload">ModelTree.load<a class="headerlink" href="#modeltreeload" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="n">load</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="n">load</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Load a fitted model from a UTF-8 JSON file.</p>
 <h3 id="modeltreen_leaves">ModelTree.n_leaves<a class="headerlink" href="#modeltreen_leaves" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">n_leaves</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="n">n_leaves</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Number of leaves.</p>
 <p>Args: none.</p>
 <p>Returns: leaf count.</p>
 <h3 id="modeltreepermutation_importance">ModelTree.permutation_importance<a class="headerlink" href="#modeltreepermutation_importance" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="n">permutation_importance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s1">'rmse'</span><span class="p">,</span> <span class="n">n_repeats</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">permutation_importance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s1">'rmse'</span><span class="p">,</span> <span class="n">n_repeats</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Permutation feature importance: per-column validation loss degradation
 when the column is shuffled across rows.</p>
 <h3 id="modeltreepredict">ModelTree.predict<a class="headerlink" href="#modeltreepredict" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">predict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s1">'response'</span><span class="p">,</span> <span class="n">times</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">cause</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">coverage</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">on_missing_columns</span><span class="o">=</span><span class="s1">'warn'</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="n">predict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s1">'response'</span><span class="p">,</span> <span class="n">times</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">cause</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">coverage</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">on_missing_columns</span><span class="o">=</span><span class="s1">'warn'</span><span class="p">,</span> <span class="n">data_check</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Predict with flexible output kinds:
-kind="response" (default): expected value / class / median survival time.
-kind="proba": class probabilities ((N, C) matrix for Softmax, 1D float list for Binomial/Probit).
-kind="dist": (mean, std) location-scale tuples for Heteroscedastic.
-kind="survival": S(t) survival curve over times grid.
-kind="hazard": Lambda(t) cumulative hazard curve over times grid.
-kind="cif": F_c(t) cumulative incidence function for cause over times grid.
-kind="risk": predicted risk score (higher score = shorter expected survival / higher risk).
-kind="leaf_id": integer leaf ID per row.</p>
+  kind="response" (default): expected value / class / median survival time.
+  kind="proba": class probabilities ((N, C) matrix for Softmax, 1D float list for Binomial/Probit).
+  kind="dist": (mean, std) location-scale tuples for Heteroscedastic.
+  kind="survival": S(t) survival curve over times grid.
+  kind="hazard": Lambda(t) cumulative hazard curve over times grid.
+  kind="cif": F_c(t) cumulative incidence function for cause over times grid.
+  kind="risk": predicted risk score (higher score = shorter expected survival / higher risk).
+  kind="leaf_id": integer leaf ID per row.</p>
+<p>Regression "response" and "adjusted" predictions can emit one
+<code>LeafExtrapolationWarning</code> per call: a row is flagged when a linear or MARS
+leaf predicts farther from the leaf's target mean than the leaf's target
+range (a k-NN response stays within the leaf's target range). The message names up to three worst rows and the column that lies
+outside the leaf's training range. Predictions are never changed or clipped.
+Silence it with <code>warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)</code>.</p>
 <h3 id="modeltreepredict_adjusted">ModelTree.predict_adjusted<a class="headerlink" href="#modeltreepredict_adjusted" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="n">predict_adjusted</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">neighbors</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="n">predict_adjusted</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">neighbors</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Predict with Cubist-style k-NN sample neighbor adjustment.</p>
 <h3 id="modeltreepredict_interval">ModelTree.predict_interval<a class="headerlink" href="#modeltreepredict_interval" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="n">predict_interval</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">coverage</span><span class="o">=</span><span class="mf">0.9</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="n">predict_interval</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">coverage</span><span class="o">=</span><span class="mf">0.9</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Empirical prediction interval <code>(lower, upper)</code> per row at the requested coverage.</p>
 <p>Args:
@@ -3713,31 +5028,34 @@ kind="leaf_id": integer leaf ID per row.</p>
     coverage: coverage probability in (0, 1) (default 0.90 for a 90% interval).</p>
 <p>Returns: list of <code>(lower, upper)</code> tuples.</p>
 <h3 id="modeltreepredict_label">ModelTree.predict_label<a class="headerlink" href="#modeltreepredict_label" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">predict_label</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="n">predict_label</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Hard binary class labels (0 or 1), one label per input row.</p>
 <p>Args:
     x: raw rows of predictors.
     threshold: probability threshold (default 0.5).</p>
-<p>Returns: one integer label (0 or 1) per row.</p>
-<p>Raises: ValueError unless the fitted leaf family is binomial.</p>
+<p>Returns: one integer label per row: 0 or 1, or for classifier leaves with
+    three or more classes the index of the most probable class in <code>classes_</code>
+    (<code>threshold</code> does not apply).</p>
+<p>Raises: ValueError unless the fitted leaf family is binomial or the leaf
+    is a classifier leaf.</p>
 <h3 id="modeltreepredict_proba">ModelTree.predict_proba<a class="headerlink" href="#modeltreepredict_proba" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="n">predict_proba</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="n">predict_proba</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Predict class probabilities (convenience alias for <code>predict(x, kind="proba")</code>).</p>
 <h3 id="modeltreepredict_vector">ModelTree.predict_vector<a class="headerlink" href="#modeltreepredict_vector" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="n">predict_vector</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="n">predict_vector</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Predict multi-dimensional vector targets for row-major <code>x</code> (when trained on vector targets).</p>
 <h3 id="modeltreeprofile">ModelTree.profile<a class="headerlink" href="#modeltreeprofile" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="n">profile</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="n">profile</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Per-level timing profile (group/sort, scan, leaf fit).</p>
 <p>Args: none.</p>
 <p>Returns: one dict per depth level with <code>depth</code>, <code>nodes</code>, <code>rows</code>,
 <code>cols</code>, <code>candidates</code>, <code>group_ns</code>, <code>scan_ns</code>, <code>leaf_ns</code>.</p>
 <h3 id="modeltreequantile">ModelTree.quantile<a class="headerlink" href="#modeltreequantile" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="n">quantile</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">tau</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="n">quantile</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">tau</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Empirical conditional target quantiles from the leaves' t-digests:
 any tau in [0, 1] after fitting. These are not quantiles of the fitted
@@ -3747,11 +5065,11 @@ binomial/Poisson distribution; use cdf for that distribution's CDF.</p>
     tau: quantile level.</p>
 <p>Returns: one quantile per row (NaN when a leaf's digest was dropped).</p>
 <h3 id="modeltreereport">ModelTree.report<a class="headerlink" href="#modeltreereport" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="n">report</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="n">report</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Return the 4-section ModelReport for this fitted ModelTree.</p>
 <h3 id="modeltreeretrain">ModelTree.retrain<a class="headerlink" href="#modeltreeretrain" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="n">retrain</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">control</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">w</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">'internal'</span><span class="p">,</span> <span class="n">leaf_features</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">retrain_cols</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_family</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_cols</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">l1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_digest</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tau</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">huber_delta</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_classes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="n">retrain</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">control</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">w</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">'internal'</span><span class="p">,</span> <span class="n">leaf_features</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">retrain_cols</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_family</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_cols</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">l1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_digest</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tau</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">huber_delta</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_classes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_encoding</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">aft_dist</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">class_smooth</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Retrain all leaf models on new or existing data without altering tree topology or splits.</p>
 <p>Args:
@@ -3769,29 +5087,37 @@ binomial/Poisson distribution; use cdf for that distribution's CDF.</p>
     l1: optional lasso penalty override.
     l2: optional ridge penalty override.
     leaf_digest: optional bool whether to keep leaf t-digests.
+    aft_dist: optional "weibull", "lognormal" or "loglogistic" for leaf_family="aft".
+    class_smooth: optional class-probability smoothing; see <code>ModelTree</code>.
     tau: optional quantile tau when leaf is "quantile" (default 0.5).</p>
+<p>Only the rows that reach a leaf refit it; the splits stay. A leaf that
+receives no rows keeps its old model, with a <code>LeafFallbackWarning</code>,
+when the leaf kind and family are unchanged; when either changes,
+<code>retrain</code> raises and changes nothing.</p>
 <p>Returns: updated ModelTree (self for internal mode, or new ModelTree for external mode).</p>
 <h3 id="modeltreeroot_split">ModelTree.root_split<a class="headerlink" href="#modeltreeroot_split" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="n">root_split</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-34-1"><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="n">root_split</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Root node split, if the tree split at the root.</p>
 <h3 id="modeltreesave">ModelTree.save<a class="headerlink" href="#modeltreesave" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="n">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-35-1"><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="n">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Save the fitted model to a UTF-8 JSON file.</p>
 <h3 id="modeltreeshapley">ModelTree.shapley<a class="headerlink" href="#modeltreeshapley" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="n">shapley</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">row</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-36-1"><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="n">shapley</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">row</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Exact TreeSHAP feature attributions for a single row prediction:
-efficiency invariant: <code>base_value + \sum values == prediction</code>.</p>
+<p>Experimental: TreeSHAP feature attributions for a single row prediction.</p>
+<p>The values are wrong for leaves whose value depends on the row (linear,
+MARS, k-NN); every call emits <code>UnstableAPIWarning</code>. Trees with oblique
+splits and softmax trees (<code>leaf_family="softmax"</code>) raise ValueError.</p>
 <h3 id="modeltreesplit_diagnostics">ModelTree.split_diagnostics<a class="headerlink" href="#modeltreesplit_diagnostics" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="n">split_diagnostics</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-37-1"><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="n">split_diagnostics</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Statistical split diagnostics per node (MOB / Chow / CTree hypothesis tests).
 Returns a list of dicts with test name, statistic, p-value, alpha,
 passed flag, and per-variable test results.</p>
 <h3 id="modeltreesplit_paths">ModelTree.split_paths<a class="headerlink" href="#modeltreesplit_paths" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-34-1"><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="n">split_paths</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-38-1"><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="n">split_paths</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Split columns along each root-to-leaf path.</p>
 <p>Args: none.</p>
@@ -3799,53 +5125,374 @@ passed flag, and per-variable test results.</p>
 columns on that path) — the introspection behind interaction-group
 checking.</p>
 <h3 id="modeltreesplits">ModelTree.splits<a class="headerlink" href="#modeltreesplits" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-35-1"><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="n">splits</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-39-1"><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a><span class="n">splits</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Learned splits.</p>
 <p>Args: none.</p>
 <p>Returns: one dict per split with <code>col</code>, <code>threshold</code>, <code>missing_left</code>,
-<code>gain</code> (goodness of split).</p>
+<code>gain</code> (goodness of split). A category split also has <code>levels</code>, the values
+that go left; its <code>threshold</code> (0.0) means nothing.</p>
 <h3 id="modeltreesummary">ModelTree.summary<a class="headerlink" href="#modeltreesummary" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-36-1"><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="n">summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">full</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-40-1"><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="n">summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">full</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Print summary of the tree structure and all leaf models (pass full=True for controller/learner details).</p>
 <h3 id="modeltreeto_bytes">ModelTree.to_bytes<a class="headerlink" href="#modeltreeto_bytes" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-37-1"><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="n">to_bytes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-41-1"><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a><span class="n">to_bytes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Serialize the fitted model as UTF-8 JSON bytes.</p>
 <h3 id="modeltreeto_dot">ModelTree.to_dot<a class="headerlink" href="#modeltreeto_dot" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-38-1"><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="n">to_dot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-42-1"><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a><span class="n">to_dot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Graphviz DOT for the tree (render with pygraphviz/graphviz — layout is
 graphviz's job):
 <code>pgv.AGraph(string=model.to_dot()).draw("tree.svg", prog="dot")</code>.</p>
 <h3 id="modeltreeto_json">ModelTree.to_json<a class="headerlink" href="#modeltreeto_json" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-39-1"><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a><span class="n">to_json</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-43-1"><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="n">to_json</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Serialize the fitted model as versioned JSON.</p>
 <h3 id="modeltreetraining_log">ModelTree.training_log<a class="headerlink" href="#modeltreetraining_log" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-40-1"><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="n">training_log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-44-1"><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a><span class="n">training_log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
 <p>The training log (populated when <code>verbose &gt; 0</code>): scan config, per
 depth/per node candidate counts, precision grid, timings.</p>
 <p>Args: none.</p>
 <p>Returns: log lines.</p>
+<h2 id="modelforest">ModelForest<a class="headerlink" href="#modelforest" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-45-1"><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">ModelForest</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s1">'bagging'</span><span class="p">,</span> <span class="n">n_estimators</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">max_features</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">bootstrap</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_samples</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">n_jobs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">tree_options</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Bagging or random forest whose members are complete <code>ModelTree</code>s.</p>
+<p><code>kind="bagging"</code> (default) averages trees fitted on bootstrap samples.
+<code>kind="rf"</code> also draws <code>max_features</code> columns afresh at every split
+(<code>"sqrt"</code> by default; <code>"log2"</code>, <code>"all"</code>, an int or a fraction).
+Every other keyword is a <code>ModelTree</code> option and applies to each member,
+with the same default, except that <code>split_eval</code> defaults to
+<code>"histogram"</code> and each member gets its own seed from <code>random_state</code>.
+<code>split_cols</code> restricts all members to one column set; it is not a
+per-split draw.</p>
+<p>Regression predicts the mean of the members. Classification <code>predict</code>
+is their plurality vote and <code>predict_proba</code> the mean class
+distribution. Predictions are never clipped to the training range.
+<code>n_jobs</code> sets the threads (None: all); results do not depend on it.</p>
+<p>Example::</p>
+<div class="language-text highlight"><pre><span></span><code>forest = ModelForest(kind="rf", n_estimators=100).fit(x, y)
+forest.predict(x), forest.oob_score()
+</code></pre></div>
+<h3 id="modelforestapply">ModelForest.apply<a class="headerlink" href="#modelforestapply" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-46-1"><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a><span class="n">apply</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Leaf id of every row in every member: <code>[row][member]</code>.</p>
+<h3 id="modelforestconfig">ModelForest.config<a class="headerlink" href="#modelforestconfig" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-47-1"><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a><span class="n">config</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Effective forest and member options.</p>
+<h3 id="modelforestdata_checks">ModelForest.data_checks<a class="headerlink" href="#modelforestdata_checks" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-48-1"><a id="__codelineno-48-1" name="__codelineno-48-1" href="#__codelineno-48-1"></a><span class="n">data_checks</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">all_columns</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Values of <code>x</code> that do not fit their leaf, and the training columns
+to look at; see <code>ModelTree.data_checks</code>.</p>
+<h3 id="modelforestfeature_importances">ModelForest.feature_importances<a class="headerlink" href="#modelforestfeature_importances" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-49-1"><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a><span class="n">feature_importances</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Mean impurity importance over members, largest first.</p>
+<h3 id="modelforestfit">ModelForest.fit<a class="headerlink" href="#modelforestfit" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-50-1"><a id="__codelineno-50-1" name="__codelineno-50-1" href="#__codelineno-50-1"></a><span class="n">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">w</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dtypes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sample_weight</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Fit every member and the out-of-bag score; return the forest.</p>
+<p>Inputs are those of <code>ModelTree.fit</code>: rows, NumPy, a data frame or a
+<code>Dataset</code>. Survival and causal targets are not supported.</p>
+<h3 id="modelforestfrom_json">ModelForest.from_json<a class="headerlink" href="#modelforestfrom_json" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-51-1"><a id="__codelineno-51-1" name="__codelineno-51-1" href="#__codelineno-51-1"></a><span class="n">from_json</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Restore a forest from <code>to_json</code> output.</p>
+<h3 id="modelforestload">ModelForest.load<a class="headerlink" href="#modelforestload" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-52-1"><a id="__codelineno-52-1" name="__codelineno-52-1" href="#__codelineno-52-1"></a><span class="n">load</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Load a forest saved with <code>save</code>.</p>
+<h3 id="modelforestoob_predictions">ModelForest.oob_predictions<a class="headerlink" href="#modelforestoob_predictions" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-53-1"><a id="__codelineno-53-1" name="__codelineno-53-1" href="#__codelineno-53-1"></a><span class="n">oob_predictions</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Out-of-bag prediction per training row; None if every member drew it.</p>
+<h3 id="modelforestoob_score">ModelForest.oob_score<a class="headerlink" href="#modelforestoob_score" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-54-1"><a id="__codelineno-54-1" name="__codelineno-54-1" href="#__codelineno-54-1"></a><span class="n">oob_score</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Out-of-bag score: <code>rmse</code>/<code>r2</code> or <code>log_loss</code>/<code>accuracy</code>, and <code>rows</code>.</p>
+<h3 id="modelforestpredict">ModelForest.predict<a class="headerlink" href="#modelforestpredict" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-55-1"><a id="__codelineno-55-1" name="__codelineno-55-1" href="#__codelineno-55-1"></a><span class="n">predict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">data_check</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Mean member prediction, or the voted class labels.</p>
+<p><code>data_check</code> overrides the model's setting for this call.</p>
+<h3 id="modelforestpredict_proba">ModelForest.predict_proba<a class="headerlink" href="#modelforestpredict_proba" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-56-1"><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a><span class="n">predict_proba</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+</span></code></pre></div>
+<p>P(class 1) per row for two classes, else one probability per class.</p>
+<h3 id="modelforestreport">ModelForest.report<a class="headerlink" href="#modelforestreport" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-57-1"><a id="__codelineno-57-1" name="__codelineno-57-1" href="#__codelineno-57-1"></a><span class="n">report</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Objective, learner, controller and diagnostics as a ModelReport.</p>
+<h3 id="modelforestsave">ModelForest.save<a class="headerlink" href="#modelforestsave" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-58-1"><a id="__codelineno-58-1" name="__codelineno-58-1" href="#__codelineno-58-1"></a><span class="n">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Save the fitted forest to a UTF-8 JSON file.</p>
+<h3 id="modelforestsummary">ModelForest.summary<a class="headerlink" href="#modelforestsummary" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-59-1"><a id="__codelineno-59-1" name="__codelineno-59-1" href="#__codelineno-59-1"></a><span class="n">summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">full</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+<p>The report as text.</p>
+<h3 id="modelforestto_json">ModelForest.to_json<a class="headerlink" href="#modelforestto_json" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-60-1"><a id="__codelineno-60-1" name="__codelineno-60-1" href="#__codelineno-60-1"></a><span class="n">to_json</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Serialize the fitted forest as versioned JSON.</p>
+<h3 id="modelforestclasses_">ModelForest.classes_<a class="headerlink" href="#modelforestclasses_" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-61-1"><a id="__codelineno-61-1" name="__codelineno-61-1" href="#__codelineno-61-1"></a><span class="nd">@classes_</span>
+</span></code></pre></div>
+<p>Class labels after a classification fit.</p>
+<h3 id="modelforestmember_seeds">ModelForest.member_seeds<a class="headerlink" href="#modelforestmember_seeds" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-62-1"><a id="__codelineno-62-1" name="__codelineno-62-1" href="#__codelineno-62-1"></a><span class="nd">@member_seeds</span>
+</span></code></pre></div>
+<p>The tree seed of each member.</p>
+<h3 id="modelforestmembers">ModelForest.members<a class="headerlink" href="#modelforestmembers" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-63-1"><a id="__codelineno-63-1" name="__codelineno-63-1" href="#__codelineno-63-1"></a><span class="nd">@members</span>
+</span></code></pre></div>
+<p>The fitted <code>ModelTree</code> members, for rules, summaries and paths.</p>
+<h3 id="modelforestsample_indices">ModelForest.sample_indices<a class="headerlink" href="#modelforestsample_indices" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-64-1"><a id="__codelineno-64-1" name="__codelineno-64-1" href="#__codelineno-64-1"></a><span class="nd">@sample_indices</span>
+</span></code></pre></div>
+<p>Training row indices of each member, with repeats, in fitted order.</p>
+<h2 id="modelstump">ModelStump<a class="headerlink" href="#modelstump" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-65-1"><a id="__codelineno-65-1" name="__codelineno-65-1" href="#__codelineno-65-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">ModelStump</span><span class="p">(</span><span class="o">**</span><span class="n">options</span><span class="p">)</span>
+</span></code></pre></div>
+<p>One leaf model fitted to all rows: a ModelTree with <code>max_depth=0</code>.</p>
+<p>A ModelStump has no splits. (Elsewhere "stump" often means a tree with
+one split; here it does not.) It accepts every leaf option of ModelTree
+and uses the same fit, defaults, summary and report, so
+<code>ModelStump(**leaf_options)</code> predicts exactly like
+<code>ModelTree(max_depth=0, **leaf_options)</code>. Options that only grow a
+tree, such as <code>min_rows</code> or <code>gain</code>, raise a ValueError.</p>
+<p>Example::</p>
+<div class="language-text highlight"><pre><span></span><code>ModelStump(leaf="linear", leaf_family="binomial").fit(x, y).summary()
+</code></pre></div>
+<h3 id="modelstumpcdf">ModelStump.cdf<a class="headerlink" href="#modelstumpcdf" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-66-1"><a id="__codelineno-66-1" name="__codelineno-66-1" href="#__codelineno-66-1"></a><span class="n">cdf</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Fitted binomial/Poisson CDF P(Y &lt;= value), conditional on each row.</p>
+<p>Args:
+    x: raw rows of predictors, with the same missing/level handling as predict.
+    value: response threshold; discrete CDFs use its integer floor.</p>
+<p>Returns: one fitted-distribution probability per row. Unlike quantile,
+this uses the fitted family, not the empirical target t-digest.</p>
+<p>Raises: ValueError for Gaussian leaves or an invalid threshold.</p>
+<h3 id="modelstumpconfig">ModelStump.config<a class="headerlink" href="#modelstumpconfig" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-67-1"><a id="__codelineno-67-1" name="__codelineno-67-1" href="#__codelineno-67-1"></a><span class="n">config</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Return all hyperparameter values as a dict.</p>
+<h3 id="modelstumpcore_defaults">ModelStump.core_defaults<a class="headerlink" href="#modelstumpcore_defaults" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-68-1"><a id="__codelineno-68-1" name="__codelineno-68-1" href="#__codelineno-68-1"></a><span class="n">core_defaults</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Defaults of the Rust core parameter struct (for parity checks with the constructor).</p>
+<h3 id="modelstumpdata_checks">ModelStump.data_checks<a class="headerlink" href="#modelstumpdata_checks" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-69-1"><a id="__codelineno-69-1" name="__codelineno-69-1" href="#__codelineno-69-1"></a><span class="n">data_checks</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Values that do not fit their leaf.</p>
+<p>Args:
+    x: rows to check (training or new rows); None lists the columns only.
+    all_columns: also check columns the leaf's line and path do not read.</p>
+<p>Returns: a dict. "rows" has one dict per cell of <code>x</code>: <code>row</code>, <code>column</code>,
+<code>kind</code> ("far" or "unseen_level"), <code>value</code>, the leaf's <code>median</code>, <code>low</code> and
+<code>high</code> (10% and 90% quantiles), <code>score</code> (distance from the median in
+scales) and <code>leaf</code>. "columns" lists the training columns with a repeated,
+or a large share of, far values: <code>column</code>, <code>value</code> (None for a share),
+<code>rows</code>, <code>of</code>, <code>low</code>, <code>high</code>.</p>
+<p>Raises: ValueError for a model saved by a version without the check.</p>
+<h3 id="modelstumpexplain_knn">ModelStump.explain_knn<a class="headerlink" href="#modelstumpexplain_knn" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-70-1"><a id="__codelineno-70-1" name="__codelineno-70-1" href="#__codelineno-70-1"></a><span class="n">explain_knn</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Explain a k-NN prediction for a single query row (neighbors, distances, targets, weights, aggregation).</p>
+<h3 id="modelstumpfit">ModelStump.fit<a class="headerlink" href="#modelstumpfit" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-71-1"><a id="__codelineno-71-1" name="__codelineno-71-1" href="#__codelineno-71-1"></a><span class="n">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Fit the leaf model on all rows and return the model.</p>
+<p>Accepts the ModelTree.fit inputs (lists, NumPy, pandas, Dataset,
+weights, events, treatments) except options that steer splits.</p>
+<h3 id="modelstumpfrom_bytes">ModelStump.from_bytes<a class="headerlink" href="#modelstumpfrom_bytes" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-72-1"><a id="__codelineno-72-1" name="__codelineno-72-1" href="#__codelineno-72-1"></a><span class="n">from_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Restore a ModelStump from <code>to_bytes</code> output.</p>
+<h3 id="modelstumpfrom_json">ModelStump.from_json<a class="headerlink" href="#modelstumpfrom_json" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-73-1"><a id="__codelineno-73-1" name="__codelineno-73-1" href="#__codelineno-73-1"></a><span class="n">from_json</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Restore a ModelStump from <code>to_json</code> output.</p>
+<h3 id="modelstumpleaf_stats">ModelStump.leaf_stats<a class="headerlink" href="#modelstumpleaf_stats" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-74-1"><a id="__codelineno-74-1" name="__codelineno-74-1" href="#__codelineno-74-1"></a><span class="n">leaf_stats</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Return the list of 0D stats dictionaries for all leaves.</p>
+<h3 id="modelstumpleaf_summary">ModelStump.leaf_summary<a class="headerlink" href="#modelstumpleaf_summary" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-75-1"><a id="__codelineno-75-1" name="__codelineno-75-1" href="#__codelineno-75-1"></a><span class="n">leaf_summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Format a leaf's model summary (with optional 1-row <code>query</code> for k-NN neighbor inspection).</p>
+<h3 id="modelstumpleaves">ModelStump.leaves<a class="headerlink" href="#modelstumpleaves" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-76-1"><a id="__codelineno-76-1" name="__codelineno-76-1" href="#__codelineno-76-1"></a><span class="n">leaves</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Fitted leaf models with their empirical target distribution stats.</p>
+<p>Args: none.</p>
+<p>Returns: one dict per leaf with <code>cols</code>, <code>coef</code>, <code>na_coef</code>,
+<code>intercept</code>, <code>na_fallback</code> (secondary model dict with <code>cols</code>, <code>coef</code>,
+<code>intercept</code>, <code>n</code>, or None), <code>na_warnings</code>, <code>response_constant</code>, <code>n</code>, <code>mean</code>, <code>std</code>, <code>min</code>, <code>max</code>,
+<code>quantiles</code>, <code>fit_summary</code>, <code>family_fit</code>.
+<code>family_fit</code> is None except for a fitted quantile leaf (<code>tau</code>, <code>pinball_loss</code>,
+<code>null_pinball_loss</code>, <code>pseudo_r1</code>), Huber leaf (<code>delta</code>, <code>scale</code>, <code>huber_loss</code>,
+<code>converged</code>, <code>iterations</code>), or negative binomial / beta leaf
+(<code>dispersion_parameter</code>: alpha or phi, <code>estimated</code>, <code>at_bound</code>, <code>poisson_p_value</code>).
+<code>fit_summary</code> is None unless a Gaussian linear leaf has valid statistics; else a dict with
+<code>penalty</code> (None, "ridge", "lasso", "elastic_net"), <code>residual_se</code>, <code>r_squared</code>,
+<code>adj_r_squared</code>, <code>effective_df</code>, <code>df_residual</code>, <code>n_nonzero</code> (l1 only) and, for OLS and
+ridge only, <code>std_err</code>, <code>t_value</code>, <code>p_value</code> (intercept first, then <code>cols</code>).
+Linear <code>coef</code>, <code>na_coef</code>, and <code>intercept</code> use the family's link scale
+(identity, logit, or log); <code>mean</code> and other stats describe raw targets.
+Constant leaves have no link-scale coefficient vector: <code>intercept</code>
+is <code>None</code>, while <code>response_constant</code> is the response-scale constant.</p>
+<h3 id="modelstumpload">ModelStump.load<a class="headerlink" href="#modelstumpload" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-77-1"><a id="__codelineno-77-1" name="__codelineno-77-1" href="#__codelineno-77-1"></a><span class="n">load</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Load a ModelStump saved with <code>save</code>.</p>
+<h3 id="modelstumppermutation_importance">ModelStump.permutation_importance<a class="headerlink" href="#modelstumppermutation_importance" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-78-1"><a id="__codelineno-78-1" name="__codelineno-78-1" href="#__codelineno-78-1"></a><span class="n">permutation_importance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Permutation feature importance: per-column validation loss degradation
+when the column is shuffled across rows.</p>
+<h3 id="modelstumppredict">ModelStump.predict<a class="headerlink" href="#modelstumppredict" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-79-1"><a id="__codelineno-79-1" name="__codelineno-79-1" href="#__codelineno-79-1"></a><span class="n">predict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Predict with flexible output kinds:
+  kind="response" (default): expected value / class / median survival time.
+  kind="proba": class probabilities ((N, C) matrix for Softmax, 1D float list for Binomial/Probit).
+  kind="dist": (mean, std) location-scale tuples for Heteroscedastic.
+  kind="survival": S(t) survival curve over times grid.
+  kind="hazard": Lambda(t) cumulative hazard curve over times grid.
+  kind="cif": F_c(t) cumulative incidence function for cause over times grid.
+  kind="risk": predicted risk score (higher score = shorter expected survival / higher risk).
+  kind="leaf_id": integer leaf ID per row.</p>
+<p>Regression "response" and "adjusted" predictions can emit one
+<code>LeafExtrapolationWarning</code> per call: a row is flagged when a linear or MARS
+leaf predicts farther from the leaf's target mean than the leaf's target
+range (a k-NN response stays within the leaf's target range). The message names up to three worst rows and the column that lies
+outside the leaf's training range. Predictions are never changed or clipped.
+Silence it with <code>warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)</code>.</p>
+<h3 id="modelstumppredict_adjusted">ModelStump.predict_adjusted<a class="headerlink" href="#modelstumppredict_adjusted" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-80-1"><a id="__codelineno-80-1" name="__codelineno-80-1" href="#__codelineno-80-1"></a><span class="n">predict_adjusted</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Predict with Cubist-style k-NN sample neighbor adjustment.</p>
+<h3 id="modelstumppredict_interval">ModelStump.predict_interval<a class="headerlink" href="#modelstumppredict_interval" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-81-1"><a id="__codelineno-81-1" name="__codelineno-81-1" href="#__codelineno-81-1"></a><span class="n">predict_interval</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Empirical prediction interval <code>(lower, upper)</code> per row at the requested coverage.</p>
+<p>Args:
+    x: raw rows of predictors.
+    coverage: coverage probability in (0, 1) (default 0.90 for a 90% interval).</p>
+<p>Returns: list of <code>(lower, upper)</code> tuples.</p>
+<h3 id="modelstumppredict_label">ModelStump.predict_label<a class="headerlink" href="#modelstumppredict_label" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-82-1"><a id="__codelineno-82-1" name="__codelineno-82-1" href="#__codelineno-82-1"></a><span class="n">predict_label</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Hard binary class labels (0 or 1), one label per input row.</p>
+<p>Args:
+    x: raw rows of predictors.
+    threshold: probability threshold (default 0.5).</p>
+<p>Returns: one integer label per row: 0 or 1, or for classifier leaves with
+    three or more classes the index of the most probable class in <code>classes_</code>
+    (<code>threshold</code> does not apply).</p>
+<p>Raises: ValueError unless the fitted leaf family is binomial or the leaf
+    is a classifier leaf.</p>
+<h3 id="modelstumppredict_proba">ModelStump.predict_proba<a class="headerlink" href="#modelstumppredict_proba" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-83-1"><a id="__codelineno-83-1" name="__codelineno-83-1" href="#__codelineno-83-1"></a><span class="n">predict_proba</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Predict class probabilities (convenience alias for <code>predict(x, kind="proba")</code>).</p>
+<h3 id="modelstumppredict_vector">ModelStump.predict_vector<a class="headerlink" href="#modelstumppredict_vector" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-84-1"><a id="__codelineno-84-1" name="__codelineno-84-1" href="#__codelineno-84-1"></a><span class="n">predict_vector</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Predict multi-dimensional vector targets for row-major <code>x</code> (when trained on vector targets).</p>
+<h3 id="modelstumpquantile">ModelStump.quantile<a class="headerlink" href="#modelstumpquantile" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-85-1"><a id="__codelineno-85-1" name="__codelineno-85-1" href="#__codelineno-85-1"></a><span class="n">quantile</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Empirical conditional target quantiles from the leaves' t-digests:
+any tau in [0, 1] after fitting. These are not quantiles of the fitted
+binomial/Poisson distribution; use cdf for that distribution's CDF.</p>
+<p>Args:
+    x: rows of predictors (NA never blocks).
+    tau: quantile level.</p>
+<p>Returns: one quantile per row (NaN when a leaf's digest was dropped).</p>
+<h3 id="modelstumpreport">ModelStump.report<a class="headerlink" href="#modelstumpreport" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-86-1"><a id="__codelineno-86-1" name="__codelineno-86-1" href="#__codelineno-86-1"></a><span class="n">report</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Return the 4-section ModelReport for this fitted ModelTree.</p>
+<h3 id="modelstumpretrain">ModelStump.retrain<a class="headerlink" href="#modelstumpretrain" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-87-1"><a id="__codelineno-87-1" name="__codelineno-87-1" href="#__codelineno-87-1"></a><span class="n">retrain</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Refit the leaf model on new or existing data and return the model.</p>
+<h3 id="modelstumpsave">ModelStump.save<a class="headerlink" href="#modelstumpsave" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-88-1"><a id="__codelineno-88-1" name="__codelineno-88-1" href="#__codelineno-88-1"></a><span class="n">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Save the fitted model to a UTF-8 JSON file.</p>
+<h3 id="modelstumpsummary">ModelStump.summary<a class="headerlink" href="#modelstumpsummary" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-89-1"><a id="__codelineno-89-1" name="__codelineno-89-1" href="#__codelineno-89-1"></a><span class="n">summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Return the statsmodels-style text summary of the leaf model.</p>
+<h3 id="modelstumpto_bytes">ModelStump.to_bytes<a class="headerlink" href="#modelstumpto_bytes" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-90-1"><a id="__codelineno-90-1" name="__codelineno-90-1" href="#__codelineno-90-1"></a><span class="n">to_bytes</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Serialize the fitted model as UTF-8 JSON bytes.</p>
+<h3 id="modelstumpto_json">ModelStump.to_json<a class="headerlink" href="#modelstumpto_json" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-91-1"><a id="__codelineno-91-1" name="__codelineno-91-1" href="#__codelineno-91-1"></a><span class="n">to_json</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Serialize the fitted model as versioned JSON.</p>
+<h3 id="modelstumptraining_log">ModelStump.training_log<a class="headerlink" href="#modelstumptraining_log" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-92-1"><a id="__codelineno-92-1" name="__codelineno-92-1" href="#__codelineno-92-1"></a><span class="n">training_log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+<p>The training log (populated when <code>verbose &gt; 0</code>): scan config, per
+depth/per node candidate counts, precision grid, timings.</p>
+<p>Args: none.</p>
+<p>Returns: log lines.</p>
+<h3 id="modelstumpclasses_">ModelStump.classes_<a class="headerlink" href="#modelstumpclasses_" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-93-1"><a id="__codelineno-93-1" name="__codelineno-93-1" href="#__codelineno-93-1"></a><span class="nd">@classes_</span>
+</span></code></pre></div>
+<p>Class labels after a classification fit.</p>
 <h2 id="growthcontrol">GrowthControl<a class="headerlink" href="#growthcontrol" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-41-1"><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">GrowthControl</span><span class="p">(</span><span class="o">**</span><span class="n">options</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-94-1"><a id="__codelineno-94-1" name="__codelineno-94-1" href="#__codelineno-94-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">GrowthControl</span><span class="p">(</span><span class="o">**</span><span class="n">options</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Options for splitting, stopping, pruning, and routing a model tree.</p>
 <p>Omitted options inherit the ModelTree defaults.</p>
+<p><code>alpha</code> is the least share of the node's total sample weight that each child
+of a split must hold. It does not change the gain. The <code>"mob"</code> and
+<code>"ctree"</code> searches and the vector-target gains do not use it.</p>
+<p><code>split_test</code> is <code>"none"</code>, <code>"chow"</code> (F test on the chosen split,
+Gaussian only), <code>"mob"</code> or <code>"ctree"</code> (a test-based split search that
+replaces the gain search), or <code>"effect"</code> (causal trees only, their
+default). <code>"mob"</code> does not currently use sample weights as row counts.</p>
+<p><code>cat_search</code> is <code>"cumulative"</code>, <code>"single_vs_rest"</code> or <code>"both"</code>. With
+the squared-error gains, <code>"single_vs_rest"</code> stops at the first acceptable
+level.</p>
+<p><code>bonferroni</code>: <code>"chow"</code> divides <code>split_alpha</code> by the number of candidate
+splits in the node; <code>"mob"</code> and <code>"ctree"</code> multiply each p-value by the
+number of columns.</p>
+<p><code>purity_gate</code> makes a node a leaf when the weighted spread of its target is
+at most this absolute value. <code>purity_gate_metric</code> is <code>"sd"</code> or <code>"cv"</code>.</p>
+<p><code>preselect</code> screens columns before the split search: <code>"none"</code>,
+<code>"winnow"</code>, <code>"boruta"</code>, <code>"shadowmax"</code>, <code>"variance"</code>,
+<code>"mutual_info"</code> or <code>"unitree"</code>. <code>min_relevance</code> is its threshold.</p>
 <h3 id="growthcontrolconfig">GrowthControl.config<a class="headerlink" href="#growthcontrolconfig" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-42-1"><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a><span class="n">config</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-95-1"><a id="__codelineno-95-1" name="__codelineno-95-1" href="#__codelineno-95-1"></a><span class="n">config</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Return the explicitly configured growth options.</p>
 <h2 id="leafcontrol">LeafControl<a class="headerlink" href="#leafcontrol" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-43-1"><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">LeafControl</span><span class="p">(</span><span class="n">leaf</span><span class="o">=</span><span class="s1">'linear'</span><span class="p">,</span> <span class="n">leaf_family</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_solver</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_cols</span><span class="o">=</span><span class="s1">'all'</span><span class="p">,</span> <span class="n">l1</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">leaf_digest</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tau</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">huber_delta</span><span class="o">=</span><span class="mf">1.345</span><span class="p">,</span> <span class="n">expectile_tau</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">non_negative</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">non_negative_intercept</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">nb_alpha</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">beta_phi</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group_l2</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">standardize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_features</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_monotone</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">monotone</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mars_degree</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">mars_terms</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">mars_penalty</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">tweedie_p</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">tobit_threshold</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">knn_k</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">knn_k_validity</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">knn_variant</span><span class="o">=</span><span class="s1">'uniform'</span><span class="p">,</span> <span class="n">knn_metric</span><span class="o">=</span><span class="s1">'euclidean'</span><span class="p">,</span> <span class="n">knn_gamma</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">knn_p</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">events</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">treatments</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_classes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">shrinkage</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">max_classes</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span> <span class="n">leaf_na_policy</span><span class="o">=</span><span class="s1">'drop_fallback'</span><span class="p">,</span> <span class="n">aft_dist</span><span class="o">=</span><span class="s1">'weibull'</span><span class="p">,</span> <span class="n">cure_fraction</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">spline_knots</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">family</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-96-1"><a id="__codelineno-96-1" name="__codelineno-96-1" href="#__codelineno-96-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">LeafControl</span><span class="p">(</span><span class="n">leaf</span><span class="o">=</span><span class="s1">'linear'</span><span class="p">,</span> <span class="n">leaf_family</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_solver</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_cols</span><span class="o">=</span><span class="s1">'all'</span><span class="p">,</span> <span class="n">l1</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">leaf_digest</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tau</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">huber_delta</span><span class="o">=</span><span class="mf">1.345</span><span class="p">,</span> <span class="n">expectile_tau</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">non_negative</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">non_negative_intercept</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">nb_alpha</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">beta_phi</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group_l2</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">standardize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_features</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_monotone</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">monotone</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mars_degree</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">mars_terms</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">mars_penalty</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">lda_shrinkage</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">rda_lambda</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">rda_gamma</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">bayes_smoothing</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">bayes_var_smoothing</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tweedie_p</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">tobit_threshold</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">knn_k</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">knn_k_validity</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">knn_variant</span><span class="o">=</span><span class="s1">'uniform'</span><span class="p">,</span> <span class="n">knn_metric</span><span class="o">=</span><span class="s1">'euclidean'</span><span class="p">,</span> <span class="n">knn_gamma</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">knn_p</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">events</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">treatments</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_classes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">shrinkage</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">max_classes</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span> <span class="n">leaf_na_policy</span><span class="o">=</span><span class="s1">'drop_fallback'</span><span class="p">,</span> <span class="n">aft_dist</span><span class="o">=</span><span class="s1">'weibull'</span><span class="p">,</span> <span class="n">cure_fraction</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">spline_knots</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">family</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_encoding</span><span class="o">=</span><span class="s1">'contrast'</span><span class="p">,</span> <span class="n">class_smooth</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Parameter controls for fitting leaf models independently of tree topology.</p>
 <p>Defaults and meaning of every parameter:</p>
 <ul>
-<li><code>leaf='linear'</code>: leaf model kind.</li>
+<li><code>leaf='linear'</code>: leaf model kind. Classifier kinds are <code>"ordinal_logit"</code>, <code>"ordinal_probit"</code>,
+  <code>"lda"</code>, <code>"rda"</code> and <code>"naive_bayes"</code>.
+  The classifier, <code>"mars"</code> and <code>"knn"</code> leaves, and <code>leaf_family="tobit"</code>, are experimental.
+  Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+  The tobit fit can stop short of the best likelihood on some data.</li>
+<li><code>lda_shrinkage=None</code> (Ledoit-Wolf), <code>rda_lambda=0.5</code>, <code>rda_gamma=0.1</code>, <code>bayes_smoothing=1.0</code>,
+  <code>bayes_var_smoothing=1e-9</code>: classifier leaf settings.</li>
 <li><code>leaf_family=None</code>: response family (default Gaussian, or inferred from the target).</li>
 <li><code>leaf_solver=None</code>: optimizer selected by the Rust <code>solver="auto"</code> rule.</li>
 <li><code>leaf_cols='all'</code>: predictor columns the leaf model may use.</li>
@@ -3860,23 +5507,42 @@ depth/per node candidate counts, precision grid, timings.</p>
 <li><code>tau=0.5</code>, <code>huber_delta=1.345</code>, <code>expectile_tau=0.5</code>: quantile level, Huber constant, expectile level.</li>
 <li><code>non_negative=False</code>, <code>non_negative_intercept=False</code>: constrain slopes (and intercept) to be non-negative.</li>
 <li><code>nb_alpha=None</code>, <code>beta_phi=None</code>: fixed negative binomial dispersion or beta precision (estimated when None).</li>
-<li><code>group_l2=0.0</code>, <code>groups=None</code>: group lasso penalty and coefficient groups. Non-empty groups or positive group_l2 require <code>leaf_solver="ccd"</code>.</li>
+<li><code>group_l2=0.0</code>, <code>groups=None</code>: group lasso penalty and coefficient groups. Positive group_l2 requires groups. Groups require Gaussian linear leaves and <code>leaf_solver="auto"</code> or <code>"ccd"</code>.</li>
 <li><code>leaf_features=None</code>, <code>leaf_monotone=None</code>, <code>monotone=None</code>: explicit leaf columns and monotone signs.</li>
 <li><code>mars_degree=1</code>, <code>mars_terms=10</code>, <code>mars_penalty=2.0</code>: MARS leaf interaction degree, term cap and GCV penalty.</li>
 <li><code>tweedie_p=1.5</code>, <code>tobit_threshold=0.0</code>: Tweedie power and Tobit censoring threshold.</li>
 <li><code>knn_k=5</code>, <code>knn_k_validity=5</code>, <code>knn_variant='uniform'</code>, <code>knn_metric='euclidean'</code>, <code>knn_gamma=None</code>, <code>knn_p=2.0</code>: KNN leaf settings.</li>
 <li><code>events=None</code>, <code>treatments=None</code>, <code>n_classes=None</code>: survival events, causal treatments, softmax class count.</li>
 <li><code>shrinkage=0.0</code>: hierarchical leaf shrinkage (0 is off).</li>
+<li><code>class_smooth=None</code>: smoothing of softmax leaf probabilities toward the training
+  class shares, p = (n<em>p + m</em>share)/(n + m). None is m=1 for three or more classes; 0 is off.</li>
 <li><code>max_classes=256</code>: histogram class cap for integer targets.</li>
 <li><code>leaf_na_policy='drop_fallback'</code>: missing-value handling inside leaves.</li>
-<li><code>aft_dist='weibull'</code>, <code>cure_fraction=None</code>, <code>spline_knots=3</code>: survival leaf options.</li>
+<li><code>aft_dist='weibull'</code>: error distribution of <code>leaf_family="aft"</code> leaves. <code>cure_fraction</code> and
+  <code>spline_knots</code> belong to cure and spline leaves, which are not currently implemented.</li>
 </ul>
 <p>With <code>standardize=True</code>, <code>l1</code> and <code>l2</code> keep their sum-form meaning (loss plus penalty) on
 unit-variance columns, so they differ from the same values on raw columns, and penalized
 leaves fit different values than with <code>standardize=False</code>.</p>
 <h3 id="leafcontrolwith_params">LeafControl.with_params<a class="headerlink" href="#leafcontrolwith_params" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-44-1"><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a><span class="n">with_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_family</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_cols</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">l1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_digest</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tau</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_features</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_monotone</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mars_degree</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mars_terms</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mars_penalty</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tweedie_p</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tobit_threshold</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-97-1"><a id="__codelineno-97-1" name="__codelineno-97-1" href="#__codelineno-97-1"></a><span class="n">with_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_family</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_cols</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">l1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_digest</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tau</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_features</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_monotone</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mars_degree</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mars_terms</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mars_penalty</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tweedie_p</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tobit_threshold</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">lda_shrinkage</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">rda_lambda</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">rda_gamma</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">bayes_smoothing</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">bayes_var_smoothing</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">leaf_encoding</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
+<h2 id="quantilecurves">QuantileCurves<a class="headerlink" href="#quantilecurves" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-98-1"><a id="__codelineno-98-1" name="__codelineno-98-1" href="#__codelineno-98-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">QuantileCurves</span><span class="p">(</span><span class="n">models</span><span class="p">,</span> <span class="n">enforce_monotone</span><span class="p">)</span>
+</span></code></pre></div>
+<p>One quantile :class:<code>~mltreelib.ModelTree</code> per tau, in ascending tau order.</p>
+<p>Each tau is fitted on its own, so trees can differ between levels and the
+predicted curves can cross. <code>crossings</code> reports that on the raw
+predictions; with <code>enforce_monotone=True</code> <code>predict</code> reorders the values
+of each row so a larger tau never predicts lower (monotone rearrangement).</p>
+<h3 id="quantilecurvescrossings">QuantileCurves.crossings<a class="headerlink" href="#quantilecurvescrossings" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-99-1"><a id="__codelineno-99-1" name="__codelineno-99-1" href="#__codelineno-99-1"></a><span class="n">crossings</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Crossing report of the unordered predictions on <code>X</code>.</p>
+<h3 id="quantilecurvespredict">QuantileCurves.predict<a class="headerlink" href="#quantilecurvespredict" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-100-1"><a id="__codelineno-100-1" name="__codelineno-100-1" href="#__codelineno-100-1"></a><span class="n">predict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">X</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Return one list of predictions per tau, in the order of <code>taus</code>.</p>
 
 
 

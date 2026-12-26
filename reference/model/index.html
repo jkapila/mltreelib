@@ -28,7 +28,7 @@
     
     
       
-        <title>Model guide - mltreelib v0.4.22</title>
+        <title>Model guide - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -2453,6 +2453,61 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#categorical-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Categorical columns
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#leaf-data-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Leaf data checks
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#leaves-that-cannot-train-their-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Leaves that cannot train their model
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#class-probabilities-in-softmax-leaves" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Class probabilities in softmax leaves
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#classifier-leaves" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Classifier leaves
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#fitting-predicting" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2479,6 +2534,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Constraints &amp; Weights
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#standalone-regressors-and-k-nn" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Standalone regressors and k-NN
       </span>
     </span>
   </a>
@@ -2669,6 +2735,61 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#categorical-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Categorical columns
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#leaf-data-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Leaf data checks
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#leaves-that-cannot-train-their-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Leaves that cannot train their model
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#class-probabilities-in-softmax-leaves" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Class probabilities in softmax leaves
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#classifier-leaves" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Classifier leaves
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#fitting-predicting" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2695,6 +2816,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Constraints &amp; Weights
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#standalone-regressors-and-k-nn" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Standalone regressors and k-NN
       </span>
     </span>
   </a>
@@ -2772,25 +2904,33 @@ recommended for binomial and Poisson leaves.</p>
 inside the split scan and the accuracy gain over ridge is marginal. Turning
 regularization fully off (<code>l1=l2=0</code>) on raw scales is a known blowup mode —
 keep the ridge unless you standardize your inputs.</p>
+<div class="admonition warning">
+<p class="admonition-title">Leaf status</p>
+<p>These leaves are experimental: ordinal, LDA, RDA, naive Bayes, MARS, k-NN and tobit (<code>leaf_family="tobit"</code>). Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. For <code>tobit</code>, the fit can also stop short of the best likelihood on some data.</p>
+<p>Survival leaves are not in this list: Kaplan-Meier leaves agree with R's <code>survfit</code> to 1e-15, and AFT leaves (<code>leaf_family="aft"</code>) agree with R's <code>survreg</code>. <code>"cure"</code> and <code>"spline"</code> leaves are not currently implemented.</p>
+</div>
 <h2 id="split-search-per-dtype-raw-data-in">Split search — per dtype, raw data in<a class="headerlink" href="#split-search-per-dtype-raw-data-in" title="Permanent link">&para;</a></h2>
 <p>Categorical columns are <strong>levels as-is</strong> (<code>dtypes</code> declares <code>"categorical"</code>;
 string values and numeric level codes enter directly — identity, never order),
 NAs route as-is. Raw strings are ingested directly: the tree builds an internal
 identity dictionary on the fly without requiring an external encoder. Binary
 level partitions (<code>cat_search</code>) are built along <code>cat_order</code> (<code>"frequency_desc"</code>,
-<code>"target_mean"</code>, or custom); multiway partitions are reserved for a later build.
+<code>"target_mean"</code>, or custom; <code>min_level_rows</code> keeps rare levels out of the left
+side, see <a href="../parameters/#5-categorical-handling-monotonicity-constraints">parameters</a>); multiway partitions are reserved for a later build.
 <code>gain</code> picks the split-quality function: built-ins scan on summary stats or
 deviance; a custom <code>gain_fn(left_y, right_y) -&gt; float</code> receives lazy y-slices
 per candidate. Numeric columns scan candidates on the <code>split_precision</code> grid
 (thresholds are grid values; prediction compares raw values), <code>None</code> restores
 the exact unique-value scan.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Raw strings ingested directly in categorical columns:</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">m</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">cat_order</span><span class="o">=</span><span class="s2">"target_mean"</span><span class="p">)</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">m</span><span class="o">.</span><span class="n">fit</span><span class="p">([[</span><span class="s2">"paris"</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="s2">"tokyo"</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="s2">"paris"</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="s2">"london"</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">]],</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>      <span class="p">[</span><span class="mf">10.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">,</span> <span class="mf">15.0</span><span class="p">,</span> <span class="mf">30.0</span><span class="p">],</span> <span class="n">dtypes</span><span class="o">=</span><span class="p">[</span><span class="s2">"categorical"</span><span class="p">,</span> <span class="s2">"numeric"</span><span class="p">])</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">m</span><span class="o">.</span><span class="n">predict</span><span class="p">([[</span><span class="s2">"paris"</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">],</span> <span class="p">[</span><span class="s2">"london"</span><span class="p">,</span> <span class="mf">3.5</span><span class="p">]])</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Raw strings ingested directly in categorical columns. These four rows are far</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="c1"># below the default minimum of 10 rows per level under target_mean, so turn it off:</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">m</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">cat_order</span><span class="o">=</span><span class="s2">"target_mean"</span><span class="p">,</span> <span class="n">min_level_rows</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">m</span><span class="o">.</span><span class="n">fit</span><span class="p">([[</span><span class="s2">"paris"</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="s2">"tokyo"</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="s2">"paris"</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="s2">"london"</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">]],</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>      <span class="p">[</span><span class="mf">10.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">,</span> <span class="mf">15.0</span><span class="p">,</span> <span class="mf">30.0</span><span class="p">],</span> <span class="n">dtypes</span><span class="o">=</span><span class="p">[</span><span class="s2">"categorical"</span><span class="p">,</span> <span class="s2">"numeric"</span><span class="p">])</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">m</span><span class="o">.</span><span class="n">predict</span><span class="p">([[</span><span class="s2">"paris"</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">],</span> <span class="p">[</span><span class="s2">"london"</span><span class="p">,</span> <span class="mf">3.5</span><span class="p">]])</span>
 </span></code></pre></div>
 <h2 id="significance-gates-honesty">Significance gates &amp; Honesty<a class="headerlink" href="#significance-gates-honesty" title="Permanent link">&para;</a></h2>
+<p>Uplift trees (<code>gain="causal"</code>) use their own test by default, <code>split_test="effect"</code>, and report treated rows, control rows, effect and standard error for every leaf; an interval only with <code>honesty=True</code>. See <a href="../parameters/#uplift-trees-gaincausal">uplift-tree settings</a>. The outcome tests below raise for them.</p>
 <ul>
 <li><strong><code>split_test="chow"</code></strong>: A Chow structural break F-test gates node splitting.
   The candidate split must demonstrate statistically significant parameter
@@ -2808,6 +2948,217 @@ the exact unique-value scan.</p>
 - <code>"poisson"</code>: Log link for nonnegative counts or rates. Coefficients are on the
   log-rate scale; <code>predict</code> returns expected counts.</p>
 <p>Pair with <code>gain="deviance"</code> so split search maximizes deviance reduction under the family.</p>
+<h2 id="categorical-columns">Categorical columns<a class="headerlink" href="#categorical-columns" title="Permanent link">&para;</a></h2>
+<p>Each model either uses a categorical column, warns that it leaves it out, or refuses it. A column is categorical when it holds text or when <code>dtypes</code> declares it. "Not currently implemented" marks a gap that may close after further research.</p>
+<table>
+<thead>
+<tr>
+<th>Model, kind or leaf</th>
+<th>Categorical columns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tree splits (<code>ModelTree</code>, <code>ModelStump</code>, <code>ModelForest</code>, all gains)</td>
+<td>Used: levels are grouped</td>
+</tr>
+<tr>
+<td>Linear leaves, every <code>leaf_family</code></td>
+<td>Used: encoded per leaf (<code>leaf_encoding</code>, default treatment contrasts). AFT <code>response</code>, <code>risk</code> and <code>survival</code> follow the category inside the leaf. Survival leaves read no columns there, so categories act through the splits</td>
+</tr>
+<tr>
+<td>k-NN leaf</td>
+<td>Used: one indicator per level. All neighbours tied at the k-th distance are kept</td>
+</tr>
+<tr>
+<td>Constant leaves (mean, median, quantile, expectile, Huber, prob, odds, log-odds)</td>
+<td>Used through the splits</td>
+</tr>
+<tr>
+<td><code>naive_bayes</code> leaf</td>
+<td>Used: smoothed counts per level</td>
+</tr>
+<tr>
+<td><code>mars</code>, <code>ordinal_logit</code>, <code>ordinal_probit</code>, <code>lda</code>, <code>rda</code> leaves</td>
+<td>Ignored inside the leaf with one warning at <code>fit</code>: not currently implemented. The tree can still split on them</td>
+</tr>
+<tr>
+<td><code>AnomalyModel(kind="det")</code>, <code>DensityEstimationTree</code></td>
+<td>Used: levels are groups</td>
+</tr>
+<tr>
+<td><code>AnomalyModel(kind="context")</code>, <code>ContextAnomalyTree</code></td>
+<td>Integer symbol ids are used; text is not currently implemented</td>
+</tr>
+<tr>
+<td><code>AnomalyModel</code> kinds <code>eif</code>, <code>hst</code>, <code>rct</code>, <code>active</code>, <code>pca</code>, <code>nmf</code></td>
+<td>Not currently implemented (<code>fit</code> raises)</td>
+</tr>
+<tr>
+<td><code>ExtendedIsolationTree</code>, <code>HalfSpaceTree</code>, <code>RandomCutTree</code>, <code>ActiveAnomalyTree</code></td>
+<td>Not currently implemented</td>
+</tr>
+<tr>
+<td><code>ClusterModel(kind="pct")</code>, <code>PredictiveClusteringTree</code></td>
+<td>Used as split groups. Without <code>y</code>, clustering is on the numeric columns and at least one is needed</td>
+</tr>
+<tr>
+<td><code>ClusterModel</code> kinds <code>cltree</code>, <code>hdbscan</code>, <code>urf</code>, and <code>CLTree</code>, <code>HDBSCAN</code>, <code>UnsupervisedRandomForest</code></td>
+<td>Not currently implemented</td>
+</tr>
+<tr>
+<td><code>ComponentModel</code>, every kind</td>
+<td>Not currently implemented</td>
+</tr>
+<tr>
+<td><code>RuleModel</code> on a feature matrix</td>
+<td>Not currently implemented. <code>kind="oner"</code> takes integer codes named in <code>categorical</code>. A fitted tree passed in keeps the tree's handling</td>
+</tr>
+<tr>
+<td><code>MarsRegressor</code>, <code>GamRegressor</code></td>
+<td>Not currently implemented</td>
+</tr>
+<tr>
+<td><code>TrieKNN</code></td>
+<td>Used: each level combination is its own group</td>
+</tr>
+<tr>
+<td><code>GritBot</code></td>
+<td>Used: levels are groups</td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="../../concepts/piecewise-linear-and-cubist/#categorical-columns-in-linear-leaves">Categorical columns in linear leaves</a>.</p>
+<h2 id="leaf-data-checks">Leaf data checks<a class="headerlink" href="#leaf-data-checks" title="Permanent link">&para;</a></h2>
+<p>At <code>fit</code>, <code>ModelTree</code>, <code>ModelStump</code> and <code>ModelForest</code> record what each leaf normally sees in every column. The check reads your data. It does not repair, drop, fill or recode it, and with the default settings it changes no prediction.</p>
+<p><strong>A value is reported</strong> when <code>|value - leaf median| / scale &gt; data_check_k</code> (default 10). The scale is the largest of the leaf's interquartile range, half its 10% to 90% range, and a tenth of the column's interquartile range. A leaf whose interquartile range is 0 uses the range of the nearest node above it, then the column's standard deviation. Only columns that the leaf's model or path reads are checked. Missing values are never reported. Sample weights do not weight these quantiles; rows with weight 0 are left out. A forest reports a cell when at least half of the members that use the column report it.</p>
+<p><strong>Levels</strong> that a leaf never saw are reported too. Prediction for them does not change.</p>
+<p><strong>At <code>fit</code></strong> the warning also names columns to look at: one value repeated among the far values (at least 20 rows and 0.1% of the column), or at least 5% of a column far out. This column check uses the whole column, with the interquartile range as scale.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data_check="warn"</code></td>
+<td>One <code>LeafDataWarning</code> per call. At prediction it merges with the <a href="../../guides/regression/#check-predictions-far-from-the-leafs-data">extrapolation warning</a> into one <code>LeafExtrapolationWarning</code>, a subclass of <code>LeafDataWarning</code>.</td>
+</tr>
+<tr>
+<td><code>data_check="error"</code></td>
+<td>Prediction raises <code>ValueError</code> for far values. Unseen levels are not refused, and <code>fit</code> only warns.</td>
+</tr>
+<tr>
+<td><code>data_check="off"</code></td>
+<td>No data check. The extrapolation warning stays.</td>
+</tr>
+<tr>
+<td><code>input_limit=L</code></td>
+<td>The leaf model reads the value held at <code>L</code> scales from the median. Rows still follow the split their own value selects. <code>extract_rules</code> is refused.</td>
+</tr>
+</tbody>
+</table>
+<p><code>predict(x, data_check=...)</code> overrides the setting for one call. <code>data_checks(x)</code> returns <code>{"rows": [...], "columns": [...]}</code> with one record per cell, and <code>all_columns=True</code> also checks columns the leaf does not read.</p>
+<p><strong>Limits.</strong> A wrong value that is common looks normal: 10% of planted zeros in an area column of a housing table are within 10 scales and are not reported. Long-tailed columns report many honest rows. With a 30% holdout on the Taiwanese bankruptcy data, 29% of rows are reported, so <code>"error"</code> refuses 29% of them. Snapshots saved by older versions load and predict as before; they skip the check and say so once.</p>
+<h2 id="leaves-that-cannot-train-their-model">Leaves that cannot train their model<a class="headerlink" href="#leaves-that-cannot-train-their-model" title="Permanent link">&para;</a></h2>
+<p>A linear, MARS, k-NN or classifier leaf can be too thin to fit: every training row has the same target value, there are too few rows for the number of terms (a categorical column counts one term per level, less the baseline), no column is usable, or the solver fails. Such a leaf predicts the weighted mean of its training target (classifier leaves: class frequencies; quantile and Huber leaves: their own location estimate).</p>
+<p><code>fit</code> and <code>retrain</code> then give one <code>LeafFallbackWarning</code> that counts the leaves by reason. A forest gives one for all its members. <code>summary()</code> states the reason in the leaf's section, <code>leaves()</code> returns it as <code>constant_reason</code>, and it is saved with the model. To silence the warning: <code>warnings.filterwarnings("ignore", category=mltreelib.LeafFallbackWarning)</code>.</p>
+<h2 id="class-probabilities-in-softmax-leaves">Class probabilities in softmax leaves<a class="headerlink" href="#class-probabilities-in-softmax-leaves" title="Permanent link">&para;</a></h2>
+<p>A tree for three or more classes reports each leaf's probabilities pulled toward the class shares of all training rows:</p>
+<p><code>p = (n*p + m*share) / (n + m)</code></p>
+<p><code>n</code> is the training weight in the leaf and <code>m</code> is <code>class_smooth</code>. The default is <code>m = 1</code>, so a class that the leaf never saw gets a small probability, not exactly 0. <code>class_smooth=0</code> turns it off. The tree does not change: splits, pruning and leaf ids are the same. Only the reported probabilities, and the predicted class that follows from them, change. It applies to <code>"mean"</code>, <code>"linear"</code> and <code>"knn"</code> leaves with the softmax family, not to classifier leaves. <code>"mars"</code> leaves with the softmax family, which includes every <code>"mars"</code> tree for three or more classes, are not currently implemented: <code>fit</code> raises. Models saved before still load and predict. A two-class softmax tree takes an explicit value. A model saved before this setting predicts as it did.</p>
+<p><code>leaves()</code> and <code>leaf_stats()</code> give <code>majority_class</code>, <code>entropy</code> (natural logarithm) and <code>gini</code> from the leaf's own class shares, without smoothing. <code>break_down</code> is not currently implemented for softmax trees.</p>
+<p>Here the first leaf holds 15, 5 and 0 rows of three classes, and the training shares are 0.5, 0.3 and 0.2.</p>
+<!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">x</span> <span class="o">=</span> <span class="p">[[</span><span class="mf">0.0</span><span class="p">]]</span> <span class="o">*</span> <span class="mi">20</span> <span class="o">+</span> <span class="p">[[</span><span class="mf">1.0</span><span class="p">]]</span> <span class="o">*</span> <span class="mi">20</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">y</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">15</span> <span class="o">+</span> <span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="mi">5</span> <span class="o">+</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">5</span> <span class="o">+</span> <span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="mi">7</span> <span class="o">+</span> <span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">*</span> <span class="mi">8</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="k">for</span> <span class="n">class_smooth</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">task</span><span class="o">=</span><span class="s2">"classification"</span><span class="p">,</span> <span class="n">leaf</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">,</span> <span class="n">prune</span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>                     <span class="n">class_smooth</span><span class="o">=</span><span class="n">class_smooth</span><span class="p">)</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="nb">print</span><span class="p">([</span><span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">]])[</span><span class="mi">0</span><span class="p">]])</span>
+</span></code></pre></div>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>[0.75, 0.25, 0.0]
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>[0.7381, 0.2524, 0.0095]
+</span></code></pre></div>
+<h2 id="classifier-leaves">Classifier leaves<a class="headerlink" href="#classifier-leaves" title="Permanent link">&para;</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Leaf status</p>
+<p>Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.</p>
+</div>
+<p>For class labels, <code>leaf</code> also takes a classical classifier. It is fitted on the rows of each leaf, returns class probabilities through <code>predict_proba</code>, and works the same in <code>ModelStump</code>. Passing one of these names turns on <code>task="classification"</code>.</p>
+<table>
+<thead>
+<tr>
+<th><code>leaf</code></th>
+<th>Model</th>
+<th>Columns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"ordinal_logit"</code>, <code>"ordinal_probit"</code></td>
+<td>Cumulative link: one latent score <code>x'b</code> and increasing thresholds. It assumes proportional odds (one slope for every threshold) and does not test it.</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td><code>"lda"</code></td>
+<td>Gaussian classes with one pooled covariance, shrunk by <code>lda_shrinkage</code></td>
+<td>numeric</td>
+</tr>
+<tr>
+<td><code>"rda"</code></td>
+<td>Friedman's regularized discriminant analysis between QDA and LDA (<code>rda_lambda</code>, <code>rda_gamma</code>)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td><code>"naive_bayes"</code></td>
+<td>Independent columns given the class: Gaussian for numeric, smoothed counts for categorical, both for mixed data</td>
+<td>numeric and categorical</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Categorical columns.</strong> The ordinal, LDA and RDA leaves do not currently use them: <code>fit</code> warns, and <code>summary()</code> and <code>report()</code> name what was left out. The tree can still split on them.</li>
+<li><strong>Missing values.</strong> Naive Bayes skips a missing value's term. The other leaves fit on complete rows and give a row with a missing value the leaf's class frequencies. <code>leaf_na_policy="impute_local"</code> fills the leaf mean instead.</li>
+<li><strong>Class order</strong> for ordinal leaves is the numeric order of the labels. String labels are refused.</li>
+<li><strong>Fallbacks.</strong> If the model cannot be fitted on the whole training set, <code>fit</code> raises <code>ValueError</code>. A deeper leaf that cannot fit it predicts its class frequencies (ordinal needs 2 rows of every class). For LDA, a singular pooled covariance falls back to diagonal LDA. RDA does not switch models: a singular class covariance is a failure, so raise <code>rda_gamma</code> or <code>rda_lambda</code>. <code>summary()</code> shows the reason, and <code>report()</code> lists it under warnings.</li>
+<li><code>l1</code>, groups, monotone constraints and <code>shrinkage</code> are not supported.</li>
+</ul>
+<!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelStump</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">x</span> <span class="o">=</span> <span class="p">[[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">],</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>     <span class="p">[</span><span class="mf">6.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">7.0</span><span class="p">,</span> <span class="mf">7.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">8.0</span><span class="p">,</span> <span class="mf">6.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">7.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">]]</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">y</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">model</span> <span class="o">=</span> <span class="n">ModelStump</span><span class="p">(</span><span class="n">leaf</span><span class="o">=</span><span class="s2">"lda"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">])</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="nb">print</span><span class="p">([</span><span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">model</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">([[</span><span class="mf">4.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">5.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">]])])</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">leaf_summary</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+</span></code></pre></div>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>[0.0003, 0.9975]
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>======================================================================
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Leaf Node 0 (Leaf ID 0) [n=8]
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>----------------------------------------------------------------------
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>lda leaf model (n=8, classes=2)
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>Class                 Frequency        Prior
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>0                        0.5000       0.5000
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>1                        0.5000       0.5000
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>Covariance shrinkage: 1.000000
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>Class means:
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>column                              0            1
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>a                              2.0000       7.0000
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>b                              2.0000       5.5000
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>======================================================================
+</span></code></pre></div>
 <h2 id="fitting-predicting">Fitting &amp; predicting<a class="headerlink" href="#fitting-predicting" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2913,6 +3264,27 @@ the exact unique-value scan.</p>
 <p>Both are validated against reference implementations in
 <code>benchmarks/suites/constraints_check.py</code> (R <code>gbm</code>'s <code>var.monotone</code>, LightGBM's
 <code>interaction_constraints</code>).</p>
+<h2 id="standalone-regressors-and-k-nn">Standalone regressors and k-NN<a class="headerlink" href="#standalone-regressors-and-k-nn" title="Permanent link">&para;</a></h2>
+<p>These three are models of their own, not tree leaves. <code>MarsRegressor</code> and <code>GamRegressor</code> refuse category columns: not currently implemented. <code>TrieKNN</code> groups rows by them.</p>
+<!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">GamRegressor</span><span class="p">,</span> <span class="n">MarsRegressor</span><span class="p">,</span> <span class="n">TrieKNN</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">xs</span> <span class="o">=</span> <span class="p">[[</span><span class="n">i</span> <span class="o">/</span> <span class="mi">10</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">60</span><span class="p">)]</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">ys</span> <span class="o">=</span> <span class="p">[</span><span class="nb">abs</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mf">3.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">xs</span><span class="p">]</span>  <span class="c1"># a V shape with its corner at 3</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="k">for</span> <span class="n">regressor</span> <span class="ow">in</span> <span class="p">(</span><span class="n">MarsRegressor</span><span class="p">(),</span> <span class="n">GamRegressor</span><span class="p">()):</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="n">regressor</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">ys</span><span class="p">)</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">regressor</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">regressor</span><span class="o">.</span><span class="n">predict</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">5.0</span><span class="p">]])])</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">knn</span> <span class="o">=</span> <span class="n">TrieKNN</span><span class="p">(</span><span class="n">task</span><span class="o">=</span><span class="s2">"regression"</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="n">knn</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">ys</span><span class="p">)</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"TrieKNN"</span><span class="p">,</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">knn</span><span class="o">.</span><span class="n">predict</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">5.0</span><span class="p">]])])</span>
+</span></code></pre></div>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>MarsRegressor [2.0, 2.0]
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>GamRegressor [2.04, 2.04]
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>TrieKNN [2.0, 2.0]
+</span></code></pre></div>
 <h2 id="inspection-via-text-output">Inspection via text output<a class="headerlink" href="#inspection-via-text-output" title="Permanent link">&para;</a></h2>
 <p><code>print(model)</code> reproduces rpart's print byte-for-byte: binary-heap node
 numbering, <code>2·depth</code> indent, <code>x&lt; t</code> / <code>x&gt;=t</code> labels, <code>format(signif(x,7))</code>

@@ -28,7 +28,7 @@
     
     
       
-        <title>4. Native missing-data routing - mltreelib v0.4.22</title>
+        <title>4. Native missing-data routing - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -2763,6 +2763,7 @@ For a candidate threshold <span class="arithmatex">\(\theta\)</span>, the partit
 <li>If <span class="arithmatex">\(\text{dir} = \text{left}\)</span>: <span class="arithmatex">\(L = \{i \in \mathcal{I}_{\text{obs}} \mid x_{ij} \le \theta\} \cup \mathcal{I}_{\text{miss}}\)</span> and <span class="arithmatex">\(R = \{i \in \mathcal{I}_{\text{obs}} \mid x_{ij} &gt; \theta\}\)</span>.</li>
 <li>If <span class="arithmatex">\(\text{dir} = \text{right}\)</span>: <span class="arithmatex">\(L = \{i \in \mathcal{I}_{\text{obs}} \mid x_{ij} \le \theta\}\)</span> and <span class="arithmatex">\(R = \{i \in \mathcal{I}_{\text{obs}} \mid x_{ij} &gt; \theta\} \cup \mathcal{I}_{\text{miss}}\)</span>.</li>
 </ul>
+<p>The parent <span class="arithmatex">\(P\)</span> is every row of the node, the missing ones included, so columns with and without gaps are scored from the same starting point.</p>
 <p>The split engine stores the tuple <span class="arithmatex">\((\theta^*, \text{dir}^*)\)</span> achieving maximum deviance reduction. Missingness acts as an informative categorical state evaluated in <span class="arithmatex">\(O(N \log N)\)</span> sorting time.</p>
 <h3 id="b-surrogate-split-agreement-metric">B. Surrogate Split Agreement Metric<a class="headerlink" href="#b-surrogate-split-agreement-metric" title="Permanent link">&para;</a></h3>
 <p>When <code>maxsurrogate = K</code> is enabled, <code>mltreelib</code> computes up to <span class="arithmatex">\(K\)</span> backup split rules for each internal node. Let primary split rule <span class="arithmatex">\(s^*\)</span> partition observed samples into <span class="arithmatex">\(L\)</span> and <span class="arithmatex">\(R\)</span>. For any surrogate candidate <span class="arithmatex">\(s_k\)</span> on feature <span class="arithmatex">\(k \neq j\)</span>:</p>
@@ -2876,12 +2877,8 @@ For a candidate threshold <span class="arithmatex">\(\theta\)</span>, the partit
 <td>Fits on the leaf rows observed in every basis column. A row with a gap at predict time gets the leaf mean. (Before this change, MARS filled gaps with 0.)</td>
 </tr>
 <tr>
-<td>AFT and cure (uncured AFT)</td>
-<td>The fit adds indicator columns whatever <code>leaf_na_policy</code> says. At predict time a missing column contributes 0 to the linear predictor, which is the same as filling the value with 0, and the fitted indicator term is ignored. This is a known gap and is not changed here; prefer complete columns for these leaves.</td>
-</tr>
-<tr>
-<td>Spline survival</td>
-<td>Covariate coefficients are not fitted (they stay 0), so missing values have no effect.</td>
+<td>AFT</td>
+<td>Rows with a gap in a leaf column are left out of that leaf's parametric fit; its Kaplan-Meier curve uses all rows. A row with a gap at predict time gets the Kaplan-Meier answer. Nothing is filled in.</td>
 </tr>
 </tbody>
 </table>

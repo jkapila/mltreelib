@@ -28,7 +28,7 @@
     
     
       
-        <title>Clustering trees - mltreelib v0.4.22</title>
+        <title>Clustering trees - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -3552,9 +3552,13 @@
 <p>Unified Tree-Based Clustering Model.</p>
 <p>Wraps divisive and density-based tree clustering engines under a consistent API:
 - <code>"pct"</code> or <code>"predictive"</code>: Predictive Clustering Trees (unsupervised or multi-target supervised, rules).
+  Categorical columns: used as split groups; without <code>y</code> at least one numeric column is needed.
 - <code>"cltree"</code> or <code>"density"</code>: CLTree (density-based spatial clustering tree with bounding boxes).
+  Categorical columns: not currently implemented.
 - <code>"hdbscan"</code> or <code>"hierarchical"</code>: HDBSCAN mutual reachability MST hierarchy.
+  Categorical columns: not currently implemented.
 - <code>"urf"</code> or <code>"proximity"</code>: Unsupervised Random Forest proximity-based clustering.
+  Categorical columns: not currently implemented.
 - <code>"pca"</code>: PCA component subspace clustering.</p>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
 <p>kind : str, default="pct"
@@ -3622,7 +3626,7 @@ coordinates and treats rows with too few comparable neighbors as noise.</p>
 </span></code></pre></div>
 <p>Restore a fitted model from a JSON snapshot string.</p>
 <h3 id="clustermodelload">ClusterModel.load<a class="headerlink" href="#clustermodelload" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">load</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">_local</span><span class="o">.</span><span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="o">~</span><span class="n">_SnapshotT</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">load</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="o">~</span><span class="n">_SnapshotT</span>
 </span></code></pre></div>
 <p>Restore a fitted model from a JSON file.</p>
 <h3 id="clustermodelpredict">ClusterModel.predict<a class="headerlink" href="#clustermodelpredict" title="Permanent link">&para;</a></h3>
@@ -3634,7 +3638,7 @@ coordinates and treats rows with too few comparable neighbors as noise.</p>
 </span></code></pre></div>
 <p>Extract interpretable cluster rule descriptions (PCT / CLTree).</p>
 <h3 id="clustermodelsave">ClusterModel.save<a class="headerlink" href="#clustermodelsave" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">_local</span><span class="o">.</span><span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
 <p>Write the JSON snapshot, replacing the file after a complete write.</p>
 <h3 id="clustermodelsnapshot">ClusterModel.snapshot<a class="headerlink" href="#clustermodelsnapshot" title="Permanent link">&para;</a></h3>
@@ -3672,6 +3676,7 @@ coordinates and treats rows with too few comparable neighbors as noise.</p>
 <h2 id="trieknn">TrieKNN<a class="headerlink" href="#trieknn" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">TrieKNN</span><span class="p">(</span><span class="n">task</span><span class="o">=</span><span class="s1">'classification'</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="s1">'distance'</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s1">'euclidean'</span><span class="p">,</span> <span class="n">leaf_min_size</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
+<p>Categorical columns: used: each level combination is its own group.</p>
 <h3 id="trieknnfit">TrieKNN.fit<a class="headerlink" href="#trieknnfit" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dtypes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
@@ -3684,6 +3689,7 @@ coordinates and treats rows with too few comparable neighbors as noise.</p>
 <h2 id="predictiveclusteringtree">PredictiveClusteringTree<a class="headerlink" href="#predictiveclusteringtree" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">PredictiveClusteringTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">min_samples_split</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">min_samples_leaf</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">min_variance_reduction</span><span class="o">=</span><span class="mf">0.0001</span><span class="p">,</span> <span class="n">target_weights</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
+<p>Categorical columns: used as split groups.</p>
 <h3 id="predictiveclusteringtreecluster_rules">PredictiveClusteringTree.cluster_rules<a class="headerlink" href="#predictiveclusteringtreecluster_rules" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="n">cluster_rules</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
@@ -3699,6 +3705,7 @@ coordinates and treats rows with too few comparable neighbors as noise.</p>
 <h2 id="cltree">CLTree<a class="headerlink" href="#cltree" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">CLTree</span><span class="p">(</span><span class="n">max_depth</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">min_samples_leaf</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">min_density</span><span class="o">=</span><span class="mf">0.6</span><span class="p">)</span>
 </span></code></pre></div>
+<p>Categorical columns: not currently implemented (fit raises).</p>
 <h3 id="cltreecluster_bounding_boxes">CLTree.cluster_bounding_boxes<a class="headerlink" href="#cltreecluster_bounding_boxes" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="n">cluster_bounding_boxes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
@@ -3711,6 +3718,7 @@ coordinates and treats rows with too few comparable neighbors as noise.</p>
 <h2 id="hdbscan">HDBSCAN<a class="headerlink" href="#hdbscan" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">HDBSCAN</span><span class="p">(</span><span class="n">min_cluster_size</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">min_samples</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">cluster_selection_epsilon</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">max_cluster_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s1">'euclidean'</span><span class="p">,</span> <span class="n">cluster_selection_method</span><span class="o">=</span><span class="s1">'eom'</span><span class="p">,</span> <span class="n">allow_single_cluster</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </span></code></pre></div>
+<p>Categorical columns: not currently implemented (fit raises).</p>
 <h3 id="hdbscancondensed_tree">HDBSCAN.condensed_tree<a class="headerlink" href="#hdbscancondensed_tree" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="n">condensed_tree</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">)</span>
 </span></code></pre></div>
@@ -3723,6 +3731,7 @@ coordinates and treats rows with too few comparable neighbors as noise.</p>
 <h2 id="unsupervisedrandomforest">UnsupervisedRandomForest<a class="headerlink" href="#unsupervisedrandomforest" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-36-1"><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">UnsupervisedRandomForest</span><span class="p">(</span><span class="n">n_trees</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">min_samples_leaf</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_features</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">linkage</span><span class="o">=</span><span class="s1">'average'</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
 </span></code></pre></div>
+<p>Categorical columns: not currently implemented (fit raises).</p>
 <h3 id="unsupervisedrandomforestapply">UnsupervisedRandomForest.apply<a class="headerlink" href="#unsupervisedrandomforestapply" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-37-1"><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="n">apply</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
 </span></code></pre></div>

@@ -28,7 +28,7 @@
     
     
       
-        <title>Solvers, Optimizers & Real-Data Tuning - mltreelib v0.4.22</title>
+        <title>Solvers, Optimizers & Real-Data Tuning - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -3192,12 +3192,14 @@
 <li><strong>Tree Search</strong>: Fast scalar heuristics (Variance reduction, Chow test, Log-rank) discover spatial partition boundaries.</li>
 <li><strong>Leaf Optimization</strong>: Once terminal regions are established, the compatible optimizer selected with <code>LeafControl(solver=...)</code> fits each local model.</li>
 </ol>
-<p>Non-empty <code>groups</code> or positive <code>group_l2</code> require <code>leaf_solver="ccd"</code>. Other solvers raise a validation error.
+<p>A positive <code>group_l2</code> requires coefficient <code>groups</code>. Explicit non-CCD solvers reject group controls.
 Group members use 1-based predictor indices in the selected leaf design. Index 0 is the intercept and raises.
 Out-of-range indices also raise before fitting or changing an existing model during retraining.</p>
 <p>The default <code>solver="auto"</code> uses IRLS. It selects L-BFGS for smooth problems with
 at least 20 predictors and 200 rows, with no L1 or group penalty. It selects CCD
-for group penalties. It never selects a stochastic solver. If a family or
+for group penalties on Gaussian linear leaves. Group controls with a non-Gaussian
+linear leaf raise an error with <code>solver="auto"</code> or <code>solver="ccd"</code>. Use a Gaussian
+linear leaf for groups. It never selects a stochastic solver. If a family or
 constraint does not support L-BFGS, auto selects IRLS instead.</p>
 <p>Softmax linear leaves fit a true multinomial logit model with class 0 as the reference class (<code>eta_0 = 0</code>).
 Both <code>solver="irls"</code> (damped Newton) and <code>solver="lbfgs"</code> are supported with <code>l2 &gt;= 0</code> ridge penalties.
@@ -3350,7 +3352,7 @@ The statsmodels/glmnet mapping is <code>alpha = (l1 + l2) / n</code> (where <cod
 The coefficient fit uses penalized IRLS. The shape stays unpenalized.
 Set <code>nb_alpha</code> to fix the shape, or leave it unset to alternate coefficient and shape updates.
 Other negative-binomial solvers raise. Both standardization settings use the same sum-form penalty contract.
-Negative-binomial and softmax group penalties raise. Use Gaussian with <code>solver="ccd"</code> for group penalties.
+Group controls with non-Gaussian linear leaves raise. Use a Gaussian linear leaf with <code>solver="auto"</code> or <code>solver="ccd"</code> for group penalties.
 Stochastic linear solvers start from a penalized IRLS fit, then minimize the same complete objective.
 This prevents an unchanged intercept-only starting point from masquerading as a high-dimensional penalized fit.
 The <code>standardize</code> setting applies before both stages. Failed initialization raises a clear error.</p>

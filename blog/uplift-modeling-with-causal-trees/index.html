@@ -28,7 +28,7 @@
     
     
       
-        <title>Uplift Modeling: Which Customers Does the Email Actually Help? - mltreelib v0.4.22</title>
+        <title>Uplift Modeling: Which Customers Does the Email Actually Help? - mltreelib v0.5.0</title>
       
     
     
@@ -90,7 +90,7 @@
     "programmingLanguage": ["Rust", "Python", "R"],
     "license": "https://opensource.org/licenses/MIT"
     ,"datePublished": "2026-11-16"
-    ,"dateModified": "2026-12-03"
+    ,"dateModified": "2026-12-25"
   }
   </script>
 
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -2673,8 +2673,8 @@
   
     <div class="md-source-file" style="margin-bottom: 0.75rem; font-size: 0.8em; opacity: 0.8;">
       <span>Published: 2026-11-16</span>
-      <span> · Updated: 2026-12-03</span>
-      <span> · mltreelib v0.4.22</span>
+      <span> · Updated: 2026-12-25</span>
+      <span> · mltreelib v0.5.0</span>
     </div>
   
   
@@ -2687,7 +2687,11 @@
 <h1 id="uplift-modeling-which-customers-does-the-email-actually-help">Uplift Modeling: Which Customers Does the Email Actually Help?<a class="headerlink" href="#uplift-modeling-which-customers-does-the-email-actually-help" title="Permanent link">&para;</a></h1>
 <p>An email recipient visits the store. Marketing records a response. The awkward question is whether the customer would have visited without the message.</p>
 <p>That difference matters even when sending email is cheap. Attention, discounts, unsubscribe risk, and the team's capacity all have a cost. A response model can rank enthusiastic customers beautifully while telling us little about the value of contacting them.</p>
-<p>This uplift modeling case study compares causal trees (interpretable machine learning for heterogeneous treatment effects) and a two-model baseline on the Hillstrom randomized email trial. The honest tree ranks well in the recorded twenty-split comparison, but the business conclusion depends on the budget. Its average Qini score exceeds the alternatives, while the two-model baseline records higher uplift in the top fifth. Honesty does not deliver a clear win over the adaptive tree. Those limits are the useful part of the result.</p>
+<p>This uplift modeling case study compares causal trees (interpretable machine learning for heterogeneous treatment effects) and a two-model baseline on the Hillstrom randomized email trial. The causal trees rank well in the recorded twenty-split comparison, but the business conclusion depends on the budget. Their average Qini score exceeds the baseline's, while the two-model baseline records higher uplift in the top tenth. Honesty does not deliver a clear win over the adaptive tree. Those limits are the useful part of the result.</p>
+<div class="admonition note">
+<p class="admonition-title">Numbers updated: uplift trees now test each split</p>
+<p><code>gain="causal"</code> now keeps a split only when the children's effects differ by more than chance allows, uses no cost-complexity pruning and requires 20 treated and 20 control rows per child. The old default reported segments where there were none; see <a href="../../guides/uplift/#6-how-far-to-trust-a-leaf">the guide</a>. Trees here are smaller and the figures below were regenerated. One earlier claim no longer holds: the two-model baseline is no longer ahead in the top fifth. That is not an effect of the new test: the earlier table was older than the library, and with the old tree settings the baseline is already slightly behind the honest tree there (7.25% against 7.33%).</p>
+</div>
 <h2 id="what-quantity-does-a-campaign-need">What quantity does a campaign need?<a class="headerlink" href="#what-quantity-does-a-campaign-need" title="Permanent link">&para;</a></h2>
 <p>For customer features <span class="arithmatex">\(x\)</span>, the conditional average treatment effect is</p>
 <div class="arithmatex">\[
@@ -2766,8 +2770,10 @@
 <h2 id="what-does-the-hillstrom-experiment-measure">What does the Hillstrom experiment measure?<a class="headerlink" href="#what-does-the-hillstrom-experiment-measure" title="Permanent link">&para;</a></h2>
 <p>The analysis keeps the Women's E-Mail and No E-Mail arms of the original 64,000-customer Hillstrom trial. That leaves 42,693 records: 21,387 treated customers and 21,306 controls. The outcome is a site visit within two weeks. The overall recorded visit-rate difference is +4.52 percentage points, approximately 15.1% versus 10.6%.</p>
 <p>Seven predictors describe customer history: recency, historical spend, prior mens and womens purchases, newcomer status, zip-code category, and shopping channel. These variables precede the campaign. The comparison excludes the Men's E-Mail arm, so its conclusions concern this specific message versus no message.</p>
-<p>The following block loads the trial, defines the treatment and outcome roles, and fits a depth-two honest tree. <code>min_rows=250</code> limits small leaves, while <code>prune="none"</code> keeps the requested tree structure available for inspection. These fixed choices illustrate a small segmentation, not a claim of optimal tuning.</p>
-<!-- run -->
+<p>The following block loads the trial, defines the treatment and outcome roles, and fits an honest tree of depth at most two. <code>min_rows=250</code> limits small leaves, and a split must also pass the default effect test. These fixed choices illustrate a small segmentation, not a claim of optimal tuning.</p>
+<details class="example">
+<summary>Code: load the trial and fit the honest tree</summary>
+<p><!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">MetricsReport</span><span class="p">,</span> <span class="n">ModelTree</span><span class="p">,</span> <span class="n">dataset_path</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
@@ -2799,21 +2805,27 @@
 </span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
 </span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="p">)</span>
 </span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>
-</span></code></pre></div>
+</span></code></pre></div></p>
+</details>
 <p>The validation partition is deliberately unused in this fitting block. It becomes useful when choosing a targeting threshold or budget. Selecting that rule on test outcomes would make the later evaluation optimistic.</p>
 <p>The supporting <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/causal_uplift.py">causal uplift script</a> supplies the existing figures and repeated-split table. Its explicit integer split sizes differ slightly from this page's fraction-based split. The page's displayed single-seed output uses 8,539 test customers; the benchmark script allocates 8,540. Do not join their rows as though they were one identical run.</p>
 <h2 id="which-segments-should-you-inspect-before-contacting-anyone">Which segments should you inspect before contacting anyone?<a class="headerlink" href="#which-segments-should-you-inspect-before-contacting-anyone" title="Permanent link">&para;</a></h2>
 <p>Print the root split to see which baseline feature separates the fitted effect groups:</p>
-<!-- run -->
+<details class="example">
+<summary>Code: print the root split</summary>
+<p><!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Root split: </span><span class="si">{</span><span class="n">tree</span><span class="o">.</span><span class="n">root_split</span><span class="p">()[</span><span class="s1">'col'</span><span class="p">]</span><span class="si">}</span><span class="s2"> &lt;= </span><span class="si">{</span><span class="n">tree</span><span class="o">.</span><span class="n">root_split</span><span class="p">()[</span><span class="s1">'threshold'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">; leaves: </span><span class="si">{</span><span class="n">tree</span><span class="o">.</span><span class="n">n_leaves</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span></code></pre></div>
+</span></code></pre></div></p>
+</details>
 <!-- output -->
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Root split: womens &lt;= 0.00; leaves: 4
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Root split: womens &lt;= 0.00; leaves: 2
 </span></code></pre></div>
 <p>Here the first boundary uses prior womens purchases. That is plausible for a Women's E-Mail campaign, but plausibility is not independent confirmation. The held-out estimates determine whether the selected groups generalize.</p>
 <p><img alt="Existing fitted honest causal tree" src="../../assets/causal_uplift_tree.svg" /></p>
 <p>Next, score the held-out records and inspect both the ranking metrics and the repeated leaf predictions:</p>
-<!-- run -->
+<details class="example">
+<summary>Code: score the held-out records</summary>
+<p><!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">preds</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">test</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"uplift"</span><span class="p">)</span>
@@ -2821,17 +2833,16 @@
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Honest Tree Qini: </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'qini_coef'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> | AUUC: </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'auuc'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> | Top quintile uplift: </span><span class="si">{</span><span class="n">rep</span><span class="p">[</span><span class="s1">'top_quintile_uplift'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="k">for</span> <span class="n">value</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">Counter</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">preds</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Predicted uplift </span><span class="si">{</span><span class="n">value</span><span class="si">:</span><span class="s2">+.2%</span><span class="si">}</span><span class="s2"> for </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> test customers"</span><span class="p">)</span>
-</span></code></pre></div>
+</span></code></pre></div></p>
+</details>
 <!-- output -->
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Honest Tree Qini: 44.48 | AUUC: 283.12 | Top quintile uplift: 8.58%
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Predicted uplift -0.54% for 198 test customers
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Predicted uplift +1.48% for 3745 test customers
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>Predicted uplift +6.40% for 1156 test customers
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>Predicted uplift +7.69% for 3440 test customers
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Honest Tree Qini: 37.35 | AUUC: 269.78 | Top quintile uplift: 7.63%
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Predicted uplift +1.38% for 3943 test customers
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Predicted uplift +7.31% for 4596 test customers
 </span></code></pre></div>
-<p>The four repeated predictions come from four leaves, not thousands of distinct effect estimates. The model assigns +7.69 percentage points to 3,440 customers, +6.40 to 1,156, +1.48 to 3,745, and −0.54 to 198. These are fitted predictions. They do not mean those exact increments were independently observed in each test subgroup.</p>
-<p>The printed top-quintile uplift, 8.58%, is an empirical treated-minus-control comparison among the highest-ranked test records. It is a different quantity from the +7.69% prediction. Sampling variation and subgroup composition can make the observed rate exceed the predicted rate without creating a contradiction.</p>
-<p>Ties also matter. A four-leaf tree can assign the same score to more customers than the contact budget permits. The order within that group contains no additional learned ranking information. A production policy needs a reproducible tie rule, and evaluation needs to disclose its effect on the selected customers.</p>
+<p>The two repeated predictions come from two leaves, not thousands of distinct effect estimates. The model assigns +7.31 percentage points to 4,596 customers and +1.38 to 3,943. The tree has depth two available and uses one split: no further difference passed the test. These are fitted predictions. They do not mean those exact increments were independently observed in each test subgroup.</p>
+<p>The printed top-quintile uplift, 7.63%, is an empirical treated-minus-control comparison among the highest-ranked test records. It is a different quantity from the +7.31% prediction. Sampling variation and subgroup composition can make the observed rate differ from the predicted rate without creating a contradiction.</p>
+<p>Ties also matter. A two-leaf tree can assign the same score to more customers than the contact budget permits. The order within that group contains no additional learned ranking information. A production policy needs a reproducible tie rule, and evaluation needs to disclose its effect on the selected customers.</p>
 <p><img alt="Existing Qini curve and empirical decile uplift figure" src="../../assets/causal_uplift_qini_curve.png" /></p>
 <p>The left panel shows cumulative incremental visit gains as more customers enter the ranked list. The right panel shows empirical treated-minus-control visit rates by ranked decile; it is not a graph of predicted effects. The figure comes from the separate script, not this page's runnable blocks, so its exact values need not equal the block output.</p>
 <h2 id="does-the-result-depend-on-the-contact-budget">Does the result depend on the contact budget?<a class="headerlink" href="#does-the-result-depend-on-the-contact-budget" title="Permanent link">&para;</a></h2>
@@ -2851,37 +2862,38 @@
 <tr>
 <td style="text-align: left;">Constant-score reference</td>
 <td style="text-align: center;">0.00 ± 0.00</td>
-<td style="text-align: center;">183.67 ± 32.51</td>
-<td style="text-align: center;">3.96% ± 1.71%</td>
-<td style="text-align: center;">4.17% ± 2.06%</td>
+<td style="text-align: center;">201.77 ± 37.95</td>
+<td style="text-align: center;">4.86% ± 1.65%</td>
+<td style="text-align: center;">3.99% ± 1.93%</td>
 </tr>
 <tr>
 <td style="text-align: left;">T-learner</td>
-<td style="text-align: center;">26.79 ± 9.74</td>
-<td style="text-align: center;">237.87 ± 33.18</td>
-<td style="text-align: center;"><strong>7.47% ± 1.58%</strong></td>
-<td style="text-align: center;"><strong>7.55% ± 2.67%</strong></td>
+<td style="text-align: center;">26.00 ± 7.23</td>
+<td style="text-align: center;">245.86 ± 32.33</td>
+<td style="text-align: center;">7.25% ± 1.45%</td>
+<td style="text-align: center;"><strong>8.78% ± 2.70%</strong></td>
 </tr>
 <tr>
 <td style="text-align: left;">Adaptive causal tree</td>
-<td style="text-align: center;">33.60 ± 10.02</td>
-<td style="text-align: center;">251.06 ± 34.22</td>
-<td style="text-align: center;">7.12% ± 1.58%</td>
-<td style="text-align: center;">5.93% ± 2.15%</td>
+<td style="text-align: center;">33.62 ± 8.28</td>
+<td style="text-align: center;">260.42 ± 36.49</td>
+<td style="text-align: center;">7.97% ± 1.76%</td>
+<td style="text-align: center;">6.19% ± 2.52%</td>
 </tr>
 <tr>
 <td style="text-align: left;">Honest causal tree</td>
-<td style="text-align: center;"><strong>34.51 ± 10.55</strong></td>
-<td style="text-align: center;"><strong>253.06 ± 35.94</strong></td>
-<td style="text-align: center;">6.92% ± 1.72%</td>
-<td style="text-align: center;">6.59% ± 1.98%</td>
+<td style="text-align: center;"><strong>33.79 ± 8.61</strong></td>
+<td style="text-align: center;"><strong>260.69 ± 36.94</strong></td>
+<td style="text-align: center;"><strong>8.08% ± 1.62%</strong></td>
+<td style="text-align: center;">6.54% ± 2.59%</td>
 </tr>
 </tbody>
 </table>
-<p>Qini summarizes ranking gains relative to a no-ranking reference. AUUC summarizes area under an uplift curve. Their numerical scales depend on the implementation, sample size, and outcome; a Qini score of 34.51 is not a 34.51% conversion improvement.</p>
+<p>With the earlier tree defaults the same code gives Qini 31.36 for the adaptive tree and 32.40 for the honest tree, against the same 26.00 for the T-learner. (The table printed here before was older than the current library.)</p>
+<p>Qini summarizes ranking gains relative to a no-ranking reference. AUUC summarizes area under an uplift curve. Their numerical scales depend on the implementation, sample size, and outcome; a Qini score of 33.79 is not a 33.79% conversion improvement.</p>
 <p>The constant-score row deserves a qualification. The script explicitly inserts zero for its Qini score. It obtains its other metrics from equal predicted scores, whose tie order supplies an arbitrary ranking. That is a reference for no learned targeting, not a separately tested treat-all profit policy.</p>
-<p>The honest tree exceeds the T-learner on Qini in 15 of twenty splits. Yet the T-learner has higher mean top-fifth and top-tenth uplift. A team able to contact only one fifth of customers cannot choose the honest tree solely because its whole-curve ranking score is larger. The operational cut matters.</p>
-<p>Against the adaptive tree, the honest tree's mean Qini advantage is only 0.91, with wins in 12 of twenty splits. The supplied script does not calculate a paired significance test, and reused customers make split-level comparisons dependent. These results support no strong claim that honesty improves finite-sample ranking here. Its methodological purpose and its empirical ranking performance are separate questions.</p>
+<p>The honest tree exceeds the T-learner on Qini in 18 of twenty splits. Yet the T-learner has higher mean top-tenth uplift. A team able to contact only one tenth of customers cannot choose the honest tree solely because its whole-curve ranking score is larger. The operational cut matters.</p>
+<p>Against the adaptive tree, the honest tree's mean Qini advantage is only 0.17, and it is strictly ahead in 1 of twenty splits: with the effect test the two usually choose the same split, so they rank customers identically. These results support no claim that honesty improves finite-sample ranking here. What honesty buys is a valid interval on each leaf.</p>
 <h2 id="how-do-you-turn-a-ranking-into-a-tested-policy">How do you turn a ranking into a tested policy?<a class="headerlink" href="#how-do-you-turn-a-ranking-into-a-tested-policy" title="Permanent link">&para;</a></h2>
 <p>A ranking says who enters a queue first. A policy states who receives treatment. Moving between them requires a budget or value threshold, a tie rule, and an outcome worth buying.</p>
 <pre class="mermaid"><code>flowchart LR

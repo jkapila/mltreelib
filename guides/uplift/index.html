@@ -28,7 +28,7 @@
     
     
       
-        <title>5. Uplift - mltreelib v0.4.22</title>
+        <title>5. Uplift - mltreelib v0.5.0</title>
       
     
     
@@ -126,9 +126,9 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="mltreelib v0.4.22" class="md-header__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-header__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            mltreelib v0.4.22
+            mltreelib v0.5.0
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -236,12 +236,12 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="mltreelib v0.4.22" class="md-nav__button md-logo" aria-label="mltreelib v0.4.22" data-md-component="logo">
+    <a href="../.." title="mltreelib v0.5.0" class="md-nav__button md-logo" aria-label="mltreelib v0.5.0" data-md-component="logo">
       
-  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.4.22">
+  <img src="../../assets/mltreelib-icon.svg" alt="mltreelib v0.5.0">
 
     </a>
-    mltreelib v0.4.22
+    mltreelib v0.5.0
   </label>
   
     <div class="md-nav__source">
@@ -1473,10 +1473,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#admissibility-condition" class="md-nav__link">
+  <a href="#which-splits-are-admissible-and-kept" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Admissibility Condition
+        Which splits are admissible and kept
       </span>
     </span>
   </a>
@@ -1515,6 +1515,34 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         5.5 Customer IDs, Group Columns, and Leaf Membership
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-how-far-to-trust-a-leaf" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. How far to trust a leaf
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. How far to trust a leaf">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#when-treatment-was-not-given-at-random" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When treatment was not given at random
       </span>
     </span>
   </a>
@@ -2726,10 +2754,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#admissibility-condition" class="md-nav__link">
+  <a href="#which-splits-are-admissible-and-kept" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Admissibility Condition
+        Which splits are admissible and kept
       </span>
     </span>
   </a>
@@ -2768,6 +2796,34 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         5.5 Customer IDs, Group Columns, and Leaf Membership
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-how-far-to-trust-a-leaf" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. How far to trust a leaf
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. How far to trust a leaf">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#when-treatment-was-not-given-at-random" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When treatment was not given at random
       </span>
     </span>
   </a>
@@ -2843,7 +2899,7 @@
     class TreeStructure,FixedNodes treeBox;
     class LeafEstimator leafBox;
     class UnbiasedModel causalBox;</code></pre>
-<p>This snippet loads the Hillstrom CSV, wraps it in a <code>Dataset</code> with <code>outcome="visit"</code> and <code>treatment="treat"</code>, and makes a stratified 60% / 20% / 20% split (<code>train</code>, <code>val</code>, <code>test</code>). It fits an honest causal tree at <code>max_depth=4</code> (<code>min_rows=250</code>, <code>prune="none"</code>, <code>honesty=True</code>, <code>seed=42</code>). With <code>leaf="mean"</code>, each leaf estimates the difference of means (<span class="arithmatex">\(\bar{Y}_1 - \bar{Y}_0\)</span>); with <code>leaf="linear"</code>, each leaf fits covariate-adjusted treated and control linear models on the honest estimation sample so <span class="arithmatex">\(\hat{\tau}(x) = \hat{\mu}_1(x) - \hat{\mu}_0(x)\)</span> varies smoothly across covariates. It then calls <code>uplift_threshold</code> on <code>val</code> to pick the score cutoff and prints <code>MetricsReport("uplift", ...)</code> on <code>test</code>.</p>
+<p>This snippet loads the Hillstrom CSV, wraps it in a <code>Dataset</code> with <code>outcome="visit"</code> and <code>treatment="treat"</code>, and makes a stratified 60% / 20% / 20% split (<code>train</code>, <code>val</code>, <code>test</code>). It fits an honest causal tree at <code>max_depth=4</code> (<code>min_rows=250</code>, <code>prune="none"</code>, <code>honesty=True</code>, <code>seed=42</code>). With <code>leaf="mean"</code>, each leaf estimates the difference of means (<span class="arithmatex">\(\bar{Y}_1 - \bar{Y}_0\)</span>); with <code>leaf="linear"</code>, each leaf fits covariate-adjusted treated and control linear models on the honest estimation sample so <span class="arithmatex">\(\hat{\tau}(x) = \hat{\mu}_1(x) - \hat{\mu}_0(x)\)</span> varies smoothly across covariates. A split is also kept only if the children's effects differ by more than chance allows (<code>split_test="effect"</code>, the default for uplift trees; see <a href="#6-how-far-to-trust-a-leaf">section 6</a>), so this tree has fewer leaves than its depth allows. It then calls <code>uplift_threshold</code> on <code>val</code> to pick the score cutoff and prints <code>MetricsReport("uplift", ...)</code> on <code>test</code>.</p>
 <!-- run -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">MetricsReport</span><span class="p">,</span> <span class="n">ModelTree</span><span class="p">,</span> <span class="n">dataset_path</span><span class="p">,</span> <span class="n">uplift_threshold</span>
@@ -2889,7 +2945,7 @@
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>Inputs
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>------
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>  threshold  -0.01564
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>  threshold  -0.9885
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>Rows per argument (n_missing = None/NaN):
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>  argument      n  n_missing
@@ -2903,77 +2959,77 @@
 </span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>  n_treated               4278
 </span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>  n_control               4261
 </span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>  ate                  0.05314
-</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>  qini_coef              37.54
-</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>  qini_norm            0.07497
-</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>  auuc                   299.9
-</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>  top_decile_uplift    0.06752
-</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>  top_quintile_uplift  0.07457
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>  qini_coef              43.14
+</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>  qini_norm            0.08614
+</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>  auuc                   311.8
+</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>  top_decile_uplift    0.08808
+</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>  top_quintile_uplift  0.09918
 </span><span id="__span-2-26"><a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>
 </span><span id="__span-2-27"><a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>Qini curve points:
-</span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>  population_fraction     qini
-</span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>                    0        0
-</span><span id="__span-2-30"><a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>            0.0001171        0
-</span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>            0.0002342        0
-</span><span id="__span-2-32"><a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>            0.0003513        0
-</span><span id="__span-2-33"><a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a>            0.0004684        0
-</span><span id="__span-2-34"><a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a>            0.0005855        0
-</span><span id="__span-2-35"><a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a>            0.0007027     -0.2
-</span><span id="__span-2-36"><a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a>            0.0008198     -0.4
-</span><span id="__span-2-37"><a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a>            0.0009369  -0.3333
-</span><span id="__span-2-38"><a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a>             0.001054     -0.5
-</span><span id="__span-2-39"><a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a>             0.001171  -0.4286
-</span><span id="__span-2-40"><a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a>             0.001288   -0.375
-</span><span id="__span-2-41"><a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a>             0.001405  -0.3333
-</span><span id="__span-2-42"><a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a>             0.001522     -0.3
-</span><span id="__span-2-43"><a id="__codelineno-2-43" name="__codelineno-2-43" href="#__codelineno-2-43"></a>              0.00164  -0.2727
-</span><span id="__span-2-44"><a id="__codelineno-2-44" name="__codelineno-2-44" href="#__codelineno-2-44"></a>             0.001757  -0.3636
-</span><span id="__span-2-45"><a id="__codelineno-2-45" name="__codelineno-2-45" href="#__codelineno-2-45"></a>             0.001874  -0.4545
-</span><span id="__span-2-46"><a id="__codelineno-2-46" name="__codelineno-2-46" href="#__codelineno-2-46"></a>             0.001991  -0.4167
-</span><span id="__span-2-47"><a id="__codelineno-2-47" name="__codelineno-2-47" href="#__codelineno-2-47"></a>             0.002108      0.5
-</span><span id="__span-2-48"><a id="__codelineno-2-48" name="__codelineno-2-48" href="#__codelineno-2-48"></a>             0.002225   0.5385
+</span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>  population_fraction    qini
+</span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>                    0       0
+</span><span id="__span-2-30"><a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>            0.0001171       0
+</span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>            0.0002342       1
+</span><span id="__span-2-32"><a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>            0.0003513       1
+</span><span id="__span-2-33"><a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a>            0.0004684       1
+</span><span id="__span-2-34"><a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a>            0.0005855       1
+</span><span id="__span-2-35"><a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a>            0.0007027       1
+</span><span id="__span-2-36"><a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a>            0.0008198    0.25
+</span><span id="__span-2-37"><a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a>            0.0009369     0.4
+</span><span id="__span-2-38"><a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a>             0.001054     0.5
+</span><span id="__span-2-39"><a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a>             0.001171  0.5714
+</span><span id="__span-2-40"><a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a>             0.001288   1.429
+</span><span id="__span-2-41"><a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a>             0.001405     1.5
+</span><span id="__span-2-42"><a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a>             0.001522   1.375
+</span><span id="__span-2-43"><a id="__codelineno-2-43" name="__codelineno-2-43" href="#__codelineno-2-43"></a>              0.00164   1.444
+</span><span id="__span-2-44"><a id="__codelineno-2-44" name="__codelineno-2-44" href="#__codelineno-2-44"></a>             0.001757   1.333
+</span><span id="__span-2-45"><a id="__codelineno-2-45" name="__codelineno-2-45" href="#__codelineno-2-45"></a>             0.001874   1.222
+</span><span id="__span-2-46"><a id="__codelineno-2-46" name="__codelineno-2-46" href="#__codelineno-2-46"></a>             0.001991   1.111
+</span><span id="__span-2-47"><a id="__codelineno-2-47" name="__codelineno-2-47" href="#__codelineno-2-47"></a>             0.002108       1
+</span><span id="__span-2-48"><a id="__codelineno-2-48" name="__codelineno-2-48" href="#__codelineno-2-48"></a>             0.002225     1.1
 </span><span id="__span-2-49"><a id="__codelineno-2-49" name="__codelineno-2-49" href="#__codelineno-2-49"></a>  ... 8515 rows omitted; full table in .tables['qini_curve']
-</span><span id="__span-2-50"><a id="__codelineno-2-50" name="__codelineno-2-50" href="#__codelineno-2-50"></a>               0.9995    226.3
-</span><span id="__span-2-51"><a id="__codelineno-2-51" name="__codelineno-2-51" href="#__codelineno-2-51"></a>               0.9996    226.4
-</span><span id="__span-2-52"><a id="__codelineno-2-52" name="__codelineno-2-52" href="#__codelineno-2-52"></a>               0.9998    226.3
-</span><span id="__span-2-53"><a id="__codelineno-2-53" name="__codelineno-2-53" href="#__codelineno-2-53"></a>               0.9999    227.2
-</span><span id="__span-2-54"><a id="__codelineno-2-54" name="__codelineno-2-54" href="#__codelineno-2-54"></a>                    1    227.3
+</span><span id="__span-2-50"><a id="__codelineno-2-50" name="__codelineno-2-50" href="#__codelineno-2-50"></a>               0.9995   226.9
+</span><span id="__span-2-51"><a id="__codelineno-2-51" name="__codelineno-2-51" href="#__codelineno-2-51"></a>               0.9996     227
+</span><span id="__span-2-52"><a id="__codelineno-2-52" name="__codelineno-2-52" href="#__codelineno-2-52"></a>               0.9998   227.1
+</span><span id="__span-2-53"><a id="__codelineno-2-53" name="__codelineno-2-53" href="#__codelineno-2-53"></a>               0.9999   227.2
+</span><span id="__span-2-54"><a id="__codelineno-2-54" name="__codelineno-2-54" href="#__codelineno-2-54"></a>                    1   227.3
 </span><span id="__span-2-55"><a id="__codelineno-2-55" name="__codelineno-2-55" href="#__codelineno-2-55"></a>
 </span><span id="__span-2-56"><a id="__codelineno-2-56" name="__codelineno-2-56" href="#__codelineno-2-56"></a>Cumulative gain points:
 </span><span id="__span-2-57"><a id="__codelineno-2-57" name="__codelineno-2-57" href="#__codelineno-2-57"></a>  population_fraction    gain
 </span><span id="__span-2-58"><a id="__codelineno-2-58" name="__codelineno-2-58" href="#__codelineno-2-58"></a>                    0       0
 </span><span id="__span-2-59"><a id="__codelineno-2-59" name="__codelineno-2-59" href="#__codelineno-2-59"></a>            0.0001171       0
-</span><span id="__span-2-60"><a id="__codelineno-2-60" name="__codelineno-2-60" href="#__codelineno-2-60"></a>            0.0002342       0
-</span><span id="__span-2-61"><a id="__codelineno-2-61" name="__codelineno-2-61" href="#__codelineno-2-61"></a>            0.0003513       0
-</span><span id="__span-2-62"><a id="__codelineno-2-62" name="__codelineno-2-62" href="#__codelineno-2-62"></a>            0.0004684      -1
-</span><span id="__span-2-63"><a id="__codelineno-2-63" name="__codelineno-2-63" href="#__codelineno-2-63"></a>            0.0005855      -1
-</span><span id="__span-2-64"><a id="__codelineno-2-64" name="__codelineno-2-64" href="#__codelineno-2-64"></a>            0.0007027    -1.2
-</span><span id="__span-2-65"><a id="__codelineno-2-65" name="__codelineno-2-65" href="#__codelineno-2-65"></a>            0.0008198    -1.4
-</span><span id="__span-2-66"><a id="__codelineno-2-66" name="__codelineno-2-66" href="#__codelineno-2-66"></a>            0.0009369  -1.333
-</span><span id="__span-2-67"><a id="__codelineno-2-67" name="__codelineno-2-67" href="#__codelineno-2-67"></a>             0.001054    -1.5
-</span><span id="__span-2-68"><a id="__codelineno-2-68" name="__codelineno-2-68" href="#__codelineno-2-68"></a>             0.001171  -1.429
-</span><span id="__span-2-69"><a id="__codelineno-2-69" name="__codelineno-2-69" href="#__codelineno-2-69"></a>             0.001288  -1.375
-</span><span id="__span-2-70"><a id="__codelineno-2-70" name="__codelineno-2-70" href="#__codelineno-2-70"></a>             0.001405  -1.333
-</span><span id="__span-2-71"><a id="__codelineno-2-71" name="__codelineno-2-71" href="#__codelineno-2-71"></a>             0.001522    -1.3
-</span><span id="__span-2-72"><a id="__codelineno-2-72" name="__codelineno-2-72" href="#__codelineno-2-72"></a>              0.00164  -1.273
-</span><span id="__span-2-73"><a id="__codelineno-2-73" name="__codelineno-2-73" href="#__codelineno-2-73"></a>             0.001757  -1.364
-</span><span id="__span-2-74"><a id="__codelineno-2-74" name="__codelineno-2-74" href="#__codelineno-2-74"></a>             0.001874  -1.455
-</span><span id="__span-2-75"><a id="__codelineno-2-75" name="__codelineno-2-75" href="#__codelineno-2-75"></a>             0.001991  -1.417
-</span><span id="__span-2-76"><a id="__codelineno-2-76" name="__codelineno-2-76" href="#__codelineno-2-76"></a>             0.002108     1.5
-</span><span id="__span-2-77"><a id="__codelineno-2-77" name="__codelineno-2-77" href="#__codelineno-2-77"></a>             0.002225   1.705
+</span><span id="__span-2-60"><a id="__codelineno-2-60" name="__codelineno-2-60" href="#__codelineno-2-60"></a>            0.0002342       1
+</span><span id="__span-2-61"><a id="__codelineno-2-61" name="__codelineno-2-61" href="#__codelineno-2-61"></a>            0.0003513     1.5
+</span><span id="__span-2-62"><a id="__codelineno-2-62" name="__codelineno-2-62" href="#__codelineno-2-62"></a>            0.0004684       2
+</span><span id="__span-2-63"><a id="__codelineno-2-63" name="__codelineno-2-63" href="#__codelineno-2-63"></a>            0.0005855   1.667
+</span><span id="__span-2-64"><a id="__codelineno-2-64" name="__codelineno-2-64" href="#__codelineno-2-64"></a>            0.0007027       2
+</span><span id="__span-2-65"><a id="__codelineno-2-65" name="__codelineno-2-65" href="#__codelineno-2-65"></a>            0.0008198  0.5833
+</span><span id="__span-2-66"><a id="__codelineno-2-66" name="__codelineno-2-66" href="#__codelineno-2-66"></a>            0.0009369   1.067
+</span><span id="__span-2-67"><a id="__codelineno-2-67" name="__codelineno-2-67" href="#__codelineno-2-67"></a>             0.001054     1.5
+</span><span id="__span-2-68"><a id="__codelineno-2-68" name="__codelineno-2-68" href="#__codelineno-2-68"></a>             0.001171   1.905
+</span><span id="__span-2-69"><a id="__codelineno-2-69" name="__codelineno-2-69" href="#__codelineno-2-69"></a>             0.001288   3.929
+</span><span id="__span-2-70"><a id="__codelineno-2-70" name="__codelineno-2-70" href="#__codelineno-2-70"></a>             0.001405     4.5
+</span><span id="__span-2-71"><a id="__codelineno-2-71" name="__codelineno-2-71" href="#__codelineno-2-71"></a>             0.001522   3.575
+</span><span id="__span-2-72"><a id="__codelineno-2-72" name="__codelineno-2-72" href="#__codelineno-2-72"></a>              0.00164   4.044
+</span><span id="__span-2-73"><a id="__codelineno-2-73" name="__codelineno-2-73" href="#__codelineno-2-73"></a>             0.001757   3.333
+</span><span id="__span-2-74"><a id="__codelineno-2-74" name="__codelineno-2-74" href="#__codelineno-2-74"></a>             0.001874   2.794
+</span><span id="__span-2-75"><a id="__codelineno-2-75" name="__codelineno-2-75" href="#__codelineno-2-75"></a>             0.001991   2.361
+</span><span id="__span-2-76"><a id="__codelineno-2-76" name="__codelineno-2-76" href="#__codelineno-2-76"></a>             0.002108       2
+</span><span id="__span-2-77"><a id="__codelineno-2-77" name="__codelineno-2-77" href="#__codelineno-2-77"></a>             0.002225   2.322
 </span><span id="__span-2-78"><a id="__codelineno-2-78" name="__codelineno-2-78" href="#__codelineno-2-78"></a>  ... 8515 rows omitted; full table in .tables['cumulative_gain']
-</span><span id="__span-2-79"><a id="__codelineno-2-79" name="__codelineno-2-79" href="#__codelineno-2-79"></a>               0.9995   451.7
-</span><span id="__span-2-80"><a id="__codelineno-2-80" name="__codelineno-2-80" href="#__codelineno-2-80"></a>               0.9996     452
-</span><span id="__span-2-81"><a id="__codelineno-2-81" name="__codelineno-2-81" href="#__codelineno-2-81"></a>               0.9998   451.7
+</span><span id="__span-2-79"><a id="__codelineno-2-79" name="__codelineno-2-79" href="#__codelineno-2-79"></a>               0.9995   452.7
+</span><span id="__span-2-80"><a id="__codelineno-2-80" name="__codelineno-2-80" href="#__codelineno-2-80"></a>               0.9996     453
+</span><span id="__span-2-81"><a id="__codelineno-2-81" name="__codelineno-2-81" href="#__codelineno-2-81"></a>               0.9998   453.2
 </span><span id="__span-2-82"><a id="__codelineno-2-82" name="__codelineno-2-82" href="#__codelineno-2-82"></a>               0.9999   453.5
 </span><span id="__span-2-83"><a id="__codelineno-2-83" name="__codelineno-2-83" href="#__codelineno-2-83"></a>                    1   453.7
 </span><span id="__span-2-84"><a id="__codelineno-2-84" name="__codelineno-2-84" href="#__codelineno-2-84"></a>
 </span><span id="__span-2-85"><a id="__codelineno-2-85" name="__codelineno-2-85" href="#__codelineno-2-85"></a>Policy
 </span><span id="__span-2-86"><a id="__codelineno-2-86" name="__codelineno-2-86" href="#__codelineno-2-86"></a>------
-</span><span id="__span-2-87"><a id="__codelineno-2-87" name="__codelineno-2-87" href="#__codelineno-2-87"></a>  threshold  -0.01564
+</span><span id="__span-2-87"><a id="__codelineno-2-87" name="__codelineno-2-87" href="#__codelineno-2-87"></a>  threshold  -0.9885
 </span><span id="__span-2-88"><a id="__codelineno-2-88" name="__codelineno-2-88" href="#__codelineno-2-88"></a>
 </span><span id="__span-2-89"><a id="__codelineno-2-89" name="__codelineno-2-89" href="#__codelineno-2-89"></a>Policy comparison (selected: tau_pred &gt; threshold; 95% normal CI):
 </span><span id="__span-2-90"><a id="__codelineno-2-90" name="__codelineno-2-90" href="#__codelineno-2-90"></a>  policy      n_selected  n_treated  n_control    value   ci_low  ci_high
-</span><span id="__span-2-91"><a id="__codelineno-2-91" name="__codelineno-2-91" href="#__codelineno-2-91"></a>  selected          8296       4158       4138  0.05281  0.03901  0.06662
+</span><span id="__span-2-91"><a id="__codelineno-2-91" name="__codelineno-2-91" href="#__codelineno-2-91"></a>  selected          8539       4278       4261  0.05314  0.03914  0.06714
 </span><span id="__span-2-92"><a id="__codelineno-2-92" name="__codelineno-2-92" href="#__codelineno-2-92"></a>  treat_all         8539       4278       4261  0.05314  0.03914  0.06714
 </span><span id="__span-2-93"><a id="__codelineno-2-93" name="__codelineno-2-93" href="#__codelineno-2-93"></a>  treat_none           0          0          0        0      n/a      n/a
 </span><span id="__span-2-94"><a id="__codelineno-2-94" name="__codelineno-2-94" href="#__codelineno-2-94"></a>
@@ -2981,24 +3037,24 @@
 </span><span id="__span-2-96"><a id="__codelineno-2-96" name="__codelineno-2-96" href="#__codelineno-2-96"></a>----------------
 </span><span id="__span-2-97"><a id="__codelineno-2-97" name="__codelineno-2-97" href="#__codelineno-2-97"></a>Uplift by predicted-effect decile (decile 1 = highest):
 </span><span id="__span-2-98"><a id="__codelineno-2-98" name="__codelineno-2-98" href="#__codelineno-2-98"></a>  decile    n  n_treated  n_control  mean_tau_pred  mean_treated  mean_control    uplift
-</span><span id="__span-2-99"><a id="__codelineno-2-99" name="__codelineno-2-99" href="#__codelineno-2-99"></a>       1  853        431        422         0.1124        0.1508       0.08294   0.06787
-</span><span id="__span-2-100"><a id="__codelineno-2-100" name="__codelineno-2-100" href="#__codelineno-2-100"></a>       2  854        445        409        0.08946        0.1551       0.07335   0.08171
-</span><span id="__span-2-101"><a id="__codelineno-2-101" name="__codelineno-2-101" href="#__codelineno-2-101"></a>       3  854        412        442        0.08023        0.1772       0.09502   0.08216
-</span><span id="__span-2-102"><a id="__codelineno-2-102" name="__codelineno-2-102" href="#__codelineno-2-102"></a>       4  854        441        413        0.06509        0.2177        0.1114    0.1063
-</span><span id="__span-2-103"><a id="__codelineno-2-103" name="__codelineno-2-103" href="#__codelineno-2-103"></a>       5  854        426        428        0.06228        0.2136        0.1121    0.1015
-</span><span id="__span-2-104"><a id="__codelineno-2-104" name="__codelineno-2-104" href="#__codelineno-2-104"></a>       6  854        424        430        0.03101        0.1061       0.08837   0.01776
-</span><span id="__span-2-105"><a id="__codelineno-2-105" name="__codelineno-2-105" href="#__codelineno-2-105"></a>       7  854        439        415        0.02068        0.1162       0.08193   0.03425
-</span><span id="__span-2-106"><a id="__codelineno-2-106" name="__codelineno-2-106" href="#__codelineno-2-106"></a>       8  854        417        437        0.01189        0.1007       0.08924   0.01147
-</span><span id="__span-2-107"><a id="__codelineno-2-107" name="__codelineno-2-107" href="#__codelineno-2-107"></a>       9  854        424        430       0.007747        0.1651        0.1256   0.03951
-</span><span id="__span-2-108"><a id="__codelineno-2-108" name="__codelineno-2-108" href="#__codelineno-2-108"></a>      10  854        419        435      -0.003709        0.1146        0.1264  -0.01188
+</span><span id="__span-2-99"><a id="__codelineno-2-99" name="__codelineno-2-99" href="#__codelineno-2-99"></a>       1  853        418        435        0.07272         0.189        0.1011   0.08785
+</span><span id="__span-2-100"><a id="__codelineno-2-100" name="__codelineno-2-100" href="#__codelineno-2-100"></a>       2  854        460        394        0.07272         0.213        0.1041     0.109
+</span><span id="__span-2-101"><a id="__codelineno-2-101" name="__codelineno-2-101" href="#__codelineno-2-101"></a>       3  854        424        430        0.07272        0.1722           0.1   0.07217
+</span><span id="__span-2-102"><a id="__codelineno-2-102" name="__codelineno-2-102" href="#__codelineno-2-102"></a>       4  854        429        425        0.07272        0.1772        0.1059   0.07127
+</span><span id="__span-2-103"><a id="__codelineno-2-103" name="__codelineno-2-103" href="#__codelineno-2-103"></a>       5  854        426        428        0.07272        0.1925        0.1028   0.08968
+</span><span id="__span-2-104"><a id="__codelineno-2-104" name="__codelineno-2-104" href="#__codelineno-2-104"></a>       6  854        406        448        0.03638        0.1453       0.09821   0.04711
+</span><span id="__span-2-105"><a id="__codelineno-2-105" name="__codelineno-2-105" href="#__codelineno-2-105"></a>       7  854        417        437        0.01152        0.1055       0.08009   0.02542
+</span><span id="__span-2-106"><a id="__codelineno-2-106" name="__codelineno-2-106" href="#__codelineno-2-106"></a>       8  854        439        415        0.01152        0.1162       0.08916   0.02702
+</span><span id="__span-2-107"><a id="__codelineno-2-107" name="__codelineno-2-107" href="#__codelineno-2-107"></a>       9  854        447        407        0.01152       0.09843        0.1155  -0.01705
+</span><span id="__span-2-108"><a id="__codelineno-2-108" name="__codelineno-2-108" href="#__codelineno-2-108"></a>      10  854        412        442        0.01152        0.1068       0.09276   0.01404
 </span></code></pre></div>
 <p><strong>What to read in the output:</strong> <code>MetricsReport("uplift", ...)</code> reports four sections. <code>Overview</code> gives the overall ATE, Qini coefficient, normalized Qini, AUUC, top-decile uplift, and top-quintile uplift. <code>Policy</code> compares the validation-selected cutoff (<code>tau_pred &gt; threshold</code>) against <code>treat_all</code> and <code>treat_none</code> by multiplying the treated-minus-control difference in the selected group by the selected population fraction, with approximate 95% normal confidence intervals. <code>Uplift by decile</code> ranks customers from highest predicted effect (decile 1) to lowest (decile 10) and shows the observed treated and control visit rates in each decile. If treatment has a cost, pass <code>cost=...</code> to both <code>uplift_threshold</code> and <code>MetricsReport</code>.</p>
-<p>The decile uplift is not monotone: decile 1 (predicted highest) shows 0.068, below deciles 2 to 5 (up to 0.106 in decile 4), and decile 10 is slightly negative (-0.012). Each decile has about 430 treated and 430 control customers, so the differences carry sampling noise. Read this as a weak ranking, not a clean ordering of customers by effect.</p>
+<p>The tree gives few distinct predictions, so many customers tie and the order inside a tie carries no information. The five highest deciles show observed uplift from 0.071 to 0.109; the five lowest, from -0.017 to 0.047. Each decile has about 430 treated and 430 control customers, so neighbouring differences are sampling noise. Read this as two or three groups, not ten ordered segments.</p>
 <p><img alt="Hillstrom Qini curve and decile uplift" src="../../assets/guides/real-uplift-qini.svg" /></p>
 <p>To plot the Qini curve and decile uplift directly from <code>mltreelib.plots</code>, call <code>plots.plot_qini(y_true, treatment, tau_pred)</code> and <code>plots.plot_uplift_deciles(y_true, treatment, tau_pred)</code>.</p>
 <p><strong>Next:</strong> report the held-out policy values for the threshold chosen in step 2, next to treat-all and treat-none.</p>
 <h2 id="3-interpret-the-held-out-results">3. Interpret the held-out results<a class="headerlink" href="#3-interpret-the-held-out-results" title="Permanent link">&para;</a></h2>
-<p>The stratified seeded split contains 25,615 training, 8,539 validation and 8,539 test rows. An honest causal tree at depth 4 ranks customers. <code>uplift_threshold</code> selects the policy threshold (<code>-0.01564</code>) on validation data, and <code>MetricsReport</code> estimates incremental visits on the randomized test set. This example assumes zero treatment cost because campaign costs are not in the data.</p>
+<p>The stratified seeded split contains 25,615 training, 8,539 validation and 8,539 test rows. An honest causal tree at depth 4 ranks customers. <code>uplift_threshold</code> selects the policy threshold (<code>-0.9885</code>, below every score) on validation data, and <code>MetricsReport</code> estimates incremental visits on the randomized test set. This example assumes zero treatment cost because campaign costs are not in the data.</p>
 <table>
 <thead>
 <tr>
@@ -3012,10 +3068,10 @@
 <tbody>
 <tr>
 <td>Validation-selected policy</td>
-<td style="text-align: right;">8,296</td>
-<td style="text-align: right;">4,158 / 4,138</td>
-<td style="text-align: right;">0.05281</td>
-<td style="text-align: right;">0.03901 to 0.06662</td>
+<td style="text-align: right;">8,539</td>
+<td style="text-align: right;">4,278 / 4,261</td>
+<td style="text-align: right;">0.05314</td>
+<td style="text-align: right;">0.03914 to 0.06714</td>
 </tr>
 <tr>
 <td>Treat all</td>
@@ -3034,7 +3090,7 @@
 </tbody>
 </table>
 <p><img alt="Hillstrom randomized held-out policy comparison" src="../../assets/guides/real-uplift.svg" /></p>
-<p>The validation-selected policy emails 8,296 of the 8,539 test customers. It yields 0.05281 incremental visits per eligible customer (95% CI 0.03901 to 0.06662), compared with 0.05314 (95% CI 0.03914 to 0.06714) for treat-all. With overlapping confidence intervals and a lower point estimate, this run supplies <strong>no evidence that targeting improves on treat-all</strong> at zero treatment cost. The interval is a normal approximation conditional on the selected population and excludes model-selection uncertainty. The data is from a historical campaign; repeat evaluation in a new experiment, include costs and use the outcome the business actually values before applying a policy.</p>
+<p>The validation-selected policy is treat-all: every estimated effect is positive, so validation finds no group worth leaving out at zero treatment cost. This run supplies <strong>no evidence that targeting improves on treat-all</strong>. The interval is a normal approximation conditional on the selected population and excludes model-selection uncertainty. The data is from a historical campaign; repeat evaluation in a new experiment, include costs and use the outcome the business actually values before applying a policy.</p>
 <p><strong>Next:</strong> check the same kind of policy comparison on a simulated trial, because the Hillstrom data cannot show both potential outcomes for each customer.</p>
 <h2 id="4-controlled-check-with-synthetic-truth">4. Controlled check with synthetic truth<a class="headerlink" href="#4-controlled-check-with-synthetic-truth" title="Permanent link">&para;</a></h2>
 <p>The <a href="https://github.com/jkapila/mltreelib/blob/main/examples/guides/survival_uplift_evaluation.py">survival and uplift evaluation script</a> simulates a randomized trial. It uses 3,000 training, 1,000 validation and 2,000 independent test observations. It selects a threshold on validation data and evaluates the fixed policy on test data. The example assigns a treatment cost of 0.5 outcome units per treated person.</p>
@@ -3072,7 +3128,7 @@
 </table>
 <p><img alt="Held-out randomized policy comparison" src="../../assets/guides/uplift-evaluation.svg" /></p>
 <p>Within the selected subgroup, the script compares observed treated and control outcomes. It subtracts the cost and multiplies by the selected fraction to report value per person in the whole test population. The selected policy's approximate 95% interval is [0.6438, 0.7706]. It uses a normal approximation conditional on the selected fraction; it does not include model-selection uncertainty. Randomized assignment and independent test data support this comparison. Check arm counts and use a suitable uncertainty method for the actual design.</p>
-<p>Synthetic truth is available here: the selected policy's true net value is 0.7252 per person and PEHE is 0.2347. Real records do not reveal both potential outcomes, so individual-effect error and PEHE cannot be calculated directly from ordinary real-world outcomes. For real-world evaluation, <code>MetricsReport("uplift", ...)</code> and <code>uplift_threshold(...)</code> provide the policy table and decile breakdown directly.</p>
+<p>Synthetic truth is available here: the selected policy's true net value is 0.7252 per person and PEHE is 0.2063. Real records do not reveal both potential outcomes, so individual-effect error and PEHE cannot be calculated directly from ordinary real-world outcomes. For real-world evaluation, <code>MetricsReport("uplift", ...)</code> and <code>uplift_threshold(...)</code> provide the policy table and decile breakdown directly.</p>
 <p><strong>Next:</strong> the worked example also uses a simulation with a known effect, to check numerical effect recovery, which real Hillstrom outcomes cannot provide.</p>
 <hr />
 <h2 id="5-worked-example-recovering-a-known-treatment-effect">5. Worked example: recovering a known treatment effect<a class="headerlink" href="#5-worked-example-recovering-a-known-treatment-effect" title="Permanent link">&para;</a></h2>
@@ -3087,18 +3143,18 @@ $<span class="arithmatex">\(\tau(x) = E[Y | X=x, W=1] - E[Y | X=x, W=0]\)</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>1. CAUSAL TREE ON NIE &amp; WAGER (2021) / CAUSALML SETUP B
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>======================================================================
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>Dataset Size: N_train=2000, N_test=1000, P=6 features
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>Causal Tree: Leaves=10, Max Depth=4
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>Causal Tree: Leaves=9, Max Depth=4
 </span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>True Average Treatment Effect (ATE):     0.8177
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>Estimated Average Treatment Effect (ATE):0.8030
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>ATE Absolute Error:                      0.0147
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>PEHE (Heterogeneity Precision):          0.5848
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>Estimated Average Treatment Effect (ATE):0.8161
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>ATE Absolute Error:                      0.0015
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>PEHE (Heterogeneity Precision):          0.5244
 </span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>  [Pass] Exact Leaf Arithmetic Assertion: All leaf CATEs match raw group differences within 1e-9.
 </span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
 </span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>======================================================================
 </span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>2. STRUCTURAL CATE STEP RECOVERY &amp; SLEEPING DOG IDENTIFICATION
 </span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>======================================================================
 </span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>Left regime (x0 &lt; 0) - True tau = +10.0 | Estimated tau = +10.0095
-</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>Right regime (x0 &gt;= 0) - True tau = -5.0 | Estimated tau = -5.1823
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>Right regime (x0 &gt;= 0) - True tau = -5.0 | Estimated tau = -5.0751
 </span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>  [Pass] Exact Leaf Arithmetic Assertion: All leaf CATEs match raw group differences within 1e-9.
 </span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>  [Pass] Successfully differentiated persuasive units (+10.0) from sleeping dogs (-5.0).
 </span></code></pre></div>
@@ -3121,10 +3177,8 @@ $<span class="arithmatex">\(\tau(x) = E[Y | X=x, W=1] - E[Y | X=x, W=0]\)</span>
 <p>where:
 $<span class="arithmatex">\(\hat{\tau}_L = \bar{Y}_{L, \text{treated}} - \bar{Y}_{L, \text{control}}, \quad \hat{\tau}_R = \bar{Y}_{R, \text{treated}} - \bar{Y}_{R, \text{control}}\)</span>$</p>
 <p>The split search maintains running sums of <span class="arithmatex">\((W_i, W_i Y_i)\)</span> for treated and control rows separately. Evaluated in <span class="arithmatex">\(O(1)\)</span> scalar updates per candidate threshold with zero vector allocations.</p>
-<h4 id="admissibility-condition">Admissibility Condition<a class="headerlink" href="#admissibility-condition" title="Permanent link">&para;</a></h4>
-<p>A split is admissible only if both children satisfy:
-$<span class="arithmatex">\(N_{L, \text{treated}} \ge 1, \quad N_{L, \text{control}} \ge 1, \quad N_{R, \text{treated}} \ge 1, \quad N_{R, \text{control}} \ge 1\)</span>$
-This permits a treated-minus-control sample difference in each child. It does not establish a causal effect, and one observation per arm is not enough to support a stable decision.</p>
+<h4 id="which-splits-are-admissible-and-kept">Which splits are admissible and kept<a class="headerlink" href="#which-splits-are-admissible-and-kept" title="Permanent link">&para;</a></h4>
+<p>By default each child needs at least 20 treated and 20 control rows (<code>min_arm_rows</code>) and, for a two-valued outcome, 5 rows of each value in each arm (<code>min_arm_events</code>). The split with the largest gain must then pass the effect test, or the node becomes a leaf. These are floors against noise; they do not establish a causal effect.</p>
 <p>A causal interpretation requires assumptions about the data and intervention. Random treatment assignment supports exchangeability. Observational data requires conditional exchangeability given pre-treatment covariates, treatment overlap, and a defensible account of confounding. Consistency and the absence of relevant interference also matter. Honesty reduces reuse of outcomes for split selection and estimation, but it does not remove confounding. See <a href="https://www.pnas.org/doi/10.1073/pnas.1510489113">Athey and Imbens (2016)</a>.</p>
 <p>Evaluate a targeting policy on an independent randomized holdout. Report treated and control counts by segment, uncertainty, incremental outcomes and treatment costs. Individual treatment effects and PEHE are known in the synthetic benchmark below; they are not observed for real individuals.</p>
 <hr />
@@ -3140,8 +3194,8 @@ This permits a treated-minus-control sample difference in each child. It does no
 <h3 id="54-benchmark-numerical-validation">5.4 Benchmark &amp; Numerical Validation<a class="headerlink" href="#54-benchmark-numerical-validation" title="Permanent link">&para;</a></h3>
 <p>On the standard <strong>Nie &amp; Wager (2021) / CausalML Setup B</strong> benchmark:
 - <strong>Precision in Estimating Heterogeneous Effects (PEHE)</strong>:
-  $<span class="arithmatex">\(\text{PEHE} = \sqrt{\frac{1}{N}\sum_{i=1}^N (\hat{\tau}_i - \tau_i)^2} = 0.5848\)</span>$
-- <strong>ATE Estimation Error</strong>: <span class="arithmatex">\(|0.8177 - 0.8030| = 0.0147\)</span>.
+  $<span class="arithmatex">\(\text{PEHE} = \sqrt{\frac{1}{N}\sum_{i=1}^N (\hat{\tau}_i - \tau_i)^2} = 0.5244\)</span>$
+- <strong>ATE Estimation Error</strong>: <span class="arithmatex">\(|0.8177 - 0.8161| = 0.0015\)</span>.
 - <strong>Exact Leaf Verification</strong>: For every terminal leaf, the predicted CATE matches the raw sample difference <span class="arithmatex">\(\bar{Y}_{1} - \bar{Y}_{0}\)</span> to machine precision (<span class="arithmatex">\(&lt; 10^{-9}\)</span>).</p>
 <hr />
 <p>Honest survival partitioning, a research-track prognostic (not uplift) topic, is covered in the <a href="../survival/#honest-survival-partitioning-research-track">survival guide</a>.</p>
@@ -3158,15 +3212,88 @@ This permits a treated-minus-control sample difference in each child. It does no
 </span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">y</span> <span class="o">=</span> <span class="p">[</span><span class="mf">12.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">,</span> <span class="mf">11.0</span><span class="p">,</span> <span class="mf">11.5</span><span class="p">,</span> <span class="mf">9.5</span><span class="p">,</span> <span class="mf">21.0</span><span class="p">,</span> <span class="mf">10.5</span><span class="p">]</span>
 </span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">arm</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]</span>
 </span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">gain</span><span class="o">=</span><span class="s2">"causal"</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
-</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">arm</span><span class="p">),</span> <span class="n">id_col</span><span class="o">=</span><span class="s2">"customer_id"</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"customer_id"</span><span class="p">,</span> <span class="s2">"age"</span><span class="p">,</span> <span class="s2">"active"</span><span class="p">])</span>
-</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Split columns:"</span><span class="p">,</span> <span class="p">[</span><span class="n">s</span><span class="p">[</span><span class="s2">"col"</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">tree</span><span class="o">.</span><span class="n">splits</span><span class="p">()])</span>
-</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Leaf samples:"</span><span class="p">,</span> <span class="n">tree</span><span class="o">.</span><span class="n">leaf_samples</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">id_col</span><span class="o">=</span><span class="s2">"customer_id"</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"customer_id"</span><span class="p">,</span> <span class="s2">"age"</span><span class="p">,</span> <span class="s2">"active"</span><span class="p">]))</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="c1"># Eight rows only show the bookkeeping: the floors and the test are switched off.</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">gain</span><span class="o">=</span><span class="s2">"causal"</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">min_rows</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">min_arm_rows</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">split_test</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">arm</span><span class="p">),</span> <span class="n">id_col</span><span class="o">=</span><span class="s2">"customer_id"</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"customer_id"</span><span class="p">,</span> <span class="s2">"age"</span><span class="p">,</span> <span class="s2">"active"</span><span class="p">])</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Split columns:"</span><span class="p">,</span> <span class="p">[</span><span class="n">s</span><span class="p">[</span><span class="s2">"col"</span><span class="p">]</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">tree</span><span class="o">.</span><span class="n">splits</span><span class="p">()])</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Leaf samples:"</span><span class="p">,</span> <span class="n">tree</span><span class="o">.</span><span class="n">leaf_samples</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">id_col</span><span class="o">=</span><span class="s2">"customer_id"</span><span class="p">,</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"customer_id"</span><span class="p">,</span> <span class="s2">"age"</span><span class="p">,</span> <span class="s2">"active"</span><span class="p">]))</span>
 </span></code></pre></div>
 <!-- output -->
 <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>Split columns: ['age']
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>Leaf samples: {0: ['c1', 'c2', 'c5', 'c6'], 1: ['c3', 'c4', 'c7', 'c8']}
 </span></code></pre></div>
+<h2 id="6-how-far-to-trust-a-leaf">6. How far to trust a leaf<a class="headerlink" href="#6-how-far-to-trust-a-leaf" title="Permanent link">&para;</a></h2>
+<p>An uplift tree is used to decide whom to treat, so it should say nothing when there is nothing to say. With <code>gain="causal"</code> a split is kept only when the children's treatment effects differ by more than the search over cut points and columns can produce by chance (<code>split_test="effect"</code>, level <code>split_alpha=0.05</code>). The test is on the effect, not on the outcome.</p>
+<p>The case that shows the difference is a campaign that helps one half of the customers and hurts the other half by the same amount. The second half are the "sleeping dogs": they were fine until contacted. The average effect and the average outcome of both halves are the same, so a tree that looks at outcomes, or prunes by squared error, sees nothing.</p>
+<!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">mltreelib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelTree</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">rng</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">x</span> <span class="o">=</span> <span class="p">[[</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(),</span> <span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">()]</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4000</span><span class="p">)]</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="n">treated</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">()</span> <span class="o">&lt;</span> <span class="mf">0.5</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">x</span><span class="p">]</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="n">outcome</span> <span class="o">=</span> <span class="p">[(</span><span class="mf">1.0</span> <span class="k">if</span> <span class="n">a</span> <span class="o">&lt;=</span> <span class="mf">0.5</span> <span class="k">else</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">t</span> <span class="o">-</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">gauss</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">_</span><span class="p">),</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">treated</span><span class="p">)]</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="n">old</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"split_test"</span><span class="p">:</span> <span class="s2">"none"</span><span class="p">,</span> <span class="s2">"prune"</span><span class="p">:</span> <span class="s2">"cp"</span><span class="p">,</span> <span class="s2">"leaf"</span><span class="p">:</span> <span class="s2">"linear"</span><span class="p">,</span> <span class="s2">"min_arm_rows"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"min_arm_events"</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span>  <span class="c1"># before this release</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">settings</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"earlier defaults"</span><span class="p">,</span> <span class="n">old</span><span class="p">),</span> <span class="p">(</span><span class="s2">"defaults"</span><span class="p">,</span> <span class="p">{})):</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>    <span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">gain</span><span class="o">=</span><span class="s2">"causal"</span><span class="p">,</span> <span class="o">**</span><span class="n">settings</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="p">(</span><span class="n">outcome</span><span class="p">,</span> <span class="n">treated</span><span class="p">),</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"age"</span><span class="p">,</span> <span class="s2">"other"</span><span class="p">])</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">tree</span><span class="o">.</span><span class="n">n_leaves</span><span class="p">()</span><span class="si">}</span><span class="s2"> leaves"</span><span class="p">)</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="n">tree</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">gain</span><span class="o">=</span><span class="s2">"causal"</span><span class="p">,</span> <span class="n">honesty</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="p">(</span><span class="n">outcome</span><span class="p">,</span> <span class="n">treated</span><span class="p">),</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"age"</span><span class="p">,</span> <span class="s2">"other"</span><span class="p">])</span>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="nb">print</span><span class="p">(</span><span class="n">tree</span><span class="o">.</span><span class="n">leaf_summary</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+</span></code></pre></div>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>earlier defaults: 1 leaves
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>defaults: 2 leaves
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>======================================================================
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>Leaf Node 0 (Leaf ID 0) [n=968]
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>----------------------------------------------------------------------
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>Causal leaf model
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>  treated rows 484, control rows 514 (estimation rows 998; 968 other rows chose the splits)
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>  mean_treated=0.5468, mean_control=-0.4795
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>  effect: tau=1.0263, standard error=0.0636, 95% interval [0.9016, 1.1510]
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>  standard error: unequal variances (Welch)
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>  interval: Welch t, from rows that did not choose the splits
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>======================================================================
+</span></code></pre></div>
+<p>Every leaf reports its treated and control rows, the effect and the standard error, in <code>leaves()</code> (<code>n_treated</code>, <code>n_control</code>, <code>effect</code>, <code>effect_se</code>, <code>effect_ci</code>), in <code>summary()</code> and under the printed tree. The standard error allows the two arms different variances (Welch); with sample weights it is the weighted sandwich version. A <strong>95% interval is given only with <code>honesty=True</code></strong>, using Student's t. Without it the same rows chose the split and estimate the effect, and in simulation such "95%" intervals held the true effect in only 35% to 87% of leaves. Honesty costs power: fewer rows choose the splits.</p>
+<p>What the default does not promise, all measured by <a href="https://github.com/jkapila/mltreelib/blob/main/benchmarks/suites/uplift_designs.py"><code>benchmarks/suites/uplift_designs.py</code></a>:</p>
+<ul>
+<li>The level of 0.05 applies to each node. About 1 tree in 20 splits when there is no difference at all, and a tree with one real split gets further chances below it: in simulation 3% to 11% of such trees also held a false split.</li>
+<li>It misses real differences that are small for the sample size. The test needs more rows than the old default, which split nearly always, real or not.</li>
+</ul>
+<h3 id="when-treatment-was-not-given-at-random">When treatment was not given at random<a class="headerlink" href="#when-treatment-was-not-given-at-random" title="Permanent link">&para;</a></h3>
+<p>If the fit warns that <em>treatment is related to</em> some column, the customers who were treated differ from those who were not, and the leaf effects can be biased. <code>correction="doubly_robust"</code> replaces each row's outcome by a cross-fitted doubly robust score (our own logistic model for the treatment probability and regression trees for the outcome, seeded) and applies the same test to the scores. Known probabilities can be passed as <code>fit(..., propensity=p)</code>.</p>
+<!-- run -->
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">rng</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">x</span> <span class="o">=</span> <span class="p">[[</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(),</span> <span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">()]</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4000</span><span class="p">)]</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="n">treated</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">()</span> <span class="o">&lt;</span> <span class="mf">0.2</span> <span class="o">+</span> <span class="mf">0.6</span> <span class="o">*</span> <span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">x</span><span class="p">]</span>  <span class="c1"># the campaign targeted high spend</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="n">outcome</span> <span class="o">=</span> <span class="p">[</span><span class="mi">3</span> <span class="o">*</span> <span class="n">b</span> <span class="o">+</span> <span class="n">t</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">gauss</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">b</span><span class="p">),</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">treated</span><span class="p">)]</span>  <span class="c1"># true effect: 1 for everyone</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="k">for</span> <span class="n">correction</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"doubly_robust"</span><span class="p">):</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>    <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">(</span><span class="n">record</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">seen</span><span class="p">:</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>        <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">"always"</span><span class="p">)</span>
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>        <span class="n">model</span> <span class="o">=</span> <span class="n">ModelTree</span><span class="p">(</span><span class="n">gain</span><span class="o">=</span><span class="s2">"causal"</span><span class="p">,</span> <span class="n">correction</span><span class="o">=</span><span class="n">correction</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>        <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="p">(</span><span class="n">outcome</span><span class="p">,</span> <span class="n">treated</span><span class="p">),</span> <span class="n">col_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"age"</span><span class="p">,</span> <span class="s2">"spend"</span><span class="p">])</span>
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>    <span class="n">leaf</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">leaves</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"correction=</span><span class="si">{</span><span class="n">correction</span><span class="si">}</span><span class="s2">: effect </span><span class="si">{</span><span class="n">leaf</span><span class="p">[</span><span class="s1">'effect'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> (standard error </span><span class="si">{</span><span class="n">leaf</span><span class="p">[</span><span class="s1">'effect_se'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>    <span class="k">for</span> <span class="n">warning</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+</span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>        <span class="nb">print</span><span class="p">(</span><span class="s2">"  "</span><span class="p">,</span> <span class="n">warning</span><span class="o">.</span><span class="n">message</span><span class="p">)</span>
+</span></code></pre></div>
+<!-- output -->
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>correction=None: effect 1.61 (standard error 0.040)
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>   treatment is related to spend: the effects can be biased. If these columns explain who was treated, fit with correction='doubly_robust' or pass propensity= to fit
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>correction=doubly_robust: effect 1.04 (standard error 0.033)
+</span></code></pre></div>
+<p>Rows with a treatment probability outside <code>overlap_limits</code> (default 0.05 to 0.95) are left out of the <strong>effect estimate</strong>, counted in a warning, and still predicted. The effect then describes the remaining customers, not all of them.</p>
+<p>Two limits matter more than the method:</p>
+<ul>
+<li><strong>The correction is only as good as its two models.</strong> In simulation, with a wrong model for who was treated (and a right one for the outcome), the average stayed unbiased but false segments rose to 15%. With both models wrong the bias returned.</li>
+<li><strong>Nothing corrects for a cause that is not in the data.</strong> If a salesperson chose whom to contact by something you did not record, no setting here removes that bias. Run a randomised holdout.</li>
+</ul>
 <h2 id="next-steps-and-references">Next steps and references<a class="headerlink" href="#next-steps-and-references" title="Permanent link">&para;</a></h2>
 <p><a href="https://www.pnas.org/doi/10.1073/pnas.1510489113">Athey and Imbens (2016)</a></p>
 
