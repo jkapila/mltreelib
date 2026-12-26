@@ -8,8 +8,8 @@ keywords:
   - precision at k
   - seismic-bumps
 date: "2026-11-28"
-updated: "2026-12-03"
-version: "0.4.22"
+updated: "2026-12-24"
+version: "0.5.0"
 ---
 
 # How Do You Build an Anomaly Detection Review Queue at a Fixed Reviewer Budget?
@@ -92,27 +92,29 @@ The random baseline is an expectation under uniform selection without replacemen
 
 The runnable example below uses the registered dataset and keeps the target outside the model's feature matrix. A positive anomaly score is not interpreted as a calibrated hazard probability. We compare only the descending ranking.
 
-<!-- run -->
-```python
-from mltreelib import AnomalyModel, load_dataset
-from mltreelib.data import Dataset
+??? example "Code: compare three anomaly detectors"
 
-raw = load_dataset("seismic-bumps")
-target = "HighEnergySeismicBump"
-columns = {name: values for name, values in raw["columns"].items()
-           if name != target and raw["dtypes"][name] == "numeric"}
-columns[target] = [int(value == "Yes") for value in raw["columns"][target]]
-ds = Dataset(columns, target=target, name="seismic_bumps")
-train, test = ds.split(test_size=0.25, stratify=True, seed=42)
-print(f"Train={train.n_rows}; test={test.n_rows}; hazards={sum(test.y)}")
-for kind in ("eif", "det", "rct"):
-    detector = AnomalyModel(kind=kind, max_depth=8, min_rows=20,
-                            contamination=0.07, seed=42).fit(train)
-    scores = detector.score_samples(test)
-    order = sorted(range(len(scores)), key=lambda i: (-scores[i], i))
-    found = sum(test.y[i] for i in order[:100])
-    print(f"{kind}: hazards@100={found}; precision={found / 100:.2%}; recall={found / sum(test.y):.2%}")
-```
+    <!-- run -->
+    ```python
+    from mltreelib import AnomalyModel, load_dataset
+    from mltreelib.data import Dataset
+
+    raw = load_dataset("seismic-bumps")
+    target = "HighEnergySeismicBump"
+    columns = {name: values for name, values in raw["columns"].items()
+               if name != target and raw["dtypes"][name] == "numeric"}
+    columns[target] = [int(value == "Yes") for value in raw["columns"][target]]
+    ds = Dataset(columns, target=target, name="seismic_bumps")
+    train, test = ds.split(test_size=0.25, stratify=True, seed=42)
+    print(f"Train={train.n_rows}; test={test.n_rows}; hazards={sum(test.y)}")
+    for kind in ("eif", "det", "rct"):
+        detector = AnomalyModel(kind=kind, max_depth=8, min_rows=20,
+                                contamination=0.07, seed=42).fit(train)
+        scores = detector.score_samples(test)
+        order = sorted(range(len(scores)), key=lambda i: (-scores[i], i))
+        found = sum(test.y[i] for i in order[:100])
+        print(f"{kind}: hazards@100={found}; precision={found / 100:.2%}; recall={found / sum(test.y):.2%}")
+    ```
 
 <!-- output -->
 ```text

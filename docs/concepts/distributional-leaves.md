@@ -17,7 +17,7 @@ flowchart LR
     Support -- "Strictly Positive Multiplicative [Y > 0]" --> Gamma["Gamma Leaf\ng(mu) = log(mu)\nVar(Y) proportional to mu^2"]
     Support -- "Non-Negative Discrete Counts [0, 1, 2, ...]" --> Poisson["Poisson Leaf\ng(mu) = log(mu)\nNo Negative Predictions"]
     Support -- "Zero-Inflated Continuous [Y >= 0]" --> Tweedie["Tweedie Compound Poisson\np in (1, 2)\nExact Pure Premium"]
-    Support -- "Corner Solutions & Censored [Y >= c]" --> Tobit["Tobit Censored MLE\ny* = Xb + e, y = max(y*, c)\nCorrects OLS Attenuation"]
+    Support -- "Corner Solutions & Censored [Y >= c]" --> Tobit["Tobit Censored MLE\ny* = Xb + e, y = max(y*, c)\nFixed unit error scale"]
 
     classDef targetBox fill:#1e293b,stroke:#475569,stroke-width:2px,color:#ffffff;
     classDef gateBox fill:#b45309,stroke:#d97706,stroke-width:2px,color:#ffffff;
@@ -56,15 +56,18 @@ $$\log(\mu_i) = \mathbf{x}_i^T \boldsymbol{\beta}, \quad P(Y_i = y \mid \mathbf{
 Poisson leaves eliminate the primary failure mode of OLS trees: predicting negative event counts in low-intensity regions.
 
 ### D. Tobit Leaf Family (Censored Normal Corner Solutions)
+
+!!! warning "Tobit leaves"
+    Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. The fit can stop short of the best likelihood on some data.
 When a continuous response is censored below threshold $c$ (e.g., hours worked or spending censored at zero):
 
 $$y_i^* = \mathbf{x}_i^T \boldsymbol{\beta} + \epsilon_i, \quad \epsilon_i \sim \mathcal{N}(0, \sigma^2), \quad y_i = \max(y_i^*, c)$$
 
-Standard Ordinary Least Squares (OLS) suffers from severe downward **attenuation bias** because it treats corner zeros as uncensored linear observations. The Tobit leaf maximizes the exact censored log-likelihood:
+Standard Ordinary Least Squares (OLS) treats corner zeros as uncensored linear observations. The Tobit leaf fits the censored log-likelihood:
 
 $$\ln L = \sum_{y_i = c} \ln\left[ 1 - \Phi\left(\frac{\mathbf{x}_i^T \boldsymbol{\beta} - c}{\sigma}\right) \right] + \sum_{y_i > c} \left[ -\ln(\sigma) + \ln \phi\left(\frac{y_i - \mathbf{x}_i^T \boldsymbol{\beta}}{\sigma}\right) \right]$$
 
-The solver applies Newton-Raphson with the inverse Mills ratio $\lambda(\alpha) = \frac{\phi(\alpha)}{1 - \Phi(\alpha)}$, recovering unbiased structural parameters.
+The implementation fixes $\sigma=1$; it does not estimate the error scale. Estimates depend on that assumption.
 
 ---
 
@@ -89,18 +92,15 @@ We evaluate all four families on canonical domain benchmarks using [`benchmarks/
 
 ### D. Tobit on Mroz Female Labor Force Participation (753 Women)
 - **Problem**: Annual hours worked (43.2% of women report 0 hours; corner solution at 0).
-- **OLS vs Tobit Attenuation Face-Off**:
-  - Standard OLS flattens regression slopes toward zero due to corner zeros.
-  - In Leaf 0 ($n=233$), OLS attenuation is 39.7% on young children (`kidslt6`), 50.7% on non-wife income (`nwifeinc`), and 92.2% on experience (`exper`).
-  - In Leaf 1 ($n=201$), OLS attenuation on experience is 60.8%.
-  - **Attenuation Correction**: The Tobit leaf via EM-IRLS recovers the structural response without truncation bias.
+- **OLS and Tobit comparison**: The reported Leaf 1 experience difference is 60.7% in the script output. This compares coefficient magnitudes across two fits; it does not measure bias. The fits can also have opposite signs: one reported experience coefficient is Tobit -35 and OLS +2.8.
+- The benchmark uses raw hours and fixes $\sigma=1$ hour. In thousands of hours, that scale is 0.001. A fit with $\sigma=1$ on thousands of hours is a different model. Neither comparison establishes unbiased recovery.
 
 | Family | Benchmark Dataset | Sample ($N$) | Response Support | Key Empirical Finding |
 | :--- | :--- | :---: | :--- | :--- |
 | **Probit** | German Credit | 1,000 | Binary $Y \in \{0, 1\}$ | Smooth Gaussian latent utility thresholding; zero probability boundary violations. |
 | **Gamma** | US Healthcare | 1,338 | Continuous $Y > 0$ | Exact multiplicative log-link multipliers; handles quadratic variance growth ($\phi \mu^2$). |
 | **Tweedie** | Fair's Affairs | 601 | Zero-inflated $Y \ge 0$ | Compound Poisson-Gamma handles 75.0% zero mass and positive tail simultaneously. |
-| **Tobit** | Mroz Labor | 753 | Censored $Y \ge 0$ | Fixes severe OLS attenuation bias on corner solutions (up to 92.2% slope flattening on experience). |
+| **Tobit** | Mroz Labor | 753 | Censored $Y \ge 0$ | Fits a censored likelihood with a fixed unit error scale. |
 
 ![Leaf Family Comparison](../assets/leaf_family_comparison.png)
 
@@ -109,6 +109,9 @@ We evaluate all four families on canonical domain benchmarks using [`benchmarks/
 **Next:** call the same families from Python, because the benchmark results above come from a script and `leaf_family` is how a user picks a family on a `ModelTree`.
 
 ## 3. Python Usage Example
+
+!!! warning "Tobit leaves"
+    Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. The fit can stop short of the best likelihood on some data.
 
 ```python
 from mltreelib import ModelTree
@@ -143,7 +146,7 @@ pred_charges = gamma_tree.predict(X_test)
 
 Classical decision trees minimize squared error (SSE) under the implicit assumption of homoscedastic Gaussian noise. Real-world business outcomes routinely violate this assumption:
 - **Zero-Mass & Positive Skew**: Insurance claim amounts, operational losses, and customer lifetime spend have a point mass at zero and heavy positive tails.
-- **Censored Boundaries**: Sensor readings, wage hours, and follow-up clinical durations are truncated or floored at a boundary $c$. Standard OLS suffers severe **attenuation bias** towards zero.
+- **Censored Boundaries**: Sensor readings, wage hours, and follow-up clinical durations are truncated or floored at a boundary $c$. OLS treats the boundary values as uncensored observations.
 - **Regime Volatility Shifts**: Financial returns, algorithmic latencies, and machine vibrations exhibit shifts in variance with zero change in the conditional mean ($\Delta \mu = 0$).
 
 `mltreelib` supports generalized distributional leaves and split gains directly in Rust:
@@ -153,7 +156,7 @@ flowchart TD
     A["Observed Response Distribution y"] --> B{"Distributional Characteristics"}
 
     B -- "Zero-Inflated Continuous (y >= 0)" --> C["Tweedie Quasi-Deviance\nVar(μ) = μ^p (1 < p < 2)"]
-    B -- "Floored or Capped Boundary (y >= c)" --> D["Tobit Latent Censoring\nInverse Mills Ratio Attenuation Fix"]
+    B -- "Floored or Capped Boundary (y >= c)" --> D["Tobit Latent Censoring\nFixed Unit Error Scale"]
     B -- "Pure Volatility Shifts (Delta μ = 0)" --> E["Heteroscedastic Gaussian NLL\nDeviance = W * ln(sigma^2)"]
     B -- "Bounded Rates y in (0, 1)" --> F["Beta Regression Tree\nLogit link with precision phi"]
 
@@ -234,11 +237,14 @@ Top Tree Split: {'col': 'vehicle_age', 'threshold': 11.611, 'missing_left': True
 
 ---
 
-### 2. Tobit Regression Leaves: Eliminating Attenuation Bias
+### 2. Tobit Regression Leaves with a Fixed Error Scale
 
-When a response variable is censored at threshold $c$ (e.g. non-working hours in the Mroz labor survey where 43.2% of women report hours $= 0$), standard OLS underestimates the true latent slopes by **33% to 46%** (attenuation bias).
+!!! warning "Tobit leaves"
+    Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them. The fit can stop short of the best likelihood on some data.
 
-The Tobit model assumes a latent variable $y^* = \mathbf{x}^\top \boldsymbol{\beta} + \epsilon$ with observed outcome $y = \max(y^*, c)$. `mltreelib` fits Tobit leaves using pure Rust EM/IRLS iterations:
+When a response variable is censored at threshold $c$, OLS and Tobit fit different models. The Mroz survey includes 43.2% zero-hour observations.
+
+The Tobit model assumes a latent variable $y^* = \mathbf{x}^\top \boldsymbol{\beta} + \epsilon$ with observed outcome $y = \max(y^*, c)$. `mltreelib` fixes $\sigma=1$ and fits the censored likelihood:
 
 $$\ln L = \sum_{y_i = c} \ln \left[ 1 - \Phi\left(\frac{\mathbf{x}_i^\top \boldsymbol{\beta} - c}{\sigma}\right) \right] + \sum_{y_i > c} \left[ -\frac{1}{2}\ln(2\pi\sigma^2) - \frac{(y_i - \mathbf{x}_i^\top \boldsymbol{\beta})^2}{2\sigma^2} \right]$$
 
@@ -330,10 +336,77 @@ Discovered Volatility Split Threshold: 52.922
 
 ---
 
+## 5. Quantile, Huber, negative binomial and beta leaves
+
+These four families fit a linear model in each leaf and report their own diagnostics in `leaves()[i]["family_fit"]` and in the leaf summary.
+
+| `leaf_family` | What is fitted | Reported per leaf |
+| :--- | :--- | :--- |
+| `"quantile"` (`tau`) | Conditional quantile by pinball loss | `tau`, `pinball_loss`, `null_pinball_loss`, `pseudo_r1` |
+| `"huber"` (`huber_delta`) | M-regression with a weighted MAD scale | `delta`, `scale`, `huber_loss`, `converged`, `iterations` |
+| `"negative_binomial"` (`nb_alpha`) | Counts with `V = mu + alpha mu^2` (NB2), log link | `dispersion_parameter` (alpha), `estimated`, `at_bound`, `poisson_p_value` |
+| `"beta"` (`beta_phi`) | Rates strictly inside (0, 1), logit link; quasi-likelihood mean fit with a moment estimate of the precision | `dispersion_parameter` (phi), `estimated`, `at_bound` |
+
+??? example "Code"
+
+    <!-- run -->
+    ```python
+    import math
+    import random
+
+    from mltreelib import ModelTree, fit_quantiles
+
+    rng = random.Random(7)
+    X = [[rng.uniform(0.0, 3.0)] for _ in range(600)]
+    y = [1.0 + 2.0 * x[0] + rng.gauss(0.0, 0.3 + 0.3 * x[0]) for x in X]
+    dirty = [v + 30.0 if i % 20 == 0 else v for i, v in enumerate(y)]
+    one_leaf = dict(leaf="linear", max_depth=0, leaf_cols="all", l2=0.0)
+
+    curves = fit_quantiles(X, y, [0.1, 0.5, 0.9], **one_leaf)
+    low, mid, high = curves.predict([[2.0]])
+    print(f"quantiles at x=2: {low[0]:.2f} {mid[0]:.2f} {high[0]:.2f}")
+    print("crossing rows:", curves.crossings(X)["n_violating_rows"])
+
+    huber = ModelTree(leaf_family="huber", **one_leaf).fit(X, dirty).leaves()[0]
+    print(f"huber slope {huber['coef'][0]:.3f}, scale {huber['family_fit']['scale']:.3f}")
+
+    def poisson(mean):
+        count, product = 0, rng.random()
+        while product > math.exp(-mean):
+            count, product = count + 1, product * rng.random()
+        return float(count)
+
+    counts = [poisson(rng.gammavariate(2.0, 0.5 * math.exp(0.5 + 0.5 * x[0]))) for x in X]
+    nb = ModelTree(leaf_family="negative_binomial", **one_leaf).fit(X, counts)
+    info = nb.leaves()[0]["family_fit"]
+    print(f"nb alpha {info['dispersion_parameter']:.3f}, Poisson vs NB p {info['poisson_p_value']:.1e}")
+
+    rates = [rng.betavariate(20.0 * p, 20.0 * (1.0 - p)) for p in (x[0] / 4.0 + 0.1 for x in X)]
+    beta = ModelTree(leaf_family="beta", **one_leaf).fit(X, rates)
+    print(f"beta phi {beta.leaves()[0]['family_fit']['dispersion_parameter']:.1f}")
+    ```
+
+<!-- output -->
+```text
+quantiles at x=2: 3.86 5.00 6.12
+crossing rows: 0
+huber slope 1.965, scale 0.660
+nb alpha 0.457, Poisson vs NB p 1.5e-209
+beta phi 18.7
+```
+
+Rules that apply to these leaves:
+
+- A leaf with no more complete rows than leaf columns falls back to a constant and its summary says why. Estimating alpha or phi needs one more row than that.
+- `l1`, monotone and non-negative constraints raise an error for quantile, Huber and beta leaves (negative binomial accepts `l1`, not the constraints). `nb_alpha` and `beta_phi` raise for any other family.
+- Quantile standard errors use the Powell kernel sandwich and appear only for unpenalized fits (`l2=0`). Huber leaves report no standard errors.
+
+---
+
 ## Domain Limitations & Operational Boundaries
 
 1. **Tobit Normality Sensitivity**:
-   Tobit maximum likelihood assumes normal errors $\epsilon_i \sim \mathcal{N}(0, \sigma^2)$ in the latent space. If latent errors are severely heteroscedastic or non-normal, Tobit estimates can be inconsistent.
+   Tobit leaves assume normal errors with standard deviation fixed at 1. A different error scale, heteroscedasticity or non-normal errors can bias estimates.
 2. **Gamma Support Constraint**:
    The Gamma deviance objective requires strictly positive outcomes ($y_i > 0$). If zero claims exist in insurance data, a Tweedie leaf ($p \in (1, 2)$) or two-stage hurdle model must be used instead.
 3. **IRLS Convergence in Sparse Leaves**:

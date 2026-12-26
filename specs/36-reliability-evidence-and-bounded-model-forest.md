@@ -163,6 +163,14 @@ Acceptance: a parity test that `ModelStump(leaf=x, ...)` predictions and
 summary equal `ModelTree(max_depth=0, leaf=x, ...)` for every leaf kind. Its
 defaults come from the single defaults source (Spec 33), not a local copy.
 
+Status (2026-12-24): implemented as a Python class holding a
+`ModelTree(max_depth=0)` (`python/mltreelib/stump.py`), so there is one
+implementation and the defaults are ModelTree's own. Growth options, taken from
+the existing growth-option list, raise a `ValueError`. `tests/test_model_stump.py`
+reads the leaf kinds and families from the library's own validation, so a new
+kind without a case fails. `shapley` and `break_down` are withheld until they
+handle row-dependent leaves.
+
 ### E2. One object per family, method as a value (S36-11)
 
 1. Each family is one public object. No class per algorithm (the scikit-learn
@@ -220,6 +228,13 @@ numbers as the report, to about 12 significant digits.
   piece gains users of its own.
 - Inputs stay library-agnostic: pandas, polars and arrow are consumed directly
   without becoming dependencies.
+- Naming rule (2026-12-16). Model + structure names say how a model is built:
+  `ModelTree`, `ModelStump`, `ModelForest`, `ModelBoost`, `ModelMeta` (meta-
+  estimators: stacking, voting and other ensembles). Task + Model names say what
+  it does: `AnomalyModel`, `ClusterModel`, `ComponentModel`, `RuleModel`,
+  `BayesModel` (built on trees, but Bayesian modelling is treated as the task).
+  Released names do not change. The planned name `ModelBayes` became
+  `BayesModel`.
 
 ## Part F: Rule Extraction for Any Model
 
@@ -419,10 +434,10 @@ penalty; the docs show the support matrix.
 | S36-04 | Spec 34 results contract | Proposed | Survival, competing-risk, and uplift evidence pages with uncertainty and failure rows | Existing datasets first; licensed additions only |
 | S36-05 | Spec 20 native snapshot scope | Proposed | Public round-trips and explicit unsupported-engine inventory | Component format version is the confirmed follow-up |
 | S36-06 | Spec 27 phases 0/1 and delivered regression phases | Proposed | Coverage matrix, binned parity, and remaining phase gates | Panel work remains outside Spec36 under the existing Spec17 intent; ownership mismatch is recorded below |
-| S36-07 | Spec 28 Phase 0 | Proposed | Deterministic ensemble skeleton, sampler, aggregation, OOB, report, facade | Requires Spec 27 Phase 1 |
-| S36-08 | Spec 28 Phase 1 | Proposed | Regression bagging/RF, feature subset, exact OOB, missing/categorical reuse | No committee or wider family yet |
+| S36-07 | Spec 28 Phase 0 | Implemented (2026-12-24) | Deterministic ensemble skeleton, sampler, aggregation, OOB, report, facade | Requires Spec 27 Phase 1 |
+| S36-08 | Spec 28 Phase 1 | Implemented (2026-12-24) | Bagging/RF for regression and classification, per-split features, exact OOB, missing/categorical reuse | No committee or wider family yet; the matched-budget benchmark is not run |
 | S36-09 | Spec 28 Phase 2 | Deferred/gated | Committee only after explicit maintainer selection and matched member-relabel tests | Not required to close S36-01..08 |
-| S36-10 | Part E1 (2026-12-01) | Proposed | `ModelStump` versus `ModelTree(max_depth=0)` parity per leaf kind, predictions and summary | Needs the shared leaf catalogue and Spec 33 defaults |
+| S36-10 | Part E1 (2026-12-01) | Implemented (2026-12-24) | `ModelStump` versus `ModelTree(max_depth=0)` parity per leaf kind, predictions and summary | Needs the shared leaf catalogue and Spec 33 defaults |
 | S36-11 | Part E2 (2026-12-01) | Deferred/gated | Method values on `ClusterModel` and `AnomalyModel`; shared result shape; unknown method raises | Native Rust only; no new dependency |
 | S36-12 | Part E3 (2026-12-01) | Proposed | Summary conformance over every public object: text, table and dict agree | Gates any "stable" family status |
 | S36-14 | Part G (2026-12-02) | Implemented (2026-12-04, v0.4.22) | One penalized IRLS + CD core for all linear leaf families; glmnet scaling; other solvers agree or raise; convergence reported; conformance matrix vs statsmodels | Maintainer-critical; builds on #59 (standardize) |

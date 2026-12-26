@@ -1,0 +1,1083 @@
+{
+  "version": "0.4.22",
+  "commit": "58c3bacaaac7ba0b7bf6c5bddc64db001bf1b503",
+  "dirty": true,
+  "date": "2026-12-16",
+  "cpu": "AMD Ryzen 9 5900HS with Radeon Graphics",
+  "cpu_count": 16,
+  "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+  "python": "3.12.3",
+  "filesystem": {
+    "working_copy": "ext4",
+    "interpreter": "ext4",
+    "environment": "ext4",
+    "same": true,
+    "execution_copy": "ext4"
+  },
+  "requested_runs": 3,
+  "items": [
+    {
+      "item": "examples/guides/anomaly_comparison.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.9212784320116043,
+        0.9617482629837468,
+        0.9693502750014886
+      ],
+      "median": 0.9617482629837468,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/anomaly_shuttle_evaluation.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.6558386710239574,
+        1.3116343269939534,
+        1.2954503920045681
+      ],
+      "median": 1.3116343269939534,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/anomaly_suite_showcase.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.6108323340013158,
+        0.5458652430097573,
+        0.5520306999969762
+      ],
+      "median": 0.5520306999969762,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/anomaly_workflow.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.6588529590226244,
+        1.6250161610078067,
+        1.7223096670059022
+      ],
+      "median": 1.6588529590226244,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/causal_uplift.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        16.059132849011803,
+        15.613217623991659,
+        15.655724668002222
+      ],
+      "median": 15.655724668002222,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/churn_demo.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.9720186129852664,
+        0.6309793049877044,
+        0.6449636589968577
+      ],
+      "median": 0.6449636589968577,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/churn_risk_timing.py",
+      "kind": "script",
+      "status": "skipped",
+      "runs": [],
+      "median": null,
+      "reason": "missing module: openpyxl"
+    },
+    {
+      "item": "examples/guides/clinical_triage_missing_labs.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        7.896888808987569,
+        9.068019225000171,
+        8.402223418990616
+      ],
+      "median": 8.402223418990616,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/clustering_comparison.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.4581236749945674,
+        1.4615947109996341,
+        1.4865610859997105
+      ],
+      "median": 1.4615947109996341,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/clustering_showcase.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.8387596700049471,
+        0.8484340719878674,
+        0.8660748259862885
+      ],
+      "median": 0.8484340719878674,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/clustering_workflow.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.0385355870239437,
+        1.030319164012326,
+        0.9534403439902235
+      ],
+      "median": 1.030319164012326,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/components_and_rotations.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.1117833900207188,
+        0.10896509702433832,
+        0.1117812349984888
+      ],
+      "median": 0.1117812349984888,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/credit_scoring.py",
+      "kind": "script",
+      "status": "skipped",
+      "runs": [],
+      "median": null,
+      "reason": "missing module: lightgbm"
+    },
+    {
+      "item": "examples/guides/cubist_comparison.py",
+      "kind": "script",
+      "status": "skipped",
+      "runs": [],
+      "median": null,
+      "reason": "missing untracked input: references/sources/cubist-demo/CubistR2/Data/boston.data"
+    },
+    {
+      "item": "examples/guides/data_layer_demo.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.28598772600526,
+        1.2971549760259222,
+        1.3325769589864649
+      ],
+      "median": 1.2971549760259222,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/data_metrics_pathway.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.0577112240134738,
+        1.1044944540190045,
+        1.0564107069803867
+      ],
+      "median": 1.0577112240134738,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/distributional_split_criteria.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.12870054200175218,
+        0.13149990598321892,
+        0.13438249001046643
+      ],
+      "median": 0.13149990598321892,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/encoding_demo.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.12484840297838673,
+        0.1253398639964871,
+        0.12761353800306097
+      ],
+      "median": 0.1253398639964871,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/explainer_and_curves_showcase.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.846241719002137,
+        2.0539334210043307,
+        2.1537649249949027
+      ],
+      "median": 2.0539334210043307,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/gritbot_anomaly_showcase.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.7094608879997395,
+        0.6322924630076159,
+        0.5736488399852533
+      ],
+      "median": 0.6322924630076159,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/hierarchical_leaf_retrain.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.11287802702281624,
+        0.11546552198706195,
+        0.11652485901140608
+      ],
+      "median": 0.11546552198706195,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/honesty_weights.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.1010981349973008,
+        0.10728798099444248,
+        0.10581544099841267
+      ],
+      "median": 0.10581544099841267,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/hpo_global_defaults.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.23706830400624312,
+        0.2340245289960876,
+        0.29580385598819703
+      ],
+      "median": 0.23706830400624312,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/hpo_optuna.py",
+      "kind": "script",
+      "status": "skipped",
+      "runs": [],
+      "median": null,
+      "reason": "missing module: optuna"
+    },
+    {
+      "item": "examples/guides/hpo_optuna_classification.py",
+      "kind": "script",
+      "status": "skipped",
+      "runs": [],
+      "median": null,
+      "reason": "missing module: optuna"
+    },
+    {
+      "item": "examples/guides/hpo_optuna_defaults.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.2875078200013377,
+        1.389689047995489,
+        1.4368853349878918
+      ],
+      "median": 1.389689047995489,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/hpo_shapes.py",
+      "kind": "script",
+      "status": "skipped",
+      "runs": [],
+      "median": null,
+      "reason": "missing module: optuna"
+    },
+    {
+      "item": "examples/guides/inspection.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.5156531299871858,
+        1.5334745710133575,
+        1.3822339010075666
+      ],
+      "median": 1.5156531299871858,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/knn_leaf_showcase.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.31910622701980174,
+        0.3057844189752359,
+        0.27603857600479387
+      ],
+      "median": 0.3057844189752359,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/knob_tour.py",
+      "kind": "script",
+      "status": "failed",
+      "runs": [],
+      "median": null,
+      "reason": "ValueError: prune=\"mdl\" supports classification targets only; use prune=\"bic\", \"cp\", or \"none\" for regression"
+    },
+    {
+      "item": "examples/guides/leaf_family.py",
+      "kind": "script",
+      "status": "failed",
+      "runs": [],
+      "median": null,
+      "reason": "ValueError: distributional leaf fit failed to converge to finite coefficients"
+    },
+    {
+      "item": "examples/guides/metrics_showcase.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        3.04462338500889,
+        3.2118353709811345,
+        3.2468072900082916
+      ],
+      "median": 3.2118353709811345,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/missing_routing.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.1199555320199579,
+        0.12331371399341151,
+        0.11719876300776377
+      ],
+      "median": 0.1199555320199579,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/model_building.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        2.9575292249792255,
+        3.032789054996101,
+        3.2161930519796442
+      ],
+      "median": 3.032789054996101,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/modeling_pathways.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.4688233449996915,
+        1.47328953500255,
+        1.5640158199821599
+      ],
+      "median": 1.47328953500255,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/optimize_generic.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.6752395849907771,
+        0.6616648609924596,
+        0.6708073280169629
+      ],
+      "median": 0.6708073280169629,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/pca_rotations_educational.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.5163643579871859,
+        0.5051631100068334,
+        0.4965902569820173
+      ],
+      "median": 0.5051631100068334,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/practical_stump_showcase.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.5169720150006469,
+        0.4993859660171438,
+        0.5250953340146225
+      ],
+      "median": 0.5169720150006469,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/predictive_maintenance.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        161.89821449600277
+      ],
+      "median": 161.89821449600277,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/real_data_workflow.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.4338513310067356,
+        1.461715659010224,
+        1.4723570250207558
+      ],
+      "median": 1.461715659010224,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/real_survival_uplift.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.5438233720196877,
+        1.7436647080176044,
+        1.6164661700022407
+      ],
+      "median": 1.6164661700022407,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/real_tree_studies.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        6.70920040900819,
+        6.496365047991276,
+        6.531110076990444
+      ],
+      "median": 6.531110076990444,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/real_unsupervised_workflow.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.9057230510225054,
+        0.9017448560043704,
+        0.8480370830220636
+      ],
+      "median": 0.9017448560043704,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/regression_real_and_synthetic.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.3136558439873625,
+        1.3018831690133084,
+        1.3214243830007035
+      ],
+      "median": 1.3136558439873625,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/retail_snapshot.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.1033146690169815,
+        0.10276975997840054,
+        0.10207491501932964
+      ],
+      "median": 0.10276975997840054,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/review_queue_triage.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.1660582330077887,
+        1.1823392960068304,
+        1.207490250992123
+      ],
+      "median": 1.1823392960068304,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/rules_summary_knn_showcase.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.11292680699261837,
+        0.10762439199606888,
+        0.1057406009931583
+      ],
+      "median": 0.10762439199606888,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/solvers_overview.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.10625699799857102,
+        0.10597763699479401,
+        0.10723408201010898
+      ],
+      "median": 0.10625699799857102,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/stump_distributional_leaves.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.6088351919897832,
+        1.608788598998217,
+        1.5900874870130792
+      ],
+      "median": 1.608788598998217,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/survival_causal_survival_honest.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.4700570510176476,
+        0.459872120001819,
+        0.45517923997249454
+      ],
+      "median": 0.459872120001819,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/survival_competing_risks_pbc.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.3641234099923167,
+        1.3704262130195275,
+        1.3753153489960823
+      ],
+      "median": 1.3704262130195275,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/survival_flchain_mortality.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.3968423640180845,
+        1.4072088419925421,
+        1.3792200470052194
+      ],
+      "median": 1.3968423640180845,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/survival_uplift_evaluation.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.8261990970058832,
+        0.8369973740191199,
+        0.7921223680023104
+      ],
+      "median": 0.8261990970058832,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/timeseries_forecasting.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.10625641499063931,
+        0.1071446529822424,
+        0.10624808599823155
+      ],
+      "median": 0.10625641499063931,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/two_controls_and_0d_showcase.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.10772552801063284,
+        0.11101161799160764,
+        0.1067187360022217
+      ],
+      "median": 0.10772552801063284,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/two_stage_survival.py",
+      "kind": "script",
+      "status": "skipped",
+      "runs": [],
+      "median": null,
+      "reason": "missing module: openpyxl"
+    },
+    {
+      "item": "examples/guides/unified_task_facades.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        0.10825651098275557,
+        0.10955869700410403,
+        0.10838708499795757
+      ],
+      "median": 0.10838708499795757,
+      "reason": ""
+    },
+    {
+      "item": "examples/guides/visualization.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.6121838740073144,
+        1.666963472001953,
+        1.6764920039859135
+      ],
+      "median": 1.666963472001953,
+      "reason": ""
+    },
+    {
+      "item": "examples/quickstart.py",
+      "kind": "script",
+      "status": "passed",
+      "runs": [
+        1.6230005949910264,
+        1.6037188949994743,
+        1.7057560890098102
+      ],
+      "median": 1.6230005949910264,
+      "reason": ""
+    },
+    {
+      "item": "docs/blog/clinical-triage-rules-with-missing-labs.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        7.286537335981848,
+        7.310391142003937,
+        7.049429853999754
+      ],
+      "median": 7.286537335981848,
+      "reason": ""
+    },
+    {
+      "item": "docs/blog/review-queue-instead-of-a-score.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.545135594002204,
+        0.5552383009926416,
+        0.5630751090066042
+      ],
+      "median": 0.5552383009926416,
+      "reason": ""
+    },
+    {
+      "item": "docs/blog/uplift-modeling-with-causal-trees.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.894507359014824,
+        0.8700155649858061,
+        0.8793485499918461
+      ],
+      "median": 0.8793485499918461,
+      "reason": ""
+    },
+    {
+      "item": "docs/blog/why-credit-scoring-needs-glass-box-trees.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        3.861412644997472,
+        3.8261194250080734,
+        3.9205796660098713
+      ],
+      "median": 3.861412644997472,
+      "reason": ""
+    },
+    {
+      "item": "docs/blog/zero-imputation-predictive-maintenance.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        10.438856986002065,
+        10.437950285995612,
+        10.709677550999913
+      ],
+      "median": 10.438856986002065,
+      "reason": ""
+    },
+    {
+      "item": "docs/concepts/clustering-trees.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.6713359729910735,
+        0.7635133849980775,
+        0.7511395410110708
+      ],
+      "median": 0.7511395410110708,
+      "reason": ""
+    },
+    {
+      "item": "docs/concepts/components-and-rotations.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.2404723740182817,
+        0.33425004000309855,
+        0.25282647099811584
+      ],
+      "median": 0.25282647099811584,
+      "reason": ""
+    },
+    {
+      "item": "docs/concepts/constraints-and-honesty.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.5310328860068694,
+        0.5351995440141764,
+        0.5094753509911243
+      ],
+      "median": 0.5310328860068694,
+      "reason": ""
+    },
+    {
+      "item": "docs/concepts/core-tree-architecture.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.5209953159792349,
+        0.5252013740246184,
+        0.5459370239987038
+      ],
+      "median": 0.5252013740246184,
+      "reason": ""
+    },
+    {
+      "item": "docs/concepts/data-matrix-and-routing.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.22013245898415335,
+        0.2375237800006289,
+        0.239313251018757
+      ],
+      "median": 0.2375237800006289,
+      "reason": ""
+    },
+    {
+      "item": "docs/concepts/distributional-leaves.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.6385283950075973,
+        0.676015233999351,
+        0.6795699890062679
+      ],
+      "median": 0.676015233999351,
+      "reason": ""
+    },
+    {
+      "item": "docs/concepts/missing-data-routing.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        6.92905756100663,
+        6.961471693997737,
+        6.888894069008529
+      ],
+      "median": 6.92905756100663,
+      "reason": ""
+    },
+    {
+      "item": "docs/concepts/piecewise-linear-and-cubist.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.5261139470094349,
+        0.5174150190141518,
+        0.5210050620080438
+      ],
+      "median": 0.5210050620080438,
+      "reason": ""
+    },
+    {
+      "item": "docs/concepts/solvers-and-optimizers.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.9679119589854963,
+        0.9950593750108965,
+        0.9613743360096123
+      ],
+      "median": 0.9679119589854963,
+      "reason": ""
+    },
+    {
+      "item": "docs/concepts/statistical-and-metric-splitting.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.24609178298851475,
+        0.23096863899263553,
+        0.25171124999178573
+      ],
+      "median": 0.24609178298851475,
+      "reason": ""
+    },
+    {
+      "item": "docs/concepts/survival-trees.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        3.4373454750166275,
+        3.521387351996964,
+        3.4806426019931678
+      ],
+      "median": 3.4806426019931678,
+      "reason": ""
+    },
+    {
+      "item": "docs/concepts/timeseries-forecasting.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.22727227199357003,
+        0.2249958449974656,
+        0.22148560200002976
+      ],
+      "median": 0.2249958449974656,
+      "reason": ""
+    },
+    {
+      "item": "docs/concepts/tree-architecture-and-knobs.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.5106456819921732,
+        0.5182171589985956,
+        0.5001075250038411
+      ],
+      "median": 0.5106456819921732,
+      "reason": ""
+    },
+    {
+      "item": "docs/guides/advanced-modeling.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.11434265700518154,
+        0.11124317601206712,
+        0.11259912099922076
+      ],
+      "median": 0.11259912099922076,
+      "reason": ""
+    },
+    {
+      "item": "docs/guides/anomaly.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        4.28524998400826,
+        4.248064391023945,
+        4.247761957987677
+      ],
+      "median": 4.248064391023945,
+      "reason": ""
+    },
+    {
+      "item": "docs/guides/classification.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        1.7625417709932663,
+        1.82693596201716,
+        1.9974467099818867
+      ],
+      "median": 1.82693596201716,
+      "reason": ""
+    },
+    {
+      "item": "docs/guides/clustering.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        1.0747776349890046,
+        1.0566353150061332,
+        1.1383533899788745
+      ],
+      "median": 1.0747776349890046,
+      "reason": ""
+    },
+    {
+      "item": "docs/guides/data.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        34.90102468599798,
+        34.284801331989,
+        35.96694446200854
+      ],
+      "median": 34.90102468599798,
+      "reason": ""
+    },
+    {
+      "item": "docs/guides/evaluation.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.2503951609833166,
+        0.24065865500597283,
+        0.24175848098821007
+      ],
+      "median": 0.24175848098821007,
+      "reason": ""
+    },
+    {
+      "item": "docs/guides/metrics-plots.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.6409259520005435,
+        0.6284417779825162,
+        0.6347230300016236
+      ],
+      "median": 0.6347230300016236,
+      "reason": ""
+    },
+    {
+      "item": "docs/guides/model-inspection-and-rules.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.24485168300452642,
+        0.25918434699997306,
+        0.2473940659838263
+      ],
+      "median": 0.2473940659838263,
+      "reason": ""
+    },
+    {
+      "item": "docs/guides/regression.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.9972998129960615,
+        0.9852897319942713,
+        0.989569973986363
+      ],
+      "median": 0.989569973986363,
+      "reason": ""
+    },
+    {
+      "item": "docs/guides/serving-contract.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.11802195498603396,
+        0.11175515700597316,
+        0.11573272699024528
+      ],
+      "median": 0.11573272699024528,
+      "reason": ""
+    },
+    {
+      "item": "docs/guides/survival.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.9693556090060156,
+        0.9485183889919426,
+        0.9521247959928587
+      ],
+      "median": 0.9521247959928587,
+      "reason": ""
+    },
+    {
+      "item": "docs/guides/uplift.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        1.0731737219903152,
+        1.0974490660009906,
+        1.0937327900028322
+      ],
+      "median": 1.0937327900028322,
+      "reason": ""
+    },
+    {
+      "item": "docs/guides/visualization.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.5427151219919324,
+        0.6471895260037854,
+        0.6697381970006973
+      ],
+      "median": 0.6471895260037854,
+      "reason": ""
+    },
+    {
+      "item": "docs/quickstart.md",
+      "kind": "docs page",
+      "status": "passed",
+      "runs": [
+        0.5344406780204736,
+        0.5157927930122241,
+        0.5388934499933384
+      ],
+      "median": 0.5344406780204736,
+      "reason": ""
+    }
+  ],
+  "import_seconds": {
+    "mltreelib": 0.10414686298463494,
+    "pandas": 0.4149639160023071,
+    "matplotlib": 0.2535187739995308
+  },
+  "changed_paths": [
+    "examples/guides/real_tree_studies.py"
+  ],
+  "note": "Measured on the v0.4.22 tag with two local additions: the untracked timing script and a docstring-only usage line in examples/guides/real_tree_studies.py."
+}

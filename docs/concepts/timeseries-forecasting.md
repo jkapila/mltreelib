@@ -156,7 +156,7 @@ print(f"Test sales range: {min(y_test):.1f} to {max(y_test):.1f}")
 
 <!-- output -->
 ```text
-Rolling one-step RMSE  CART: 15.13  linear leaves: 8.85
+Rolling one-step RMSE  CART: 15.07  linear leaves: 8.86
 Test sales range: 171.1 to 225.2
 ```
 

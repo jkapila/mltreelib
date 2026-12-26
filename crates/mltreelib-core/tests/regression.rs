@@ -2,8 +2,8 @@
 
 use mltreelib_core::solver::{
     canonicalize_groups, expand_missing_indicators, group_l2_norm, group_lasso_penalty,
-    group_soft_threshold, sparse_group_lasso_penalty, validate_groups, ColumnSliceView, DenseView,
-    DesignMatrix, GroupKind, GroupSpec, GroupValidationError,
+    group_soft_threshold, resolve_group_names, sparse_group_lasso_penalty, validate_groups,
+    ColumnSliceView, DenseView, DesignMatrix, GroupKind, GroupSpec, GroupValidationError,
 };
 
 #[test]
@@ -14,6 +14,47 @@ fn test_group_spec_validation_success() {
     ];
     // Design with intercept (col 0) + 5 features => n_features = 6
     assert!(validate_groups(&groups, 6, true, Some(100)).is_ok());
+}
+
+#[test]
+fn test_named_group_members_resolve_to_design_columns() {
+    let mut groups = vec![GroupSpec::new(
+        GroupKind::CoefficientGroup,
+        "demographics",
+        vec![],
+    )
+    .with_member_names(vec!["age".to_string(), "income".to_string()])];
+    resolve_group_names(
+        &mut groups,
+        &["age".to_string(), "income".to_string(), "score".to_string()],
+    )
+    .expect("all named members exist");
+    assert_eq!(groups[0].members, vec![1, 2]);
+    assert_eq!(groups[0].member_names, None);
+}
+
+#[test]
+fn test_named_group_members_serialize_before_resolution() {
+    let group = GroupSpec::new(GroupKind::CoefficientGroup, "demographics", vec![])
+        .with_member_names(vec!["age".to_string()]);
+    let restored: GroupSpec = serde_json::from_str(
+        &serde_json::to_string(&group).expect("named group serialization should work"),
+    )
+    .expect("named group deserialization should work");
+    assert_eq!(restored, group);
+}
+
+#[test]
+fn test_design_view_rejects_unresolved_named_members() {
+    let x = vec![vec![1.0], vec![2.0]];
+    let y = vec![1.0, 2.0];
+    let group = GroupSpec::new(GroupKind::CoefficientGroup, "named", vec![])
+        .with_member_names(vec!["x".to_string()]);
+    let err = match DenseView::new(&x, &y, None, true).with_groups(vec![group]) {
+        Ok(_) => panic!("a design view without names must not ignore named members"),
+        Err(err) => err,
+    };
+    assert_eq!(err, GroupValidationError::EmptyGroup { group: "named".to_string() });
 }
 
 #[test]
@@ -124,6 +165,16 @@ fn test_dense_view_with_groups() {
     assert!(view.groups().is_some());
     assert_eq!(view.groups().unwrap().len(), 1);
     assert_eq!(view.groups().unwrap()[0].name, "pair");
+}
+
+#[test]
+fn repeated_member_reports_its_group() {
+    let groups = vec![GroupSpec::new(GroupKind::CoefficientGroup, "g", vec![1, 1])];
+    let error = validate_groups(&groups, 3, true, None)
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("repeats member index 1"), "{error}");
+    assert!(error.contains("'g'"), "{error}");
 }
 
 #[test]
@@ -262,7 +313,7 @@ fn test_binned_and_fast_split_equivalence_on_discrete_data() {
     }
 
     let p_fast = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         leaf: LeafKind::Mean,
         gain: GainFn::Sse,
@@ -273,7 +324,7 @@ fn test_binned_and_fast_split_equivalence_on_discrete_data() {
     let tree_fast = ModelTree::fit(&x, &y, p_fast).expect("fast fit succeeded");
 
     let p_hist = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         leaf: LeafKind::Mean,
         gain: GainFn::Sse,
@@ -296,39 +347,342 @@ fn test_binned_and_fast_split_equivalence_on_discrete_data() {
 }
 
 #[test]
-fn test_binned_histogram_supports_regression_gains() {
+fn test_binned_histogram_matches_raw_regression_gains() {
     use mltreelib_core::criteria::GainFn;
     use mltreelib_core::leaf::LeafKind;
     use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
-
-    let mut x = Vec::new();
-    let mut y = Vec::new();
-    for i in 0..60 {
-        let val = (i % 6) as f64;
-        x.push(vec![Some(val)]);
-        y.push(Some(val * 2.0 + 1.0));
-    }
 
     for gain in [
         GainFn::Sse,
         GainFn::FriedmanMse,
         GainFn::Sdr,
+        GainFn::AbsoluteError,
+        GainFn::Huber,
         GainFn::Deviance,
     ] {
-        let p = ModelTreeParams {
-            max_depth: 2,
-            min_rows: 5,
-            leaf: LeafKind::Mean,
-            gain,
-            split_eval: SplitEval::Histogram,
-            max_bins: 64,
-            split_precision: None,
-            ..Default::default()
-        };
-        let tree = ModelTree::fit(&x, &y, p);
-        assert!(tree.is_ok(), "Fit failed for regression gain in histogram mode");
-        assert!(tree.unwrap().n_leaves() >= 2);
+        for missing in [false, true] {
+            let x: Vec<_> = (0..100)
+                .map(|i| {
+                    vec![if missing && i % 7 == 0 {
+                        None
+                    } else {
+                        Some((i % 5) as f64)
+                    }]
+                })
+                .collect();
+            let y: Vec<_> = (0..100)
+                .map(|i| Some(2.0 + if i % 5 >= 2 { 10.0 } else { 0.0 } + (i % 3) as f64 * 0.1))
+                .collect();
+            let p = ModelTreeParams {
+                max_depth: Some(2),
+                min_rows: 5,
+                leaf: LeafKind::Mean,
+                gain: gain.clone(),
+                max_bins: 8,
+                split_precision: None,
+                ..Default::default()
+            };
+            let fast = ModelTree::fit(&x, &y, p.clone()).unwrap();
+            let hist = ModelTree::fit(
+                &x,
+                &y,
+                ModelTreeParams {
+                    split_eval: SplitEval::Histogram,
+                    ..p
+                },
+            )
+            .unwrap();
+            assert!(fast.n_leaves() > 1);
+            for (a, b) in fast.predict(&x).iter().zip(hist.predict(&x)) {
+                assert!((a - b).abs() <= 1e-12 * a.abs().max(b.abs()));
+            }
+        }
     }
+}
+
+#[test]
+fn histogram_weighted_multifeature_deep_tree_matches_raw() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+
+    let x: Vec<_> = (0..512)
+        .map(|i| {
+            (0..3)
+                .map(|j| {
+                    if (i + j * 13) % 31 == 0 {
+                        None
+                    } else {
+                        Some(((i >> (j * 3)) % 8) as f64)
+                    }
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let y: Vec<_> = (0..512)
+        .map(|i| {
+            Some((i % 8) as f64 * 9.0 + ((i >> 3) % 8) as f64 * 2.3 + ((i >> 6) % 8) as f64 * 0.37)
+        })
+        .collect();
+    let w: Vec<_> = (0..512).map(|i| 1.0 + (i % 7) as f64 * 0.125).collect();
+    let p = ModelTreeParams {
+        max_depth: Some(5),
+        min_rows: 4,
+        leaf: LeafKind::Mean,
+        gain: GainFn::Sse,
+        split_precision: None,
+        ..Default::default()
+    };
+    let raw = ModelTree::fit_weighted(&x, &y, &w, p.clone()).unwrap();
+    let hist = ModelTree::fit_weighted(
+        &x,
+        &y,
+        &w,
+        ModelTreeParams {
+            split_eval: SplitEval::Histogram,
+            ..p
+        },
+    )
+    .unwrap();
+    assert!(raw.profiles().iter().any(|profile| profile.depth >= 4));
+    assert_eq!(raw.splits().len(), hist.splits().len());
+    for (a, b) in raw.predict(&x).iter().zip(hist.predict(&x)) {
+        assert!((a - b).abs() < 1e-9, "{a} != {b}");
+    }
+}
+
+#[test]
+fn histogram_options_and_thread_counts_match() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::family::LeafFamily;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+
+    let x: Vec<Vec<_>> = (0..8000)
+        .map(|i| {
+            (0..3)
+                .map(|j| {
+                    if (i + j * 7) % 29 == 0 {
+                        None
+                    } else {
+                        Some(((i >> (j * 2)) % 4) as f64)
+                    }
+                })
+                .collect()
+        })
+        .collect();
+    let y: Vec<_> = (0..8000)
+        .map(|i| {
+            Some(
+                3.0 + (i % 4) as f64 * 4.0
+                    + ((i >> 2) % 4) as f64 * 1.4
+                    + ((i >> 4) % 4) as f64 * 0.2,
+            )
+        })
+        .collect();
+    let w: Vec<_> = (0..8000).map(|i| 1.0 + (i % 5) as f64 * 0.125).collect();
+    let base = ModelTreeParams {
+        max_depth: Some(4),
+        min_rows: 10,
+        leaf: LeafKind::Mean,
+        split_precision: None,
+        ..Default::default()
+    };
+    let cases = [
+        ModelTreeParams {
+            gain: GainFn::Sse,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            gain: GainFn::FriedmanMse,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            gain: GainFn::Sdr,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            gain: GainFn::Deviance,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            alpha: 0.1,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            tree_monotone: vec![1, 0, 0],
+            ..base.clone()
+        },
+        ModelTreeParams {
+            imbalance_penalty: 2.0,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            gain: GainFn::Deviance,
+            leaf_family: LeafFamily::Poisson,
+            ..base.clone()
+        },
+        ModelTreeParams {
+            split_cols: Some(vec![0, 2]),
+            ..base.clone()
+        },
+        ModelTreeParams {
+            protected_col: Some(1),
+            fairness_penalty: 0.1,
+            ..base.clone()
+        },
+    ];
+    for params in cases {
+        let raw = ModelTree::fit_weighted(&x, &y, &w, params.clone()).unwrap();
+        let hist_params = ModelTreeParams {
+            split_eval: SplitEval::Histogram,
+            ..params.clone()
+        };
+        let fit = |threads| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .unwrap()
+                .install(|| ModelTree::fit_weighted(&x, &y, &w, hist_params.clone()).unwrap())
+        };
+        let one = fit(1);
+        let many = fit(4);
+        assert_eq!(one.predict(&x), many.predict(&x));
+        assert_eq!(one.realized_bin_counts(), many.realized_bin_counts());
+        for (a, b) in raw.predict(&x).iter().zip(one.predict(&x)) {
+            assert!((a - b).abs() < 1e-9, "{params:?}: {a} != {b}");
+        }
+        if params.split_cols.is_some() {
+            assert_eq!(one.realized_bin_counts()[1], 0);
+            assert!(one.realized_bin_counts()[0] > 0);
+        }
+    }
+    let extra = ModelTree::fit_weighted(
+        &x,
+        &y,
+        &w,
+        ModelTreeParams {
+            split_eval: SplitEval::Histogram,
+            extratrees: true,
+            ..base
+        },
+    )
+    .unwrap();
+    assert!(extra.n_leaves() > 1);
+}
+
+#[test]
+fn histogram_more_than_256_bins_matches_raw() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+
+    let x: Vec<_> = (0..400).map(|i| vec![Some(i as f64)]).collect();
+    let y: Vec<_> = (0..400).map(|i| Some((i / 40) as f64 * 13.0)).collect();
+    let p = ModelTreeParams {
+        max_depth: Some(4),
+        min_rows: 5,
+        leaf: LeafKind::Mean,
+        gain: GainFn::Sse,
+        split_precision: None,
+        max_bins: 1000,
+        ..Default::default()
+    };
+    let raw = ModelTree::fit(&x, &y, p.clone()).unwrap();
+    let hist = ModelTree::fit(
+        &x,
+        &y,
+        ModelTreeParams {
+            split_eval: SplitEval::Histogram,
+            ..p
+        },
+    )
+    .unwrap();
+    assert_eq!(raw.predict(&x), hist.predict(&x));
+    assert_eq!(hist.realized_bin_counts()[0], 400);
+}
+
+#[test]
+fn histogram_mode_falls_back_to_exact_scan_for_unsupported_gain() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+
+    let x: Vec<Vec<Option<f64>>> = (0..40)
+        .map(|i| vec![Some((i % 8) as f64)])
+        .collect();
+    let y: Vec<Option<f64>> = x
+        .iter()
+        .map(|row| Some(if row[0].unwrap() < 4.0 { 0.0 } else { 1.0 }))
+        .collect();
+    let base = ModelTreeParams {
+        max_depth: Some(1),
+        min_rows: 4,
+        leaf: LeafKind::Mean,
+        gain: GainFn::Cv,
+        split_precision: None,
+        ..Default::default()
+    };
+    let fast = ModelTree::fit(&x, &y, base.clone()).expect("raw scan succeeds");
+    let histogram = ModelTree::fit(
+        &x,
+        &y,
+        ModelTreeParams {
+            split_eval: SplitEval::Histogram,
+            ..base
+        },
+    )
+    .expect("unsupported histogram criterion uses the raw fallback");
+    let fast_split = fast.splits().pop().expect("raw scan retained a split");
+    let histogram_split = histogram
+        .splits()
+        .pop()
+        .expect("fallback scan retained a split");
+    assert_eq!(fast_split.col, histogram_split.col);
+    assert_eq!(fast_split.threshold, histogram_split.threshold);
+    assert_eq!(fast_split.missing_left, histogram_split.missing_left);
+    assert!((fast_split.gain - histogram_split.gain).abs() < 1e-12);
+}
+
+#[test]
+fn histogram_regression_preserves_missing_routing() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+
+    let x = vec![
+        vec![Some(0.0)],
+        vec![Some(0.0)],
+        vec![Some(1.0)],
+        vec![Some(1.0)],
+        vec![None],
+        vec![None],
+    ];
+    let y = vec![Some(0.0), Some(0.0), Some(10.0), Some(10.0), Some(10.0), Some(10.0)];
+    let base = ModelTreeParams {
+        max_depth: Some(1),
+        min_rows: 2,
+        leaf: LeafKind::Mean,
+        gain: GainFn::Sse,
+        split_precision: None,
+        ..Default::default()
+    };
+    let fast = ModelTree::fit(&x, &y, base.clone()).expect("raw fit succeeds");
+    let histogram = ModelTree::fit(
+        &x,
+        &y,
+        ModelTreeParams {
+            split_eval: SplitEval::Histogram,
+            ..base
+        },
+    )
+    .expect("histogram fit succeeds");
+    let fast_split = fast.root_split().expect("raw fit split");
+    let histogram_split = histogram.root_split().expect("histogram fit split");
+    assert_eq!(fast_split.col, histogram_split.col);
+    assert_eq!(fast_split.threshold, histogram_split.threshold);
+    assert_eq!(fast_split.missing_left, histogram_split.missing_left);
+    assert!((fast_split.gain - histogram_split.gain).abs() < 1e-12);
 }
 
 // ---------------------------------------------------------------------------
@@ -337,7 +691,7 @@ fn test_binned_histogram_supports_regression_gains() {
 
 use mltreelib_core::solver::{
     asymmetric_weight, detect_quantile_crossings, pinball_loss, smoothed_pinball_loss,
-    solve_quantile_lbfgs, SmoothedQuantileObjective,
+    solve_quantile_mm, SmoothedQuantileObjective,
 };
 
 #[test]
@@ -426,7 +780,7 @@ fn test_smoothed_quantile_objective_gradient_conformance() {
 }
 
 #[test]
-fn test_solve_quantile_lbfgs_parameter_recovery() {
+fn test_solve_quantile_mm_parameter_recovery() {
     let mut x_dense = Vec::new();
     let mut y = Vec::new();
     // Planted model: y = 2.0 + 3.0 * x1 + uniform(-0.1, 0.1)
@@ -439,15 +793,15 @@ fn test_solve_quantile_lbfgs_parameter_recovery() {
     let design = DenseView::new(&x_dense, &y, None, true);
 
     // Median tau = 0.5
-    let sol_med = solve_quantile_lbfgs(&design, 0.5, 1e-4, 1e-5, 250, 1e-7, None)
-        .expect("L-BFGS solve failed");
+    let sol_med = solve_quantile_mm(&design, 0.5, 1e-5, 500, 1e-10)
+        .expect("quantile solve failed");
     assert_eq!(sol_med.len(), 2);
     assert!((sol_med[0] - 2.0).abs() < 0.15, "Intercept recovery failed: {}", sol_med[0]);
     assert!((sol_med[1] - 3.0).abs() < 0.15, "Slope recovery failed: {}", sol_med[1]);
 
     // Upper quantile tau = 0.9 should have a higher intercept than median
-    let sol_hi = solve_quantile_lbfgs(&design, 0.9, 1e-4, 1e-5, 250, 1e-7, None)
-        .expect("L-BFGS solve failed");
+    let sol_hi = solve_quantile_mm(&design, 0.9, 1e-5, 500, 1e-10)
+        .expect("quantile solve failed");
     assert!(
         sol_hi[0] >= sol_med[0] - 0.01,
         "tau=0.9 intercept {} should be >= tau=0.5 intercept {}",
@@ -471,7 +825,7 @@ fn test_quantile_linear_leaf_model_tree_fit_and_predict() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 20,
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Quantile,
@@ -507,7 +861,7 @@ fn test_quantile_minimum_support_fallback() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 3, // leaves can have 3 rows, but P=3 features (+1 intercept => requires 4 rows)
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Quantile,
@@ -646,7 +1000,7 @@ fn test_huber_regression_outlier_resistance() {
 
     let view = DenseView::new(&x_mat, &y_vec, None, true);
 
-    let result = solve_huber_regression(&view, 1.345, 1e-4, 30, 200, 1e-5)
+    let result = solve_huber_regression(&view, 1.345, 1e-4, 500, 1e-9)
         .expect("Huber regression should solve cleanly on contaminated data");
 
     assert!(result.converged, "Huber regression should converge");
@@ -695,7 +1049,7 @@ fn test_huber_model_tree_leaf_and_support_rule() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Huber,
@@ -725,7 +1079,7 @@ fn test_huber_model_tree_leaf_and_support_rule() {
         y_tiny.push(Some(i as f64));
     }
     let params_tiny = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 3, // P=3 => requires 4 rows for linear fit
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Huber,
@@ -853,7 +1207,7 @@ fn test_expectile_model_tree_fit() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 10,
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Expectile,
@@ -914,7 +1268,7 @@ fn test_nnls_model_tree_fit() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         leaf: mltreelib_core::leaf::LeafKind::Linear,
         non_negative: true,
@@ -997,7 +1351,7 @@ fn test_negative_binomial_model_tree_fit() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::NegativeBinomial,
@@ -1056,7 +1410,7 @@ fn test_beta_model_tree_fit() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 10,
         leaf: LeafKind::Linear,
         leaf_family: LeafFamily::Beta,
@@ -1380,3 +1734,111 @@ fn test_mars_quantile_knots_placement() {
     assert!(last_err < 1.0, "MARS should fit hinge pattern accurately");
 }
 
+#[test]
+fn histogram_scan_diagnostics_include_rejected_candidates_and_realized_bins() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+
+    let x: Vec<Vec<Option<f64>>> = (0..40).map(|i| vec![Some(i as f64)]).collect();
+    let y: Vec<Option<f64>> = (0..40).map(|i| Some((i % 2) as f64)).collect();
+    let params = ModelTreeParams {
+        max_depth: Some(1),
+        min_rows: 4,
+        min_gain: 1.0e12,
+        leaf: LeafKind::Mean,
+        gain: GainFn::Sse,
+        split_eval: SplitEval::Histogram,
+        max_bins: 8,
+        min_bin_rows: 5,
+        split_precision: None,
+        ..Default::default()
+    };
+    let tree = ModelTree::fit(&x, &y, params).expect("fit succeeds without retaining a split");
+    assert!(tree.splits().is_empty());
+    assert_eq!(tree.scan_paths(), vec!["histogram"]);
+    assert_eq!(tree.realized_bin_counts(), vec![8]);
+    assert_eq!(tree.profiles()[0].scan_paths, vec!["histogram"]);
+}
+
+#[test]
+fn histogram_scan_diagnostics_keep_raw_and_categorical_fallbacks() {
+    use mltreelib_core::criteria::GainFn;
+    use mltreelib_core::leaf::LeafKind;
+    use mltreelib_core::model_tree::{ModelTree, ModelTreeParams, SplitEval};
+    use mltreelib_core::split::ColType;
+
+    let x: Vec<Vec<Option<f64>>> = (0..20).map(|i| vec![Some((i % 3) as f64)]).collect();
+    let y: Vec<Option<f64>> = (0..20).map(|i| Some((i % 2) as f64)).collect();
+    let params = ModelTreeParams {
+        max_depth: Some(1),
+        min_rows: 2,
+        min_gain: 1.0e12,
+        leaf: LeafKind::Mean,
+        gain: GainFn::AbsoluteError,
+        split_eval: SplitEval::Histogram,
+        dtypes: vec![ColType::Categorical],
+        ..Default::default()
+    };
+    let tree = ModelTree::fit(&x, &y, params).expect("fallback fit succeeds");
+    assert_eq!(tree.scan_paths(), vec!["categorical_partition"]);
+    assert_eq!(tree.realized_bin_counts(), vec![0]);
+}
+
+
+#[test]
+fn test_quantile_solver_reaches_the_optimum_in_any_units() {
+    use mltreelib_core::solver::DenseView;
+    for (sx, sy) in [(1.0, 1.0), (100.0, 1e4), (1e-2, 1e-4)] {
+        let x: Vec<f64> = (0..40).map(|i| (i as f64 * 0.37) % 3.0 * sx).collect();
+        let y: Vec<f64> = (0..40).map(|i| (1.0 + 2.0 * x[i] / sx + (i as f64 * 1.7).sin()) * sy).collect();
+        let rows: Vec<Vec<f64>> = x.iter().map(|&v| vec![v]).collect();
+        let design = DenseView::new(&rows, &y, None, true);
+        for tau in [0.5, 0.9] {
+            let loss = |a: f64, b: f64| (0..40).map(|i| pinball_loss(y[i] - a - b * x[i], tau)).sum::<f64>();
+            // An optimal quantile line passes through two observations.
+            let mut best = f64::INFINITY;
+            for i in 0..40 {
+                for j in (i + 1)..40 {
+                    if x[i] != x[j] {
+                        let b = (y[j] - y[i]) / (x[j] - x[i]);
+                        best = best.min(loss(y[i] - b * x[i], b));
+                    }
+                }
+            }
+            let fit = solve_quantile_mm(&design, tau, 0.0, 500, 1e-10).unwrap();
+            assert!(loss(fit[0], fit[1]) <= best * (1.0 + 1e-6), "units ({sx}, {sy}) tau {tau}");
+        }
+    }
+}
+
+#[test]
+fn test_huber_fit_is_scale_equivariant_and_fails_visibly() {
+    use mltreelib_core::solver::problems::huber::solve_huber_regression;
+    use mltreelib_core::solver::DenseView;
+    let rows: Vec<Vec<f64>> = (0..60).map(|i| vec![i as f64 / 10.0]).collect();
+    let y: Vec<f64> = (0..60)
+        .map(|i| 1.0 + 2.0 * rows[i][0] + (i as f64 * 1.3).sin() + if i % 11 == 0 { 30.0 } else { 0.0 })
+        .collect();
+    let base = solve_huber_regression(&DenseView::new(&rows, &y, None, true), 1.345, 0.0, 500, 1e-10).unwrap();
+    for c in [1e-6, 1e8] {
+        let scaled: Vec<f64> = y.iter().map(|v| v * c).collect();
+        let fit = solve_huber_regression(&DenseView::new(&rows, &scaled, None, true), 1.345, 0.0, 500, 1e-10).unwrap();
+        assert!(fit.converged);
+        assert!((fit.scale / c - base.scale).abs() < 1e-8);
+        assert!((fit.coefficients[1] / c - base.coefficients[1]).abs() < 1e-8);
+    }
+    let huge: Vec<f64> = (0..60).map(|i| if i % 2 == 0 { 1.7e308 } else { -1.7e308 }).collect();
+    let error = solve_huber_regression(&DenseView::new(&rows, &huge, None, true), 1.345, 0.0, 50, 1e-9);
+    assert!(error.unwrap_err().contains("diverged"));
+}
+
+#[test]
+fn test_enforce_quantile_order_rearranges_each_row() {
+    use mltreelib_core::solver::enforce_quantile_order;
+    let preds = vec![vec![3.0, 1.0], vec![2.0, 5.0]];
+    // Columns follow the order of the given taus, here 0.9 then 0.1.
+    let out = enforce_quantile_order(&preds, &[0.9, 0.1]).unwrap();
+    assert_eq!(out, vec![vec![3.0, 5.0], vec![2.0, 1.0]]);
+    assert!(enforce_quantile_order(&preds, &[0.5]).is_err());
+}

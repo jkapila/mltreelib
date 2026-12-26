@@ -27,7 +27,7 @@ fn scale_data(scale: f64) -> (Xs, Vec<Option<f64>>, Vec<f64>) {
 fn fit_scaled_family(family: LeafFamily, scale: f64) -> (ModelTree, Xs, Vec<Vec<f64>>) {
     let (x, d, e) = scale_data(scale);
     let mut p = ModelTreeParams::default();
-    p.max_depth = 3;
+    p.max_depth = Some(3);
     p.leaf_family = family;
     p.events = Some(e);
     p.seed = 1;
@@ -55,8 +55,8 @@ fn survival_structure_and_predictions_are_invariant_to_time_scale() {
 }
 
 #[test]
-fn aft_cure_spline_structure_is_invariant_to_time_scale() {
-    for family in [LeafFamily::Aft, LeafFamily::Cure, LeafFamily::Spline] {
+fn aft_structure_is_invariant_to_time_scale() {
+    for family in [LeafFamily::Aft] {
         let (t1, _, _) = fit_scaled_family(family, 1.0);
         assert!(t1.n_leaves() > 1, "{family:?} must split at scale 1.0");
         for scale in [0.01, 100.0] {

@@ -85,7 +85,7 @@ for order, search in [
     )
     m.fit(cat_x, cat_y, dtypes=["categorical", "numeric"])
     print(
-        f"  {order}/{search}: leaves={m.n_leaves():<3} splits={[(s['col'], round(s['threshold'], 2)) for s in m.splits()[:3]]}"
+        f"  {order}/{search}: leaves={m.n_leaves():<3} splits={[(s['col'], s.get('levels')) for s in m.splits()[:3]]}"
     )
 
 print("== split_precision grid (exact scan vs 0.1 grid) ==")
@@ -106,11 +106,14 @@ for frac, seed in [(None, 42), (0.3, 42), (0.3, 42), (0.3, 7)]:
         f"top_importance={m.feature_importance()[:1]}"
     )
 
-print("== cost pruning (prune=none|bic|mdl) ==")
-for prune in ["none", "bic", "mdl"]:
+print("== cost pruning (regression: none|bic; classification: mdl) ==")
+for prune in ["none", "bic"]:
     m = ModelTree(prune=prune, max_depth=4, min_rows=10, leaf="mean")
     m.fit(reg_x, reg_y, dtypes=["numeric"])
     print(f"  prune={prune:<4} leaves={m.n_leaves()}")
+m = ModelTree(task="classification", prune="mdl", max_depth=4, min_rows=10, leaf="prob")
+m.fit(reg_x, cls_y, dtypes=["numeric"])
+print(f"  prune=mdl  leaves={m.n_leaves()} (classification)")
 
 print("== Chow significance gate (split_test='chow') ==")
 noise_x = [[(i % 20) / 20.0] for i in range(400)]

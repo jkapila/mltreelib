@@ -55,8 +55,9 @@ clusters.fit(xtr, dtypes=types, col_names=features)
 print("cluster held-out counts:", dict(Counter(clusters.predict(xte))))
 print("cluster rule count:", len(clusters.rules()))
 anomaly = AnomalyModel(kind="eif", max_depth=10, extension_level=1, seed=42)
-anomaly.fit(xtr, dtypes=types, col_names=features)
-anomaly_scores = anomaly.score_samples(xte)
+# The isolation forest does not yet take categorical columns.
+anomaly.fit([row[2:] for row in xtr], col_names=features[2:])
+anomaly_scores = anomaly.score_samples([row[2:] for row in xte])
 print("anomaly rows scored:", len(anomaly_scores))
 print("anomaly top scores:", [round(v, 3) for v in sorted(anomaly_scores, reverse=True)[:5]])
 

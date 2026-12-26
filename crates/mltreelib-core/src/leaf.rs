@@ -1,6 +1,7 @@
 //! Leaves: what a leaf model is ([`LeafKind`]), which columns it may use
 //! ([`LeafCols`]), and fitting / evaluating it on a node's rows.
 
+use crate::node_stats::ConstantReason;
 use crate::family::LeafFamily;
 use crate::model_tree::Grower;
 use crate::node_stats::{
@@ -95,6 +96,8 @@ pub enum LeafKind {
     LogOdds,
     /// Non-parametric K-Nearest Neighbors leaf model (Uniform, Distance, Exponential, Dual, Double/DW-KNN).
     Knn,
+    /// Classical classifier: ordinal, discriminant or naive Bayes.
+    Classifier(crate::leaf_classical::ClassifierKind),
 }
 
 /// Optimization solver used for fitting leaf regression models.
@@ -180,6 +183,7 @@ pub enum LeafProblemType {
     InternalMars(LeafFamily),
     /// Neighbor index with distance-weighted response.
     Knn(LeafFamily),
+    Classifier(LeafFamily),
     /// Multiclass GLM with internally fitted class models.
     MulticlassGlm(LeafFamily),
     /// Survival model with internal fitting.
@@ -222,6 +226,7 @@ impl LeafProblemType {
             }
             LeafKind::Mars => Self::InternalMars(family),
             LeafKind::Knn => Self::Knn(family),
+            LeafKind::Classifier(_) => Self::Classifier(family),
         }
     }
 }
@@ -495,14 +500,22 @@ pub struct LeafControl {
     pub leaf_monotone: Vec<i8>,
     /// Legacy combined monotone constraints (-1, 0, +1).
     pub monotone: Vec<i8>,
+    /// How linear, MARS and k-NN leaves encode categorical columns.
+    pub leaf_encoding: crate::leaf_encoding::LeafEncoding,
     /// Specific column subset for leaf models. If Some, overrides leaf_cols policy.
     pub leaf_features: Option<Vec<usize>>,
+    /// Settings of the classifier leaves.
+    pub classifier: crate::leaf_classical::ClassifierParams,
     /// Family-specific extra parameters.
     pub extra: std::collections::HashMap<String, f64>,
     /// Optional event indicators (1=event, 0=censored) for survival leaves.
     pub events: Option<Vec<f64>>,
     /// Optional treatment indicators (1=treated, 0=control) for causal / uplift leaves.
     pub treatments: Option<Vec<f64>>,
+    /// Doubly robust score per row (causal correction).
+    pub effect_scores: Option<Vec<f64>>,
+    /// The larger value of a two-valued outcome.
+    pub effect_event: Option<f64>,
     /// Number of distinct classes for softmax targets.
     pub n_classes: Option<usize>,
     /// Maximum degree of interaction for MARS leaves (default 1).
@@ -535,6 +548,9 @@ pub struct LeafControl {
     pub max_classes: usize,
     /// Missing value strategy at leaf level: DropFallback (default), ImputeLocal, or Indicator.
     pub leaf_na_policy: LeafNaPolicy,
+    /// Pull of softmax leaf probabilities toward the training class shares;
+    /// `None` is 1 for three or more classes.
+    pub class_smooth: Option<f64>,
     /// AFT parametric distribution (Weibull, LogNormal, LogLogistic).
     pub aft_dist: crate::node_stats::AftDist,
     /// Cure fraction for mixture cure rate leaves.
@@ -562,6 +578,9 @@ pub struct LeafControl {
     /// Fit linear leaves on centred, unit-variance columns and report coefficients in
     /// original units; penalties then act on the standardized scale (default true).
     pub standardize: bool,
+    /// Positions of `chosen` that standardizing leaves as they are (the term
+    /// columns of a categorical encoding; set by the encoder).
+    pub raw_cols: Vec<usize>,
 }
 
 impl Default for LeafControl {
@@ -577,9 +596,13 @@ impl Default for LeafControl {
             leaf_monotone: Vec::new(),
             monotone: Vec::new(),
             leaf_features: None,
+            leaf_encoding: Default::default(),
+            classifier: Default::default(),
             extra: std::collections::HashMap::new(),
             events: None,
             treatments: None,
+            effect_scores: None,
+            effect_event: None,
             n_classes: None,
             mars_degree: 1,
             mars_terms: 10,
@@ -596,6 +619,7 @@ impl Default for LeafControl {
             shrinkage: 0.0,
             max_classes: 256,
             leaf_na_policy: LeafNaPolicy::DropFallback,
+            class_smooth: None,
             aft_dist: crate::node_stats::AftDist::Weibull,
             cure_fraction: None,
             spline_knots: 3,
@@ -609,6 +633,7 @@ impl Default for LeafControl {
             groups: None,
             group_l2: 0.0,
             standardize: true,
+            raw_cols: Vec::new(),
         }
     }
 }
@@ -666,9 +691,13 @@ impl From<&crate::model_tree::ModelTreeParams> for LeafControl {
             leaf_monotone,
             monotone: p.monotone.clone(),
             leaf_features: None,
+            leaf_encoding: p.leaf_encoding,
+            classifier: p.classifier.clone(),
             extra,
             events: p.events.clone(),
             treatments: p.treatments.clone(),
+            effect_scores: p.effect_scores.clone(),
+            effect_event: p.effect_event,
             n_classes: p.n_classes,
             mars_degree: p.mars_degree,
             mars_terms: p.mars_terms,
@@ -685,6 +714,7 @@ impl From<&crate::model_tree::ModelTreeParams> for LeafControl {
             shrinkage: p.shrinkage,
             max_classes: p.max_classes,
             leaf_na_policy: p.leaf_na_policy,
+            class_smooth: p.class_smooth,
             aft_dist: p.aft_dist,
             cure_fraction: p.cure_fraction,
             spline_knots: p.spline_knots,
@@ -698,6 +728,7 @@ impl From<&crate::model_tree::ModelTreeParams> for LeafControl {
             groups: p.groups.clone(),
             group_l2: p.group_l2,
             standardize: p.standardize,
+            raw_cols: Vec::new(),
         }
     }
 }
@@ -709,6 +740,8 @@ impl crate::model_tree::ModelTreeParams {
         self.leaf_solver = control.solver;
         self.leaf_family = control.family;
         self.leaf_cols = control.leaf_cols;
+        self.leaf_encoding = control.leaf_encoding;
+        self.classifier = control.classifier;
         self.l1 = control.l1;
         self.l2 = control.l2;
         self.leaf_digest = control.leaf_digest;
@@ -729,6 +762,7 @@ impl crate::model_tree::ModelTreeParams {
         self.shrinkage = control.shrinkage;
         self.max_classes = control.max_classes;
         self.leaf_na_policy = control.leaf_na_policy;
+        self.class_smooth = control.class_smooth;
         self.aft_dist = control.aft_dist;
         self.cure_fraction = control.cure_fraction;
         self.spline_knots = control.spline_knots;
@@ -740,15 +774,206 @@ impl crate::model_tree::ModelTreeParams {
     }
 }
 
+pub fn check_class_smooth(value: Option<f64>) -> Result<(), String> {
+    if value.is_some_and(|m| !(m >= 0.0 && m.is_finite())) {
+        return Err("class_smooth must be a finite number of 0 or more".into());
+    }
+    Ok(())
+}
+
+/// Only softmax leaves that report class shares or a fitted model are smoothed.
+/// Checked once the family is known.
+pub fn check_class_smooth_applies(
+    value: Option<f64>,
+    family: LeafFamily,
+    leaf: LeafKind,
+) -> Result<(), String> {
+    check_class_smooth(value)?;
+    let applies = family == LeafFamily::Softmax
+        && matches!(leaf, LeafKind::Linear | LeafKind::Mean | LeafKind::Knn);
+    if !applies && value.is_some_and(|m| m != 0.0) {
+        return Err(format!(
+            "class_smooth with leaf={leaf:?} and leaf_family={family:?} is not currently implemented"
+        ));
+    }
+    Ok(())
+}
+
+/// Cure and spline leaves are refused before any fit; saved models of either
+/// still load and predict.
+pub fn check_implemented(
+    family: LeafFamily,
+    leaf: LeafKind,
+    cure_fraction: Option<f64>,
+    spline_knots: usize,
+) -> Result<(), String> {
+    if family == LeafFamily::Cure || cure_fraction.is_some() {
+        return Err("leaf_family='cure' is not currently implemented".into());
+    }
+    if family == LeafFamily::Spline || spline_knots != 3 {
+        return Err("leaf_family='spline' is not currently implemented".into());
+    }
+    // A MARS leaf of this family only ever reported the class shares.
+    if family == LeafFamily::Softmax && leaf == LeafKind::Mars {
+        return Err("leaf='mars' with leaf_family='softmax' is not currently implemented".into());
+    }
+    Ok(())
+}
+
 impl LeafControl {
+    /// Refuse settings that do not fit the categorical columns of this fit
+    /// (those recorded in `classifier.categorical`).
+    pub fn validate_leaf_encoding(&self) -> Result<(), String> {
+        use crate::leaf_encoding::LeafEncoding;
+        if !matches!(self.leaf, LeafKind::Linear | LeafKind::Mars | LeafKind::Knn) {
+            return Ok(());
+        }
+        let categorical: Vec<usize> = self
+            .classifier
+            .categorical
+            .iter()
+            .map(|&(c, _)| c)
+            .filter(|c| self.leaf_features.as_ref().is_none_or(|f| f.contains(c)))
+            .collect();
+        if categorical.is_empty() {
+            return Ok(());
+        }
+        let encoding = self.leaf_encoding;
+        let name = encoding.name();
+        if encoding.uses_target()
+            && matches!(self.family, LeafFamily::Softmax | LeafFamily::Survival | LeafFamily::Aft | LeafFamily::Cure | LeafFamily::Spline)
+        {
+            return Err(format!("leaf_encoding='{name}' needs a numeric or 0/1 target; use 'contrast' for this leaf_family"));
+        }
+        if encoding == LeafEncoding::Woe && !matches!(self.family, LeafFamily::Binomial | LeafFamily::Probit) {
+            return Err("leaf_encoding='woe' needs a binary target (leaf_family 'binomial' or 'probit')".into());
+        }
+        if self.leaf != LeafKind::Linear {
+            return Ok(());
+        }
+        if encoding == LeafEncoding::OneHot && self.l1 == 0.0 && self.l2 == 0.0 {
+            return Err("leaf_encoding='one_hot' is not identified next to an intercept without a penalty: set l2 > 0 or use 'contrast'".into());
+        }
+        if self.non_negative {
+            return Err("non_negative does not apply to categorical leaf columns (the sign would depend on the baseline)".into());
+        }
+        let monotone = self.effective_leaf_monotone();
+        if let Some(c) = categorical.iter().find(|&&c| monotone.get(c).is_some_and(|&m| m != 0)) {
+            return Err(format!("leaf_monotone does not apply to categorical column {c}: a category has no order"));
+        }
+        Ok(())
+    }
+
+    /// AFT leaves honour `l2` and `standardize`; other leaf settings are refused.
+    fn validate_aft(&self) -> Result<(), String> {
+        let refuse = |what: &str| Err(format!("{what} with leaf_family='aft' is not currently implemented"));
+        if !matches!(self.leaf, LeafKind::Linear | LeafKind::Mean) {
+            return refuse("a leaf other than 'linear' or 'mean'");
+        }
+        if self.leaf_na_policy != LeafNaPolicy::DropFallback {
+            return refuse("leaf_na_policy other than 'drop_fallback'");
+        }
+        if self.leaf != LeafKind::Linear {
+            return Ok(());
+        }
+        if self.l1 != 0.0 {
+            return refuse("l1");
+        }
+        if self.non_negative || self.non_negative_intercept {
+            return refuse("non_negative");
+        }
+        if self.group_l2 > 0.0 || self.groups.as_ref().is_some_and(|g| !g.is_empty()) {
+            return refuse("groups");
+        }
+        if self.effective_leaf_monotone().iter().any(|&sign| sign != 0) {
+            return refuse("leaf_monotone");
+        }
+        if self.shrinkage != 0.0 {
+            return refuse("shrinkage");
+        }
+        if self.solver != LeafSolver::Auto {
+            return refuse("an explicit leaf_solver");
+        }
+        Ok(())
+    }
+
     /// Check that an explicitly selected optimizer applies to this leaf.
     pub fn validate_solver(&self) -> Result<(), String> {
-        if self.leaf == LeafKind::Linear {
-            if (self.group_l2 > 0.0 || self.groups.as_ref().is_some_and(|g| !g.is_empty()))
-                && matches!(self.family, LeafFamily::NegativeBinomial | LeafFamily::Softmax)
-            {
-                return Err("group penalties require the gaussian family with solver=\"ccd\"".into());
+        if let LeafKind::Classifier(kind) = self.leaf {
+            let name = kind.name();
+            if !matches!(self.family, LeafFamily::Binomial | LeafFamily::Softmax) {
+                return Err(format!(
+                    "leaf='{name}' is a classifier leaf: fit it on class labels (leaf_family 'binomial' or 'softmax')"
+                ));
             }
+            if self.l1 != 0.0
+                || self.non_negative
+                || self.non_negative_intercept
+                || self.group_l2 > 0.0
+                || self.groups.as_ref().is_some_and(|g| !g.is_empty())
+                || self.effective_leaf_monotone().iter().any(|&sign| sign != 0)
+            {
+                return Err(format!("leaf='{name}' does not support l1, groups or constraints"));
+            }
+            if self.shrinkage != 0.0 {
+                return Err(format!("leaf='{name}' does not support shrinkage; set shrinkage=0"));
+            }
+            if self.treatments.is_some() {
+                return Err(format!("leaf='{name}' does not support treatments"));
+            }
+            let na_supported = match kind {
+                crate::leaf_classical::ClassifierKind::NaiveBayes => self.leaf_na_policy == LeafNaPolicy::DropFallback,
+                _ => self.leaf_na_policy != LeafNaPolicy::Indicator,
+            };
+            if !na_supported {
+                return Err(format!(
+                    "leaf='{name}' does not support this leaf_na_policy: naive Bayes skips missing values, ordinal and discriminant leaves take 'drop_fallback' or 'impute_local'"
+                ));
+            }
+            self.classifier.validate()?;
+        }
+        check_implemented(self.family, self.leaf, self.cure_fraction, self.spline_knots)?;
+        check_class_smooth(self.class_smooth)?;
+        if self.family == LeafFamily::Aft {
+            self.validate_aft()?;
+        }
+        if self.nb_alpha.is_some() && self.family != LeafFamily::NegativeBinomial {
+            return Err("nb_alpha applies only to leaf_family=\"negative_binomial\"".into());
+        }
+        if self.beta_phi.is_some() && self.family != LeafFamily::Beta {
+            return Err("beta_phi applies only to leaf_family=\"beta\"".into());
+        }
+        if self.leaf == LeafKind::Linear {
+            let l1 = matches!(self.family, LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::Beta)
+                && self.l1 != 0.0;
+            let non_negative = self.non_negative || self.non_negative_intercept;
+            let constrained = matches!(
+                self.family,
+                LeafFamily::Quantile
+                    | LeafFamily::Huber
+                    | LeafFamily::NegativeBinomial
+                    | LeafFamily::Beta
+                    | LeafFamily::Expectile
+            ) && (non_negative || self.effective_leaf_monotone().iter().any(|&sign| sign != 0));
+            if l1 {
+                return Err(format!("{:?} linear leaves do not support an L1 penalty; use l1=0", self.family));
+            }
+            if constrained {
+                return Err(format!(
+                    "{:?} linear leaves do not support monotone or non-negative constraints",
+                    self.family
+                ));
+            }
+            // The non-negative solver is least squares, so it is wrong for any other family.
+            if non_negative && !matches!(self.family, LeafFamily::Gaussian | LeafFamily::Softmax) {
+                return Err(format!(
+                    "non_negative applies only to gaussian linear leaves, not {:?}; for non-negative slopes use leaf_monotone with 1 for each feature",
+                    self.family
+                ));
+            }
+        }
+        if self.leaf == LeafKind::Linear {
+            crate::solver::check_group_family(self.family, self.groups.as_deref(), self.group_l2)?;
             if self.family == LeafFamily::NegativeBinomial
                 && !matches!(self.solver, LeafSolver::Auto | LeafSolver::Irls)
             {
@@ -1051,84 +1276,60 @@ pub fn fit_leaf_model(
     path: &[usize],
     active: &[usize],
     control: &LeafControl,
+) -> Result<LeafModel, String> {
+    if control.leaf == LeafKind::Linear {
+        crate::solver::check_group_family(control.family, control.groups.as_deref(), control.group_l2)?;
+    }
+    let mut leaf = fit_leaf_model_unchecked(cols, y, w, rows, path, active, control);
+    leaf.record_ranges(cols, w, rows);
+    Ok(leaf)
+}
+
+pub(crate) fn fit_leaf_model_unchecked(
+    cols: &[Vec<Option<f64>>],
+    y: &[f64],
+    w: &[f64],
+    rows: &[usize],
+    path: &[usize],
+    active: &[usize],
+    control: &LeafControl,
 ) -> LeafModel {
-    let stats = if control.leaf_digest {
+    if let LeafKind::Classifier(kind) = control.leaf {
+        return fit_classifier_leaf(kind, cols, y, w, rows, path, active, control);
+    }
+    if matches!(control.leaf, LeafKind::Linear | LeafKind::Mars | LeafKind::Knn) && !control.classifier.categorical.is_empty() {
+        let chosen = chosen_cols_policy(control.leaf_cols, control.leaf_features.as_deref(), active, path);
+        if let Some(leaf) = crate::leaf_encoding::fit_encoded(cols, y, w, rows, &chosen, control) {
+            return leaf;
+        }
+    }
+    let mut stats = if control.leaf_digest {
         let yv: Vec<f64> = rows.iter().map(|&r| y[r]).collect();
         let wv: Vec<f64> = rows.iter().map(|&r| w[r]).collect();
         LeafStats::from_targets(&yv, &wv)
     } else {
         LeafStats::from_rows(y, w, rows)
     };
+    if control.family == LeafFamily::Softmax {
+        stats.set_class_shares(y, w, rows);
+    }
     let causal = if let Some(treat) = control.treatments.as_ref() {
-        let mut n_treated = 0usize;
-        let mut n_control = 0usize;
-        let mut w_treated = 0.0;
-        let mut w_control = 0.0;
-        let mut swy_treated = 0.0;
-        let mut swy_control = 0.0;
-        for &r in rows {
-            let wt = w[r];
-            if wt <= 0.0 {
-                continue;
-            }
-            let t = treat.get(r).copied().unwrap_or(0.0);
-            let y_val = y[r];
-            if t > 0.0 {
-                n_treated += 1;
-                w_treated += wt;
-                swy_treated += wt * y_val;
-            } else {
-                n_control += 1;
-                w_control += wt;
-                swy_control += wt * y_val;
-            }
-        }
-        let mean_treated = if w_treated > 0.0 {
-            swy_treated / w_treated
-        } else {
-            0.0
-        };
-        let mean_control = if w_control > 0.0 {
-            swy_control / w_control
-        } else {
-            0.0
-        };
-        let tau = mean_treated - mean_control;
-        let tau_se = if n_treated >= 2 && n_control >= 2 && w_treated > 0.0 && w_control > 0.0 {
-            let mut w2_t = 0.0;
-            let mut w2_c = 0.0;
-            let mut ss_t = 0.0;
-            let mut ss_c = 0.0;
-            for &r in rows {
-                let wt = w[r];
-                if wt <= 0.0 {
-                    continue;
+        let e = crate::uplift::estimate(y, w, treat, control.effect_scores.as_deref(), rows);
+        let (tau, tau_se, tau_df) = (e.effect, e.se, e.df);
+        let (mean_treated, mean_control) = (e.mean_treated, e.mean_control);
+        let (n_treated, n_control, w_treated, w_control) = (e.n_treated, e.n_control, e.w_treated, e.w_control);
+        let few_events = control.effect_event.is_some_and(|hi| {
+            [true, false].iter().any(|&arm| {
+                let (mut ev, mut n) = (0usize, 0usize);
+                for &r in rows {
+                    if (treat.get(r).copied().unwrap_or(0.0) > 0.0) == arm {
+                        n += 1;
+                        ev += usize::from(y[r] == hi);
+                    }
                 }
-                let t = treat.get(r).copied().unwrap_or(0.0);
-                let y_val = y[r];
-                if t > 0.0 {
-                    w2_t += wt * wt;
-                    let d = y_val - mean_treated;
-                    ss_t += wt * d * d;
-                } else {
-                    w2_c += wt * wt;
-                    let d = y_val - mean_control;
-                    ss_c += wt * d * d;
-                }
-            }
-            let neff_t = if w2_t > 0.0 { (w_treated * w_treated) / w2_t } else { 0.0 };
-            let neff_c = if w2_c > 0.0 { (w_control * w_control) / w2_c } else { 0.0 };
-            if neff_t > 1.0 && neff_c > 1.0 {
-                let var_t = (ss_t / w_treated) * (neff_t / (neff_t - 1.0));
-                let var_c = (ss_c / w_control) * (neff_c / (neff_c - 1.0));
-                let se = (var_t / neff_t + var_c / neff_c).sqrt();
-                if se.is_finite() { Some(se) } else { None }
-            } else {
-                None
-            }
-        } else {
-            None
-        };
+                ev < crate::uplift::MIN_ARM_EVENTS || n - ev < crate::uplift::MIN_ARM_EVENTS
+            })
+        });
         let fit_causal_arm = |arm_rows: &[usize], arm_mean: f64| -> Option<LinearModel> {
             if arm_rows.is_empty() {
                 return None;
@@ -1159,6 +1360,7 @@ pub fn fit_leaf_model(
                     groups: control.groups.clone(),
                     group_l2: control.group_l2,
                     standardize: control.standardize,
+                    raw_cols: &control.raw_cols,
                 },
             ))
             .ok()?;
@@ -1237,6 +1439,7 @@ pub fn fit_leaf_model(
             quantile_info: None,
             convergence: None,
             huber_info: None,
+            dispersion_info: None,
                                 })
                 }
                 _ => None,
@@ -1254,6 +1457,9 @@ pub fn fit_leaf_model(
             w_control,
             tau_linear,
             tau_se,
+            tau_df,
+            honest: false,
+            few_events,
         })
     } else {
         None
@@ -1382,6 +1588,7 @@ pub fn fit_leaf_model(
                             &design_ctx.rows,
                             &design_ctx.chosen,
                         )
+                        .keep_raw(&design_ctx.chosen, &control.raw_cols)
                     });
                     let view = match &std {
                         Some(s) => view.with_scaling(s.clone()),
@@ -1425,6 +1632,7 @@ pub fn fit_leaf_model(
                                     quantile_info: None,
                                     convergence: None,
                                     huber_info: None,
+                                    dispersion_info: None,
                                 };
                                 if c > 0 {
                                     if let Some(s) = &std {
@@ -1488,6 +1696,11 @@ pub fn fit_leaf_model(
             leaf_problem_type: leaf_problem_type.clone(),
             na_fallback: None,
             na_notes,
+            col_ranges: Vec::new(),
+            classifier: None,
+            class_smooth: None,
+            encoding: None,
+            constant_reason: None,
         };
     }
 
@@ -1497,18 +1710,19 @@ pub fn fit_leaf_model(
         || family == LeafFamily::Spline
     {
         let events = control.events.as_ref();
-        let mut records: Vec<(f64, f64, f64)> = rows
+        // Sorted by time; the row index keeps each time with its own predictors.
+        let mut records: Vec<(f64, f64, f64, usize)> = rows
             .iter()
             .filter(|&&r| w[r] > 0.0 && y[r] >= 0.0 && y[r].is_finite())
             .map(|&r| {
                 let e = events.and_then(|evs| evs.get(r)).copied().unwrap_or(1.0);
-                (y[r], e, w[r])
+                (y[r], e, w[r], r)
             })
             .collect();
         records.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
 
         let mut distinct_event_times: Vec<f64> = Vec::new();
-        for &(t, e, _) in &records {
+        for &(t, e, ..) in &records {
             if e > 0.0
                 && (distinct_event_times.is_empty() || *distinct_event_times.last().unwrap() < t)
             {
@@ -1517,7 +1731,7 @@ pub fn fit_leaf_model(
         }
 
         let mut causes: Vec<usize> = Vec::new();
-        for &(_, e, _) in &records {
+        for &(_, e, ..) in &records {
             let cause_id = e.round() as usize;
             if cause_id > 0 && !causes.contains(&cause_id) {
                 causes.push(cause_id);
@@ -1543,7 +1757,7 @@ pub fn fit_leaf_model(
             let mut dj = 0.0;
             let mut nj = 0.0;
             let mut dj_cause = vec![0.0; causes.len()];
-            for &(ti, ei, wi) in &records {
+            for &(ti, ei, wi, _) in &records {
                 if ti >= tj {
                     nj += wi;
                     if (ti - tj).abs() < 1e-9 && ei > 0.0 {
@@ -1595,7 +1809,7 @@ pub fn fit_leaf_model(
         for (c_idx, &c) in causes.iter().enumerate() {
             event_counts[c_idx] = records
                 .iter()
-                .filter(|&&(_, e, _)| (e.round() as usize) == c)
+                .filter(|&&(_, e, ..)| (e.round() as usize) == c)
                 .count();
         }
 
@@ -1613,130 +1827,60 @@ pub fn fit_leaf_model(
             median_reached: found_median,
         };
 
-        // 1. Parametric AFT Model fitting
+        // 1. Parametric AFT: censored maximum likelihood.
         let mut aft = None;
+        let mut aft_reason = None;
+        let mut center = median_time;
         if family == LeafFamily::Aft {
-            let dist = control.aft_dist;
-            let chosen = chosen_cols_policy(
-                control.leaf_cols,
-                control.leaf_features.as_deref(),
-                active,
-                path,
-            );
-            let p = chosen.len();
-            let log_times: Vec<f64> = records.iter().map(|r| r.0.max(1e-6).ln()).collect();
-            let mut alpha = 0.0;
-            let mut beta = vec![0.0; p];
-            let mut sum_w = 0.0;
-            for (idx, r) in records.iter().enumerate() {
-                alpha += r.2 * log_times[idx];
-                sum_w += r.2;
-            }
-            if sum_w > 0.0 {
-                alpha /= sum_w;
-            }
-            if control.leaf == LeafKind::Linear && p > 0 {
-                let (any_missing, dim) = compute_leaf_design(cols, rows, &chosen);
-                let mut g = Gram::new(dim);
-                let mut row = vec![0.0; dim];
-                for (rec_idx, &r) in rows.iter().enumerate() {
-                    design_row(&mut row, cols, r, &chosen, any_missing);
-                    let target = log_times[rec_idx.min(log_times.len() - 1)];
-                    g.add_row(&row, target, w[r]);
-                }
-                let lin = fit_linear(
-                    &g,
-                    &chosen,
-                    any_missing,
-                    control.effective_leaf_monotone(),
-                    control.l1,
-                    control.l2,
-                );
-                alpha = lin.intercept;
-                beta = lin.coef;
-            }
-            let mut res_sq = 0.0;
-            for (rec_idx, &r) in rows.iter().enumerate() {
-                let mut pred = alpha;
-                for j in 0..p {
-                    let c = chosen[j];
-                    let v = cols[c][r].unwrap_or(0.0);
-                    pred += beta[j] * v;
-                }
-                let diff = log_times[rec_idx.min(log_times.len() - 1)] - pred;
-                res_sq += w[r] * diff * diff;
-            }
-            let scale = if sum_w > 0.0 {
-                (res_sq / sum_w).sqrt().max(0.05)
-            } else {
-                1.0
+            let chosen = match control.leaf {
+                LeafKind::Linear => chosen_cols_policy(
+                    control.leaf_cols,
+                    control.leaf_features.as_deref(),
+                    active,
+                    path,
+                ),
+                _ => Vec::new(),
             };
-            aft = Some(crate::node_stats::AftModel {
-                dist,
-                intercept: alpha,
-                coef: beta,
-                cols: chosen,
-                scale,
-            });
-        }
-
-        // 2. Mixture Cure Rate model fitting
-        let mut cure = None;
-        if family == LeafFamily::Cure {
-            let cure_rate = control
-                .cure_fraction
-                .unwrap_or_else(|| current_s.clamp(0.0, 0.99));
-            cure = Some(crate::node_stats::CureModel {
-                cure_rate,
-                aft: None,
-                survival: Some(surv_stats.clone()),
-            });
-        }
-
-        // 3. Royston-Parmar Restricted Cubic Spline fitting
-        let mut spline = None;
-        if family == LeafFamily::Spline {
-            let chosen = chosen_cols_policy(
-                control.leaf_cols,
-                control.leaf_features.as_deref(),
-                active,
-                path,
-            );
-            let mut knots = Vec::new();
-            if !distinct_event_times.is_empty() {
-                let n_knots = control.spline_knots.max(3);
-                for k in 0..n_knots {
-                    let q = (k as f64 + 0.5) / n_knots as f64;
-                    let idx = ((distinct_event_times.len() - 1) as f64 * q).round() as usize;
-                    knots.push(distinct_event_times[idx].max(1e-6).ln());
+            // Rows with a gap are left out of this fit; nothing is filled in.
+            let complete: Vec<(&(f64, f64, f64, usize), Vec<f64>)> = records
+                .iter()
+                .filter_map(|rec| Some((rec, chosen.iter().map(|&c| cols[c][rec.3]).collect::<Option<Vec<f64>>>()?)))
+                .collect();
+            let aft_rows: Vec<crate::aft::AftRow> = complete
+                .iter()
+                .map(|(rec, x)| crate::aft::AftRow { time: rec.0, event: rec.1 > 0.0, weight: rec.2, x })
+                .collect();
+            match crate::aft::fit_aft(&aft_rows, chosen.len(), control.aft_dist, control.l2, control.standardize) {
+                Ok(fit) => {
+                    let model = crate::node_stats::AftModel {
+                        dist: control.aft_dist,
+                        intercept: fit.intercept,
+                        coef: fit.coef,
+                        cols: chosen,
+                        scale: fit.scale,
+                        censored_fit: true,
+                    };
+                    if model.cols.is_empty() {
+                        center = model.predict_median(&[]);
+                    }
+                    aft = Some(model);
                 }
+                Err(why) => aft_reason = Some(ConstantReason::Other(why)),
             }
-            let mut gamma = vec![0.0; knots.len().max(2)];
-            if !distinct_event_times.is_empty() {
-                gamma[0] = -1.0;
-                gamma[1] = 1.0;
-            }
-            let coef = vec![0.0; chosen.len()];
-            spline = Some(crate::node_stats::SplineSurvivalModel {
-                knots,
-                gamma,
-                coef,
-                cols: chosen,
-            });
         }
 
         return LeafModel {
             stats,
             linear: None,
-            center: Some(median_time),
+            center: Some(center),
             family,
             softmax: None,
             survival: Some(surv_stats),
             heteroscedastic: None,
             causal,
             aft,
-            cure,
-            spline,
+            cure: None,
+            spline: None,
             mars: None,
             mars_cols: None,
             knn: None,
@@ -1746,6 +1890,11 @@ pub fn fit_leaf_model(
             leaf_problem_type: leaf_problem_type.clone(),
             na_fallback: None,
             na_notes: Vec::new(),
+            col_ranges: Vec::new(),
+            classifier: None,
+            class_smooth: None,
+            encoding: None,
+            constant_reason: aft_reason,
         };
     }
 
@@ -1848,6 +1997,11 @@ pub fn fit_leaf_model(
             leaf_problem_type: leaf_problem_type.clone(),
             na_fallback: None,
             na_notes: Vec::new(),
+            col_ranges: Vec::new(),
+            classifier: None,
+            class_smooth: None,
+            encoding: None,
+            constant_reason: None,
         };
     }
 
@@ -1891,7 +2045,13 @@ pub fn fit_leaf_model(
         } else if family == LeafFamily::Poisson {
             reg.params.glm = crate::mars::MarsGlmFamily::Poisson;
         }
-        let _ = reg.fit_weighted(&x_mat, &y_vec, Some(&w_vec));
+        let fitted = reg.fit_weighted(&x_mat, &y_vec, Some(&w_vec)).map(|_| ());
+        let constant_reason = reg.model.is_none().then(|| match fitted {
+            _ if stats.std == 0.0 => ConstantReason::OneValue,
+            _ if chosen.is_empty() => ConstantReason::NoColumn,
+            Err(why) => ConstantReason::SolverFailed(why.to_string()),
+            Ok(()) => ConstantReason::SolverFailed("no basis was fitted".into()),
+        });
         return LeafModel {
             stats,
             linear: None,
@@ -1913,6 +2073,11 @@ pub fn fit_leaf_model(
             leaf_problem_type: leaf_problem_type.clone(),
             na_fallback: None,
             na_notes: Vec::new(),
+            col_ranges: Vec::new(),
+            classifier: None,
+            class_smooth: None,
+            encoding: None,
+            constant_reason,
         };
     }
 
@@ -1938,11 +2103,17 @@ pub fn fit_leaf_model(
             control.knn_p,
             family,
             n_classes,
+            true, // keep every neighbour tied at the k-th distance: row order must not pick
         );
+        let constant_reason = chosen.is_empty().then_some(ConstantReason::NoColumn);
+        let center = match family {
+            LeafFamily::Softmax => stats.majority_class as f64,
+            _ => knn_model.fallback_mean,
+        };
         return LeafModel {
             stats,
             linear: None,
-            center: Some(knn_model.fallback_mean),
+            center: Some(center),
             family,
             softmax: None,
             survival: None,
@@ -1960,6 +2131,11 @@ pub fn fit_leaf_model(
             leaf_problem_type: leaf_problem_type.clone(),
             na_fallback: None,
             na_notes: Vec::new(),
+            col_ranges: Vec::new(),
+            classifier: None,
+            class_smooth: None,
+            encoding: None,
+            constant_reason,
         };
     }
 
@@ -1972,6 +2148,13 @@ pub fn fit_leaf_model(
                 && stats.mean == 0.0)
             || (family == LeafFamily::Tobit && stats.mean <= 0.0))
     {
+        let constant_reason = (control.leaf == LeafKind::Linear).then(|| {
+            if stats.std == 0.0 {
+                ConstantReason::OneValue
+            } else {
+                ConstantReason::Other("every target is at or below the censoring threshold".into())
+            }
+        });
         return LeafModel {
             center: Some(stats.mean),
             stats,
@@ -1993,14 +2176,40 @@ pub fn fit_leaf_model(
             leaf_problem_type: leaf_problem_type.clone(),
             na_fallback: None,
             na_notes: Vec::new(),
+            col_ranges: Vec::new(),
+            classifier: None,
+            class_smooth: None,
+            encoding: None,
+            constant_reason,
         };
     }
     let mut na_fallback: Option<NaFallback> = None;
     let mut na_notes: Vec<LeafNaNote> = Vec::new();
+    let mut constant_reason: Option<ConstantReason> = None;
     let linear = if control.leaf == LeafKind::Linear {
         let design_ctx = prepare_leaf_design(cols, w, rows, path, active, control);
         na_notes = design_ctx.notes.clone();
         if !design_ctx.valid {
+            let terms = design_ctx.chosen.len();
+            constant_reason = Some(if stats.std == 0.0 {
+                ConstantReason::OneValue
+            } else if terms == 0 {
+                ConstantReason::NoColumn
+            } else {
+                let complete = rows.iter().filter(|&&r| design_ctx.chosen.iter().all(|&c| cols[c][r].is_some()));
+                ConstantReason::TooFewRows { rows: complete.count(), terms }
+            });
+            if matches!(family, LeafFamily::Quantile | LeafFamily::Huber | LeafFamily::NegativeBinomial | LeafFamily::Beta)
+                && !design_ctx.chosen.is_empty()
+            {
+                solver_used = LeafSolverDiagnostic::Rejected {
+                    solver: control.solver,
+                    reason: format!(
+                        "too few complete rows for {} leaf columns (minimum support rule)",
+                        design_ctx.chosen.len()
+                    ),
+                };
+            }
             None
         } else {
             let chosen = design_ctx.chosen;
@@ -2018,6 +2227,7 @@ pub fn fit_leaf_model(
                 || family == LeafFamily::NegativeBinomial
                 || family == LeafFamily::Beta;
             let lm = if is_special_linear && actual_rows.len() < chosen.len() + 1 {
+                constant_reason = Some(ConstantReason::TooFewRows { rows: actual_rows.len(), terms: chosen.len() });
                 solver_used = LeafSolverDiagnostic::Rejected {
                     solver: control.solver,
                     reason: format!(
@@ -2050,6 +2260,7 @@ pub fn fit_leaf_model(
                         groups: control.groups.clone(),
                         group_l2: control.group_l2,
                         standardize: control.standardize,
+                        raw_cols: &control.raw_cols,
                     }),
                 ) {
                     Ok(output) => {
@@ -2072,35 +2283,37 @@ pub fn fit_leaf_model(
             quantile_info: None,
             convergence: None,
             huber_info: None,
+            dispersion_info: None,
                                                         })
                             }
                         })
                     }
                     Err(reason) => {
-                        if !matches!(solver_used, LeafSolverDiagnostic::Rejected { .. }) {
+                        let rejected = matches!(solver_used, LeafSolverDiagnostic::Rejected { .. });
+                        if !rejected {
                             solver_used = LeafSolverDiagnostic::Failed {
                                 solver: control.solver,
-                                reason: reason.clone(),
+                                reason,
                             };
                         }
-                        if is_special_linear {
+                        let ccd = family == LeafFamily::Gaussian && (control.solver == LeafSolver::Ccd
+                            || (control.solver == LeafSolver::Auto
+                                && (control.group_l2 > 0.0 || control.groups.as_ref().is_some_and(|groups| !groups.is_empty()))));
+                        if is_special_linear || (!rejected && ccd) {
                             None
                         } else {
                             Some(LinearModel {
                                 coef: vec![0.0; chosen.len()],
-                                na_coef: if any_missing {
-                                        vec![0.0; chosen.len()]
-                                    } else {
-                                        Vec::new()
-                                    },
+                                na_coef: if any_missing { vec![0.0; chosen.len()] } else { Vec::new() },
                                 feature_means: f_means.clone(),
                                 cols: chosen.clone(),
                                 intercept: f64::NAN,
                                 summary: None,
-            quantile_info: None,
-            convergence: None,
-            huber_info: None,
-                                                })
+                                quantile_info: None,
+                                convergence: None,
+                                huber_info: None,
+                                dispersion_info: None,
+                            })
                         }
                     }
                 }
@@ -2139,6 +2352,7 @@ pub fn fit_leaf_model(
                             groups: control.groups.clone(),
                             group_l2: control.group_l2,
                             standardize: control.standardize,
+                            raw_cols: &control.raw_cols,
                         }),
                     ) {
                         if let Some(m2) = out.linear {
@@ -2280,7 +2494,54 @@ pub fn fit_leaf_model(
         leaf_problem_type: leaf_problem_type.clone(),
         na_fallback,
         na_notes,
+        col_ranges: Vec::new(),
+        classifier: None,
+        class_smooth: None,
+        encoding: None,
+        constant_reason,
     }
+}
+
+/// A classifier leaf is a class-frequency leaf plus the fitted classifier.
+fn fit_classifier_leaf(
+    kind: crate::leaf_classical::ClassifierKind,
+    cols: &[Vec<Option<f64>>],
+    y: &[f64],
+    w: &[f64],
+    rows: &[usize],
+    path: &[usize],
+    active: &[usize],
+    control: &LeafControl,
+) -> LeafModel {
+    let mut base = control.clone();
+    base.leaf = LeafKind::Prob;
+    let mut leaf = fit_leaf_model_unchecked(cols, y, w, rows, path, active, &base);
+    let chosen = chosen_cols_policy(control.leaf_cols, control.leaf_features.as_deref(), active, path);
+    let n_classes = match control.family {
+        LeafFamily::Softmax => control
+            .n_classes
+            .unwrap_or_else(|| rows.iter().map(|&r| y[r] as usize + 1).max().unwrap_or(2).max(2)),
+        _ => 2,
+    };
+    let data = crate::leaf_classical::ClassifierData { cols, y, w, rows, chosen: &chosen, n_classes };
+    // Same dropped-row warnings as linear leaves; naive Bayes drops nothing.
+    if kind != crate::leaf_classical::ClassifierKind::NaiveBayes {
+        let mut numeric = control.clone();
+        numeric.leaf_features = Some(
+            chosen.iter().copied().filter(|c| control.classifier.categorical.iter().all(|&(j, _)| j != *c)).collect(),
+        );
+        leaf.na_notes = prepare_leaf_design(cols, w, rows, path, active, &numeric).notes;
+    }
+    leaf.classifier = Some(Box::new(crate::leaf_classical::fit(
+        kind,
+        &data,
+        &control.classifier,
+        control.leaf_na_policy,
+        control.l2,
+        control.standardize,
+    )));
+    leaf.leaf_problem_type = LeafProblemType::for_leaf(control.leaf, control.family);
+    leaf
 }
 
 impl<'a> Grower<'a> {
@@ -2306,8 +2567,12 @@ impl<'a> Grower<'a> {
     pub(crate) fn node_rss(&self, rows: &[usize], path: &[usize]) -> (f64, usize) {
         let leaf = self.make_leaf(rows, path);
         let k = match self.params.leaf {
-            LeafKind::Linear => self.leaf_design(rows, path).2,
+            LeafKind::Linear => {
+                let extra = leaf.encoding.as_ref().map_or(0, |e| e.terms.len() as isize - e.columns.len() as isize);
+                self.leaf_design(rows, path).2.saturating_add_signed(extra)
+            }
             LeafKind::Mars => leaf.mars.as_ref().map(|m| m.n_terms()).unwrap_or(1),
+            LeafKind::Classifier(_) => leaf.classifier.as_ref().map_or(1, |c| c.n_params()),
             _ => 1,
         };
         let mut xrow = vec![None; self.cols.len()];
@@ -2328,7 +2593,12 @@ impl<'a> Grower<'a> {
     /// Rows a leaf model fits on: the honesty estimation rows when there
     /// are enough (`min_rows`), else the node's structure rows.
     pub(crate) fn leaf_rows<'b>(&self, rows: &'b [usize], est: &'b [usize]) -> &'b [usize] {
-        if self.params.honesty && est.len() >= self.params.min_rows {
+        // A causal leaf needs both arms in its estimation rows.
+        let arms = self.treatments.is_none_or(|t| {
+            let treated = est.iter().filter(|&&r| t[r] > 0.0).count();
+            treated >= 2 && est.len() - treated >= 2
+        });
+        if self.params.honesty && est.len() >= self.params.min_rows && arms {
             est
         } else {
             rows
@@ -2338,6 +2608,7 @@ impl<'a> Grower<'a> {
     /// Fit the leaf model for a node's rows.
     pub(crate) fn make_leaf(&self, rows: &[usize], path: &[usize]) -> LeafModel {
         let mut leaf = self.fit_leaf(rows, path, self.params.leaf_digest);
+        leaf.record_ranges(self.cols, self.w, rows);
         if let Some(target_vecs) = self.target_vectors {
             if let Some(first) = target_vecs.first() {
                 let dim = first.len();
@@ -2374,9 +2645,19 @@ impl<'a> Grower<'a> {
             if self.w[r] <= 0.0 {
                 continue;
             }
-            let loss = leaf
-                .family
-                .deviance(self.y[r], leaf.predict_columns(self.cols, r));
+            let loss = match &leaf.classifier {
+                Some(model) if leaf.family == LeafFamily::Softmax => {
+                    let probs = model.proba(|c| self.cols[c][r]);
+                    -2.0 * probs[self.y[r] as usize].max(1e-15).ln()
+                }
+                // The target is a class code: score its probability.
+                _ if leaf.family == LeafFamily::Softmax => {
+                    let row: Vec<Option<f64>> = self.cols.iter().map(|c| c[r]).collect();
+                    let p = leaf.predict_proba_row(&row).get(self.y[r] as usize).copied();
+                    -2.0 * p.unwrap_or(0.0).max(1e-15).ln()
+                }
+                _ => leaf.family.deviance(self.y[r], leaf.predict_columns(self.cols, r)),
+            };
             if !loss.is_finite() {
                 return loss;
             }
@@ -2388,6 +2669,6 @@ impl<'a> Grower<'a> {
     fn fit_leaf(&self, rows: &[usize], path: &[usize], digest: bool) -> LeafModel {
         let mut ctrl = LeafControl::from(self.params);
         ctrl.leaf_digest = digest;
-        fit_leaf_model(self.cols, self.y, self.w, rows, path, self.active, &ctrl)
+        fit_leaf_model_unchecked(self.cols, self.y, self.w, rows, path, self.active, &ctrl)
     }
 }

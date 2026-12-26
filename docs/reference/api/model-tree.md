@@ -4,11 +4,45 @@
 
 The model tree: typed fit, split-search knobs, quantiles, training log. Guide: [Model](../model.md).
 
+## fit_quantiles
+
+```python
+fit_quantiles(X, y, taus, *, enforce_monotone=False, sample_weight=None, **model_params)
+```
+
+Fit one quantile model tree per tau and return :class:`QuantileCurves`.
+
+``model_params`` are ``ModelTree`` parameters, shared by every tau.
+
+## enforce_quantile_order
+
+```python
+enforce_quantile_order(preds_matrix, taus)
+```
+
+Orders predictions across quantile levels row by row (monotone rearrangement).
+
+## detect_quantile_crossings
+
+```python
+detect_quantile_crossings(preds_matrix, taus)
+```
+
+Detects row-level quantile crossing violations across multiple quantile predictions.
+
 ## ModelTree
 
 ```python
 class ModelTree(*args, growth_control=None, leaf_control=None, **kwargs)
 ```
+
+A decision tree with a model in each leaf.
+
+The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="tobit"`, are experimental.
+Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+The tobit fit can stop short of the best likelihood on some data.
+
+Every parameter is described in the parameter reference.
 
 ### ModelTree.apply
 
@@ -36,6 +70,7 @@ Args:
 
 Returns: `{"baseline", "steps": [[column_name, contribution], ...],
 "residual", "prediction"}`; baseline + steps + residual == prediction.
+Not currently implemented for softmax trees (``leaf_family="softmax"``).
 
 ### ModelTree.cdf
 
@@ -69,6 +104,27 @@ core_defaults()
 ```
 
 Defaults of the Rust core parameter struct (for parity checks with the constructor).
+
+### ModelTree.data_checks
+
+```python
+data_checks(self, /, x=None, *, all_columns=False)
+```
+
+Values that do not fit their leaf.
+
+Args:
+    x: rows to check (training or new rows); None lists the columns only.
+    all_columns: also check columns the leaf's line and path do not read.
+
+Returns: a dict. "rows" has one dict per cell of `x`: `row`, `column`,
+`kind` ("far" or "unseen_level"), `value`, the leaf's `median`, `low` and
+`high` (10% and 90% quantiles), `score` (distance from the median in
+scales) and `leaf`. "columns" lists the training columns with a repeated,
+or a large share of, far values: `column`, `value` (None for a share),
+`rows`, `of`, `low`, `high`.
+
+Raises: ValueError for a model saved by a version without the check.
 
 ### ModelTree.explain_knn
 
@@ -109,10 +165,13 @@ feature_importance(self, /, method='gain', x=None, y=None, metric=None, n_repeat
 Feature importance — supports `"gain"` (default, rpart split gain share),
 `"shapley"` (mean absolute TreeSHAP over rows), or `"permutation"` (score degradation).
 
+Experimental for `"shapley"`: it emits `UnstableAPIWarning`, is wrong for linear,
+MARS and k-NN leaves, and raises ValueError for oblique splits and softmax trees.
+
 ### ModelTree.fit
 
 ```python
-fit(self, /, x, y=None, w=None, dtypes=None, control=None, id_col=None, group_col=None, col_names=None, event=None, treatment=None, n_classes=None, sample_weight=None, row_weights=None, col_weights=None, feature_weights=None, train_groups=None, train_ids=None, fairness_penalty=None, protected_col=None, protected_attribute=None, fairness_metric=None, sporf_d=None, sporf_projections=None, extratrees=None, ebm_fast=None, y_missing='warn')
+fit(self, /, x, y=None, w=None, dtypes=None, control=None, id_col=None, group_col=None, col_names=None, event=None, treatment=None, n_classes=None, sample_weight=None, row_weights=None, col_weights=None, feature_weights=None, train_groups=None, train_ids=None, fairness_penalty=None, protected_col=None, protected_attribute=None, fairness_metric=None, sporf_d=None, sporf_projections=None, extratrees=None, ebm_fast=None, y_missing='warn', propensity=None)
 ```
 
 Fit the tree on row-major data using the selected leaf family.
@@ -124,13 +183,15 @@ Args:
        Binomial targets are 0 or 1; Poisson targets are finite
        nonnegative counts or rates (including fractional values).
        Gaussian targets retain ordinary regression.
+    event: optional survival event indicators.
+    treatment: optional treatment indicators for causal fits.
     w: optional per-row sample weights (row weightage); zero-weight
        rows are ignored.
     dtypes: optional per-column types — "numeric" (default) or
        "categorical" (values are level codes; the split search
        partitions levels, no encoding).
 
-Returns: nothing; the fitted tree replaces the inner model.
+Returns: the fitted model.
 
 ### ModelTree.from_bytes
 
@@ -194,7 +255,11 @@ Args: none.
 Returns: one dict per leaf with `cols`, `coef`, `na_coef`,
 `intercept`, `na_fallback` (secondary model dict with `cols`, `coef`,
 `intercept`, `n`, or None), `na_warnings`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
-`quantiles`, `fit_summary`.
+`quantiles`, `fit_summary`, `family_fit`.
+`family_fit` is None except for a fitted quantile leaf (`tau`, `pinball_loss`,
+`null_pinball_loss`, `pseudo_r1`), Huber leaf (`delta`, `scale`, `huber_loss`,
+`converged`, `iterations`), or negative binomial / beta leaf
+(`dispersion_parameter`: alpha or phi, `estimated`, `at_bound`, `poisson_p_value`).
 `fit_summary` is None unless a Gaussian linear leaf has valid statistics; else a dict with
 `penalty` (None, "ridge", "lasso", "elastic_net"), `residual_se`, `r_squared`,
 `adj_r_squared`, `effective_df`, `df_residual`, `n_nonzero` (l1 only) and, for OLS and
@@ -236,18 +301,25 @@ when the column is shuffled across rows.
 ### ModelTree.predict
 
 ```python
-predict(self, /, x, kind='response', times=None, neighbors=None, cause=None, *, coverage=None, alpha=None, threshold=0.5, on_missing_columns='warn')
+predict(self, /, x, kind='response', times=None, neighbors=None, cause=None, *, coverage=None, alpha=None, threshold=0.5, on_missing_columns='warn', data_check=None)
 ```
 
 Predict with flexible output kinds:
-kind="response" (default): expected value / class / median survival time.
-kind="proba": class probabilities ((N, C) matrix for Softmax, 1D float list for Binomial/Probit).
-kind="dist": (mean, std) location-scale tuples for Heteroscedastic.
-kind="survival": S(t) survival curve over times grid.
-kind="hazard": Lambda(t) cumulative hazard curve over times grid.
-kind="cif": F_c(t) cumulative incidence function for cause over times grid.
-kind="risk": predicted risk score (higher score = shorter expected survival / higher risk).
-kind="leaf_id": integer leaf ID per row.
+  kind="response" (default): expected value / class / median survival time.
+  kind="proba": class probabilities ((N, C) matrix for Softmax, 1D float list for Binomial/Probit).
+  kind="dist": (mean, std) location-scale tuples for Heteroscedastic.
+  kind="survival": S(t) survival curve over times grid.
+  kind="hazard": Lambda(t) cumulative hazard curve over times grid.
+  kind="cif": F_c(t) cumulative incidence function for cause over times grid.
+  kind="risk": predicted risk score (higher score = shorter expected survival / higher risk).
+  kind="leaf_id": integer leaf ID per row.
+
+Regression "response" and "adjusted" predictions can emit one
+`LeafExtrapolationWarning` per call: a row is flagged when a linear or MARS
+leaf predicts farther from the leaf's target mean than the leaf's target
+range (a k-NN response stays within the leaf's target range). The message names up to three worst rows and the column that lies
+outside the leaf's training range. Predictions are never changed or clipped.
+Silence it with `warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)`.
 
 ### ModelTree.predict_adjusted
 
@@ -283,9 +355,12 @@ Args:
     x: raw rows of predictors.
     threshold: probability threshold (default 0.5).
 
-Returns: one integer label (0 or 1) per row.
+Returns: one integer label per row: 0 or 1, or for classifier leaves with
+    three or more classes the index of the most probable class in `classes_`
+    (`threshold` does not apply).
 
-Raises: ValueError unless the fitted leaf family is binomial.
+Raises: ValueError unless the fitted leaf family is binomial or the leaf
+    is a classifier leaf.
 
 ### ModelTree.predict_proba
 
@@ -343,7 +418,7 @@ Return the 4-section ModelReport for this fitted ModelTree.
 ### ModelTree.retrain
 
 ```python
-retrain(self, /, x, y, control=None, w=None, mode='internal', leaf_features=None, retrain_cols=None, col_names=None, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, huber_delta=None, event=None, n_classes=None)
+retrain(self, /, x, y, control=None, w=None, mode='internal', leaf_features=None, retrain_cols=None, col_names=None, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, huber_delta=None, event=None, n_classes=None, leaf_encoding=None, aft_dist=None, class_smooth=None)
 ```
 
 Retrain all leaf models on new or existing data without altering tree topology or splits.
@@ -363,7 +438,14 @@ Args:
     l1: optional lasso penalty override.
     l2: optional ridge penalty override.
     leaf_digest: optional bool whether to keep leaf t-digests.
+    aft_dist: optional "weibull", "lognormal" or "loglogistic" for leaf_family="aft".
+    class_smooth: optional class-probability smoothing; see ``ModelTree``.
     tau: optional quantile tau when leaf is "quantile" (default 0.5).
+
+Only the rows that reach a leaf refit it; the splits stay. A leaf that
+receives no rows keeps its old model, with a ``LeafFallbackWarning``,
+when the leaf kind and family are unchanged; when either changes,
+``retrain`` raises and changes nothing.
 
 Returns: updated ModelTree (self for internal mode, or new ModelTree for external mode).
 
@@ -389,8 +471,11 @@ Save the fitted model to a UTF-8 JSON file.
 shapley(self, /, row)
 ```
 
-Exact TreeSHAP feature attributions for a single row prediction:
-efficiency invariant: `base_value + \sum values == prediction`.
+Experimental: TreeSHAP feature attributions for a single row prediction.
+
+The values are wrong for leaves whose value depends on the row (linear,
+MARS, k-NN); every call emits `UnstableAPIWarning`. Trees with oblique
+splits and softmax trees (``leaf_family="softmax"``) raise ValueError.
 
 ### ModelTree.split_diagnostics
 
@@ -427,7 +512,8 @@ Learned splits.
 Args: none.
 
 Returns: one dict per split with `col`, `threshold`, `missing_left`,
-`gain` (goodness of split).
+`gain` (goodness of split). A category split also has `levels`, the values
+that go left; its `threshold` (0.0) means nothing.
 
 ### ModelTree.summary
 
@@ -476,6 +562,524 @@ Args: none.
 
 Returns: log lines.
 
+## ModelForest
+
+```python
+class ModelForest(kind='bagging', n_estimators=200, max_features=None, bootstrap=True, max_samples=None, random_state=0, n_jobs=None, **tree_options)
+```
+
+Bagging or random forest whose members are complete ``ModelTree``s.
+
+``kind="bagging"`` (default) averages trees fitted on bootstrap samples.
+``kind="rf"`` also draws ``max_features`` columns afresh at every split
+(``"sqrt"`` by default; ``"log2"``, ``"all"``, an int or a fraction).
+Every other keyword is a ``ModelTree`` option and applies to each member,
+with the same default, except that ``split_eval`` defaults to
+``"histogram"`` and each member gets its own seed from ``random_state``.
+``split_cols`` restricts all members to one column set; it is not a
+per-split draw.
+
+Regression predicts the mean of the members. Classification ``predict``
+is their plurality vote and ``predict_proba`` the mean class
+distribution. Predictions are never clipped to the training range.
+``n_jobs`` sets the threads (None: all); results do not depend on it.
+
+Example::
+
+    forest = ModelForest(kind="rf", n_estimators=100).fit(x, y)
+    forest.predict(x), forest.oob_score()
+
+### ModelForest.apply
+
+```python
+apply(self, x)
+```
+
+Leaf id of every row in every member: ``[row][member]``.
+
+### ModelForest.config
+
+```python
+config(self)
+```
+
+Effective forest and member options.
+
+### ModelForest.data_checks
+
+```python
+data_checks(self, x=None, *, all_columns=False)
+```
+
+Values of ``x`` that do not fit their leaf, and the training columns
+to look at; see ``ModelTree.data_checks``.
+
+### ModelForest.feature_importances
+
+```python
+feature_importances(self)
+```
+
+Mean impurity importance over members, largest first.
+
+### ModelForest.fit
+
+```python
+fit(self, x, y=None, w=None, dtypes=None, col_names=None, sample_weight=None)
+```
+
+Fit every member and the out-of-bag score; return the forest.
+
+Inputs are those of ``ModelTree.fit``: rows, NumPy, a data frame or a
+``Dataset``. Survival and causal targets are not supported.
+
+### ModelForest.from_json
+
+```python
+from_json(data)
+```
+
+Restore a forest from ``to_json`` output.
+
+### ModelForest.load
+
+```python
+load(path)
+```
+
+Load a forest saved with ``save``.
+
+### ModelForest.oob_predictions
+
+```python
+oob_predictions(self)
+```
+
+Out-of-bag prediction per training row; None if every member drew it.
+
+### ModelForest.oob_score
+
+```python
+oob_score(self)
+```
+
+Out-of-bag score: ``rmse``/``r2`` or ``log_loss``/``accuracy``, and ``rows``.
+
+### ModelForest.predict
+
+```python
+predict(self, x, *, data_check=None)
+```
+
+Mean member prediction, or the voted class labels.
+
+``data_check`` overrides the model's setting for this call.
+
+### ModelForest.predict_proba
+
+```python
+predict_proba(self, x)
+```
+
+P(class 1) per row for two classes, else one probability per class.
+
+### ModelForest.report
+
+```python
+report(self)
+```
+
+Objective, learner, controller and diagnostics as a ModelReport.
+
+### ModelForest.save
+
+```python
+save(self, path)
+```
+
+Save the fitted forest to a UTF-8 JSON file.
+
+### ModelForest.summary
+
+```python
+summary(self, full=True)
+```
+
+The report as text.
+
+### ModelForest.to_json
+
+```python
+to_json(self)
+```
+
+Serialize the fitted forest as versioned JSON.
+
+### ModelForest.classes_
+
+```python
+@classes_
+```
+
+Class labels after a classification fit.
+
+### ModelForest.member_seeds
+
+```python
+@member_seeds
+```
+
+The tree seed of each member.
+
+### ModelForest.members
+
+```python
+@members
+```
+
+The fitted ``ModelTree`` members, for rules, summaries and paths.
+
+### ModelForest.sample_indices
+
+```python
+@sample_indices
+```
+
+Training row indices of each member, with repeats, in fitted order.
+
+## ModelStump
+
+```python
+class ModelStump(**options)
+```
+
+One leaf model fitted to all rows: a ModelTree with ``max_depth=0``.
+
+A ModelStump has no splits. (Elsewhere "stump" often means a tree with
+one split; here it does not.) It accepts every leaf option of ModelTree
+and uses the same fit, defaults, summary and report, so
+``ModelStump(**leaf_options)`` predicts exactly like
+``ModelTree(max_depth=0, **leaf_options)``. Options that only grow a
+tree, such as ``min_rows`` or ``gain``, raise a ValueError.
+
+Example::
+
+    ModelStump(leaf="linear", leaf_family="binomial").fit(x, y).summary()
+
+### ModelStump.cdf
+
+```python
+cdf(self, *args, **kwargs)
+```
+
+Fitted binomial/Poisson CDF P(Y <= value), conditional on each row.
+
+Args:
+    x: raw rows of predictors, with the same missing/level handling as predict.
+    value: response threshold; discrete CDFs use its integer floor.
+
+Returns: one fitted-distribution probability per row. Unlike quantile,
+this uses the fitted family, not the empirical target t-digest.
+
+Raises: ValueError for Gaussian leaves or an invalid threshold.
+
+### ModelStump.config
+
+```python
+config(self, *args, **kwargs)
+```
+
+Return all hyperparameter values as a dict.
+
+### ModelStump.core_defaults
+
+```python
+core_defaults(self, *args, **kwargs)
+```
+
+Defaults of the Rust core parameter struct (for parity checks with the constructor).
+
+### ModelStump.data_checks
+
+```python
+data_checks(self, *args, **kwargs)
+```
+
+Values that do not fit their leaf.
+
+Args:
+    x: rows to check (training or new rows); None lists the columns only.
+    all_columns: also check columns the leaf's line and path do not read.
+
+Returns: a dict. "rows" has one dict per cell of `x`: `row`, `column`,
+`kind` ("far" or "unseen_level"), `value`, the leaf's `median`, `low` and
+`high` (10% and 90% quantiles), `score` (distance from the median in
+scales) and `leaf`. "columns" lists the training columns with a repeated,
+or a large share of, far values: `column`, `value` (None for a share),
+`rows`, `of`, `low`, `high`.
+
+Raises: ValueError for a model saved by a version without the check.
+
+### ModelStump.explain_knn
+
+```python
+explain_knn(self, *args, **kwargs)
+```
+
+Explain a k-NN prediction for a single query row (neighbors, distances, targets, weights, aggregation).
+
+### ModelStump.fit
+
+```python
+fit(self, x, y=None, **kwargs)
+```
+
+Fit the leaf model on all rows and return the model.
+
+Accepts the ModelTree.fit inputs (lists, NumPy, pandas, Dataset,
+weights, events, treatments) except options that steer splits.
+
+### ModelStump.from_bytes
+
+```python
+from_bytes(data)
+```
+
+Restore a ModelStump from ``to_bytes`` output.
+
+### ModelStump.from_json
+
+```python
+from_json(data)
+```
+
+Restore a ModelStump from ``to_json`` output.
+
+### ModelStump.leaf_stats
+
+```python
+leaf_stats(self, *args, **kwargs)
+```
+
+Return the list of 0D stats dictionaries for all leaves.
+
+### ModelStump.leaf_summary
+
+```python
+leaf_summary(self, *args, **kwargs)
+```
+
+Format a leaf's model summary (with optional 1-row `query` for k-NN neighbor inspection).
+
+### ModelStump.leaves
+
+```python
+leaves(self, *args, **kwargs)
+```
+
+Fitted leaf models with their empirical target distribution stats.
+
+Args: none.
+
+Returns: one dict per leaf with `cols`, `coef`, `na_coef`,
+`intercept`, `na_fallback` (secondary model dict with `cols`, `coef`,
+`intercept`, `n`, or None), `na_warnings`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
+`quantiles`, `fit_summary`, `family_fit`.
+`family_fit` is None except for a fitted quantile leaf (`tau`, `pinball_loss`,
+`null_pinball_loss`, `pseudo_r1`), Huber leaf (`delta`, `scale`, `huber_loss`,
+`converged`, `iterations`), or negative binomial / beta leaf
+(`dispersion_parameter`: alpha or phi, `estimated`, `at_bound`, `poisson_p_value`).
+`fit_summary` is None unless a Gaussian linear leaf has valid statistics; else a dict with
+`penalty` (None, "ridge", "lasso", "elastic_net"), `residual_se`, `r_squared`,
+`adj_r_squared`, `effective_df`, `df_residual`, `n_nonzero` (l1 only) and, for OLS and
+ridge only, `std_err`, `t_value`, `p_value` (intercept first, then `cols`).
+Linear `coef`, `na_coef`, and `intercept` use the family's link scale
+(identity, logit, or log); `mean` and other stats describe raw targets.
+Constant leaves have no link-scale coefficient vector: `intercept`
+is `None`, while `response_constant` is the response-scale constant.
+
+### ModelStump.load
+
+```python
+load(path)
+```
+
+Load a ModelStump saved with ``save``.
+
+### ModelStump.permutation_importance
+
+```python
+permutation_importance(self, *args, **kwargs)
+```
+
+Permutation feature importance: per-column validation loss degradation
+when the column is shuffled across rows.
+
+### ModelStump.predict
+
+```python
+predict(self, *args, **kwargs)
+```
+
+Predict with flexible output kinds:
+  kind="response" (default): expected value / class / median survival time.
+  kind="proba": class probabilities ((N, C) matrix for Softmax, 1D float list for Binomial/Probit).
+  kind="dist": (mean, std) location-scale tuples for Heteroscedastic.
+  kind="survival": S(t) survival curve over times grid.
+  kind="hazard": Lambda(t) cumulative hazard curve over times grid.
+  kind="cif": F_c(t) cumulative incidence function for cause over times grid.
+  kind="risk": predicted risk score (higher score = shorter expected survival / higher risk).
+  kind="leaf_id": integer leaf ID per row.
+
+Regression "response" and "adjusted" predictions can emit one
+`LeafExtrapolationWarning` per call: a row is flagged when a linear or MARS
+leaf predicts farther from the leaf's target mean than the leaf's target
+range (a k-NN response stays within the leaf's target range). The message names up to three worst rows and the column that lies
+outside the leaf's training range. Predictions are never changed or clipped.
+Silence it with `warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)`.
+
+### ModelStump.predict_adjusted
+
+```python
+predict_adjusted(self, *args, **kwargs)
+```
+
+Predict with Cubist-style k-NN sample neighbor adjustment.
+
+### ModelStump.predict_interval
+
+```python
+predict_interval(self, *args, **kwargs)
+```
+
+Empirical prediction interval `(lower, upper)` per row at the requested coverage.
+
+Args:
+    x: raw rows of predictors.
+    coverage: coverage probability in (0, 1) (default 0.90 for a 90% interval).
+
+Returns: list of `(lower, upper)` tuples.
+
+### ModelStump.predict_label
+
+```python
+predict_label(self, *args, **kwargs)
+```
+
+Hard binary class labels (0 or 1), one label per input row.
+
+Args:
+    x: raw rows of predictors.
+    threshold: probability threshold (default 0.5).
+
+Returns: one integer label per row: 0 or 1, or for classifier leaves with
+    three or more classes the index of the most probable class in `classes_`
+    (`threshold` does not apply).
+
+Raises: ValueError unless the fitted leaf family is binomial or the leaf
+    is a classifier leaf.
+
+### ModelStump.predict_proba
+
+```python
+predict_proba(self, *args, **kwargs)
+```
+
+Predict class probabilities (convenience alias for `predict(x, kind="proba")`).
+
+### ModelStump.predict_vector
+
+```python
+predict_vector(self, *args, **kwargs)
+```
+
+Predict multi-dimensional vector targets for row-major `x` (when trained on vector targets).
+
+### ModelStump.quantile
+
+```python
+quantile(self, *args, **kwargs)
+```
+
+Empirical conditional target quantiles from the leaves' t-digests:
+any tau in [0, 1] after fitting. These are not quantiles of the fitted
+binomial/Poisson distribution; use cdf for that distribution's CDF.
+
+Args:
+    x: rows of predictors (NA never blocks).
+    tau: quantile level.
+
+Returns: one quantile per row (NaN when a leaf's digest was dropped).
+
+### ModelStump.report
+
+```python
+report(self, *args, **kwargs)
+```
+
+Return the 4-section ModelReport for this fitted ModelTree.
+
+### ModelStump.retrain
+
+```python
+retrain(self, x, y, **kwargs)
+```
+
+Refit the leaf model on new or existing data and return the model.
+
+### ModelStump.save
+
+```python
+save(self, path)
+```
+
+Save the fitted model to a UTF-8 JSON file.
+
+### ModelStump.summary
+
+```python
+summary(self, *args, **kwargs)
+```
+
+Return the statsmodels-style text summary of the leaf model.
+
+### ModelStump.to_bytes
+
+```python
+to_bytes(self)
+```
+
+Serialize the fitted model as UTF-8 JSON bytes.
+
+### ModelStump.to_json
+
+```python
+to_json(self)
+```
+
+Serialize the fitted model as versioned JSON.
+
+### ModelStump.training_log
+
+```python
+training_log(self, *args, **kwargs)
+```
+
+The training log (populated when `verbose > 0`): scan config, per
+depth/per node candidate counts, precision grid, timings.
+
+Args: none.
+
+Returns: log lines.
+
+### ModelStump.classes_
+
+```python
+@classes_
+```
+
+Class labels after a classification fit.
+
 ## GrowthControl
 
 ```python
@@ -485,6 +1089,30 @@ class GrowthControl(**options)
 Options for splitting, stopping, pruning, and routing a model tree.
 
 Omitted options inherit the ModelTree defaults.
+
+``alpha`` is the least share of the node's total sample weight that each child
+of a split must hold. It does not change the gain. The ``"mob"`` and
+``"ctree"`` searches and the vector-target gains do not use it.
+
+``split_test`` is ``"none"``, ``"chow"`` (F test on the chosen split,
+Gaussian only), ``"mob"`` or ``"ctree"`` (a test-based split search that
+replaces the gain search), or ``"effect"`` (causal trees only, their
+default). ``"mob"`` does not currently use sample weights as row counts.
+
+``cat_search`` is ``"cumulative"``, ``"single_vs_rest"`` or ``"both"``. With
+the squared-error gains, ``"single_vs_rest"`` stops at the first acceptable
+level.
+
+``bonferroni``: ``"chow"`` divides ``split_alpha`` by the number of candidate
+splits in the node; ``"mob"`` and ``"ctree"`` multiply each p-value by the
+number of columns.
+
+``purity_gate`` makes a node a leaf when the weighted spread of its target is
+at most this absolute value. ``purity_gate_metric`` is ``"sd"`` or ``"cv"``.
+
+``preselect`` screens columns before the split search: ``"none"``,
+``"winnow"``, ``"boruta"``, ``"shadowmax"``, ``"variance"``,
+``"mutual_info"`` or ``"unitree"``. ``min_relevance`` is its threshold.
 
 ### GrowthControl.config
 
@@ -497,14 +1125,20 @@ Return the explicitly configured growth options.
 ## LeafControl
 
 ```python
-class LeafControl(leaf='linear', leaf_family=None, leaf_solver=None, leaf_cols='all', l1=0.0, l2=0.5, leaf_digest=True, tau=0.5, huber_delta=1.345, expectile_tau=0.5, non_negative=False, non_negative_intercept=False, nb_alpha=None, beta_phi=None, group_l2=0.0, standardize=True, groups=None, leaf_features=None, leaf_monotone=None, monotone=None, mars_degree=1, mars_terms=10, mars_penalty=2.0, tweedie_p=1.5, tobit_threshold=0.0, knn_k=5, knn_k_validity=5, knn_variant='uniform', knn_metric='euclidean', knn_gamma=None, knn_p=2.0, events=None, treatments=None, n_classes=None, shrinkage=0.0, max_classes=256, leaf_na_policy='drop_fallback', aft_dist='weibull', cure_fraction=None, spline_knots=3, *, family=None, solver=None)
+class LeafControl(leaf='linear', leaf_family=None, leaf_solver=None, leaf_cols='all', l1=0.0, l2=0.5, leaf_digest=True, tau=0.5, huber_delta=1.345, expectile_tau=0.5, non_negative=False, non_negative_intercept=False, nb_alpha=None, beta_phi=None, group_l2=0.0, standardize=True, groups=None, leaf_features=None, leaf_monotone=None, monotone=None, mars_degree=1, mars_terms=10, mars_penalty=2.0, lda_shrinkage=None, rda_lambda=None, rda_gamma=None, bayes_smoothing=None, bayes_var_smoothing=None, tweedie_p=1.5, tobit_threshold=0.0, knn_k=5, knn_k_validity=5, knn_variant='uniform', knn_metric='euclidean', knn_gamma=None, knn_p=2.0, events=None, treatments=None, n_classes=None, shrinkage=0.0, max_classes=256, leaf_na_policy='drop_fallback', aft_dist='weibull', cure_fraction=None, spline_knots=3, *, family=None, solver=None, leaf_encoding='contrast', class_smooth=None)
 ```
 
 Parameter controls for fitting leaf models independently of tree topology.
 
 Defaults and meaning of every parameter:
 
-- `leaf='linear'`: leaf model kind.
+- `leaf='linear'`: leaf model kind. Classifier kinds are `"ordinal_logit"`, `"ordinal_probit"`,
+  `"lda"`, `"rda"` and `"naive_bayes"`.
+  The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="tobit"`, are experimental.
+  Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+  The tobit fit can stop short of the best likelihood on some data.
+- `lda_shrinkage=None` (Ledoit-Wolf), `rda_lambda=0.5`, `rda_gamma=0.1`, `bayes_smoothing=1.0`,
+  `bayes_var_smoothing=1e-9`: classifier leaf settings.
 - `leaf_family=None`: response family (default Gaussian, or inferred from the target).
 - `leaf_solver=None`: optimizer selected by the Rust `solver="auto"` rule.
 - `leaf_cols='all'`: predictor columns the leaf model may use.
@@ -519,16 +1153,19 @@ Defaults and meaning of every parameter:
 - `tau=0.5`, `huber_delta=1.345`, `expectile_tau=0.5`: quantile level, Huber constant, expectile level.
 - `non_negative=False`, `non_negative_intercept=False`: constrain slopes (and intercept) to be non-negative.
 - `nb_alpha=None`, `beta_phi=None`: fixed negative binomial dispersion or beta precision (estimated when None).
-- `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups. Non-empty groups or positive group_l2 require `leaf_solver="ccd"`.
+- `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups. Positive group_l2 requires groups. Groups require Gaussian linear leaves and `leaf_solver="auto"` or `"ccd"`.
 - `leaf_features=None`, `leaf_monotone=None`, `monotone=None`: explicit leaf columns and monotone signs.
 - `mars_degree=1`, `mars_terms=10`, `mars_penalty=2.0`: MARS leaf interaction degree, term cap and GCV penalty.
 - `tweedie_p=1.5`, `tobit_threshold=0.0`: Tweedie power and Tobit censoring threshold.
 - `knn_k=5`, `knn_k_validity=5`, `knn_variant='uniform'`, `knn_metric='euclidean'`, `knn_gamma=None`, `knn_p=2.0`: KNN leaf settings.
 - `events=None`, `treatments=None`, `n_classes=None`: survival events, causal treatments, softmax class count.
 - `shrinkage=0.0`: hierarchical leaf shrinkage (0 is off).
+- `class_smooth=None`: smoothing of softmax leaf probabilities toward the training
+  class shares, p = (n*p + m*share)/(n + m). None is m=1 for three or more classes; 0 is off.
 - `max_classes=256`: histogram class cap for integer targets.
 - `leaf_na_policy='drop_fallback'`: missing-value handling inside leaves.
-- `aft_dist='weibull'`, `cure_fraction=None`, `spline_knots=3`: survival leaf options.
+- `aft_dist='weibull'`: error distribution of `leaf_family="aft"` leaves. `cure_fraction` and
+  `spline_knots` belong to cure and spline leaves, which are not currently implemented.
 
 With `standardize=True`, `l1` and `l2` keep their sum-form meaning (loss plus penalty) on
 unit-variance columns, so they differ from the same values on raw columns, and penalized
@@ -537,5 +1174,34 @@ leaves fit different values than with `standardize=False`.
 ### LeafControl.with_params
 
 ```python
-with_params(self, /, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, leaf_features=None, leaf_monotone=None, mars_degree=None, mars_terms=None, mars_penalty=None, tweedie_p=None, tobit_threshold=None)
+with_params(self, /, leaf=None, leaf_family=None, leaf_cols=None, l1=None, l2=None, leaf_digest=None, tau=None, leaf_features=None, leaf_monotone=None, mars_degree=None, mars_terms=None, mars_penalty=None, tweedie_p=None, tobit_threshold=None, lda_shrinkage=None, rda_lambda=None, rda_gamma=None, bayes_smoothing=None, bayes_var_smoothing=None, leaf_encoding=None)
 ```
+
+## QuantileCurves
+
+```python
+class QuantileCurves(models, enforce_monotone)
+```
+
+One quantile :class:`~mltreelib.ModelTree` per tau, in ascending tau order.
+
+Each tau is fitted on its own, so trees can differ between levels and the
+predicted curves can cross. ``crossings`` reports that on the raw
+predictions; with ``enforce_monotone=True`` ``predict`` reorders the values
+of each row so a larger tau never predicts lower (monotone rearrangement).
+
+### QuantileCurves.crossings
+
+```python
+crossings(self, X)
+```
+
+Crossing report of the unordered predictions on ``X``.
+
+### QuantileCurves.predict
+
+```python
+predict(self, X)
+```
+
+Return one list of predictions per tau, in the order of ``taus``.

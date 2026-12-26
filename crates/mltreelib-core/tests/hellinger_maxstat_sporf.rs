@@ -16,7 +16,7 @@ fn test_hellinger_extreme_imbalance_recovery() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 5,
         gain: GainFn::Hellinger,
         ..Default::default()
@@ -49,7 +49,7 @@ fn test_maxstat_recovers_rank_cutpoint() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 10,
         gain: GainFn::MaxStat,
         ..Default::default()
@@ -89,7 +89,7 @@ fn test_sporf_recovers_diagonal_hyperplane() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 10,
         sporf_d: 2,
         sporf_projections: 40,
@@ -154,7 +154,7 @@ fn test_rff_mmd_large_sample_scaling() {
     }
 
     let mut params = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 50,
         gain: GainFn::Mmd {
             kernel: KernelKind::Rbf,

@@ -64,6 +64,8 @@ $$\Delta \mathcal{D}(\theta, \text{dir}) = \mathcal{D}(P) - [\mathcal{D}(L_{\tex
 - If $\text{dir} = \text{left}$: $L = \{i \in \mathcal{I}_{\text{obs}} \mid x_{ij} \le \theta\} \cup \mathcal{I}_{\text{miss}}$ and $R = \{i \in \mathcal{I}_{\text{obs}} \mid x_{ij} > \theta\}$.
 - If $\text{dir} = \text{right}$: $L = \{i \in \mathcal{I}_{\text{obs}} \mid x_{ij} \le \theta\}$ and $R = \{i \in \mathcal{I}_{\text{obs}} \mid x_{ij} > \theta\} \cup \mathcal{I}_{\text{miss}}$.
 
+The parent $P$ is every row of the node, the missing ones included, so columns with and without gaps are scored from the same starting point.
+
 The split engine stores the tuple $(\theta^*, \text{dir}^*)$ achieving maximum deviance reduction. Missingness acts as an informative categorical state evaluated in $O(N \log N)$ sorting time.
 
 ### B. Surrogate Split Agreement Metric
@@ -140,8 +142,7 @@ secondary model: ['x0'] n = 40
 | Causal (uplift, CATE) | The difference-in-means effect reads no feature columns. The optional linear CATE follows `leaf_na_policy` per arm; at predict time a row with a gap gets the leaf's marginal effect. |
 | kNN | Distances use only the coordinates observed in both rows (Gower-style pairwise deletion). A row with no observed coordinate is at distance 0 from every sample, so its neighbours are arbitrary: the prediction is the leaf average. |
 | MARS | Fits on the leaf rows observed in every basis column. A row with a gap at predict time gets the leaf mean. (Before this change, MARS filled gaps with 0.) |
-| AFT and cure (uncured AFT) | The fit adds indicator columns whatever `leaf_na_policy` says. At predict time a missing column contributes 0 to the linear predictor, which is the same as filling the value with 0, and the fitted indicator term is ignored. This is a known gap and is not changed here; prefer complete columns for these leaves. |
-| Spline survival | Covariate coefficients are not fitted (they stay 0), so missing values have no effect. |
+| AFT | Rows with a gap in a leaf column are left out of that leaf's parametric fit; its Kaplan-Meier curve uses all rows. A row with a gap at predict time gets the Kaplan-Meier answer. Nothing is filled in. |
 
 **Next:** section 3 fits a `ModelTree` with native routing and two surrogates per node on the Scania data, using the surrogate setting described in section 2.B.
 

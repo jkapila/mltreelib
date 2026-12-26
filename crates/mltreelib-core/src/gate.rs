@@ -28,6 +28,9 @@ pub enum SplitTest {
     /// selecting the variable with minimum adjusted p-value. Strictly unbiased
     /// against variable scale and cardinality (solves the cardinality trap).
     Ctree,
+    /// Causal trees: the difference in treatment effect between the two children
+    /// (unequal variances), corrected for the cuts and columns searched.
+    Effect,
 }
 
 /// Statistical gate result recorded on the node's training-log profile.
@@ -68,6 +71,7 @@ impl<'de> serde::Deserialize<'de> for GateNote {
             "chow" => "chow",
             "ctree" => "ctree",
             "mob" => "mob",
+            "effect" => "effect",
             _ => return Err(serde::de::Error::custom("unknown model split test")),
         };
         Ok(Self {

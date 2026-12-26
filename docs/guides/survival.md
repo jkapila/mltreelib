@@ -1,5 +1,8 @@
 # Survival trees in Python: FLCHAIN mortality follow-up
 
+!!! note "What has been checked"
+    Kaplan-Meier leaves agree with R's `survfit` to 1e-15. The split rules and metrics have not been checked against a reference.
+
 Use baseline measurements to estimate survival at one, three and five years. The event is death. If follow-up ends first, the row is right-censored.
 
 ## 1. Get the data and define the evaluation
@@ -280,7 +283,7 @@ Cause-specific Brier at horizons:
 
 The tree is grown for cause 1 only (`target_cause=1`), so the cause 2 curves come from the same leaves and are not tuned for cause 2.
 
-**Two-stage workflow.** To get readable segments first and a survival curve per segment second, see the [two-stage survival script](https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py) (segments from `ClusterModel(kind="pct")` or a shallow `ModelTree`, then `ModelTree(leaf_family="survival", gain="logrank")` per segment).
+**Two-stage workflow.** To get readable segments first and a survival curve per segment second, see the [two-stage survival script](https://github.com/jkapila/mltreelib/blob/main/examples/guides/two_stage_survival.py) (segments from `ClusterModel(kind="pct")` or a shallow `ModelTree`, then `ModelTree(leaf_family="survival", gain="logrank")` per segment). To fit each leaf's curve on all event rows of its customers, see [two stages with the full purchase data](../blog/churn-prediction-who-leaves-and-when.md#two-stages-with-the-full-purchase-data).
 
 ## Honest Survival Partitioning (Research Track)
 

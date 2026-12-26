@@ -22,6 +22,8 @@ Provides a unified facade across multiple decomposition and factorization method
   estimating shared communalities h^2 and uniquenesses psi = 1 - h^2 with Bartlett/Thomson scoring
   and Schmid-Leiman hierarchical bifactor decomposition.
 
+Categorical columns: not currently implemented for any kind (``fit`` raises).
+
 Parameters
 ----------
 kind : str, default="pca"
@@ -71,10 +73,12 @@ Return effective configuration dictionary.
 ### ComponentModel.fit
 
 ```python
-fit(self, x: 'Sequence[Sequence[Any]]') -> 'ComponentModel'
+fit(self, x: 'Sequence[Sequence[Any]]', dtypes: 'Sequence[str] | None' = None) -> 'ComponentModel'
 ```
 
 Fit the component analysis model on input rows.
+
+Categorical columns, by text or by `dtypes`, are not currently implemented.
 
 ### ComponentModel.fit_transform
 

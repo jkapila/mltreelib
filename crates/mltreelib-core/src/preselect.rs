@@ -437,7 +437,7 @@ pub fn uni_tree_r2(
         let x: Vec<Vec<Option<f64>>> = col.iter().map(|&v| vec![v]).collect();
         let yv: Vec<Option<f64>> = y.iter().copied().map(Some).collect();
         let params = ModelTreeParams {
-            max_depth: 2,
+            max_depth: Some(2),
             min_rows: 5,
             leaf: LeafKind::Mean,
             l2: 0.0,

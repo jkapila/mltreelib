@@ -181,6 +181,59 @@ $$\hat{\boldsymbol{\beta}}_\text{leaf}^* = \gamma \hat{\boldsymbol{\beta}}_\text
 
 Setting `shrinkage=10.0` prevents overfitting in sparse leaves while retaining sharp local adaptation in data-rich regimes.
 
+## Categorical columns in linear leaves
+
+A level name is an identity, not a number. Linear and k-NN leaves therefore encode each categorical column from the rows of the leaf, while the tree still splits on the original column. The default, `leaf_encoding="contrast"`, takes the most frequent level of the leaf as the baseline and gives every other level one coefficient relative to it. A tie goes to the first level by name, so row order never changes the model.
+
+<!-- run -->
+```python
+from mltreelib import ModelTree
+
+rows = [["red"], ["red"], ["red"], ["green"], ["green"], ["blue"], ["blue"]]
+price = [10.0, 10.0, 10.0, 20.0, 20.0, 60.0, 60.0]
+model = ModelTree(max_depth=0, l2=0.0, min_rows=1)
+model.fit(rows, price, dtypes=["categorical"], col_names=["colour"])
+
+leaf = model.leaves()[0]
+print(leaf["baselines"], round(leaf["intercept"], 6))
+for name, coef in zip(leaf["cols"], leaf["coef"]):
+    print(name, round(coef, 6))
+print([round(v, 6) for v in model.predict([["red"], ["green"], ["blue"], ["pink"], [None]])])
+```
+
+<!-- output -->
+```text
+['colour=red'] 10.0
+colour[blue] 50.0
+colour[green] 10.0
+[10.0, 20.0, 60.0, 27.142857, 27.142857]
+```
+
+`pink` was never seen and `None` is missing. Neither gets the baseline value: the row follows `leaf_na_policy`, which by default answers with the leaf mean (or the secondary model, when the leaf has one). The same applies to a level that exists in the data but has no row in this leaf.
+
+| `leaf_encoding` | Columns per categorical column with k levels | Notes |
+| :--- | :--- | :--- |
+| `"contrast"` (default) | k - 1 | Coefficients are differences from the baseline level. |
+| `"one_hot"` | k | Needs `l1` or `l2` above 0, because an intercept and k indicators are not identified. |
+| `"sum"` | k - 1 | Deviation coding; the baseline level is coded -1. |
+| `"target"` | 1 | Leaf target mean of the level, smoothed by 10 rows. |
+| `"m_estimate"` | 1 | Leaf target mean of the level, smoothed by 1 row. |
+| `"count"` | 1 | Leaf rows of the level. |
+| `"woe"` | 1 | Weight of evidence; binary targets only. |
+
+Things to know before you read a summary or tune a model:
+
+- With a ridge or lasso penalty the choice of baseline changes the fit, because the penalty pulls every level toward the baseline. The indicator columns are penalised on their own 0/1 scale, so a level with few rows is shrunk most.
+- `"target"`, `"m_estimate"` and `"woe"` read the target of the rows the leaf is fitted on. Their columns show no standard error, t or p value. They are not available for softmax or parametric survival leaves. Like `"count"`, they use the sample weights, so an integer weight means the same as repeating the row.
+- One column gets at most 50 terms in a leaf. The rarest levels beyond that share one `[other]` term, and `fit` warns.
+- k-NN leaves use one indicator per level under `"contrast"` and `"sum"`, so that all levels are equally far apart. Many rows then sit at the same distance, so every neighbour tied with the k-th one is kept and row order does not choose among them.
+- MARS leaves do not currently use categorical columns: `fit` warns and names them. Use a linear leaf to model them.
+- `leaf_monotone` and `non_negative` raise for a categorical column. `l1` acts on each indicator separately. A coefficient group that names a categorical column covers all of its terms. `retrain(leaf_features=...)` names the original column.
+- Classifier leaves (ordinal, LDA, RDA, naive Bayes) do not use this parameter.
+- Models saved by earlier versions keep their old predictions.
+
+---
+
 !!! tip "Related guides"
     - [Comprehensive Regression Showcase](../benchmarks/regression-methods.md) for 4-study comparisons with Huber, NNLS, GAM, and GLMs.
     - [Core Tree Architecture](core-tree-architecture.md) for split optimization proofs.

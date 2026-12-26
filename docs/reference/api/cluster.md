@@ -14,9 +14,13 @@ Unified Tree-Based Clustering Model.
 
 Wraps divisive and density-based tree clustering engines under a consistent API:
 - ``"pct"`` or ``"predictive"``: Predictive Clustering Trees (unsupervised or multi-target supervised, rules).
+  Categorical columns: used as split groups; without ``y`` at least one numeric column is needed.
 - ``"cltree"`` or ``"density"``: CLTree (density-based spatial clustering tree with bounding boxes).
+  Categorical columns: not currently implemented.
 - ``"hdbscan"`` or ``"hierarchical"``: HDBSCAN mutual reachability MST hierarchy.
+  Categorical columns: not currently implemented.
 - ``"urf"`` or ``"proximity"``: Unsupervised Random Forest proximity-based clustering.
+  Categorical columns: not currently implemented.
 - ``"pca"``: PCA component subspace clustering.
 
 Parameters
@@ -114,7 +118,7 @@ Restore a fitted model from a JSON snapshot string.
 ### ClusterModel.load
 
 ```python
-load(path: str | pathlib._local.Path) -> ~_SnapshotT
+load(path: str | pathlib.Path) -> ~_SnapshotT
 ```
 
 Restore a fitted model from a JSON file.
@@ -138,7 +142,7 @@ Extract interpretable cluster rule descriptions (PCT / CLTree).
 ### ClusterModel.save
 
 ```python
-save(self, path: str | pathlib._local.Path) -> None
+save(self, path: str | pathlib.Path) -> None
 ```
 
 Write the JSON snapshot, replacing the file after a complete write.
@@ -213,6 +217,8 @@ Fitted clustering output.
 class TrieKNN(task='classification', k=5, weights='distance', metric='euclidean', leaf_min_size=None)
 ```
 
+Categorical columns: used: each level combination is its own group.
+
 ### TrieKNN.fit
 
 ```python
@@ -236,6 +242,8 @@ predict_proba(self, /, x)
 ```python
 class PredictiveClusteringTree(max_depth=6, min_samples_split=10, min_samples_leaf=5, min_variance_reduction=0.0001, target_weights=None)
 ```
+
+Categorical columns: used as split groups.
 
 ### PredictiveClusteringTree.cluster_rules
 
@@ -267,6 +275,8 @@ predict_prototype(self, /, x)
 class CLTree(max_depth=6, min_samples_leaf=5, min_density=0.6)
 ```
 
+Categorical columns: not currently implemented (fit raises).
+
 ### CLTree.cluster_bounding_boxes
 
 ```python
@@ -291,6 +301,8 @@ predict_cluster(self, /, data)
 class HDBSCAN(min_cluster_size=5, min_samples=None, cluster_selection_epsilon=0.0, max_cluster_size=None, metric='euclidean', cluster_selection_method='eom', allow_single_cluster=False)
 ```
 
+Categorical columns: not currently implemented (fit raises).
+
 ### HDBSCAN.condensed_tree
 
 ```python
@@ -314,6 +326,8 @@ predict(self, /, data)
 ```python
 class UnsupervisedRandomForest(n_trees=50, max_depth=6, min_samples_leaf=2, max_features=None, linkage='average', seed=42)
 ```
+
+Categorical columns: not currently implemented (fit raises).
 
 ### UnsupervisedRandomForest.apply
 

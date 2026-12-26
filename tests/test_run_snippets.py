@@ -39,3 +39,15 @@ def test_output_inserted_and_idempotent(tmp_path, monkeypatch):
     assert run_snippets.main([str(page)]) == 0
     assert page.read_text(encoding="utf-8") == once
     assert run_snippets.main(["--check", str(page)]) == 0
+
+
+def test_output_outside_collapsed_block_stays_outside(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    page = tmp_path / "fake.md"
+    code = '??? example "Code"\n\n    <!-- run -->\n    ```python\n    print(1)\n    ```\n\n'
+    page.write_text(code + "<!-- output -->\n```text\nold\n```\n\nText.\n", encoding="utf-8")
+
+    assert run_snippets.main(["--check", str(page)]) == 1
+    assert run_snippets.main([str(page)]) == 0
+    assert page.read_text(encoding="utf-8") == code + "<!-- output -->\n```text\n1\n```\n\nText.\n"
+    assert run_snippets.main(["--check", str(page)]) == 0

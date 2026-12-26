@@ -135,49 +135,6 @@ def test_parametric_aft_leaves(synthetic_survival_data):
                 assert row[k] <= row[k + 1] + 1e-6
 
 
-def test_mixture_cure_rate_leaves(synthetic_survival_data):
-    X, durations, events = synthetic_survival_data
-    # In cure models, long-term survival plateaus at the cure fraction pi
-    cure_frac = 0.25
-    tree = ModelTree(
-        max_depth=2,
-        min_rows=10,
-        leaf_family="cure",
-        cure_fraction=cure_frac,
-    )
-    tree.fit(X, (durations, events))
-
-    long_times = [10.0, 50.0, 200.0, 500.0, 1000.0]
-    surv = tree.predict(X, kind="survival", times=long_times)
-
-    for row in surv:
-        # Monotonically non-increasing
-        for k in range(len(row) - 1):
-            assert row[k] >= row[k + 1] - 1e-6
-        # Plateau: long-term survival S(t) does not drop below cure_fraction
-        assert row[-1] >= cure_frac - 1e-3
-
-
-def test_spline_survival_leaves(synthetic_survival_data):
-    X, durations, events = synthetic_survival_data
-    tree = ModelTree(
-        max_depth=2,
-        min_rows=10,
-        leaf_family="spline",
-        spline_knots=4,
-    )
-    tree.fit(X, (durations, events))
-
-    eval_times = [5.0, 15.0, 35.0, 60.0, 90.0]
-    surv = tree.predict(X, kind="survival", times=eval_times)
-    assert len(surv) == len(X)
-    for row in surv:
-        assert len(row) == len(eval_times)
-        for k in range(len(row) - 1):
-            assert row[k] >= row[k + 1] - 1e-6
-        assert 0.0 <= row[-1] <= 1.0
-
-
 def test_frontier_calibration_metrics(synthetic_survival_data):
     X, durations, events = synthetic_survival_data
 

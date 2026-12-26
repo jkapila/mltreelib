@@ -13,8 +13,9 @@ from mltreelib._core import ModelTree as _CoreModelTree
 from mltreelib._core import RuleSet as _CoreRuleSet
 from mltreelib._core import rules_oner as _rules_oner
 from mltreelib._core import rules_zeror as _rules_zeror
-from mltreelib._model_inputs import _numeric_rows
+from mltreelib._model_inputs import _numeric_cell, _numeric_rows, _refuse_categorical
 from mltreelib._tables import to_rows
+from mltreelib._warnings import quiet_predict
 from mltreelib.data.split import train_test_split
 from mltreelib.report import ModelReport, build_report
 
@@ -47,6 +48,9 @@ class RuleModel:
 
     Extracts, simplifies, and prunes transparent modular IF-THEN rules from decision trees
     using Quinlan's pessimistic error bound.
+
+    Categorical columns: not currently implemented for a feature matrix
+    (``kind="oner"`` takes integer codes named in ``categorical``).
 
     Parameters
     ----------
@@ -123,8 +127,16 @@ class RuleModel:
         x: Sequence[Sequence[Any]] | _CoreModelTree,
         y: Sequence[float] | None = None,
         col_names: Sequence[str] | None = None,
+        dtypes: Sequence[str] | None = None,
     ) -> RuleModel:
-        """Fit rule set on training data (X, y) or extract rules from an existing tree."""
+        """Fit rule set on training data (X, y) or extract rules from an existing tree.
+
+        Categorical columns in a feature matrix, by text or by `dtypes`, are not
+        currently implemented; `kind="oner"` takes integer codes named in
+        `categorical`. An existing tree keeps its own handling.
+        """
+        if not hasattr(x, "extract_rules"):
+            _refuse_categorical(f"RuleModel(kind='{self.kind}')", x, col_names, dtypes)
         if self.kind in _BASELINES:
             return self._fit_baseline(x, y, col_names)
         if hasattr(x, "extract_rules"):
@@ -196,8 +208,7 @@ class RuleModel:
         """Predict target using the extracted rule set."""
         if not self._fitted or self._ruleset is None:
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
-        dense = _numeric_rows(x)
-        return self._ruleset.predict(dense)
+        return self._ruleset.predict(self._rows(x))
 
     def rule_metrics(self, x: Any, y: Sequence[float]) -> dict[str, Any]:
         """Coverage, precision, rule length and the ZeroR floor of the rules on ``(x, y)``.
@@ -210,7 +221,17 @@ class RuleModel:
             raise ValueError(f"{type(self).__name__} is not fitted yet.")
         regression = self._regression if self.kind in _BASELINES else True
         task = "regression" if regression else "class"
-        return self._ruleset.metrics(_numeric_rows(x), [float(v) for v in y], task)
+        return self._ruleset.metrics(self._rows(x), [float(v) for v in y], task)
+
+    def _rows(self, x: Any) -> list[list[Any]]:
+        """Numeric rows, keeping level names in the columns fitted on text."""
+        text = set(self._ruleset.text_columns)
+        if not text:
+            return _numeric_rows(x)
+        return [
+            [v if j in text and isinstance(v, str) else _numeric_cell(v) for j, v in enumerate(row)]
+            for row in to_rows(x)[0]
+        ]
 
     @property
     def rules_(self) -> list[str]:
@@ -398,7 +419,7 @@ class RuleExplanation:
         """Fidelity of the rules on other rows (for example held-out rows)."""
         rows = _numeric_rows(x)
         pred = _labels(self.rules.predict(rows), self.binary)
-        truth = [float(v) for v in self.model.predict(x)]
+        truth = [float(v) for v in quiet_predict(self.model, x)]
         if self.classes is not None:  # rules work on class indices
             truth = [float(self.classes.index(v)) if v in self.classes else -1.0 for v in truth]
         return _fidelity(pred, truth, self.task == "classification")[0]
@@ -430,7 +451,7 @@ def explain_rules(
 
     rows, names = to_rows(x)
     dense = _numeric_rows(x)
-    preds = [float(v) for v in model.predict(x)]
+    preds = [float(v) for v in quiet_predict(model, x)]
     if not preds or len(preds) != len(dense):
         raise ValueError("model.predict must return one value per row of x.")
     resolved = _resolve_task(preds, task)
@@ -520,7 +541,7 @@ def rule_ladder(
         fid = (
             None
             if m._tree is None
-            else _fidelity(_labels(m.predict(xe), binary), m._tree.predict(xe), clf)[0]
+            else _fidelity(_labels(m.predict(xe), binary), quiet_predict(m._tree, xe), clf)[0]
         )
         out.append(
             {

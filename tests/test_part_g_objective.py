@@ -99,8 +99,8 @@ def test_linear_convergence_is_public_data_for_families(family):
         y = [0.3 + 0.1 * row[0] + 0.02 * math.cos(i) for i, row in enumerate(x)]
     else:
         y = [float(1 + i % 4) for i in range(80)]
-    model = ModelTree(leaf="linear", leaf_family=family, solver="irls",
-                      nb_alpha=0.5, max_depth=0)
+    extra = {"nb_alpha": 0.5} if family == "negative_binomial" else {}
+    model = ModelTree(leaf="linear", leaf_family=family, solver="irls", max_depth=0, **extra)
     model.fit(x, y)
     status = model.leaves()[0]["convergence"]
     assert isinstance(status["converged"], bool)
@@ -116,7 +116,8 @@ def test_softmax_multinomial_matches_class_frequencies_and_roundtrips(solver):
     x = [[-2.0]] * 3 + [[2.0]] * 3 + [[None], [float("nan")]]
     y = [0, 1, 2, 0, 1, 2, 0, 1]
     weights = [6, 1, 3, 1, 7, 2, 2, 3]
-    model = ModelTree(leaf="linear", leaf_family="softmax", solver=solver, l2=0, max_depth=0)
+    # class_smooth=0: this checks the fitted model itself.
+    model = ModelTree(leaf="linear", leaf_family="softmax", solver=solver, l2=0, max_depth=0, class_smooth=0)
     model.fit(x, y, sample_weight=weights)
 
     query = [[-2.0], [2.0], [None], [float("nan")]]

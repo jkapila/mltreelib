@@ -1,7 +1,9 @@
 """Tests for Spec 27 Phase 3: Huber Regression with Robust Scale."""
 
+import random
+
 import pytest
-from mltreelib import LeafControl, ModelTree, Metrics
+from mltreelib import LeafControl, Metrics, ModelTree
 
 
 def test_huber_leaf_control_attributes():
@@ -131,3 +133,23 @@ def test_huber_0d_leaf_and_minimum_support_fallback():
     assert len(preds_small) == 3
     for p in preds_small:
         assert isinstance(p, float)
+
+
+def test_huber_result_fields_and_contamination_in_any_units():
+    rng = random.Random(0)
+    X = [[rng.uniform(0.0, 3.0)] for _ in range(500)]
+    y = [1.0 + 2.0 * x[0] + rng.gauss(0.0, 0.3) for x in X]
+    dirty = [v + 50.0 if i % 10 == 0 else v for i, v in enumerate(y)]
+
+    def fit(target):
+        model = ModelTree(leaf="linear", leaf_family="huber", max_depth=0, leaf_cols="all", l2=0.0)
+        model.fit(X, target)
+        return model.leaves()[0]
+
+    clean, robust = fit(y), fit(dirty)
+    assert robust["coef"][0] == pytest.approx(clean["coef"][0], abs=0.1)
+    info = robust["family_fit"]
+    assert info["delta"] == 1.345 and info["converged"] and 0.2 < info["scale"] < 0.5
+    small = fit([v * 1e-6 for v in dirty])
+    assert small["coef"][0] == pytest.approx(robust["coef"][0] * 1e-6, rel=1e-8)
+    assert small["family_fit"]["scale"] == pytest.approx(info["scale"] * 1e-6, rel=1e-8)

@@ -11,7 +11,8 @@ Use one release pull request for the version bump and the user-facing notes. Tag
    ```
    This updates `Cargo.toml`, `pyproject.toml`, `python/mltreelib/__init__.py`, `tests/test_audit_gap_fixes.py`, `zensical.toml`, `docs/index.md`, `README.md`, and R package metadata (`r/build-r-package.sh`, `r/mltreelib/DESCRIPTION`, `r/mltreelib/tools/rust/Cargo.toml`).
 3. Refresh both lockfiles. Move the relevant notes from `Unreleased` to a heading such as `## v0.4.15` in [CHANGELOG.md](CHANGELOG.md). Describe user-visible changes and include upgrade steps when needed.
-4. Run the checks below in order. Open the release pull request after they pass.
+4. On a quiet machine, run `uv run python scripts/docs/time_examples.py` and compare the previous timing report. Run `uv run python scripts/docs/gen_examples_gallery.py` to refresh the examples page.
+5. Run the checks below in order. Open the release pull request after they pass.
 
 ```sh
 cargo check --workspace

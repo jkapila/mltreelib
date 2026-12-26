@@ -38,9 +38,9 @@ def test_survival_structure_and_predictions_invariant_to_time_scale():
         np.testing.assert_allclose(np.array(s), np.array(s1), rtol=1e-12)
 
 
-@pytest.mark.parametrize("leaf_family", ["aft", "cure", "spline"])
+@pytest.mark.parametrize("leaf_family", ["aft"])
 @pytest.mark.parametrize("prune", ["cp", "bic"])
-def test_aft_cure_spline_structure_invariant_to_time_scale(leaf_family, prune):
+def test_aft_structure_invariant_to_time_scale(leaf_family, prune):
     m1, _ = _fit(1.0, leaf_family=leaf_family, prune=prune)
     assert m1.n_leaves() > 1
     for scale in (0.01, 100.0):

@@ -10,8 +10,8 @@ keywords:
   - Give Me Some Credit benchmark
   - credit risk probability calibration
 date: "2026-11-16"
-updated: "2026-12-04"
-version: "0.4.22"
+updated: "2026-12-25"
+version: "0.5.0"
 ---
 
 # How Do You Build a Credit Scoring Model Underwriters Can Read? Glass-Box Trees Under a 5:1 Error Cost
@@ -71,35 +71,37 @@ We evaluate on the full 150,000 labeled borrower records from [Give Me Some Cred
 
 The split happens **before fitting**. Only the training applicants teach the model; validation and test applicants stay outside the fit. The scorecard in the next section handles the same gaps differently: with a missing-value indicator term, not a routing direction.
 
-<!-- run -->
-```python
-import pandas as pd
-from mltreelib import ModelTree, dataset_path
-from mltreelib.data import Dataset
+??? example "Code: load the data and fit the monotone tree"
 
-df = pd.read_parquet(dataset_path("GiveMeSomeCredit"))
-target = "FinancialDistressNextTwoYears"
-cols = df.to_dict("list")
-cols[target] = [1 if v == "Yes" else 0 for v in cols[target]]
-ds = Dataset(cols, target=target)
-train, validation, test = ds.split(val_size=25000, test_size=25000, seed=42)
+    <!-- run -->
+    ```python
+    import pandas as pd
+    from mltreelib import ModelTree, dataset_path
+    from mltreelib.data import Dataset
 
-# Define domain monotonicity:
-# Utilization (+1), Age (-1), 30-59 DPD (+1), DebtRatio (+1), Income (-1),
-# OpenLines (0), 90 DPD (+1), RealEstate (0), 60-89 DPD (+1), Dependents (0)
-monotone_vec = [1, -1, 1, 1, -1, 0, 1, 0, 1, 0]
+    df = pd.read_parquet(dataset_path("GiveMeSomeCredit"))
+    target = "FinancialDistressNextTwoYears"
+    cols = df.to_dict("list")
+    cols[target] = [1 if v == "Yes" else 0 for v in cols[target]]
+    ds = Dataset(cols, target=target)
+    train, validation, test = ds.split(val_size=25000, test_size=25000, seed=42)
 
-tree = ModelTree(
-    leaf="mean",
-    leaf_family="binomial",
-    gain="deviance",
-    max_depth=3,
-    min_rows=100,
-    prune="none",
-    monotone=monotone_vec,
-)
-tree.fit(train)
-```
+    # Define domain monotonicity:
+    # Utilization (+1), Age (-1), 30-59 DPD (+1), DebtRatio (+1), Income (-1),
+    # OpenLines (0), 90 DPD (+1), RealEstate (0), 60-89 DPD (+1), Dependents (0)
+    monotone_vec = [1, -1, 1, 1, -1, 0, 1, 0, 1, 0]
+
+    tree = ModelTree(
+        leaf="mean",
+        leaf_family="binomial",
+        gain="deviance",
+        max_depth=3,
+        min_rows=100,
+        prune="none",
+        monotone=monotone_vec,
+    )
+    tree.fit(train)
+    ```
 
 ---
 
@@ -107,12 +109,14 @@ tree.fit(train)
 
 This is explainable AI in its plainest form: every applicant lands in exactly one cohort, and the cohort is described by a short IF-THEN rule. The depth limit allows up to eight risk cohorts. The following rules describe the **training** population, not held-out outcomes. Read each leaf's support alongside its distress estimate: a small cohort needs more caution than a large one.
 
-<!-- run -->
-```python
-rules = tree.extract_rules()
-for r in rules.rules:
-    print(f"Leaf {r.leaf_id} (n={r.cover}): IF {' AND '.join(r.conditions)} -> P(Distress) = {r.prediction:.4f}")
-```
+??? example "Code: extract the rules"
+
+    <!-- run -->
+    ```python
+    rules = tree.extract_rules()
+    for r in rules.rules:
+        print(f"Leaf {r.leaf_id} (n={r.cover}): IF {' AND '.join(r.conditions)} -> P(Distress) = {r.prediction:.4f}")
+    ```
 
 <!-- output -->
 ```text
@@ -142,20 +146,22 @@ Before asking what a tree adds, fit what it replaces. Set `max_depth=0` and the 
 
 The logistic leaf needs conditioned inputs, because debt ratio reaches 329,664 and utilization reaches 50,708. The snippet clips each column at the training 1st and 99th percentiles and standardizes it. `NaN` passes straight through both steps, so a missing income stays missing.
 
-<!-- run -->
-```python
-import numpy as np
+??? example "Code: logistic scorecard summary"
 
-X_tr = np.array(train.x, dtype=float)
-lo, hi = np.nanpercentile(X_tr, [1, 99], axis=0)
-clipped = np.clip(X_tr, lo, hi)
-mu, sd = np.nanmean(clipped, axis=0), np.nanstd(clipped, axis=0)
+    <!-- run -->
+    ```python
+    import numpy as np
 
-stump = ModelTree(max_depth=0, leaf="linear", leaf_family="binomial", leaf_na_policy="indicator")
-stump.fit(((clipped - mu) / sd).tolist(), train.y, col_names=train.names)
-text = stump.summary()
-print(text[text.index("Binomial Linear"):])
-```
+    X_tr = np.array(train.x, dtype=float)
+    lo, hi = np.nanpercentile(X_tr, [1, 99], axis=0)
+    clipped = np.clip(X_tr, lo, hi)
+    mu, sd = np.nanmean(clipped, axis=0), np.nanstd(clipped, axis=0)
+
+    stump = ModelTree(max_depth=0, leaf="linear", leaf_family="binomial", leaf_na_policy="indicator")
+    stump.fit(((clipped - mu) / sd).tolist(), train.y, col_names=train.names)
+    text = stump.summary()
+    print(text[text.index("Binomial Linear"):])
+    ```
 
 <!-- output -->
 ```text
@@ -203,19 +209,21 @@ A traditional scorecard groups each variable into bands, assigns each band evide
 
 This diagnostic uses training rows only. `iv_bins` reports monthly income bands and a separate missing bin; it does not fill income values or change `train`.
 
-<!-- run -->
-```python
-from mltreelib.data import iv_bins
+??? example "Code: monthly income bands and WOE"
 
-income = iv_bins(train.columns["MonthlyIncome"], train.y, n_bins=5)
-print("Monthly income: training-only diagnostic")
-print("Band | Applicants | Distress rate | WOE")
-for band in income["bins"]:
-    print(f"({band['lo']:.0f}, {band['hi']:.0f}] | {band['n']} | {band['event_rate']:.4f} | {band['woe']:.4f}")
-missing = income["missing_bin"]
-print(f"Missing income | {missing['n']} | {missing['event_rate']:.4f} | {missing['woe']:.4f}")
-print(f"Income IV, including missing: {income['iv']:.4f}")
-```
+    <!-- run -->
+    ```python
+    from mltreelib.data import iv_bins
+
+    income = iv_bins(train.columns["MonthlyIncome"], train.y, n_bins=5)
+    print("Monthly income: training-only diagnostic")
+    print("Band | Applicants | Distress rate | WOE")
+    for band in income["bins"]:
+        print(f"({band['lo']:.0f}, {band['hi']:.0f}] | {band['n']} | {band['event_rate']:.4f} | {band['woe']:.4f}")
+    missing = income["missing_bin"]
+    print(f"Missing income | {missing['n']} | {missing['event_rate']:.4f} | {missing['woe']:.4f}")
+    print(f"Income IV, including missing: {income['iv']:.4f}")
+    ```
 
 <!-- output -->
 ```text
@@ -250,25 +258,27 @@ The diagram shows a scorecard preparation step, not a fitted points-based scorec
 
 On a single held-out evaluation split (100k train, 25k validation, 25k test; Seed 42), we evaluate the trade-off between review capacity and misclassification loss.
 
-<!-- run -->
-```python
-def evaluate_cost(y_true, y_prob, threshold, c_fp=1.0, c_fn=5.0):
-    fn = sum(1 for yt, yp in zip(y_true, y_prob) if yt == 1 and yp < threshold)
-    fp = sum(1 for yt, yp in zip(y_true, y_prob) if yt == 0 and yp >= threshold)
-    return (c_fp * fp + c_fn * fn) / len(y_true)
+??? example "Code: validation cutoff and test cost"
 
-# Split 150k borrowers: 100k train, 25k validation, 25k test (Seed 42)
-X_val, y_val = validation.x, validation.y
-X_te, y_te = test.x, test.y
-p_val = tree.predict_proba(X_val)
-p_te = tree.predict_proba(X_te)
+    <!-- run -->
+    ```python
+    def evaluate_cost(y_true, y_prob, threshold, c_fp=1.0, c_fn=5.0):
+        fn = sum(1 for yt, yp in zip(y_true, y_prob) if yt == 1 and yp < threshold)
+        fp = sum(1 for yt, yp in zip(y_true, y_prob) if yt == 0 and yp >= threshold)
+        return (c_fp * fp + c_fn * fn) / len(y_true)
 
-# Evaluate threshold sweep
-cutoff_candidates = [0.02, 0.05, 0.08, 0.09, 0.10, 0.12, 0.15, 0.167, 0.20, 0.25, 0.30, 0.40]
-best_cutoff = min(cutoff_candidates, key=lambda c: evaluate_cost(y_val, p_val, c))
-test_cost = evaluate_cost(y_te, p_te, best_cutoff)
-print(f"Optimal validation cutoff: {best_cutoff:.3f} | Test expected cost: ${test_cost:.4f} / applicant")
-```
+    # Split 150k borrowers: 100k train, 25k validation, 25k test (Seed 42)
+    X_val, y_val = validation.x, validation.y
+    X_te, y_te = test.x, test.y
+    p_val = tree.predict_proba(X_val)
+    p_te = tree.predict_proba(X_te)
+
+    # Evaluate threshold sweep
+    cutoff_candidates = [0.02, 0.05, 0.08, 0.09, 0.10, 0.12, 0.15, 0.167, 0.20, 0.25, 0.30, 0.40]
+    best_cutoff = min(cutoff_candidates, key=lambda c: evaluate_cost(y_val, p_val, c))
+    test_cost = evaluate_cost(y_te, p_te, best_cutoff)
+    print(f"Optimal validation cutoff: {best_cutoff:.3f} | Test expected cost: ${test_cost:.4f} / applicant")
+    ```
 
 <!-- output -->
 ```text
@@ -306,19 +316,19 @@ All the mltreelib models share the binomial family, so the comparison isolates o
 | Tree, probability leaves (depth 4) | $0.2258 ± $0.0048 | 12.5% ± 0.4% | 58.6% ± 1.5% | 0.0512 ± 0.0009 | 0.8360 ± 0.0062 | 0.3345 ± 0.0096 |
 | Monotone Tree, probability leaves (depth 4) | $0.2258 ± $0.0048 | 12.5% ± 0.4% | 58.6% ± 1.5% | 0.0512 ± 0.0009 | 0.8360 ± 0.0062 | 0.3347 ± 0.0096 |
 | Tree, logistic leaves (depth 2) | $0.2190 ± $0.0047 | 10.1% ± 0.5% | 54.3% ± 1.6% | 0.0501 ± 0.0010 | 0.8577 ± 0.0046 | 0.3842 ± 0.0091 |
-| Tree, logistic leaves (depth 3) | $0.2184 ± $0.0050 | 10.3% ± 0.7% | 54.9% ± 2.1% | 0.0499 ± 0.0010 | 0.8596 ± 0.0045 | 0.3910 ± 0.0096 |
+| Tree, logistic leaves (depth 3) | $0.2186 ± $0.0048 | 10.2% ± 0.7% | 54.7% ± 2.2% | 0.0499 ± 0.0010 | 0.8596 ± 0.0045 | 0.3911 ± 0.0096 |
 | LightGBM GBDT (50 Trees) | **$0.2160 ± $0.0044** | 10.5% ± 0.5% | 55.9% ± 1.5% | **0.0495 ± 0.0010** | **0.8637 ± 0.0045** | **0.4040 ± 0.0100** |
 
 The reported ± values are standard deviations across seeds, not confidence intervals. Recall is the share of distress events inside the review queue at the validation-selected cutoff. Every number comes from `examples/guides/credit_scoring.py`; the snippets above do not rerun it.
 
 ### What the tree buys you
-- **A probability-leaf tree does not beat the scorecard.** The depth-4 tree costs $0.2258 against the stump's $0.2235. The paired difference is +$0.0023 ± $0.0027 per applicant ($t=3.71$, $p=0.0015$), and the stump is cheaper on 14 of 20 seeds. Tree AUROC is lower by 0.0165 on all 20 seeds. What the tree does give is reach: it flags 12.5% of applicants and catches 58.6% of distress, where the stump flags 8.9% and catches 50.1%. Cost per applicant decides the winner here, and the winner is the stump.
-- **Put a scorecard inside each segment and the tree wins.** The depth-2 tree with logistic leaves costs $0.2190, which is $0.0046 ± $0.0022 below the stump on all 20 seeds ($t=-8.94$), and lifts AUROC by 0.0053 on all 20. Depth 3 costs $0.2184, $0.0052 below the stump (lower on 19 of 20 seeds) with AUROC up by 0.0072 on all 20. Four or eight readable segments, each with its own coefficients, recover most of the gap to boosting.
-- **Monotone constraints change nothing at depth 4.** Against the unconstrained tree at the same depth the cost difference is exactly $0.000000 on all 20 seeds, and the AUROC difference is +0.000003 ± 0.000013 ($t=0.89$, $p=0.39$). Greedy deviance splits already respect domain direction on this data, so the constraint is a guarantee, not an accuracy gain. That is evidence about this dataset, not proof that every population behaves that way.
-- **Boosting is still ahead.** LightGBM costs $0.2160, below the depth-3 logistic-leaf tree by $0.0023 ± $0.0018 (lower on 17 of 20 seeds), with AUROC higher by 0.0041 on all 20. The depth-3 tree gives up that margin for eight segments you can read, each a scorecard you can audit. A compliant adverse-action explanation still needs review and reason mapping.
+- **A probability-leaf tree does not beat the scorecard.** The depth-4 tree costs $0.2258 against the stump's $0.2235. The paired difference is +$0.0023 ± $0.0027 per applicant (standard deviation across seeds), and the stump is cheaper on 14 of 20 seeds. Tree AUROC is lower by 0.0165 on all 20 seeds. What the tree does give is reach: it flags 12.5% of applicants and catches 58.6% of distress, where the stump flags 8.9% and catches 50.1%. Cost per applicant decides the winner here, and the winner is the stump.
+- **Put a scorecard inside each segment and the tree wins.** The depth-2 tree with logistic leaves costs $0.2190, which is $0.0045 ± $0.0022 below the stump on all 20 seeds, and lifts AUROC by 0.0053 on all 20. Depth 3 costs $0.2186, $0.0050 below the stump (lower on 19 of 20 seeds) with AUROC up by 0.0072 on all 20. Four or eight readable segments, each with its own coefficients, recover most of the gap to boosting.
+- **Monotone constraints change nothing at depth 4.** Against the unconstrained tree at the same depth the cost difference is exactly $0.000000 on all 20 seeds, and the AUROC difference is +0.000003 ± 0.000013 (standard deviation across seeds). Greedy deviance splits already respect domain direction on this data, so the constraint is a guarantee, not an accuracy gain. That is evidence about this dataset, not proof that every population behaves that way.
+- **Boosting is still ahead.** LightGBM costs $0.2160, below the depth-3 logistic-leaf tree by $0.0025 ± $0.0021 (lower on 17 of 20 seeds), with AUROC higher by 0.0041 on all 20. The depth-3 tree gives up that margin for eight segments you can read, each a scorecard you can audit. A compliant adverse-action explanation still needs review and reason mapping.
 
 ### What was dropped
-The earlier version of this study used scikit-learn for a median imputer, a scaler and its logistic regression. mltreelib forbids scikit-learn, and a median imputer breaks the no-imputation rule, so that baseline is gone. The stump replaces it, with missing values as indicator terms and the same clipping and scaling done in plain NumPy. The old median-imputed logistic regression cannot be reproduced without scikit-learn and is not reported. The paired t-tests use SciPy, and LightGBM provides the boosting comparator; both load for a single run and are not project dependencies.
+The earlier version of this study used scikit-learn for a median imputer, a scaler and its logistic regression. mltreelib forbids scikit-learn, and a median imputer breaks the no-imputation rule, so that baseline is gone. The stump replaces it, with missing values as indicator terms and the same clipping and scaling done in plain NumPy. The old median-imputed logistic regression cannot be reproduced without scikit-learn and is not reported. The paired comparisons report each seed difference, its mean and standard error. LightGBM provides the boosting comparator and loads for a single run.
 
 ### Does the leaf's missing-value policy matter?
 Two columns have real gaps: `MonthlyIncome` (19.82% missing) and `NumberOfDependents` (2.62%), so nothing was injected. The same depth-3 tree (`min_rows=1000`, binomial deviance, scorecard inputs with NaN passing through) was fitted three ways on the same 20 splits. `impute_local` fills a missing leaf column with the leaf's fit-time mean, so it is model-internal imputation, opt-in. `drop_fallback` is the default: a primary model on complete rows plus a secondary model for the rows with gaps. The third row keeps the tree's native routing and uses constant leaves, so no leaf policy applies.
@@ -358,10 +368,10 @@ While shallow model trees offer transparent credit decisions, real-world deploym
 
 ## Reproduce the examples
 
-The marked snippets on this page load the dataset, split before fitting, print the fitted rules and the stump scorecard, inspect income WOE/IV, and evaluate the validation-selected cutoff. The full 20-seed benchmark, the figures and the paired tests come from one script. SciPy and LightGBM load just for that run, without touching the project environment:
+The marked snippets on this page load the dataset, split before fitting, print the fitted rules and the stump scorecard, inspect income WOE/IV, and evaluate the validation-selected cutoff. The full 20-seed benchmark, the figures and the paired comparisons come from one script. LightGBM loads just for that run, without touching the project environment:
 
 ```sh
-uv run --with scipy --with lightgbm python examples/guides/credit_scoring.py
+uv run --with lightgbm python examples/guides/credit_scoring.py
 ```
 
 The script reads `datasets/GiveMeSomeCredit.parquet`, which `dataset_path("GiveMeSomeCredit")` fetches on first use. Numbers on a later package version can differ, so rerun before quoting them.

@@ -11,7 +11,7 @@ keywords:
   - two stage survival trees
 date: "2026-11-16"
 updated: "2026-12-03"
-version: "0.4.22"
+version: "0.5.0"
 ---
 
 # Technical Articles & Case Studies

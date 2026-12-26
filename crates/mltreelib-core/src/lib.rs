@@ -8,6 +8,7 @@
     clippy::needless_range_loop
 )]
 
+mod aft;
 pub mod anomaly;
 pub mod builder;
 pub mod calibration;
@@ -15,12 +16,17 @@ pub mod cluster;
 pub mod criteria;
 pub mod ctree;
 pub mod encode;
+pub mod ensemble;
+pub mod datacheck;
+pub mod extrapolation;
 pub mod family;
 pub mod frame;
 pub mod gate;
 pub mod generator;
 pub mod gritbot;
 pub mod leaf;
+pub mod leaf_classical;
+pub mod leaf_encoding;
 pub mod metrics;
 pub mod metric_split;
 pub mod mob;
@@ -37,6 +43,7 @@ pub mod index;
 pub mod schema;
 pub mod timefeat;
 pub mod transform;
+pub mod uplift;
 pub mod trie_knn;
 pub mod mars;
 pub mod gam;

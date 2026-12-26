@@ -82,7 +82,7 @@ pub fn zeror(y: &[f64], regression: bool, col_names: Vec<String>) -> RuleSet {
 
 /// Rule for one numeric bucket `k` of `m`, cut at the midpoints in `cuts`.
 fn bucket_conditions(col: usize, name: &str, k: usize, cuts: &[f64]) -> Vec<RuleCondition> {
-    let cond = |op, threshold| RuleCondition { col, col_name: name.to_string(), op, threshold, grid: None };
+    let cond = |op, threshold| RuleCondition { col, col_name: name.to_string(), op, threshold, grid: None, labels: None };
     let mut c = Vec::new();
     if k > 0 {
         c.push(cond(ConditionOp::GreaterThan, cuts[k - 1]));
@@ -110,7 +110,7 @@ fn oner_column(
     let sv: Vec<f64> = idx.iter().map(|&i| get(i).unwrap()).collect();
     let sy: Vec<f64> = idx.iter().map(|&i| y[i]).collect();
     let n = sv.len();
-    let cond = |op, threshold| RuleCondition { col, col_name: name.to_string(), op, threshold, grid: None };
+    let cond = |op, threshold| RuleCondition { col, col_name: name.to_string(), op, threshold, grid: None, labels: None };
 
     if categorical {
         let mut s = 0;

@@ -75,11 +75,7 @@ impl ModelTree {
                         Some(ci) => format!(
                             "{} in {{{}}}",
                             self.col_names[sp.col],
-                            self.cat_parts[ci]
-                                .iter()
-                                .map(|v| fmt_cut(*v))
-                                .collect::<Vec<_>>()
-                                .join(",")
+                            self.level_set(sp.col, ci)
                         ),
                         None => format!("{} <= {}", self.col_names[sp.col], fmt_cut(sp.threshold)),
                     },
@@ -87,7 +83,13 @@ impl ModelTree {
                 ),
                 None => (
                     "leaf".to_string(),
-                    format!("n={}  yval={:.3}", nd.stats.n, nd.stats.mean),
+                    match nd.leaf.as_ref().filter(|_| self.params.leaf_family == crate::family::LeafFamily::Softmax).and_then(|l| l.named_class()) {
+                        Some(c) => {
+                            let label = self.class_labels.as_ref().and_then(|l| l.get(c));
+                            format!("n={}  class={}", nd.stats.n, label.cloned().unwrap_or_else(|| c.to_string()))
+                        }
+                        None => format!("n={}  yval={:.3}", nd.stats.n, nd.stats.mean),
+                    },
                 ),
             };
             let stroke = if nd.split.is_some() { "#333333" } else { "#22aa77" };
@@ -102,11 +104,7 @@ impl ModelTree {
             if let (Some(sp), Some(l), Some(r)) = (nd.split, nd.left, nd.right) {
                 let (el, er) = match sp.cat {
                     Some(ci) => {
-                        let set = self.cat_parts[ci]
-                            .iter()
-                            .map(|v| fmt_cut(*v))
-                            .collect::<Vec<_>>()
-                            .join(",");
+                        let set = self.level_set(sp.col, ci);
                         (format!("in {{{set}}}"), format!("not in {{{set}}}"))
                     }
                     None => {
@@ -120,6 +118,47 @@ impl ModelTree {
         }
         s += "}\n";
         s
+    }
+}
+
+impl ModelTree {
+    /// The levels of categorical split `ci`, by name when the column has names.
+    fn level_set(&self, col: usize, ci: usize) -> String {
+        self.cat_parts[ci]
+            .iter()
+            .map(|&v| self.level_label(col, v))
+            .collect::<Vec<_>>()
+            .join(",")
+    }
+
+    /// Level codes of categorical split `ci` (the levels that go left).
+    pub fn split_levels(&self, ci: usize) -> &[f64] {
+        &self.cat_parts[ci]
+    }
+
+    /// The fitted name of level `code` in column `col`, if it was text.
+    pub fn level_name(&self, col: usize, code: f64) -> Option<&str> {
+        let levels = self.category_levels.get(col)?.as_ref()?;
+        levels.iter().find(|(_, &c)| c == code).map(|(name, _)| name.as_str())
+    }
+
+    /// A level as printed. A name that would be ambiguous inside a list of
+    /// levels is quoted and escaped.
+    pub(crate) fn level_label(&self, col: usize, code: f64) -> String {
+        if self.bool_columns.contains(&col) && (code == 0.0 || code == 1.0) {
+            return if code == 1.0 { "True" } else { "False" }.to_string();
+        }
+        match self.level_name(col, code) {
+            Some(name)
+                if name.is_empty()
+                    || name.trim() != name
+                    || name.contains(|c: char| c.is_control() || ",[]{}\"'\\".contains(c)) =>
+            {
+                format!("{name:?}")
+            }
+            Some(name) => name.to_string(),
+            None => code.to_string(),
+        }
     }
 }
 
@@ -172,11 +211,7 @@ impl std::fmt::Display for ModelTree {
                 let name = &t.col_names[sp.col];
                 let (ll, rl) = match sp.cat {
                     Some(ci) => {
-                        let set = t.cat_parts[ci]
-                            .iter()
-                            .map(|v| fmt_cut(*v))
-                            .collect::<Vec<_>>()
-                            .join(",");
+                        let set = t.level_set(sp.col, ci);
                         (format!("{name} in {{{set}}}"), format!("{name} not-in {{{set}}}"))
                     }
                     None => {
@@ -214,6 +249,7 @@ impl std::fmt::Display for ModelTree {
                 w = width
             )?;
         }
+        write!(f, "{}", self.effect_table())?;
         Ok(())
     }
 }

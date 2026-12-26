@@ -54,3 +54,39 @@ def test_softmax_default_summary_names_multinomial():
     summary = model.leaf_summary(0)
     assert "multinomial logit (class 0 is the reference)" in summary
     assert "one-vs-rest" not in summary.lower()
+
+
+@pytest.mark.parametrize(
+    "family",
+    ["binomial", "poisson", "probit", "gamma", "tweedie", "tobit", "softmax",
+     "quantile", "huber", "expectile", "negative_binomial", "beta", "survival",
+     "heteroscedastic"],
+)
+@pytest.mark.parametrize("solver", ["auto", "ccd"])
+def test_grouped_non_gaussian_rejected(family, solver):
+    x = [[float(i) / 40] for i in range(40)]
+    y = [float(i % 3) for i in range(40)]
+    with pytest.raises(ValueError, match="group.*gaussian"):
+        ModelTree(leaf="linear", leaf_family=family, solver=solver,
+                  groups={"x": [1]}, group_l2=1.0, max_depth=0).fit(x, y)
+
+
+def test_grouped_gaussian_auto_matches_ccd():
+    x = [[float(i) / 40] for i in range(40)]
+    y = [float(i) / 20 for i in range(40)]
+    options = {"leaf": "linear", "groups": {"x": [1]}, "group_l2": 0.1, "max_depth": 0}
+    auto = ModelTree(solver="auto", **options).fit(x, y)
+    ccd = ModelTree(solver="ccd", **options).fit(x, y)
+    assert auto.predict(x) == ccd.predict(x)
+
+
+@pytest.mark.parametrize("family", ["binomial", "poisson", "gamma"])
+def test_retrain_rejects_grouped_non_gaussian(family):
+    from mltreelib import LeafControl
+
+    x = [[float(i) / 40] for i in range(40)]
+    y = [float(i % 3) for i in range(40)]
+    tree = ModelTree(max_depth=0).fit(x, y)
+    control = LeafControl(leaf="linear", family=family, groups={"x": [1]}, group_l2=1.0)
+    with pytest.raises(ValueError, match="group.*gaussian"):
+        tree.retrain(x, y, control=control)

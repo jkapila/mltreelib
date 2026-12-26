@@ -28,6 +28,9 @@ pub struct GroupSpec {
     pub name: String,
     /// Member indices (column indices for `CoefficientGroup`, row indices for `PanelEntity`).
     pub members: Vec<usize>,
+    /// Optional column names, resolved against the design view at fit time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub member_names: Option<Vec<String>>,
     /// Optional custom penalty multiplier. If `None`, defaults to $\sqrt{|\text{members}|}$.
     pub weight: Option<f64>,
 }
@@ -39,8 +42,15 @@ impl GroupSpec {
             kind,
             name: name.into(),
             members,
+            member_names: None,
             weight: None,
         }
+    }
+
+    /// Sets members by feature name. Names resolve to design columns at fit time.
+    pub fn with_member_names(mut self, names: Vec<String>) -> Self {
+        self.member_names = Some(names);
+        self
     }
 
     /// Sets an explicit penalty weight multiplier for this group.
@@ -55,6 +65,62 @@ impl GroupSpec {
         self.weight.unwrap_or_else(|| (self.members.len() as f64).sqrt())
     }
 }
+
+/// Resolves named coefficient-group members against feature names.
+///
+/// Design column zero is the intercept. Feature name zero maps to design column one.
+pub fn resolve_group_names(
+    groups: &mut [GroupSpec],
+    column_names: &[String],
+) -> Result<(), GroupNameResolutionError> {
+    for group in groups.iter_mut() {
+        let Some(names) = group.member_names.as_ref() else {
+            continue;
+        };
+        if group.kind != GroupKind::CoefficientGroup {
+            return Err(GroupNameResolutionError::NamesNotSupported {
+                group: group.name.clone(),
+            });
+        }
+        let mut members = Vec::with_capacity(names.len());
+        for name in names {
+            let Some(index) = column_names.iter().position(|candidate| candidate == name) else {
+                return Err(GroupNameResolutionError::ColumnNotFound {
+                    group: group.name.clone(),
+                    column: name.clone(),
+                });
+            };
+            members.push(index + 1);
+        }
+        group.members = members;
+        group.member_names = None;
+    }
+    Ok(())
+}
+
+/// Errors raised while resolving group members by feature name.
+#[derive(Clone, Debug, PartialEq)]
+pub enum GroupNameResolutionError {
+    /// A named member does not occur in the design.
+    ColumnNotFound { group: String, column: String },
+    /// Names apply only to coefficient groups.
+    NamesNotSupported { group: String },
+}
+
+impl fmt::Display for GroupNameResolutionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::ColumnNotFound { group, column } => {
+                write!(f, "group '{group}' column '{column}' not found in col_names")
+            }
+            Self::NamesNotSupported { group } => {
+                write!(f, "group '{group}' does not support named members")
+            }
+        }
+    }
+}
+
+impl std::error::Error for GroupNameResolutionError {}
 
 /// Errors raised when validating group declarations.
 #[derive(Clone, Debug, PartialEq)]
@@ -73,6 +139,8 @@ pub enum GroupValidationError {
         group1: String,
         group2: String,
     },
+    /// A coefficient group repeats a member.
+    RepeatedMember { group: String, column: usize },
     /// A group declaration has no members.
     EmptyGroup { group: String },
     /// Non-positive or non-finite penalty weight.
@@ -102,6 +170,9 @@ impl fmt::Display for GroupValidationError {
                 f,
                 "Overlapping coefficient groups detected: column {column} belongs to both '{group1}' and '{group2}'"
             ),
+            Self::RepeatedMember { group, column } => {
+                write!(f, "Group '{group}' repeats member index {column}")
+            }
             Self::EmptyGroup { group } => {
                 write!(f, "Group '{group}' cannot have empty members")
             }
@@ -151,6 +222,7 @@ pub fn validate_groups(
 
         match group.kind {
             GroupKind::CoefficientGroup => {
+                let mut members = HashSet::new();
                 for &idx in &group.members {
                     if has_intercept && idx == 0 {
                         return Err(GroupValidationError::InterceptIncluded {
@@ -162,6 +234,12 @@ pub fn validate_groups(
                             group: group.name.clone(),
                             index: idx,
                             max_allowed: n_features.saturating_sub(1),
+                        });
+                    }
+                    if !members.insert(idx) {
+                        return Err(GroupValidationError::RepeatedMember {
+                            group: group.name.clone(),
+                            column: idx,
                         });
                     }
                     if let Some(&existing) = claimed_columns.get(&idx) {
@@ -190,6 +268,23 @@ pub fn validate_groups(
         }
     }
 
+    Ok(())
+}
+
+/// Checks that each coefficient group member is present in a selected leaf design.
+pub fn validate_group_selection(groups: &[GroupSpec], chosen: &[usize]) -> Result<(), String> {
+    for group in groups {
+        if group.kind == GroupKind::CoefficientGroup {
+            for &member in &group.members {
+                if member == 0 || !chosen.contains(&(member - 1)) {
+                    return Err(format!(
+                        "Group '{}' member index {member} out of range for selected leaf design",
+                        group.name
+                    ));
+                }
+            }
+        }
+    }
     Ok(())
 }
 

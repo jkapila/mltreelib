@@ -15,6 +15,9 @@ Unified Rule-Set Extraction and Pruning Model.
 Extracts, simplifies, and prunes transparent modular IF-THEN rules from decision trees
 using Quinlan's pessimistic error bound.
 
+Categorical columns: not currently implemented for a feature matrix
+(``kind="oner"`` takes integer codes named in ``categorical``).
+
 Parameters
 ----------
 kind : str, default="c50"
@@ -57,10 +60,14 @@ Return effective configuration dictionary.
 ### RuleModel.fit
 
 ```python
-fit(self, x: 'Sequence[Sequence[Any]] | _CoreModelTree', y: 'Sequence[float] | None' = None, col_names: 'Sequence[str] | None' = None) -> 'RuleModel'
+fit(self, x: 'Sequence[Sequence[Any]] | _CoreModelTree', y: 'Sequence[float] | None' = None, col_names: 'Sequence[str] | None' = None, dtypes: 'Sequence[str] | None' = None) -> 'RuleModel'
 ```
 
 Fit rule set on training data (X, y) or extract rules from an existing tree.
+
+Categorical columns in a feature matrix, by text or by `dtypes`, are not
+currently implemented; `kind="oner"` takes integer codes named in
+`categorical`. An existing tree keeps its own handling.
 
 ### RuleModel.from_bytes
 

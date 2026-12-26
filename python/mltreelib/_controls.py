@@ -23,6 +23,8 @@ _GROWTH_FIELDS = frozenset(
         "seed",
         "cat_order",
         "cat_search",
+        "min_level_rows",
+        "cat_smooth",
         "tree_monotone",
         "col_weights",
         "interaction_groups",
@@ -37,6 +39,10 @@ _GROWTH_FIELDS = frozenset(
         "split_test",
         "split_alpha",
         "bonferroni",
+        "min_arm_rows",
+        "min_arm_events",
+        "correction",
+        "overlap_limits",
         "preselect",
         "min_relevance",
         "split_eval",
@@ -64,6 +70,7 @@ _LEAF_FIELDS = frozenset(
         "solver",
         "leaf_solver",
         "leaf_cols",
+        "leaf_encoding",
         "l1",
         "l2",
         "leaf_digest",
@@ -92,11 +99,17 @@ _LEAF_FIELDS = frozenset(
         "events",
         "treatments",
         "shrinkage",
+        "class_smooth",
         "max_classes",
         "leaf_na_policy",
         "aft_dist",
         "cure_fraction",
         "spline_knots",
+        "lda_shrinkage",
+        "rda_lambda",
+        "rda_gamma",
+        "bayes_smoothing",
+        "bayes_var_smoothing",
     ]
 )
 
@@ -114,12 +127,38 @@ class GrowthControl:
     """Options for splitting, stopping, pruning, and routing a model tree.
 
     Omitted options inherit the ModelTree defaults.
+
+    ``alpha`` is the least share of the node's total sample weight that each child
+    of a split must hold. It does not change the gain. The ``"mob"`` and
+    ``"ctree"`` searches and the vector-target gains do not use it.
+
+    ``split_test`` is ``"none"``, ``"chow"`` (F test on the chosen split,
+    Gaussian only), ``"mob"`` or ``"ctree"`` (a test-based split search that
+    replaces the gain search), or ``"effect"`` (causal trees only, their
+    default). ``"mob"`` does not currently use sample weights as row counts.
+
+    ``cat_search`` is ``"cumulative"``, ``"single_vs_rest"`` or ``"both"``. With
+    the squared-error gains, ``"single_vs_rest"`` stops at the first acceptable
+    level.
+
+    ``bonferroni``: ``"chow"`` divides ``split_alpha`` by the number of candidate
+    splits in the node; ``"mob"`` and ``"ctree"`` multiply each p-value by the
+    number of columns.
+
+    ``purity_gate`` makes a node a leaf when the weighted spread of its target is
+    at most this absolute value. ``purity_gate_metric`` is ``"sd"`` or ``"cv"``.
+
+    ``preselect`` screens columns before the split search: ``"none"``,
+    ``"winnow"``, ``"boruta"``, ``"shadowmax"``, ``"variance"``,
+    ``"mutual_info"`` or ``"unitree"``. ``min_relevance`` is its threshold.
     """
 
     __slots__ = ("_options",)
 
     def __init__(self, **options):
         _check_fields(options, _GROWTH_FIELDS, "growth control")
+        if "max_bins" in options and options["max_bins"] < 2:
+            raise ValueError("max_bins must be >= 2")
         self._options = options
 
     def config(self):
@@ -136,6 +175,10 @@ class GrowthControl:
 @cache
 def _constructor_parameters(factory):
     return signature(factory).parameters
+
+
+def _positional_names(factory, count):
+    return list(_constructor_parameters(factory))[:count]
 
 
 def _normalize_model_options(factory, args, kwargs):

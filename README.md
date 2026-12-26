@@ -50,11 +50,11 @@ See the [changelog](CHANGELOG.md) for release history and the [release guide](RE
 
 ### R ModelTree
 
-From a v0.4.22 checkout, use R, a C compiler, and Cargo to build and install the source package. The source package includes the Rust core. Cargo needs access to its dependencies.
+From a v0.5.0 checkout, use R, a C compiler, and Cargo to build and install the source package. The source package includes the Rust core. Cargo needs access to its dependencies.
 
 ```sh
 r/build-r-package.sh dist
-R CMD INSTALL dist/mltreelib_0.4.22.tar.gz
+R CMD INSTALL dist/mltreelib_0.5.0.tar.gz
 Rscript --vanilla r/airquality_model_tree.R
 ```
 
@@ -146,7 +146,7 @@ A short outlook, not a commitment. Details and status are in [specs/README.md](s
 - **Pruning and defaults:** scale-free pruning and better defaults.
 - **Benchmarks:** broader suites with confidence intervals.
 - **Survival and uplift:** a real-data suite for both.
-- **Ensembles:** forest, boosting and meta estimators, after the single tree is settled.
+- **Ensembles:** bagging and random forests (`ModelForest`) are built; boosting and meta estimators are planned.
 
 ## Contributing
 

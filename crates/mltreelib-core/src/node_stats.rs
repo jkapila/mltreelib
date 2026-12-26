@@ -60,6 +60,22 @@ pub struct LeafStats {
 }
 
 impl LeafStats {
+    /// Class targets are codes, so these come from the weighted class shares.
+    /// Entropy uses the natural logarithm, as for yes/no targets.
+    pub(crate) fn set_class_shares(&mut self, y: &[f64], w: &[f64], rows: &[usize]) {
+        let mut weight = std::collections::BTreeMap::new();
+        for &r in rows.iter().filter(|&&r| w[r] > 0.0) {
+            *weight.entry(y[r] as usize).or_insert(0.0) += w[r];
+        }
+        let total: f64 = weight.values().sum();
+        let Some((&class, _)) = weight.iter().max_by(|a, b| a.1.total_cmp(b.1)) else {
+            return;
+        };
+        self.majority_class = class;
+        self.entropy = weight.values().fold(0.0, |sum, n| sum - n / total * (n / total).ln());
+        self.gini = 1.0 - weight.values().map(|n| (n / total).powi(2)).sum::<f64>();
+    }
+
     /// Weighted moments + t-digest of one leaf's targets. Rows with weight 0
     /// are ignored entirely (a zero-weight row is an absent row).
     pub fn from_targets(y: &[f64], w: &[f64]) -> Self {
@@ -483,6 +499,21 @@ pub struct HuberFitSummary {
     pub converged: bool,
 }
 
+/// Extra shape parameter of a count or bounded-response leaf: negative
+/// binomial `alpha` (`V = mu + alpha mu^2`) or beta `phi` (`V = mu (1 - mu) / (1 + phi)`).
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct DispersionFitSummary {
+    #[serde(with = "crate::persistence::float")]
+    pub value: f64,
+    /// False when the caller fixed it with `nb_alpha` or `beta_phi`.
+    pub estimated: bool,
+    /// The estimate stopped at a limit of its search range.
+    pub at_bound: bool,
+    /// Negative binomial only: one-sided p-value of Poisson against overdispersion.
+    #[serde(default, with = "crate::persistence::float")]
+    pub poisson_p_value: Option<f64>,
+}
+
 /// Fitted link-scale linear predictor:
 /// `intercept + Σ coef·x + Σ na_coef·1{missing}`. Gaussian uses the identity
 /// link. Missing predictors contribute nothing to value terms and have their
@@ -505,6 +536,8 @@ pub struct LinearModel {
     pub convergence: Option<crate::node_stats::LinearFitDiagnostics>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub huber_info: Option<HuberFitSummary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dispersion_info: Option<DispersionFitSummary>,
 }
 
 /// Solver termination data. The gap is the final absolute objective change, not an optimality bound.
@@ -547,6 +580,7 @@ impl LinearModel {
             quantile_info: None,
             convergence: None,
             huber_info: None,
+            dispersion_info: None,
         }
     }
 
@@ -567,6 +601,7 @@ impl LinearModel {
             quantile_info: None,
             convergence: None,
             huber_info: None,
+            dispersion_info: None,
         }
     }
 
@@ -617,6 +652,32 @@ pub struct SurvivalStats {
     pub median_reached: bool,
 }
 
+/// `p = (n * p + m * share) / (n + m)` on a leaf's class probabilities.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ClassSmooth {
+    /// Training weight in the leaf.
+    #[serde(with = "crate::persistence::float")]
+    pub n: f64,
+    #[serde(with = "crate::persistence::float")]
+    pub m: f64,
+    /// Class shares of all training rows of the tree.
+    #[serde(with = "crate::persistence::float")]
+    pub shares: Vec<f64>,
+}
+
+impl ClassSmooth {
+    pub(crate) fn apply(&self, probs: &[f64]) -> Vec<f64> {
+        if probs.len() != self.shares.len() {
+            return probs.to_vec();
+        }
+        probs
+            .iter()
+            .zip(&self.shares)
+            .map(|(p, share)| (self.n * p + self.m * share) / (self.n + self.m))
+            .collect()
+    }
+}
+
 /// Fitted class frequencies and optional multinomial logit models (class 0 reference) for a softmax leaf.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SoftmaxModel {
@@ -658,6 +719,23 @@ pub struct CausalStats {
     pub tau_linear: Option<LinearModel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tau_se: Option<f64>,
+    /// Welch degrees of freedom of `tau_se`.
+    #[serde(default, with = "crate::persistence::float", skip_serializing_if = "Option::is_none")]
+    pub tau_df: Option<f64>,
+    /// Estimated on rows that did not choose the splits: an interval is valid.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub honest: bool,
+    /// An arm has fewer than the default events or non-events (0/1 outcome).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub few_events: bool,
+}
+
+impl CausalStats {
+    /// 95% interval of the leaf's average effect; only for honest leaves.
+    pub fn interval(&self) -> Option<(f64, f64)> {
+        let half = self.tau_se? * crate::uplift::t95(self.tau_df?);
+        self.honest.then_some((self.tau - half, self.tau + half))
+    }
 }
 
 /// Parametric distribution for Accelerated Failure Time (AFT) models.
@@ -681,9 +759,19 @@ pub struct AftModel {
     pub cols: Vec<usize>,
     #[serde(with = "crate::persistence::float")]
     pub scale: f64,
+    /// Fitted by censored maximum likelihood. False for models saved before
+    /// v0.5.0, which keep their old predictions.
+    #[serde(default)]
+    pub censored_fit: bool,
 }
 
 impl AftModel {
+    /// Whether `x` holds a value for every column of the model. A row that does
+    /// not gets the leaf's own survival curve: nothing is filled in.
+    pub fn observes(&self, x: &[f64]) -> bool {
+        !self.censored_fit || self.cols.iter().all(|&c| x.get(c).is_some_and(|v| !v.is_nan()))
+    }
+
     pub fn linear_predictor(&self, x: &[f64]) -> f64 {
         let mut eta = self.intercept;
         for (k, &col) in self.cols.iter().enumerate() {
@@ -709,6 +797,17 @@ impl AftModel {
     }
 
     pub fn predict_cumulative_hazard(&self, x: &[f64], t: f64) -> f64 {
+        if self.censored_fit {
+            if t <= 0.0 {
+                return 0.0;
+            }
+            let z = (t.ln() - self.linear_predictor(x)) / self.scale;
+            return match self.dist {
+                AftDist::Weibull => z.exp(),
+                AftDist::LogNormal => -crate::aft::normal_log_survival(z),
+                AftDist::LogLogistic => crate::aft::softplus(z),
+            };
+        }
         let s = self.predict_survival(x, t).max(1e-15);
         -s.ln()
     }
@@ -819,6 +918,14 @@ impl SplineSurvivalModel {
     }
 }
 
+pub(crate) fn most_probable(probs: &[f64]) -> f64 {
+    probs
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.total_cmp(b.1))
+        .map_or(0.0, |(c, _)| c as f64)
+}
+
 /// Leaf payload: distribution stats always; a linear model for model-tree
 /// leaves (`None` for mean/CART leaves).
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -855,10 +962,83 @@ pub struct LeafModel {
     /// Missing-value warnings raised while fitting this leaf.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub na_notes: Vec<crate::leaf::LeafNaNote>,
+    /// Training range of each column the leaf model reads (empty in older snapshots).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub col_ranges: Vec<crate::extrapolation::ColRange>,
+    /// Classical classifier payload; `stats` and `softmax` keep the class frequencies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub classifier: Option<Box<crate::leaf_classical::ClassifierModel>>,
+    /// Categorical term tables of this leaf; absent for numeric leaves and in
+    /// older snapshots, which keep reading level codes as numbers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub encoding: Option<Box<crate::leaf_encoding::LeafCatEncoding>>,
+    /// Why a leaf that asked for a model predicts a constant instead.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub constant_reason: Option<ConstantReason>,
+    /// Smoothing of the reported class probabilities; absent when it is off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class_smooth: Option<ClassSmooth>,
+}
+
+/// Why a model leaf could not be trained.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum ConstantReason {
+    OneValue,
+    TooFewRows { rows: usize, terms: usize },
+    NoColumn,
+    SolverFailed(String),
+    /// A classifier leaf's own words.
+    Other(String),
+}
+
+impl ConstantReason {
+    /// For one leaf: "28 rows for 51 terms".
+    pub fn text(&self) -> String {
+        match self {
+            Self::OneValue => "every training row has the same target value".into(),
+            Self::TooFewRows { rows, terms } => format!("{rows} rows for {terms} terms"),
+            Self::NoColumn => "no usable column".into(),
+            Self::SolverFailed(why) => format!("the solver failed: {why}"),
+            Self::Other(why) => why.clone(),
+        }
+    }
+
+    /// For a count of leaves: "4 have one target value".
+    pub(crate) fn group(&self) -> String {
+        match self {
+            Self::OneValue => "have one target value".into(),
+            Self::TooFewRows { .. } => "have too few rows".into(),
+            Self::NoColumn => "have no usable column".into(),
+            Self::SolverFailed(_) => "had a solver failure".into(),
+            Self::Other(why) => format!("report \"{why}\""),
+        }
+    }
 }
 
 impl LeafModel {
+    /// The leaf's own record, or a classifier or softmax leaf's fallback.
+    pub fn constant_reason(&self) -> Option<ConstantReason> {
+        self.constant_reason.clone().or_else(|| {
+            self.classifier
+                .as_ref()
+                .filter(|c| matches!(c.fit, crate::leaf_classical::ClassifierFit::Frequencies))
+                .and_then(|c| c.fallback_reason.clone())
+                .or_else(|| {
+                    self.softmax.as_ref().filter(|s| s.linear_models.is_none()).and_then(|s| s.fallback_reason.clone())
+                })
+                .map(ConstantReason::Other)
+        })
+    }
+
     pub fn linear_convergence(&self) -> Option<LinearFitDiagnostics> {
+        if let crate::leaf::LeafSolverDiagnostic::Failed { reason, .. } = &self.solver_used {
+            return Some(LinearFitDiagnostics {
+                converged: false,
+                iterations: 0,
+                final_objective_gap: None,
+                stop_reason: reason.clone(),
+            });
+        }
         if let Some(model) = &self.linear {
             return model.convergence.clone();
         }
@@ -894,15 +1074,33 @@ impl LeafModel {
     /// row's missing pattern (complete row, or indicator/impute terms), else
     /// the secondary model when every column it uses is observed, else `None`
     /// (the caller falls back to the leaf mean).
+    /// `get` reads the row of [`LeafModel::design_row`].
     pub fn route_linear(&self, get: impl Fn(usize) -> Option<f64>) -> Option<&LinearModel> {
         let m = self.linear.as_ref()?;
-        if m.cols.iter().all(|&j| get(j).is_some()) || !m.na_coef.is_empty() || !m.feature_means.is_empty() {
+        if self.scorable(m, &get) && (m.cols.iter().all(|&j| get(j).is_some()) || !m.na_coef.is_empty() || !m.feature_means.is_empty()) {
             return Some(m);
         }
         self.na_fallback
             .as_ref()
             .filter(|f| f.model.cols.iter().all(|&j| get(j).is_some()))
             .map(|f| &f.model)
+    }
+
+    /// A level without term values (unseen or absent in this leaf) has no
+    /// indicator to fill in: only imputation, when opted into, can score it.
+    fn scorable(&self, model: &LinearModel, get: &impl Fn(usize) -> Option<f64>) -> bool {
+        self.encoding.as_ref().is_none_or(|e| {
+            !model.feature_means.is_empty() || model.cols.iter().all(|&j| j < e.width || get(j).is_some())
+        })
+    }
+
+    /// The row the leaf model reads: the data row, plus the term columns of an
+    /// encoded leaf.
+    pub fn design_row<'a>(&self, x: &'a [Option<f64>]) -> std::borrow::Cow<'a, [Option<f64>]> {
+        match &self.encoding {
+            Some(e) => e.expand(|c| x.get(c).copied().flatten()).into(),
+            None => x.into(),
+        }
     }
 
     /// Hierarchical shrinkage of leaf coefficients toward an ancestor/parent leaf model:
@@ -914,8 +1112,14 @@ impl LeafModel {
         let gamma = n_samples / (n_samples + lambda);
 
         // 1. Shrink LinearModel if present
+        let encoding = self.encoding.clone();
+        let theirs = parent.encoding.as_deref();
         if let Some(lm) = &mut self.linear {
             if let Some(plm) = &parent.linear {
+                let plm = match &encoding {
+                    Some(e) => e.translate(plm, lm, theirs),
+                    None => plm.clone(),
+                };
                 lm.intercept = plm.intercept + gamma * (lm.intercept - plm.intercept);
                 for (k, &col) in lm.cols.iter().enumerate() {
                     let p_coef = plm
@@ -971,7 +1175,10 @@ impl LeafModel {
                 let m_len = lms.len().min(plms.len());
                 for c in 0..m_len {
                     let lm = &mut lms[c];
-                    let plm = &plms[c];
+                    let plm = match &encoding {
+                        Some(e) => e.translate(&plms[c], lm, theirs),
+                        None => plms[c].clone(),
+                    };
                     lm.intercept = plm.intercept + gamma * (lm.intercept - plm.intercept);
                     for (k, &col) in lm.cols.iter().enumerate() {
                         let p_coef = plm
@@ -989,7 +1196,38 @@ impl LeafModel {
 
     /// Linear model when present, the fitted constant otherwise (weighted
     /// mean for `LeafKind::Mean`).
+    /// Response of a classifier leaf: P(class 1) for two-class (binomial)
+    /// trees, the most probable class index otherwise.
+    fn classify(&self, value: impl Fn(usize) -> Option<f64>) -> Option<f64> {
+        let probs = self.classifier.as_ref()?.proba(value);
+        Some(match self.family {
+            LeafFamily::Softmax => (1..probs.len()).fold(0, |best, c| if probs[c] > probs[best] { c } else { best }) as f64,
+            _ => probs[1],
+        })
+    }
+
     pub fn predict(&self, x: &[Option<f64>]) -> f64 {
+        if let Some(median) = self.aft_median(x) {
+            return median;
+        }
+        self.predict_design(&self.design_row(x))
+    }
+
+    /// The AFT model's median for a row it can score.
+    fn aft_median(&self, x: &[Option<f64>]) -> Option<f64> {
+        let aft = self.aft.as_ref().filter(|a| a.censored_fit)?;
+        let x = self.survival_x(x).filter(|x| aft.observes(x))?;
+        Some(aft.predict_median(&x))
+    }
+
+    fn predict_design(&self, x: &[Option<f64>]) -> f64 {
+        // The predicted class is the most probable one as reported.
+        if self.class_smooth.is_some() {
+            return most_probable(&self.proba_design(x));
+        }
+        if let Some(response) = self.classify(|c| x.get(c).copied().flatten()) {
+            return response;
+        }
         if let (Some(knn), Some(_chosen)) = (&self.knn, &self.knn_cols) {
             return knn.predict(x, self.family);
         }
@@ -1007,7 +1245,7 @@ impl LeafModel {
         match self.family {
             LeafFamily::Softmax => {
                 if self.softmax.is_some() {
-                    let probs = self.predict_proba_row(x);
+                    let probs = self.proba_design(x);
                     probs
                         .iter()
                         .enumerate()
@@ -1042,7 +1280,9 @@ impl LeafModel {
 
     pub fn predict_uplift_row(&self, row: &[Option<f64>]) -> f64 {
         if let Some(c) = &self.causal {
-            if let Some(lm) = &c.tau_linear {
+            let one_arm = self.encoding.as_ref().is_some_and(|e| e.one_arm(row));
+            let row = self.design_row(row);
+            if let Some(lm) = c.tau_linear.as_ref().filter(|m| !one_arm && self.scorable(m, &|j| row.get(j).copied().flatten())) {
                 let has_na = lm
                     .cols
                     .iter()
@@ -1073,6 +1313,13 @@ impl LeafModel {
     /// Column-major prediction for training-row scoring, without allocating
     /// or copying a row for every candidate leaf.
     pub(crate) fn predict_columns(&self, cols: &[Vec<Option<f64>>], r: usize) -> f64 {
+        if self.encoding.is_some() || self.aft.is_some() {
+            let row: Vec<Option<f64>> = cols.iter().map(|c| c.get(r).copied().flatten()).collect();
+            return self.predict(&row);
+        }
+        if let Some(response) = self.classify(|c| cols[c][r]) {
+            return response;
+        }
         if let (Some(mars), Some(chosen)) = (&self.mars, &self.mars_cols) {
             let Some(row_f64) = chosen.iter().map(|&c| cols[c][r]).collect::<Option<Vec<f64>>>() else {
                 return self.center.unwrap_or(self.stats.mean);
@@ -1100,6 +1347,44 @@ impl LeafModel {
 
     /// Predict class probabilities for classification leaves (Softmax, Binomial, Probit, Knn).
     pub fn predict_proba_row(&self, x: &[Option<f64>]) -> Vec<f64> {
+        self.proba_design(&self.design_row(x))
+    }
+
+    /// The class frequencies as reported, smoothed when the leaf is.
+    pub fn class_frequencies(&self) -> Option<Vec<f64>> {
+        let probs = &self.softmax.as_ref()?.probs;
+        Some(match &self.class_smooth {
+            Some(s) => s.apply(probs),
+            None => probs.clone(),
+        })
+    }
+
+    /// The class a softmax leaf names: its most frequent one, as reported.
+    pub(crate) fn named_class(&self) -> Option<usize> {
+        let knn = || self.knn.as_ref().map(|k| k.fallback_probs.clone());
+        self.class_frequencies().or_else(knn).map(|p| most_probable(&p) as usize)
+    }
+
+    pub(crate) fn smooth_classes(&mut self, n: f64, m: f64, shares: &[f64]) {
+        self.class_smooth = Some(ClassSmooth { n, m, shares: shares.to_vec() });
+        // Rules read the named class from `center`.
+        if let Some(probs) = self.class_frequencies() {
+            self.center = Some(most_probable(&probs));
+        }
+    }
+
+    fn proba_design(&self, x: &[Option<f64>]) -> Vec<f64> {
+        let probs = self.unsmoothed_proba(x);
+        match &self.class_smooth {
+            Some(s) => s.apply(&probs),
+            None => probs,
+        }
+    }
+
+    fn unsmoothed_proba(&self, x: &[Option<f64>]) -> Vec<f64> {
+        if let Some(model) = &self.classifier {
+            return model.proba(|c| x.get(c).copied().flatten());
+        }
         if let Some(knn) = &self.knn {
             return knn.predict_proba(x);
         }
@@ -1115,11 +1400,12 @@ impl LeafModel {
                                     .any(|&j| x.get(j).copied().flatten().is_none())
                             })
                             .unwrap_or(false);
-                        if has_na
+                        if (has_na
                             && models
                                 .first()
                                 .map(|m| m.na_coef.is_empty() && m.feature_means.is_empty())
-                                .unwrap_or(false)
+                                .unwrap_or(false))
+                            || models.first().is_some_and(|m| !self.scorable(m, &|j| x.get(j).copied().flatten()))
                         {
                             sm.probs.clone()
                         } else {
@@ -1142,11 +1428,11 @@ impl LeafModel {
                 }
             }
             LeafFamily::Binomial | LeafFamily::Probit => {
-                let p = self.predict(x);
+                let p = self.predict_design(x);
                 vec![1.0 - p, p]
             }
             _ => {
-                let p = self.predict(x);
+                let p = self.predict_design(x);
                 vec![p]
             }
         }
@@ -1157,8 +1443,18 @@ impl LeafModel {
         self.predict_survival_row_with_x(times, None)
     }
 
+    /// Covariates of a parametric survival leaf, missing as NaN; `None` when a
+    /// level has no term values, so the leaf's own curve answers.
+    pub(crate) fn survival_x(&self, x: &[Option<f64>]) -> Option<Vec<f64>> {
+        let row = self.design_row(x);
+        match &self.encoding {
+            Some(e) if row[e.width..].iter().any(Option::is_none) => None,
+            _ => Some(row.iter().map(|v| v.unwrap_or(f64::NAN)).collect()),
+        }
+    }
+
     pub fn predict_survival_row_with_x(&self, times: &[f64], x: Option<&[f64]>) -> Vec<f64> {
-        if let (Some(aft), Some(x_row)) = (&self.aft, x) {
+        if let Some((aft, x_row)) = self.aft.as_ref().zip(x).filter(|(a, x)| a.observes(x)) {
             return times
                 .iter()
                 .map(|&t| aft.predict_survival(x_row, t))
@@ -1203,7 +1499,7 @@ impl LeafModel {
     }
 
     pub fn predict_hazard_row_with_x(&self, times: &[f64], x: Option<&[f64]>) -> Vec<f64> {
-        if let (Some(aft), Some(x_row)) = (&self.aft, x) {
+        if let Some((aft, x_row)) = self.aft.as_ref().zip(x).filter(|(a, x)| a.observes(x)) {
             return times
                 .iter()
                 .map(|&t| aft.predict_cumulative_hazard(x_row, t))
@@ -1278,10 +1574,11 @@ impl LeafModel {
 
     /// Predict location mu and dispersion sigma for heteroscedastic leaves.
     pub fn predict_dist_row(&self, x: &[Option<f64>]) -> (f64, f64) {
-        let mu = self.predict(x);
+        let row = self.design_row(x);
+        let mu = self.predict_design(&row);
         let sigma = match &self.heteroscedastic {
             Some(het) => match &het.scale_linear {
-                Some(sm) => (0.5 * sm.predict(x)).exp().clamp(1e-6, 1e8),
+                Some(sm) => (0.5 * sm.predict(&row)).exp().clamp(1e-6, 1e8),
                 None => het.scale.max(1e-6),
             },
             None => self.stats.std.max(1e-6),
@@ -1942,6 +2239,7 @@ pub fn fit_linear(
         quantile_info: None,
         convergence: None,
         huber_info: None,
+        dispersion_info: None,
     }
 }
 
@@ -2462,8 +2760,8 @@ pub(crate) fn compute_quantile_summary<D: crate::solver::DesignMatrix>(
         );
     }
 
-    let mad_scale = crate::solver::problems::huber::weighted_mad_scale(&res_w).max(1e-6);
-    let bandwidth = (1.06 * mad_scale * (n as f64).powf(-0.2)).max(1e-4);
+    let mad_scale = crate::solver::problems::huber::weighted_mad_scale(&res_w);
+    let bandwidth = 1.06 * mad_scale * (n as f64).powf(-0.2);
     let df_residuals = n - p;
 
     let mut d0 = faer::Mat::<f64>::zeros(p, p);
@@ -2570,7 +2868,7 @@ pub(crate) fn compute_quantile_summary<D: crate::solver::DesignMatrix>(
             model.coef[i - 1]
         };
         let std_err = cov[(i, i)].sqrt();
-        let t_val = if std_err > 1e-12 {
+        let t_val = if std_err > 0.0 {
             estimate / std_err
         } else {
             0.0
@@ -2731,6 +3029,24 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
     extra: Option<&std::collections::HashMap<String, f64>>,
     options: &crate::solver::SolverOptions,
 ) -> Result<(LinearModel, crate::solver::Convergence), String> {
+    let result = fit_glm_design_attempt(design, chosen, mono, family, mean, extra, options, false)?;
+    if family == LeafFamily::Tobit && result.1.reason == crate::solver::StopReason::IterationLimit {
+        return fit_glm_design_attempt(design, chosen, mono, family, mean, extra, options, true);
+    }
+    Ok(result)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn fit_glm_design_attempt<D: crate::solver::DesignMatrix>(
+    design: &D,
+    chosen: &[usize],
+    mono: &[i8],
+    family: LeafFamily,
+    mean: f64,
+    extra: Option<&std::collections::HashMap<String, f64>>,
+    options: &crate::solver::SolverOptions,
+    newton: bool,
+) -> Result<(LinearModel, crate::solver::Convergence), String> {
     crate::solver::check_group_solver(
         crate::leaf::LeafSolver::Irls,
         options.groups.as_deref(),
@@ -2779,6 +3095,7 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
         quantile_info: None,
         convergence: None,
         huber_info: None,
+        dispersion_info: None,
     };
     let mut gram = Gram::new(dim);
     let mut row = vec![0.0; dim];
@@ -2886,6 +3203,13 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
                     gram.add_row(&row, working, weight.max(1e-12));
                 }
                 LeafFamily::Tobit => {
+                    if newton && y <= tobit_threshold {
+                        let delta = tobit_threshold - eta;
+                        let lambda = std_norm_pdf(delta) / std_norm_cdf(delta).max(1e-12);
+                        let curvature = (lambda * (lambda + delta)).max(1e-12);
+                        gram.add_row(&row, eta - lambda / curvature, w * curvature);
+                        continue;
+                    }
                     let y_latent = if y <= tobit_threshold {
                         let delta = tobit_threshold - eta;
                         let cdf = std_norm_cdf(delta).max(1e-12);
@@ -3004,6 +3328,7 @@ pub(crate) fn fit_glm_design<D: crate::solver::DesignMatrix>(
                 quantile_info: None,
                 convergence: None,
                 huber_info: None,
+                dispersion_info: None,
             }
         };
         if !candidate.intercept.is_finite()

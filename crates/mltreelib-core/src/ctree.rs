@@ -93,8 +93,9 @@ pub fn compute_ctree_test_categorical(
     let mut level_w: BTreeMap<u64, f64> = BTreeMap::new();
     let mut level_sy: BTreeMap<u64, f64> = BTreeMap::new();
 
+    // A level seen only on zero-weight rows is not there (nor in `df`).
     for &r in rows {
-        if let Some(v) = col[r] {
+        if let Some(v) = col[r].filter(|_| w[r] > 0.0) {
             let key = v.to_bits();
             let wt = w[r];
             *level_w.entry(key).or_insert(0.0) += wt;
@@ -169,19 +170,7 @@ impl<'a> Grower<'a> {
         let vy = sst / (w_total - 1.0);
 
         // 2. Filter candidate columns
-        let cand_cols: Vec<usize> = self
-            .active
-            .iter()
-            .copied()
-            .filter(|&j| self.interact_ok(path, j))
-            .filter(|&j| {
-                self.params
-                    .split_cols
-                    .as_ref()
-                    .map(|sc| sc.contains(&j))
-                    .unwrap_or(true)
-            })
-            .collect();
+        let cand_cols = self.node_cols(path);
 
         if cand_cols.is_empty() {
             return None;
@@ -314,7 +303,7 @@ impl<'a> Grower<'a> {
             ColType::Categorical => {
                 let mut groups: BTreeMap<u64, (f64, f64, usize, f64)> = BTreeMap::new();
                 for &r in rows {
-                    if let Some(v) = self.cols[best_col][r] {
+                    if let Some(v) = self.cols[best_col][r].filter(|_| self.w[r] > 0.0) {
                         let key = v.to_bits();
                         let entry = groups.entry(key).or_insert((0.0, 0.0, 0, v));
                         entry.0 += self.w[r];

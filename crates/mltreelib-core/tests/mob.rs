@@ -63,7 +63,7 @@ fn test_mob_linear_structural_break() {
         split_test: SplitTest::Mob,
         split_alpha: 0.05,
         bonferroni: true,
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 15,
         prune: PruneCost::None,
         ..Default::default()
@@ -140,7 +140,7 @@ fn test_mob_mean_structural_break() {
         split_test: SplitTest::Mob,
         split_alpha: 0.01,
         bonferroni: true,
-        max_depth: 2,
+        max_depth: Some(2),
         min_rows: 15,
         ..Default::default()
     };
@@ -194,7 +194,7 @@ fn test_mob_null_stability_stops_at_root() {
         split_test: SplitTest::Mob,
         split_alpha: 0.05,
         bonferroni: true,
-        max_depth: 3,
+        max_depth: Some(3),
         min_rows: 15,
         // Score-based instability tests assume an unpenalized fit; ridge bias in the scores is not a break.
         l2: 0.0,
@@ -247,7 +247,7 @@ fn test_mob_unbiased_p_values_under_null() {
             split_alpha: 0.05,
             dtypes: vec![ColType::Categorical, ColType::Float],
             bonferroni: false, // evaluate raw marginal p-values
-            max_depth: 1,
+            max_depth: Some(1),
             min_rows: 10,
             ..Default::default()
         };

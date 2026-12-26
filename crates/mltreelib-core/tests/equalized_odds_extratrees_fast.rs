@@ -28,7 +28,7 @@ fn test_equalized_odds_fairness_penalty() {
     }
 
     let p_unconstrained = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 30,
         fairness_penalty: 0.0,
         protected_col: Some(0),
@@ -40,7 +40,7 @@ fn test_equalized_odds_fairness_penalty() {
     let uncon_col = splits_uncon[0].col;
 
     let p_eo = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 30,
         fairness_penalty: 0.85,
         protected_col: Some(0),

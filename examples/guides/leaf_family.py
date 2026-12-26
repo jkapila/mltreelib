@@ -11,7 +11,7 @@ This fundamental limitation produces critical failures across empirical domains:
    with constant coefficient of variation CV = sigma / mu (Var(Y) proportional to mu^2).
 5. Tweedie (Compound Poisson-Gamma): Models zero-inflated continuous targets with an exact probability
    mass at zero alongside right-skewed positive claims (1 < p < 2).
-6. Tobit (Left-Censored Gaussian): Eliminates downward attenuation bias on corner solutions (zeros)
+6. Tobit (Left-Censored Gaussian): Models corner solutions (zeros) with a fixed unit error scale
    using Expectation-Maximization within Iteratively Reweighted Least Squares (IRLS).
 
 When to Use:
@@ -38,14 +38,15 @@ Run:
 
 import os
 from pathlib import Path
+
 import numpy as np
 
 # Headless matplotlib configuration
 os.environ["MPLCONFIGDIR"] = "/tmp/mpl"
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-
 from mltreelib import ModelTree
 
 DOCS_ASSETS = Path("docs/assets")
@@ -96,7 +97,8 @@ def run_exact_assertion_suite():
     tobit_tree = ModelTree(leaf_family="tobit", max_depth=0, min_rows=1, l2=0.0)
     tobit_tree.fit([[-1.0], [-0.5], [0.5], [1.0]], [0.0, 0.0, 0.5, 1.0])
     p_tobit = tobit_tree.predict([[-1.0], [1.0]])
-    print(f"6. Tobit Censored:  Latent E[Y* | x=-1] = {p_tobit[0]:.4f}, E[Y* | x=+1] = {p_tobit[1]:.4f} (EM-IRLS latent recovery)")
+    assert np.allclose(p_tobit, [-2.7651, 1.1981], atol=1e-3, rtol=0.0)
+    print(f"6. Tobit Censored:  Latent E[Y* | x=-1] = {p_tobit[0]:.4f}, E[Y* | x=+1] = {p_tobit[1]:.4f} (fixed sigma=1)")
 
 
 def generate_scikit_learn_style_gallery():
@@ -174,7 +176,7 @@ def generate_scikit_learn_style_gallery():
     # 6. Tobit Censored Regression
     ax6 = axes[1, 2]
     latent_y = 2.0 * eta
-    sigma_err = 2.0
+    sigma_err = 1.0
     # Expected observed value E[Y] = Phi(X*b / sigma)*X*b + sigma*phi(X*b / sigma)
     from math import exp, pi, sqrt
     def norm_pdf(z): return exp(-0.5 * z * z) / sqrt(2.0 * pi)
@@ -184,7 +186,7 @@ def generate_scikit_learn_style_gallery():
     ax6.plot(eta, latent_y, color="#00897b", linewidth=2.8, label="Tobit Latent Mean E[Y*] = X*beta")
     ax6.plot(eta, obs_y, color="#f57c00", linestyle="--", linewidth=2.5, label="Observed Expectation E[Y | Y >= 0]")
     ax6.axhline(0.0, color="black", linestyle=":", alpha=0.6, label="Censoring Threshold (0.0)")
-    ax6.set_title("6. Tobit Family (Left-Censored at 0)\nUnbiased Latent Slope Recovery", fontsize=10, fontweight="bold")
+    ax6.set_title("6. Tobit Family (Left-Censored at 0)\nLatent Mean with Fixed Sigma = 1", fontsize=10, fontweight="bold")
     ax6.set_xlabel("Latent Index eta = X*beta", fontsize=8.5)
     ax6.set_ylabel("Latent Y* vs Observed Y", fontsize=8.5)
     ax6.legend(loc="upper left", fontsize=8)

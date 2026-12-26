@@ -33,7 +33,7 @@ fn test_wasserstein2_recovers_distribution_split() {
     }
 
     let mut params = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 20,
         gain: GainFn::Wasserstein2,
         ..Default::default()
@@ -102,7 +102,7 @@ fn test_wasserstein2_shape_split_identical_means() {
     }
 
     let mut params = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 20,
         gain: GainFn::Wasserstein2,
         ..Default::default()
@@ -147,7 +147,7 @@ fn test_fairness_penalty_eliminates_disparate_impact() {
     // Unconstrained tree (fairness_penalty = 0.0):
     // Splitting on x1 or s gives strong impurity reduction but severe demographic disparity
     let p_unconstrained = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 30,
         fairness_penalty: 0.0,
         protected_col: Some(0),
@@ -161,7 +161,7 @@ fn test_fairness_penalty_eliminates_disparate_impact() {
     // Fair tree (fairness_penalty = 1.0):
     // Penalizes the disparity on col 0, forcing tree to split on fair col 2
     let p_fair = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         min_rows: 30,
         fairness_penalty: 1.0,
         protected_col: Some(0),

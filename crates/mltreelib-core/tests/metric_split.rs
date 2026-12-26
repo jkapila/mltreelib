@@ -54,7 +54,7 @@ fn test_mmd_orthogonal_covariances_identical_means() {
     }
 
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         gain: GainFn::Mmd {
             kernel: KernelKind::Rbf,
             bandwidth: 0.0, // Automatic median heuristic bandwidth
@@ -118,7 +118,7 @@ fn test_energy_distance_vector_targets() {
 
     let dtypes = vec![ColType::Float, ColType::Categorical];
     let params = ModelTreeParams {
-        max_depth: 2,
+        max_depth: Some(2),
         gain: GainFn::EnergyDistance,
         min_rows: 15,
         dtypes,
@@ -165,7 +165,7 @@ fn test_scalar_energy_distance_and_mmd_gain_of() {
 
     // Scalar EnergyDistance test
     let params_energy = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         gain: GainFn::EnergyDistance,
         min_rows: 10,
         prune: PruneCost::None,
@@ -176,7 +176,7 @@ fn test_scalar_energy_distance_and_mmd_gain_of() {
 
     // Scalar MMD test
     let params_mmd = ModelTreeParams {
-        max_depth: 1,
+        max_depth: Some(1),
         gain: GainFn::Mmd {
             kernel: KernelKind::Rbf,
             bandwidth: 1.0,

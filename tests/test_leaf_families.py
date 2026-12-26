@@ -3,6 +3,7 @@
 import math
 import random
 
+import pytest
 from mltreelib import ModelTree
 
 
@@ -201,3 +202,17 @@ def test_model_tree_purity_knobs_and_family_parameters():
     )
     tree_surv.fit([[1.0], [2.0], [3.0]], [10.0, 20.0, 30.0])
     assert tree_surv.n_leaves() >= 1
+
+
+@pytest.mark.parametrize("x,y", [
+    ([[-1.0], [-0.5], [0.5], [1.0]], [0.0, 0.0, 0.5, 1.0]),
+    ([[-3.0], [-2.0], [-1.0], [1.0], [2.0], [3.0]], [0.0, 0.0, 0.0, 1.0, 2.0, 3.0]),
+])
+def test_tobit_default_matches_lbfgs(x, y):
+    models = []
+    for solver in ("auto", "lbfgs"):
+        tree = ModelTree(leaf="linear", leaf_family="tobit", solver=solver,
+                         max_depth=0, min_rows=1, l2=0.0)
+        tree.fit(x, y)
+        models.append(tree.predict([[-1.0], [0.0], [1.0]]))
+    assert models[0] == pytest.approx(models[1], abs=1e-5)

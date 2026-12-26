@@ -32,18 +32,21 @@ def test_anomaly_tree_eif_and_det():
     ]
     dtypes = ["numeric", "numeric", "categorical"]
 
-    # 1. Extended Isolation Tree
+    # 1. Extended Isolation Tree: numeric columns only
+    with pytest.raises(ValueError, match="kind='eif': categorical column 'x2' is not currently implemented"):
+        AnomalyTree(kind="eif").fit(X, dtypes=dtypes)
+    numeric = [row[:2] for row in X]
     at_eif = AnomalyTree(
         kind="eif", max_depth=4, contamination=0.1, seed=42, subsample_size=10
     )
-    at_eif.fit(X, dtypes=dtypes)
-    scores = at_eif.score_samples(X)
-    preds = at_eif.predict(X)
-    assert len(scores) == len(X)
+    at_eif.fit(numeric)
+    scores = at_eif.score_samples(numeric)
+    preds = at_eif.predict(numeric)
+    assert len(scores) == len(numeric)
     assert preds[-1] == 1
-    assert at_eif.predict(X, kind="binary") == preds
-    assert at_eif.predict(X, kind="score") == scores
-    assert len(at_eif.predict(X, kind="path_length")) == len(X)
+    assert at_eif.predict(numeric, kind="binary") == preds
+    assert at_eif.predict(numeric, kind="score") == scores
+    assert len(at_eif.predict(numeric, kind="path_length")) == len(numeric)
 
     # 2. Density Estimation Tree
     at_det = AnomalyTree(kind="det", max_depth=4, contamination=0.1)
@@ -174,6 +177,9 @@ def test_unsupervised_json_restores_fitted_state(kind, tmp_path):
     ]
     query = [["low", 1.5], ["high", 51.5], ["unseen", None]]
     if kind == "eif":
+        features = [[row[1], row[1] % 3] for row in features]
+        query = [[1.5, 0.0], [51.5, 1.0], [None, None]]
+    if kind == "eif":
         model = AnomalyTree(kind=kind, contamination=0.5, max_depth=4)
     else:
         model = ClusterTree(kind=kind, min_rows=2)
@@ -198,7 +204,8 @@ def test_unsupervised_json_restores_fitted_state(kind, tmp_path):
     model.save(path)
 
     snapshot = json.loads(path.read_text())
-    assert snapshot["category_levels"][0] == {"low": 0, "high": 1}
+    if kind == "pct":
+        assert snapshot["category_levels"][0] == {"high": 0, "low": 1}
     model_class = type(model)
     expected = predict(model)
     for restored in (

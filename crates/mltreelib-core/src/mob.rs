@@ -121,14 +121,50 @@ pub fn compute_node_scores(
                 let e = y_val - pred;
                 let mut psi = Vec::with_capacity(k);
                 psi.push(wt * e); // intercept score
+                let row: Vec<Option<f64>> = cols.iter().map(|c| c[r]).collect();
+                let row = leaf.design_row(&row);
                 for &c in &lm.cols {
-                    let x_val = cols[c][r].unwrap_or(0.0);
+                    let x_val = row[c].unwrap_or(0.0);
                     psi.push(wt * e * x_val);
                 }
                 scores.push(psi);
             }
+            // A term held by a row or two has a score that is zero up to
+            // rounding, which would make the covariance singular.
+            if let Some(e) = &leaf.encoding {
+                let size: Vec<f64> = (0..k).map(|j| scores.iter().map(|s| s[j] * s[j]).sum()).collect();
+                let keep: Vec<usize> = (0..k)
+                    .filter(|&j| j == 0 || lm.cols[j - 1] < e.width || size[j] > 1e-8 * size[0])
+                    .collect();
+                if keep.len() < k {
+                    let scores = scores.iter().map(|s| keep.iter().map(|&j| s[j]).collect()).collect();
+                    return (scores, keep.len());
+                }
+            }
             return (scores, k);
         }
+    }
+
+    // Softmax targets are class codes: one residual per class present, less one.
+    // The test statistic does not depend on which class is left out.
+    if leaf.family == crate::family::LeafFamily::Softmax {
+        let mut total = 0.0;
+        let mut counts: std::collections::BTreeMap<u64, f64> = std::collections::BTreeMap::new();
+        for &r in rows {
+            total += w[r];
+            *counts.entry(y[r].to_bits()).or_insert(0.0) += w[r];
+        }
+        let shares: Vec<(u64, f64)> = counts.into_iter().skip(1).map(|(c, n)| (c, n / total)).collect();
+        let scores = rows
+            .iter()
+            .map(|&r| {
+                shares
+                    .iter()
+                    .map(|&(c, share)| w[r] * (f64::from(y[r].to_bits() == c) - share))
+                    .collect()
+            })
+            .collect();
+        return (scores, shares.len());
     }
 
     // Mean / constant leaf fallback
@@ -345,19 +381,7 @@ impl<'a> Grower<'a> {
         let v_inv = invert_symmetric_psd(&v_mat, k)?;
 
         // 5. Candidate partitioning variables
-        let cand_cols: Vec<usize> = self
-            .active
-            .iter()
-            .copied()
-            .filter(|&j| self.interact_ok(path, j))
-            .filter(|&j| {
-                self.params
-                    .split_cols
-                    .as_ref()
-                    .map(|sc| sc.contains(&j))
-                    .unwrap_or(true)
-            })
-            .collect();
+        let cand_cols = self.node_cols(path);
 
         if cand_cols.is_empty() {
             return None;

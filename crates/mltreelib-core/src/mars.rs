@@ -173,7 +173,8 @@ pub struct MarsParams {
     pub allowed: Option<Vec<Vec<bool>>>,
     /// Verbosity level: 0 = silent, >=1 logs forward pass and pruning.
     pub verbose: u8,
-    /// Regularization ridge penalty for forward pass and OLS fits (default 1e-5).
+    /// Ridge penalty for every fit, applied with each basis column scaled to unit
+    /// weighted mean square, so it does not depend on column units (default 1e-5).
     #[serde(with = "crate::persistence::float")]
     pub ridge_lambda: f64,
     /// Place knots at empirical quantile percentiles (default true).
@@ -344,7 +345,8 @@ impl MarsRegressor {
         let minspan = if self.params.minspan > 0 {
             self.params.minspan
         } else {
-            (1 + (n as f64).log10().round() as usize).max(2).min(n / 4).max(1)
+            // Total weight, not rows, so an integer weight equals a repeated row.
+            (1 + total_weight.log10().round() as usize).max(2).min(total_weight as usize / 4).max(1)
         };
         let endspan = if self.params.endspan > 0 {
             self.params.endspan
@@ -419,16 +421,33 @@ impl MarsRegressor {
                     }
 
                     // Extract and sort unique values for predictor j
-                    let mut col_vals: Vec<f64> = x.iter().map(|r| r[j]).collect();
+                    let mut col_vals: Vec<f64> = x
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, _)| weights.is_none_or(|w| w[*i] > 0.0))
+                        .map(|(_, r)| r[j])
+                        .collect();
                     col_vals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
                     col_vals.dedup();
 
                     let n_unique = col_vals.len();
-                    if n_unique <= endspan * 2 {
+                    if n_unique < 2 {
+                        continue;
+                    }
+                    let few = n_unique <= endspan * 2;
+                    if few && n_unique == 2 {
+                        // No value to put a knot on: a two-valued column enters linearly.
+                        let mut cand = parent.clone();
+                        cand.factors.push(HingeFactor::linear(j));
+                        let score = eval_pair_fast_mars_score(&cand, None, x, &residuals, weights);
+                        candidate_pool.push((cand, None, score));
                         continue;
                     }
 
-                    let knots: Vec<f64> = if self.params.quantile_knots && n_unique > 30 {
+                    let knots: Vec<f64> = if few {
+                        // Too few values to keep `endspan` of them off each end.
+                        col_vals[1..n_unique - 1].to_vec()
+                    } else if self.params.quantile_knots && n_unique > 30 {
                         let max_cand = 35;
                         let n_cand = max_cand.min(n_unique.saturating_sub(endspan * 2));
                         let mut cand = Vec::with_capacity(n_cand);
@@ -545,7 +564,7 @@ impl MarsRegressor {
                         candidate_basis.remove(del_idx);
 
                         if let Ok((c, rss)) = fit_basis(&candidate_basis, x, y, weights, self.params.glm, self.params.ridge_lambda) {
-                            if rss < best_del_rss {
+                            if rss < best_del_rss * (1.0 - REL_TOL) {
                                 best_del_rss = rss;
                                 best_del_idx = del_idx;
                                 best_del_coef = c;
@@ -612,6 +631,9 @@ impl MarsRegressor {
     }
 }
 
+/// Rounding-level tolerance, relative so that it does not depend on units.
+const REL_TOL: f64 = 1e-10;
+
 /// Compute joint Fast MARS screening score for a reflected hinge pair (cand1, cand2)
 /// adjusting for intercept shift: score = v^T G^{-1} v.
 #[inline]
@@ -658,7 +680,7 @@ fn eval_pair_fast_mars_score(
 
     if cand2_opt.is_none() {
         // Single linear term
-        if g11 > 1e-12 {
+        if g11 > REL_TOL * sum_wb1_sq {
             return (dot1 * dot1) / g11;
         } else {
             return 0.0;
@@ -669,10 +691,10 @@ fn eval_pair_fast_mars_score(
     let g12 = sum_wb1b2 - (sum_wb1 * sum_wb2) / sum_w;
 
     let det = g11 * g22 - g12 * g12;
-    if det > 1e-12 {
+    if det > REL_TOL * g11 * g22 {
         // Analytic inverse of 2x2 Gram matrix: [v1, v2] * G^-1 * [v1, v2]^T
         (g22 * dot1 * dot1 + g11 * dot2 * dot2 - 2.0 * g12 * dot1 * dot2) / det
-    } else if g11 > 1e-12 {
+    } else if g11 > REL_TOL * sum_wb1_sq {
         (dot1 * dot1) / g11
     } else {
         0.0
@@ -701,8 +723,8 @@ fn fit_basis(
 ) -> Result<(Vec<f64>, f64), String> {
     match glm {
         MarsGlmFamily::Gaussian => fit_weighted_ols(basis, x, y, weights, ridge_lambda),
-        MarsGlmFamily::Binomial => fit_irls_binomial(basis, x, y, weights),
-        MarsGlmFamily::Poisson => fit_irls_poisson(basis, x, y, weights),
+        MarsGlmFamily::Binomial => fit_irls_binomial(basis, x, y, weights, ridge_lambda),
+        MarsGlmFamily::Poisson => fit_irls_poisson(basis, x, y, weights, ridge_lambda),
     }
 }
 
@@ -745,7 +767,21 @@ fn fit_weighted_ols(
         }
     }
 
-    // Add ridge lambda on non-intercept diagonal to handle collinear hinge pairs
+    // Solve with every basis column at unit weighted mean square, so that the
+    // ridge (needed for collinear hinge pairs) does not depend on column units.
+    let sum_w = xtx[0];
+    let scale: Vec<f64> = (0..k)
+        .map(|j| {
+            let ms = xtx[j * k + j] / sum_w;
+            if ms > 0.0 { ms.sqrt() } else { 1.0 }
+        })
+        .collect();
+    for j1 in 0..k {
+        xty[j1] /= scale[j1];
+        for j2 in 0..k {
+            xtx[j1 * k + j2] /= scale[j1] * scale[j2];
+        }
+    }
     let ridge = if ridge_lambda > 0.0 { ridge_lambda } else { 1e-7 };
     for j in 1..k {
         xtx[j * k + j] += ridge;
@@ -754,7 +790,7 @@ fn fit_weighted_ols(
     let a_mat = faer::Mat::from_fn(k, k, |i, j| xtx[i * k + j]);
     let b_mat = faer::Mat::from_fn(k, 1, |i, _| xty[i]);
 
-    let coef: Vec<f64> = if let Ok(llt) = a_mat.as_ref().llt(faer::Side::Lower) {
+    let mut coef: Vec<f64> = if let Ok(llt) = a_mat.as_ref().llt(faer::Side::Lower) {
         let sol = llt.solve(b_mat.as_ref());
         (0..k).map(|i| sol[(i, 0)]).collect()
     } else {
@@ -762,6 +798,10 @@ fn fit_weighted_ols(
         let sol = qr.solve(b_mat.as_ref());
         (0..k).map(|i| sol[(i, 0)]).collect()
     };
+
+    for (c, s) in coef.iter_mut().zip(&scale) {
+        *c /= s;
+    }
 
     // Calculate weighted RSS
     let mut rss = 0.0;
@@ -787,6 +827,7 @@ fn fit_irls_binomial(
     x: &[Vec<f64>],
     y: &[f64],
     weights: Option<&[f64]>,
+    ridge_lambda: f64,
 ) -> Result<(Vec<f64>, f64), String> {
     let n = x.len();
     let k = basis.len();
@@ -807,6 +848,7 @@ fn fit_irls_binomial(
     for _iter in 0..8 {
         let mut working_w = vec![0.0; n];
         let mut working_z = vec![0.0; n];
+        let mut etas = vec![0.0; n];
 
         for i in 0..n {
             let mut eta = 0.0;
@@ -814,6 +856,7 @@ fn fit_irls_binomial(
                 eta += coef[j] * b.eval(&x[i]);
             }
             let mu = (1.0 / (1.0 + (-eta).exp())).clamp(1e-5, 1.0 - 1e-5);
+            etas[i] = eta;
             let var = mu * (1.0 - mu);
             let base_w = weights.map_or(1.0, |ws| ws[i]);
             let w = base_w * var;
@@ -821,12 +864,12 @@ fn fit_irls_binomial(
             working_z[i] = eta + (y[i] - mu) / var;
         }
 
-        if let Ok((new_c, _)) = fit_weighted_ols(basis, x, &working_z, Some(&working_w), 1e-5) {
-            let mut max_diff: f64 = 0.0;
-            for j in 0..k {
-                max_diff = max_diff.max((new_c[j] - coef[j]).abs());
-            }
+        if let Ok((new_c, _)) = fit_weighted_ols(basis, x, &working_z, Some(&working_w), ridge_lambda) {
             coef = new_c;
+            let max_diff = x.iter().zip(&etas).fold(0.0_f64, |m, (row, &eta)| {
+                let new_eta: f64 = basis.iter().zip(&coef).map(|(b, c)| c * b.eval(row)).sum();
+                m.max((new_eta - eta).abs())
+            });
             if max_diff < 1e-4 {
                 break;
             }
@@ -859,6 +902,7 @@ fn fit_irls_poisson(
     x: &[Vec<f64>],
     y: &[f64],
     weights: Option<&[f64]>,
+    ridge_lambda: f64,
 ) -> Result<(Vec<f64>, f64), String> {
     let n = x.len();
     let k = basis.len();
@@ -877,24 +921,26 @@ fn fit_irls_poisson(
     for _iter in 0..8 {
         let mut working_w = vec![0.0; n];
         let mut working_z = vec![0.0; n];
+        let mut etas = vec![0.0; n];
 
         for i in 0..n {
             let mut eta = 0.0;
             for (j, b) in basis.iter().enumerate() {
                 eta += coef[j] * b.eval(&x[i]);
             }
+            etas[i] = eta;
             let mu = eta.clamp(-15.0, 15.0).exp().max(1e-5);
             let base_w = weights.map_or(1.0, |ws| ws[i]);
             working_w[i] = base_w * mu;
             working_z[i] = eta + (y[i] - mu) / mu;
         }
 
-        if let Ok((new_c, _)) = fit_weighted_ols(basis, x, &working_z, Some(&working_w), 1e-5) {
-            let mut max_diff: f64 = 0.0;
-            for j in 0..k {
-                max_diff = max_diff.max((new_c[j] - coef[j]).abs());
-            }
+        if let Ok((new_c, _)) = fit_weighted_ols(basis, x, &working_z, Some(&working_w), ridge_lambda) {
             coef = new_c;
+            let max_diff = x.iter().zip(&etas).fold(0.0_f64, |m, (row, &eta)| {
+                let new_eta: f64 = basis.iter().zip(&coef).map(|(b, c)| c * b.eval(row)).sum();
+                m.max((new_eta - eta).abs())
+            });
             if max_diff < 1e-4 {
                 break;
             }

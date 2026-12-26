@@ -8,8 +8,8 @@ keywords:
   - native missing value routing
   - readmission risk
 date: "2026-11-28"
-updated: "2026-12-03"
-version: "0.4.22"
+updated: "2026-12-25"
+version: "0.5.0"
 ---
 
 # Can Clinical Decision Support Work With Missing Lab Values? A Readmission Tree Case Study
@@ -102,34 +102,36 @@ Both models use `gain="deviance"`, `leaf="mean"`, `family="binomial"`, `max_dept
 
 The code below loads the registered dataset, records the target role, splits once, and fits only training encounters. `kind="proba"` returns risk scores rather than thresholded class decisions. No imputation step changes the feature values.
 
-<!-- run -->
-```python
-from mltreelib import MetricsReport, ModelTree, load_dataset
-from mltreelib.data import Dataset
+??? example "Code: fit and score the readmission tree"
 
-raw = load_dataset("Diabetes130US")
-columns = dict(raw["columns"])
-columns["EarlyReadmission"] = [int(v == "Yes") for v in columns["EarlyReadmission"]]
-ds = Dataset(columns, target="EarlyReadmission", name="Diabetes130US")
-train, test = ds.split(test_size=0.25, stratify=True, seed=42)
-model = ModelTree(
-    gain="deviance", leaf="mean", family="binomial",
-    max_depth=4, min_rows=200, prune="none", seed=42,
-)
-model.fit(train)
-report = MetricsReport("classification", y_true=test.y, proba=model.predict(test, kind="proba"))
-print(f"Train={train.n_rows}; test={test.n_rows}; test events={sum(test.y)}")
-for metric in ("auc", "average_precision", "brier", "logloss"):
-    print(f"{metric}: {report[metric]:.4f}")
-```
+    <!-- run -->
+    ```python
+    from mltreelib import MetricsReport, ModelTree, load_dataset
+    from mltreelib.data import Dataset
+
+    raw = load_dataset("Diabetes130US")
+    columns = dict(raw["columns"])
+    columns["EarlyReadmission"] = [int(v == "Yes") for v in columns["EarlyReadmission"]]
+    ds = Dataset(columns, target="EarlyReadmission", name="Diabetes130US")
+    train, test = ds.split(test_size=0.25, stratify=True, seed=42)
+    model = ModelTree(
+        gain="deviance", leaf="mean", family="binomial",
+        max_depth=4, min_rows=200, prune="none", seed=42,
+    )
+    model.fit(train)
+    report = MetricsReport("classification", y_true=test.y, proba=model.predict(test, kind="proba"))
+    print(f"Train={train.n_rows}; test={test.n_rows}; test events={sum(test.y)}")
+    for metric in ("auc", "average_precision", "brier", "logloss"):
+        print(f"{metric}: {report[metric]:.4f}")
+    ```
 
 <!-- output -->
 ```text
 Train=53638; test=17880; test events=1573
-auc: 0.6278
+auc: 0.6279
 average_precision: 0.1366
 brier: 0.0783
-logloss: 0.2873
+logloss: 0.2872
 ```
 
 Look at ranking and probability error separately. ROC-AUC measures ordering between positive and negative encounters. Average precision summarizes precision-recall performance, which is useful when positives are uncommon. Brier score measures squared probability error; log loss penalizes confident mistakes. A low Brier score alone does not prove calibration or clinical usefulness.
@@ -148,8 +150,8 @@ The corrected training-only baseline produces these held-out results:
 
 | Pipeline | ROC-AUC | Average precision | Brier | Log loss |
 |---|---:|---:|---:|---:|
-| Native missing routing | 0.6278 | 0.1366 | 0.0783 | 0.2873 |
-| Training median/mode baseline | 0.6284 | 0.1367 | 0.0783 | 0.2871 |
+| Native missing routing | 0.6279 | 0.1366 | 0.0783 | 0.2872 |
+| Training median/mode baseline | 0.6285 | 0.1367 | 0.0783 | 0.2871 |
 
 ![Measured native routing and training-only imputation comparison](../assets/guides/blog-clinical-triage.svg)
 

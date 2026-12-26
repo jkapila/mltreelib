@@ -98,19 +98,7 @@ pub(crate) fn decode_snapshot<T: DeserializeOwned>(
 impl ModelTree {
     /// Serialize the fitted tree and its training configuration as versioned JSON.
     pub fn to_json(&self) -> Result<String, PersistenceError> {
-        self.check_snapshot()?;
-        let mut gain = &self.params.gain;
-        loop {
-            match gain {
-                GainFn::Custom(_) => {
-                    return Err(PersistenceError::Invalid(
-                        "custom split criteria cannot be serialized",
-                    ));
-                }
-                GainFn::FairConstrained { base_gain, .. } => gain = base_gain,
-                _ => break,
-            }
-        }
+        self.check_saveable()?;
         encode_snapshot(MODEL_TREE_FORMAT, self)
     }
 
@@ -143,7 +131,24 @@ impl ModelTree {
         Self::from_bytes(&data)
     }
 
-    fn check_snapshot(&self) -> Result<(), PersistenceError> {
+    /// Everything `to_json` refuses; the forest runs it on each member.
+    pub(crate) fn check_saveable(&self) -> Result<(), PersistenceError> {
+        self.check_snapshot()?;
+        let mut gain = &self.params.gain;
+        loop {
+            match gain {
+                GainFn::Custom(_) => {
+                    return Err(PersistenceError::Invalid(
+                        "custom split criteria cannot be serialized",
+                    ));
+                }
+                GainFn::FairConstrained { base_gain, .. } => gain = base_gain,
+                _ => return Ok(()),
+            }
+        }
+    }
+
+    pub(crate) fn check_snapshot(&self) -> Result<(), PersistenceError> {
         let width = self.col_names.len();
         let valid_cols = |cols: &[usize]| cols.iter().all(|&index| index < width);
         if !self.category_levels.is_empty()
@@ -182,7 +187,10 @@ impl ModelTree {
         let mut todo = vec![(self.root, 0usize)];
         while let Some((index, depth)) = todo.pop() {
             // Traversal is iterative here. Rule extraction and TreeSHAP recurse.
-            if depth > 512 || index >= seen.len() || std::mem::replace(&mut seen[index], true) {
+            if depth > 512 {
+                return Err(PersistenceError::Invalid("model tree exceeds maximum snapshot depth of 512"));
+            }
+            if index >= seen.len() || std::mem::replace(&mut seen[index], true) {
                 return Err(PersistenceError::Invalid("invalid model tree topology"));
             }
             let node = &self.nodes[index];
@@ -259,6 +267,20 @@ pub(crate) fn write_snapshot(path: &Path, data: &[u8]) -> io::Result<()> {
 fn valid_leaf(leaf: &LeafModel, width: usize) -> bool {
     use crate::node_stats::{AftModel, LinearModel, SurvivalStats};
 
+    let data_width = width;
+    let width = width + leaf.encoding.as_ref().map_or(0, |e| e.terms.len());
+    if leaf.encoding.as_ref().is_some_and(|e| {
+        e.width != data_width
+            || e.terms.iter().any(|t| t.col >= data_width)
+            || e.columns.iter().any(|c| c.col >= data_width || c.levels.len() != c.values.len())
+            || e.columns.iter().map(|c| c.values.first().map_or(0, Vec::len)).sum::<usize>() != e.terms.len()
+            || e.columns.iter().any(|c| {
+                let n = c.values.first().map_or(0, Vec::len);
+                c.values.iter().chain(c.missing.iter()).any(|row| row.len() != n)
+            })
+    }) {
+        return false;
+    }
     let cols = |chosen: &[usize]| chosen.iter().all(|&index| index < width);
     let coefficient_shape =
         |chosen: &[usize], coef: &[f64]| chosen.len() == coef.len() && cols(chosen);
@@ -288,6 +310,10 @@ fn valid_leaf(leaf: &LeafModel, width: usize) -> bool {
             .heteroscedastic
             .as_ref()
             .is_none_or(|model| model.scale_linear.as_ref().is_none_or(linear))
+        && leaf.classifier.as_ref().is_none_or(|model| {
+            model.shape_is_valid() && cols(&model.cols)
+        })
+        && leaf.class_smooth.as_ref().is_none_or(|s| s.n > 0.0 && s.m > 0.0)
         && leaf.softmax.as_ref().is_none_or(|model| {
             model.probs.len() == model.n_classes
                 && model.linear_models.as_ref().is_none_or(|models| {

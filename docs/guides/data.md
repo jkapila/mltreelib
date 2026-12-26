@@ -446,7 +446,7 @@ print(model.splits())
 <!-- output -->
 ```text
 [1.5, 9.5]
-[{'col': 'region', 'threshold': 0.0, 'missing_left': True, 'gain': 640.0}]
+[{'col': 'region', 'threshold': 0.0, 'missing_left': True, 'gain': 640.0, 'levels': ['north']}]
 ```
 
 Use native categorical inputs for `ModelTree`. Use a separate encoder only when the downstream estimator or another workflow requires it, and fit it on training data only. Target-based encoders need leakage-safe training representations and an independently fitted evaluation pipeline. Missing-value behavior varies by operation. Test missing predictors, targets and unknown categories for the exact estimator before deployment.

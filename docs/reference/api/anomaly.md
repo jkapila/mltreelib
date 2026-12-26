@@ -7,20 +7,28 @@ Unified anomaly detection: AnomalyModel (tree-based and PCA/NMF reconstruction e
 ## AnomalyModel
 
 ```python
-class AnomalyModel(kind: 'str' = 'eif', max_depth: 'int | None' = 10, min_rows: 'int' = 20, contamination: 'float' = 0.05, seed: 'int' = 42, *, extension_level: 'int | None' = None, subsample_size: 'int | None' = None, min_samples_split: 'int | None' = None, alpha: 'float' = 0.0, min_density_gain: 'float' = 0.0, window_size: 'int' = 250, initial_mass: 'float' = 0.0, sample_size: 'int' = 256, eta: 'float' = 0.1, prior_weight: 'float' = 1.0, alphabet_size: 'int' = 256, smoothing_discount: 'float' = 0.5, n_components: 'int | None' = None)
+class AnomalyModel(kind: 'str' = 'eif', max_depth: 'int | None' = 10, min_rows: 'int' = 20, contamination: 'float' = 0.05, seed: 'int' = 42, *, extension_level: 'int | None' = None, subsample_size: 'int | None' = None, min_samples_split: 'int | None' = None, alpha: 'float' = 0.0, min_density_gain: 'float' = 0.0, window_size: 'int' = 250, initial_mass: 'float' = 0.0, sample_size: 'int' = 256, eta: 'float' = 0.1, prior_weight: 'float' = 1.0, alphabet_size: 'int' = 256, smoothing_discount: 'float' = 0.5, n_components: 'int | None' = None, solver: 'str | None' = None)
 ```
 
 Unified Tree and Component-Based Anomaly Detector.
 
 Wraps multiple tree-based and component reconstruction anomaly engines:
-- ``"eif"`` or ``"isolation"``: Extended Isolation Tree (oblique hyperplanes, mixed types).
-- ``"det"`` or ``"density"``: Density Estimation Tree (piecewise constant density, mixed types).
+- ``"eif"`` or ``"isolation"``: Extended Isolation Tree (oblique hyperplanes).
+  Categorical columns: not currently implemented (``fit`` raises).
+- ``"det"`` or ``"density"``: Density Estimation Tree (piecewise constant density).
+  Categorical columns: used as groups.
 - ``"hst"`` or ``"half_space"``: Streaming Half-Space Tree (mass-based scoring).
+  Categorical columns: not currently implemented.
 - ``"rct"`` or ``"random_cut"``: Random Cut Tree (co-displacement scoring).
+  Categorical columns: not currently implemented.
 - ``"active"``: Active Anomaly Tree with expert feedback adaptation.
+  Categorical columns: not currently implemented.
 - ``"context"``: Variable-Order Context Anomaly Tree for discrete sequences.
+  Categorical columns: integer symbol ids are used; text is not currently implemented.
 - ``"pca"``: Principal Component Analysis subspace reconstruction error.
+  Categorical columns: not currently implemented.
 - ``"nmf"``: Non-negative Matrix Factorization additive reconstruction error.
+  Categorical columns: not currently implemented.
 
 Parameters
 ----------
@@ -55,6 +63,9 @@ alphabet_size : int, default=256
     Context tree alphabet size.
 smoothing_discount : float, default=0.5
     Context tree discount for smoothing symbol probabilities.
+solver : str or None, default=None
+    NMF solver: ``"hals"``, ``"als"``, or ``"mu"``.
+    None uses ComponentModel's default. Other anomaly kinds reject a non-None solver.
 
 ### AnomalyModel.conditional_prob
 
@@ -118,7 +129,7 @@ Restore a fitted model from a JSON snapshot string.
 ### AnomalyModel.load
 
 ```python
-load(path: str | pathlib._local.Path) -> ~_SnapshotT
+load(path: str | pathlib.Path) -> ~_SnapshotT
 ```
 
 Restore a fitted model from a JSON file.
@@ -145,7 +156,7 @@ Compute estimated probability density (only for density trees).
 ### AnomalyModel.save
 
 ```python
-save(self, path: str | pathlib._local.Path) -> None
+save(self, path: str | pathlib.Path) -> None
 ```
 
 Write the JSON snapshot, replacing the file after a complete write.
@@ -250,6 +261,8 @@ scan(self, /, x, col_names=None, dtypes=None)
 class DensityEstimationTree(max_depth=8, min_samples_split=10, min_leaf_samples=5, min_density_gain=0.0, alpha=0.0)
 ```
 
+Categorical columns: used as groups.
+
 ### DensityEstimationTree.fit
 
 ```python
@@ -274,6 +287,8 @@ predict_density(self, /, x)
 class ExtendedIsolationTree(max_depth=None, extension_level=None, subsample_size=None, seed=42)
 ```
 
+Categorical columns: not currently implemented (fit raises).
+
 ### ExtendedIsolationTree.anomaly_score
 
 ```python
@@ -297,6 +312,8 @@ path_length(self, /, x)
 ```python
 class HalfSpaceTree(max_depth=6, window_size=250, initial_mass=0.0, seed=42)
 ```
+
+Categorical columns: not currently implemented (fit raises).
 
 ### HalfSpaceTree.anomaly_score
 
@@ -328,6 +345,8 @@ mass_score(self, /, data)
 class RandomCutTree(sample_size=256, seed=42)
 ```
 
+Categorical columns: not currently implemented (fit raises).
+
 ### RandomCutTree.codisp
 
 ```python
@@ -345,6 +364,8 @@ fit(self, /, data)
 ```python
 class ActiveAnomalyTree(max_depth=8, eta=0.1, prior_weight=1.0, seed=42)
 ```
+
+Categorical columns: not currently implemented (fit raises).
 
 ### ActiveAnomalyTree.anomaly_score
 
@@ -369,6 +390,8 @@ update_feedback(self, /, point, is_anomaly, eta=0.5)
 ```python
 class ContextAnomalyTree(max_depth=5, alphabet_size=256, smoothing_discount=0.5)
 ```
+
+Categorical columns: integer symbol ids are used; text is not currently implemented.
 
 ### ContextAnomalyTree.conditional_prob
 

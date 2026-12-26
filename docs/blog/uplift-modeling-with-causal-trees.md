@@ -10,8 +10,8 @@ keywords:
   - Hillstrom email benchmark
   - CATE estimation
 date: "2026-11-16"
-updated: "2026-12-03"
-version: "0.4.22"
+updated: "2026-12-25"
+version: "0.5.0"
 ---
 
 # Uplift Modeling: Which Customers Does the Email Actually Help?
@@ -20,7 +20,10 @@ An email recipient visits the store. Marketing records a response. The awkward q
 
 That difference matters even when sending email is cheap. Attention, discounts, unsubscribe risk, and the team's capacity all have a cost. A response model can rank enthusiastic customers beautifully while telling us little about the value of contacting them.
 
-This uplift modeling case study compares causal trees (interpretable machine learning for heterogeneous treatment effects) and a two-model baseline on the Hillstrom randomized email trial. The honest tree ranks well in the recorded twenty-split comparison, but the business conclusion depends on the budget. Its average Qini score exceeds the alternatives, while the two-model baseline records higher uplift in the top fifth. Honesty does not deliver a clear win over the adaptive tree. Those limits are the useful part of the result.
+This uplift modeling case study compares causal trees (interpretable machine learning for heterogeneous treatment effects) and a two-model baseline on the Hillstrom randomized email trial. The causal trees rank well in the recorded twenty-split comparison, but the business conclusion depends on the budget. Their average Qini score exceeds the baseline's, while the two-model baseline records higher uplift in the top tenth. Honesty does not deliver a clear win over the adaptive tree. Those limits are the useful part of the result.
+
+!!! note "Numbers updated: uplift trees now test each split"
+    `gain="causal"` now keeps a split only when the children's effects differ by more than chance allows, uses no cost-complexity pruning and requires 20 treated and 20 control rows per child. The old default reported segments where there were none; see [the guide](../guides/uplift.md#6-how-far-to-trust-a-leaf). Trees here are smaller and the figures below were regenerated. One earlier claim no longer holds: the two-model baseline is no longer ahead in the top fifth. That is not an effect of the new test: the earlier table was older than the library, and with the old tree settings the baseline is already slightly behind the honest tree there (7.25% against 7.33%).
 
 ## What quantity does a campaign need?
 
@@ -93,42 +96,44 @@ The analysis keeps the Women's E-Mail and No E-Mail arms of the original 64,000-
 
 Seven predictors describe customer history: recency, historical spend, prior mens and womens purchases, newcomer status, zip-code category, and shopping channel. These variables precede the campaign. The comparison excludes the Men's E-Mail arm, so its conclusions concern this specific message versus no message.
 
-The following block loads the trial, defines the treatment and outcome roles, and fits a depth-two honest tree. `min_rows=250` limits small leaves, while `prune="none"` keeps the requested tree structure available for inspection. These fixed choices illustrate a small segmentation, not a claim of optimal tuning.
+The following block loads the trial, defines the treatment and outcome roles, and fits an honest tree of depth at most two. `min_rows=250` limits small leaves, and a split must also pass the default effect test. These fixed choices illustrate a small segmentation, not a claim of optimal tuning.
 
-<!-- run -->
-```python
-import pandas as pd
-from mltreelib import MetricsReport, ModelTree, dataset_path
-from mltreelib.data import Dataset
+??? example "Code: load the trial and fit the honest tree"
 
-# Load Hillstrom dataset (downloaded on first use) and filter for Women's E-Mail vs Control
-df = pd.read_csv(dataset_path("hillstrom_email"))
-df = df[df["segment"].isin(["Womens E-Mail", "No E-Mail"])].reset_index(drop=True)
-df["treat"] = (df["segment"] == "Womens E-Mail").astype(int)
+    <!-- run -->
+    ```python
+    import pandas as pd
+    from mltreelib import MetricsReport, ModelTree, dataset_path
+    from mltreelib.data import Dataset
 
-features = ["recency", "history", "mens", "womens", "newbie", "zip_code", "channel"]
-ds = Dataset(
-    {k: df[k].tolist() for k in [*features, "treat", "visit"]},
-    outcome="visit",
-    treatment="treat",
-    features=features,
-)
+    # Load Hillstrom dataset (downloaded on first use) and filter for Women's E-Mail vs Control
+    df = pd.read_csv(dataset_path("hillstrom_email"))
+    df = df[df["segment"].isin(["Womens E-Mail", "No E-Mail"])].reset_index(drop=True)
+    df["treat"] = (df["segment"] == "Womens E-Mail").astype(int)
 
-# Seeded 60% train, 20% validation, 20% test split (seed 42)
-train, _, test = ds.split(val_size=0.2, test_size=0.2, seed=42)
+    features = ["recency", "history", "mens", "womens", "newbie", "zip_code", "channel"]
+    ds = Dataset(
+        {k: df[k].tolist() for k in [*features, "treat", "visit"]},
+        outcome="visit",
+        treatment="treat",
+        features=features,
+    )
 
-# Fit honest causal tree with max_depth=2
-tree = ModelTree(
-    gain="causal",
-    leaf="mean",
-    max_depth=2,
-    min_rows=250,
-    prune="none",
-    honesty=True,
-    seed=42,
-)
-tree.fit(train)
-```
+    # Seeded 60% train, 20% validation, 20% test split (seed 42)
+    train, _, test = ds.split(val_size=0.2, test_size=0.2, seed=42)
+
+    # Fit honest causal tree with max_depth=2
+    tree = ModelTree(
+        gain="causal",
+        leaf="mean",
+        max_depth=2,
+        min_rows=250,
+        prune="none",
+        honesty=True,
+        seed=42,
+    )
+    tree.fit(train)
+    ```
 
 The validation partition is deliberately unused in this fitting block. It becomes useful when choosing a targeting threshold or budget. Selecting that rule on test outcomes would make the later evaluation optimistic.
 
@@ -138,14 +143,16 @@ The supporting [causal uplift script](https://github.com/jkapila/mltreelib/blob/
 
 Print the root split to see which baseline feature separates the fitted effect groups:
 
-<!-- run -->
-```python
-print(f"Root split: {tree.root_split()['col']} <= {tree.root_split()['threshold']:.2f}; leaves: {tree.n_leaves()}")
-```
+??? example "Code: print the root split"
+
+    <!-- run -->
+    ```python
+    print(f"Root split: {tree.root_split()['col']} <= {tree.root_split()['threshold']:.2f}; leaves: {tree.n_leaves()}")
+    ```
 
 <!-- output -->
 ```text
-Root split: womens <= 0.00; leaves: 4
+Root split: womens <= 0.00; leaves: 2
 ```
 
 Here the first boundary uses prior womens purchases. That is plausible for a Women's E-Mail campaign, but plausibility is not independent confirmation. The held-out estimates determine whether the selected groups generalize.
@@ -154,31 +161,31 @@ Here the first boundary uses prior womens purchases. That is plausible for a Wom
 
 Next, score the held-out records and inspect both the ranking metrics and the repeated leaf predictions:
 
-<!-- run -->
-```python
-from collections import Counter
+??? example "Code: score the held-out records"
 
-preds = tree.predict(test, kind="uplift")
-rep = MetricsReport("uplift", y_true=test.y, treatment=test.treatment, tau_pred=preds)
-print(f"Honest Tree Qini: {rep['qini_coef']:.2f} | AUUC: {rep['auuc']:.2f} | Top quintile uplift: {rep['top_quintile_uplift']:.2%}")
-for value, n in sorted(Counter(round(v, 4) for v in preds).items()):
-    print(f"Predicted uplift {value:+.2%} for {n} test customers")
-```
+    <!-- run -->
+    ```python
+    from collections import Counter
+
+    preds = tree.predict(test, kind="uplift")
+    rep = MetricsReport("uplift", y_true=test.y, treatment=test.treatment, tau_pred=preds)
+    print(f"Honest Tree Qini: {rep['qini_coef']:.2f} | AUUC: {rep['auuc']:.2f} | Top quintile uplift: {rep['top_quintile_uplift']:.2%}")
+    for value, n in sorted(Counter(round(v, 4) for v in preds).items()):
+        print(f"Predicted uplift {value:+.2%} for {n} test customers")
+    ```
 
 <!-- output -->
 ```text
-Honest Tree Qini: 44.48 | AUUC: 283.12 | Top quintile uplift: 8.58%
-Predicted uplift -0.54% for 198 test customers
-Predicted uplift +1.48% for 3745 test customers
-Predicted uplift +6.40% for 1156 test customers
-Predicted uplift +7.69% for 3440 test customers
+Honest Tree Qini: 37.35 | AUUC: 269.78 | Top quintile uplift: 7.63%
+Predicted uplift +1.38% for 3943 test customers
+Predicted uplift +7.31% for 4596 test customers
 ```
 
-The four repeated predictions come from four leaves, not thousands of distinct effect estimates. The model assigns +7.69 percentage points to 3,440 customers, +6.40 to 1,156, +1.48 to 3,745, and −0.54 to 198. These are fitted predictions. They do not mean those exact increments were independently observed in each test subgroup.
+The two repeated predictions come from two leaves, not thousands of distinct effect estimates. The model assigns +7.31 percentage points to 4,596 customers and +1.38 to 3,943. The tree has depth two available and uses one split: no further difference passed the test. These are fitted predictions. They do not mean those exact increments were independently observed in each test subgroup.
 
-The printed top-quintile uplift, 8.58%, is an empirical treated-minus-control comparison among the highest-ranked test records. It is a different quantity from the +7.69% prediction. Sampling variation and subgroup composition can make the observed rate exceed the predicted rate without creating a contradiction.
+The printed top-quintile uplift, 7.63%, is an empirical treated-minus-control comparison among the highest-ranked test records. It is a different quantity from the +7.31% prediction. Sampling variation and subgroup composition can make the observed rate differ from the predicted rate without creating a contradiction.
 
-Ties also matter. A four-leaf tree can assign the same score to more customers than the contact budget permits. The order within that group contains no additional learned ranking information. A production policy needs a reproducible tie rule, and evaluation needs to disclose its effect on the selected customers.
+Ties also matter. A two-leaf tree can assign the same score to more customers than the contact budget permits. The order within that group contains no additional learned ranking information. A production policy needs a reproducible tie rule, and evaluation needs to disclose its effect on the selected customers.
 
 ![Existing Qini curve and empirical decile uplift figure](../assets/causal_uplift_qini_curve.png)
 
@@ -192,18 +199,20 @@ The table retains the recorded results. Each ± reports the standard deviation a
 
 | Method | Qini score | AUUC | Top-fifth uplift | Top-tenth uplift |
 | :--- | :---: | :---: | :---: | :---: |
-| Constant-score reference | 0.00 ± 0.00 | 183.67 ± 32.51 | 3.96% ± 1.71% | 4.17% ± 2.06% |
-| T-learner | 26.79 ± 9.74 | 237.87 ± 33.18 | **7.47% ± 1.58%** | **7.55% ± 2.67%** |
-| Adaptive causal tree | 33.60 ± 10.02 | 251.06 ± 34.22 | 7.12% ± 1.58% | 5.93% ± 2.15% |
-| Honest causal tree | **34.51 ± 10.55** | **253.06 ± 35.94** | 6.92% ± 1.72% | 6.59% ± 1.98% |
+| Constant-score reference | 0.00 ± 0.00 | 201.77 ± 37.95 | 4.86% ± 1.65% | 3.99% ± 1.93% |
+| T-learner | 26.00 ± 7.23 | 245.86 ± 32.33 | 7.25% ± 1.45% | **8.78% ± 2.70%** |
+| Adaptive causal tree | 33.62 ± 8.28 | 260.42 ± 36.49 | 7.97% ± 1.76% | 6.19% ± 2.52% |
+| Honest causal tree | **33.79 ± 8.61** | **260.69 ± 36.94** | **8.08% ± 1.62%** | 6.54% ± 2.59% |
 
-Qini summarizes ranking gains relative to a no-ranking reference. AUUC summarizes area under an uplift curve. Their numerical scales depend on the implementation, sample size, and outcome; a Qini score of 34.51 is not a 34.51% conversion improvement.
+With the earlier tree defaults the same code gives Qini 31.36 for the adaptive tree and 32.40 for the honest tree, against the same 26.00 for the T-learner. (The table printed here before was older than the current library.)
+
+Qini summarizes ranking gains relative to a no-ranking reference. AUUC summarizes area under an uplift curve. Their numerical scales depend on the implementation, sample size, and outcome; a Qini score of 33.79 is not a 33.79% conversion improvement.
 
 The constant-score row deserves a qualification. The script explicitly inserts zero for its Qini score. It obtains its other metrics from equal predicted scores, whose tie order supplies an arbitrary ranking. That is a reference for no learned targeting, not a separately tested treat-all profit policy.
 
-The honest tree exceeds the T-learner on Qini in 15 of twenty splits. Yet the T-learner has higher mean top-fifth and top-tenth uplift. A team able to contact only one fifth of customers cannot choose the honest tree solely because its whole-curve ranking score is larger. The operational cut matters.
+The honest tree exceeds the T-learner on Qini in 18 of twenty splits. Yet the T-learner has higher mean top-tenth uplift. A team able to contact only one tenth of customers cannot choose the honest tree solely because its whole-curve ranking score is larger. The operational cut matters.
 
-Against the adaptive tree, the honest tree's mean Qini advantage is only 0.91, with wins in 12 of twenty splits. The supplied script does not calculate a paired significance test, and reused customers make split-level comparisons dependent. These results support no strong claim that honesty improves finite-sample ranking here. Its methodological purpose and its empirical ranking performance are separate questions.
+Against the adaptive tree, the honest tree's mean Qini advantage is only 0.17, and it is strictly ahead in 1 of twenty splits: with the effect test the two usually choose the same split, so they rank customers identically. These results support no claim that honesty improves finite-sample ranking here. What honesty buys is a valid interval on each leaf.
 
 ## How do you turn a ranking into a tested policy?
 

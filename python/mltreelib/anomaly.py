@@ -16,6 +16,7 @@ from mltreelib._model_inputs import (
     _extract_unsupervised_x,
     _numeric_cell,
     _numeric_rows,
+    _refuse_categorical,
 )
 from mltreelib._unsupervised_snapshot import _UnsupervisedSnapshot
 from mltreelib.components import ComponentModel
@@ -38,14 +39,22 @@ class AnomalyModel(_UnsupervisedSnapshot):
     """Unified Tree and Component-Based Anomaly Detector.
 
     Wraps multiple tree-based and component reconstruction anomaly engines:
-    - ``"eif"`` or ``"isolation"``: Extended Isolation Tree (oblique hyperplanes, mixed types).
-    - ``"det"`` or ``"density"``: Density Estimation Tree (piecewise constant density, mixed types).
+    - ``"eif"`` or ``"isolation"``: Extended Isolation Tree (oblique hyperplanes).
+      Categorical columns: not currently implemented (``fit`` raises).
+    - ``"det"`` or ``"density"``: Density Estimation Tree (piecewise constant density).
+      Categorical columns: used as groups.
     - ``"hst"`` or ``"half_space"``: Streaming Half-Space Tree (mass-based scoring).
+      Categorical columns: not currently implemented.
     - ``"rct"`` or ``"random_cut"``: Random Cut Tree (co-displacement scoring).
+      Categorical columns: not currently implemented.
     - ``"active"``: Active Anomaly Tree with expert feedback adaptation.
+      Categorical columns: not currently implemented.
     - ``"context"``: Variable-Order Context Anomaly Tree for discrete sequences.
+      Categorical columns: integer symbol ids are used; text is not currently implemented.
     - ``"pca"``: Principal Component Analysis subspace reconstruction error.
+      Categorical columns: not currently implemented.
     - ``"nmf"``: Non-negative Matrix Factorization additive reconstruction error.
+      Categorical columns: not currently implemented.
 
     Parameters
     ----------
@@ -80,6 +89,9 @@ class AnomalyModel(_UnsupervisedSnapshot):
         Context tree alphabet size.
     smoothing_discount : float, default=0.5
         Context tree discount for smoothing symbol probabilities.
+    solver : str or None, default=None
+        NMF solver: ``"hals"``, ``"als"``, or ``"mu"``.
+        None uses ComponentModel's default. Other anomaly kinds reject a non-None solver.
     """
 
     _snapshot_format = "mltreelib.anomaly_tree"
@@ -106,8 +118,11 @@ class AnomalyModel(_UnsupervisedSnapshot):
         alphabet_size: int = 256,
         smoothing_discount: float = 0.5,
         n_components: int | None = None,
+        solver: str | None = None,
     ):
         self.kind = kind.lower().strip()
+        if solver is not None and self.kind != "nmf":
+            raise ValueError("solver is only supported for kind='nmf'")
         self.max_depth = max_depth
         self.min_rows = min_rows
         self.contamination = contamination
@@ -179,7 +194,10 @@ class AnomalyModel(_UnsupervisedSnapshot):
                 smoothing_discount=smoothing_discount,
             )
         elif k in ("pca", "nmf"):
-            self._component_model = ComponentModel(kind=k, n_components=n_components, seed=self.seed)
+            options = {"solver": solver} if solver is not None else {}
+            self._component_model = ComponentModel(kind=k, n_components=n_components, seed=self.seed, **options)
+            if k == "nmf":
+                self.params["solver"] = self._component_model.solver
         else:
             valid = ["eif", "det", "hst", "rct", "active", "context", "pca", "nmf"]
             raise ValueError(
@@ -202,6 +220,17 @@ class AnomalyModel(_UnsupervisedSnapshot):
         )
         if len(x) == 0:
             raise ValueError("AnomalyTree requires at least one training row.")
+        if self.kind not in ("det", "density", "density_estimation"):
+            # Context sequences are symbols already, so only text is refused there.
+            # The isolation forest reads any text as a level, numbers included.
+            _refuse_categorical(
+                f"kind='{self.kind}'",
+                x,
+                col_names,
+                dtypes,
+                any_text=self.kind in ("eif", "isolation", "extended_isolation"),
+                declared=self.kind not in ("context", "sequence"),
+            )
         self._n_features = len(x[0])
         self._feature_names = col_names
         k = self.kind
@@ -483,6 +512,8 @@ class AnomalyModel(_UnsupervisedSnapshot):
                 )
                 if model._component_model.kind != kind:
                     raise ValueError(f"Invalid {cls.__name__} snapshot.")
+                if kind == "nmf":
+                    model.params["solver"] = model._component_model.solver
                 model._restore_snapshot_state(snapshot["state"])
             except (KeyError, TypeError, OverflowError, AttributeError) as error:
                 raise ValueError(f"Invalid {cls.__name__} snapshot.") from error
@@ -741,7 +772,8 @@ class AnomalyModel(_UnsupervisedSnapshot):
         return self.report.to_text(full=full)
 
     def __repr__(self) -> str:
-        return f"{type(self).__name__}(kind='{self.kind}', max_depth={self.max_depth}, min_rows={self.min_rows}, contamination={self.contamination})"
+        solver = f", solver='{self.params['solver']}'" if self.kind == "nmf" else ""
+        return f"{type(self).__name__}(kind='{self.kind}', max_depth={self.max_depth}, min_rows={self.min_rows}, contamination={self.contamination}{solver})"
 
 
 class AnomalyTree(AnomalyModel):

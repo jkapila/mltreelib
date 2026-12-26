@@ -7,6 +7,9 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
+use rayon::prelude::*;
+
+use crate::gate::SplitTest;
 use crate::criteria::{beats, gain_of, GainFn, LogRankWeight};
 use crate::leaf::{LeafCols, LeafKind};
 use crate::model_tree::{Grower, NodeProfile, Split};
@@ -84,7 +87,7 @@ pub(crate) fn uses_class_histogram(gain: &GainFn) -> bool {
     matches!(gain, GainFn::Gini | GainFn::Entropy | GainFn::GainRatio | GainFn::Twoing)
 }
 
-pub(crate) fn uses_histogram_split(gain: &GainFn) -> bool {
+pub fn uses_histogram_split(gain: &GainFn) -> bool {
     uses_class_histogram(gain)
         || matches!(
             gain,
@@ -109,66 +112,102 @@ pub fn histogram_cuts(
     rows: &[usize],
     params: &crate::model_tree::ModelTreeParams,
 ) -> Vec<Vec<f64>> {
+    histogram_cuts_for_active(
+        cols,
+        rows,
+        params,
+        &(0..cols.len()).collect::<Vec<_>>(),
+        false,
+    )
+}
+
+pub(crate) fn histogram_cuts_for_active(
+    cols: &[Vec<Option<f64>>],
+    rows: &[usize],
+    params: &crate::model_tree::ModelTreeParams,
+    active: &[usize],
+    filter_scans: bool,
+) -> Vec<Vec<f64>> {
     let max_bins = params.max_bins.max(2);
     let min_bin_rows = params.min_bin_rows.max(1);
-    cols.iter()
-        .enumerate()
-        .map(|(j, col)| {
-            if params.dtypes.get(j) == Some(&ColType::Categorical) {
-                return Vec::new();
-            }
-            let grid = grid_of(&params.dtypes, params.split_precision, j);
-            let inverse = grid.filter(|&step| step > 0.0).map(|step| 1.0 / step);
-            let mut raw_values: Vec<f64> = rows
-                .iter()
-                .filter_map(|&row| col[row])
-                .map(|value| round_for_scan(value, inverse))
-                .collect();
-            if raw_values.is_empty() {
-                return Vec::new();
-            }
-            raw_values.sort_unstable_by(f64::total_cmp);
-            let mut unique_values = raw_values.clone();
-            unique_values.dedup();
-            let n_unique = unique_values.len();
-            if n_unique <= 1 {
-                return Vec::new();
-            }
+    let build = |(j, col): (usize, &Vec<Option<f64>>)| {
+        if (filter_scans
+            && (!active.contains(&j)
+                || params
+                    .split_cols
+                    .as_ref()
+                    .is_some_and(|sc| !sc.contains(&j))
+                || !uses_histogram_split(&params.gain)))
+            || params.dtypes.get(j) == Some(&ColType::Categorical)
+        {
+            return Vec::new();
+        }
+        let grid = grid_of(&params.dtypes, params.split_precision, j);
+        let inverse = grid.filter(|&step| step > 0.0).map(|step| 1.0 / step);
+        let mut raw_values: Vec<f64> = rows
+            .iter()
+            .filter_map(|&row| col[row])
+            .map(|value| round_for_scan(value, inverse))
+            .collect();
+        if raw_values.is_empty() {
+            return Vec::new();
+        }
+        raw_values.sort_unstable_by(f64::total_cmp);
+        let n_unique = 1 + raw_values
+            .windows(2)
+            .filter(|pair| pair[0] != pair[1])
+            .count();
+        if n_unique <= 1 {
+            return Vec::new();
+        }
 
-            if n_unique <= max_bins {
-                // Low-cardinality exact: midpoints between adjacent unique values
-                (1..n_unique)
-                    .map(|bin| {
-                        let (lo, hi) = (unique_values[bin - 1], unique_values[bin]);
-                        if grid.is_some() {
-                            lo
+        if n_unique <= max_bins {
+            // Low-cardinality exact: midpoints between adjacent unique values
+            raw_values.dedup();
+            (1..n_unique)
+                .map(|bin| {
+                    let (lo, hi) = (raw_values[bin - 1], raw_values[bin]);
+                    if grid.is_some() {
+                        lo
+                    } else {
+                        let midpoint = lo.midpoint(hi);
+                        if midpoint < hi {
+                            midpoint
                         } else {
-                            let midpoint = lo.midpoint(hi);
-                            if midpoint < hi { midpoint } else { lo }
-                        }
-                    })
-                    .collect()
-            } else {
-                // High-cardinality continuous: quantiles up to max_bins
-                let n_rows = raw_values.len();
-                let effective_bins = max_bins.min((n_rows / min_bin_rows).max(2));
-                let mut q_cuts: Vec<f64> = (1..effective_bins)
-                    .map(|bin| {
-                        let boundary = bin * n_rows / effective_bins;
-                        let (lo, hi) = (raw_values[boundary - 1], raw_values[boundary]);
-                        if grid.is_some() {
                             lo
-                        } else {
-                            let midpoint = lo.midpoint(hi);
-                            if midpoint < hi { midpoint } else { lo }
                         }
-                    })
-                    .collect();
-                q_cuts.dedup();
-                q_cuts
-            }
-        })
-        .collect()
+                    }
+                })
+                .collect()
+        } else {
+            // High-cardinality continuous: quantiles up to max_bins
+            let n_rows = raw_values.len();
+            let effective_bins = max_bins.min((n_rows / min_bin_rows).max(2));
+            let mut q_cuts: Vec<f64> = (1..effective_bins)
+                .map(|bin| {
+                    let boundary = bin * n_rows / effective_bins;
+                    let (lo, hi) = (raw_values[boundary - 1], raw_values[boundary]);
+                    if grid.is_some() {
+                        lo
+                    } else {
+                        let midpoint = lo.midpoint(hi);
+                        if midpoint < hi {
+                            midpoint
+                        } else {
+                            lo
+                        }
+                    }
+                })
+                .collect();
+            q_cuts.dedup();
+            q_cuts
+        }
+    };
+    if rows.len() * cols.len() >= PAR_MIN_WORK {
+        cols.par_iter().enumerate().map(build).collect()
+    } else {
+        cols.iter().enumerate().map(build).collect()
+    }
 }
 
 fn round_for_scan(value: f64, inverse: Option<f64>) -> f64 {
@@ -177,6 +216,69 @@ fn round_for_scan(value: f64, inverse: Option<f64>) -> f64 {
         None => value,
     }
 }
+
+#[derive(Clone)]
+pub(crate) enum BinCodes {
+    Empty,
+    Small(Vec<u16>),
+    Wide(Vec<usize>),
+}
+
+pub(crate) fn histogram_codes(
+    cols: &[Vec<Option<f64>>],
+    cuts: &[Vec<f64>],
+    active: &[usize],
+    params: &crate::model_tree::ModelTreeParams,
+) -> Vec<BinCodes> {
+    // AbsoluteError, Huber and Poisson use target values in their grouped scoring.
+    if params.extratrees
+        || params.protected_col.is_some()
+        || !matches!(
+            params.gain,
+            GainFn::Sse | GainFn::Deviance | GainFn::FriedmanMse | GainFn::Sdr
+        )
+    {
+        return vec![BinCodes::Empty; cols.len()];
+    }
+    let build = |(j, col): (usize, &Vec<Option<f64>>)| {
+        if !active.contains(&j)
+            || params
+                .split_cols
+                .as_ref()
+                .is_some_and(|sc| !sc.contains(&j))
+            || cuts[j].is_empty()
+        {
+            return BinCodes::Empty;
+        }
+        let inverse = grid_of(&params.dtypes, params.split_precision, j)
+            .filter(|&step| step > 0.0)
+            .map(|step| 1.0 / step);
+        let code = |v: &Option<f64>| {
+            v.map(|v| cuts[j].partition_point(|cut| *cut < round_for_scan(v, inverse)))
+        };
+        if cuts[j].len() < u16::MAX as usize {
+            BinCodes::Small(
+                col.iter()
+                    .map(|v| code(v).map_or(u16::MAX, |c| c as u16))
+                    .collect(),
+            )
+        } else {
+            BinCodes::Wide(col.iter().map(|v| code(v).unwrap_or(usize::MAX)).collect())
+        }
+    };
+    if cols.first().map_or(0, Vec::len) * cols.len() >= PAR_MIN_WORK {
+        cols.par_iter().enumerate().map(build).collect()
+    } else {
+        cols.iter().enumerate().map(build).collect()
+    }
+}
+/// Stable-move the levels with at least `floor` rows to the front and return
+/// their count. Only they can be on the left side of a split.
+fn eligible_first<T>(levels: &mut [T], floor: usize, rows: impl Fn(&T) -> usize) -> usize {
+    levels.sort_by_key(|l| rows(l) < floor);
+    levels.iter().filter(|l| rows(l) >= floor).count()
+}
+
 /// Column-independent parent statistics for one node's scan — valid
 /// under the `all` leaf-column policy, where the design class does not
 /// depend on which column is being scanned.
@@ -255,25 +357,85 @@ pub enum SplitEval {
     Exhaustive,
 }
 
+/// Treated and control running sums of a causal child (`swg`: doubly robust scores).
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct ArmSums {
+    n_t: usize,
+    n_c: usize,
+    sw_t: f64,
+    swy_t: f64,
+    sw_c: f64,
+    swy_c: f64,
+    ev_t: usize,
+    ev_c: usize,
+    swg: f64,
+}
+
+impl ArmSums {
+    fn add(&mut self, o: &Self) {
+        self.n_t += o.n_t;
+        self.n_c += o.n_c;
+        self.sw_t += o.sw_t;
+        self.swy_t += o.swy_t;
+        self.sw_c += o.sw_c;
+        self.swy_c += o.swy_c;
+        self.ev_t += o.ev_t;
+        self.ev_c += o.ev_c;
+        self.swg += o.swg;
+    }
+
+    fn plus(&self, o: &Self) -> Self {
+        let mut out = *self;
+        out.add(o);
+        out
+    }
+
+    fn minus(&self, o: &Self) -> Self {
+        Self {
+            n_t: self.n_t - o.n_t,
+            n_c: self.n_c - o.n_c,
+            sw_t: self.sw_t - o.sw_t,
+            swy_t: self.swy_t - o.swy_t,
+            sw_c: self.sw_c - o.sw_c,
+            swy_c: self.swy_c - o.swy_c,
+            ev_t: self.ev_t - o.ev_t,
+            ev_c: self.ev_c - o.ev_c,
+            swg: self.swg - o.swg,
+        }
+    }
+
+    fn effect(&self, scored: bool) -> f64 {
+        if scored {
+            self.swg / (self.sw_t + self.sw_c)
+        } else {
+            self.swy_t / self.sw_t - self.swy_c / self.sw_c
+        }
+    }
+}
+
 /// Work of one column scan, merged into the node profile.
 #[derive(Clone, Copy, Debug, Default)]
 struct ScanStats {
+    searched: Option<crate::uplift::Searched>,
     group_ns: u64,
     scan_ns: u64,
     candidates: usize,
+    realized_bins: usize,
 }
 
 /// Reusable per-thread scratch buffers to eliminate heap allocation during column scans.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct SplitScratch {
+    bin_moments: Vec<BinMoments>,
     pub pairs: Vec<(f64, f64, f64, f64)>,
     binned_pairs: Vec<(f64, f64, f64, f64)>,
     pub bin_offsets: Vec<usize>,
+    pub occupied_bins: usize,
     pub pairs_yw: Vec<(f64, f64)>,
     pub missing_yws: Vec<(f64, f64)>,
     pub level_moments: Vec<(f64, usize, f64, f64, f64, f64, f64, f64, f64, f64)>, // (level, n, sw, swy, swy2, sw_prot, s1_y1, s0_y1, s1_y0, s0_y0)
-    pub pairs_causal: Vec<(f64, f64, f64, f64)>,        // (v, y, w, treat)
-    pub level_causal: Vec<(f64, usize, f64, f64, f64, f64)>, // (level, n, sw_t, swy_t, sw_c, swy_c)
+    pub pairs_causal: Vec<(f64, usize)>, // (value, row)
+    pub(crate) level_causal: Vec<(f64, ArmSums)>,
     pub pairs_survival: Vec<(f64, f64, f64, f64)>,      // (v, y, w, event)
     pub level_survival: Vec<(f64, usize, f64, f64, f64)>, // (level, n, sw, s_events, s_resid)
     pub h_parent: Vec<f64>,
@@ -281,6 +443,14 @@ pub(crate) struct SplitScratch {
     pub h_miss: Vec<f64>,
     pub h_cand_left: Vec<f64>,
     pub h_cand_right: Vec<f64>,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct BinMoments {
+    n: usize,
+    sw: f64,
+    sy: f64,
+    sy2: f64,
 }
 
 impl SplitScratch {
@@ -297,6 +467,7 @@ impl SplitScratch {
                 self.bin_offsets[b] += 1;
             }
         }
+        self.occupied_bins = self.bin_offsets.iter().filter(|&&n| n > 0).count();
         let mut next = 0;
         for offset in &mut self.bin_offsets {
             next += std::mem::replace(offset, next);
@@ -350,7 +521,7 @@ impl<'a> Grower<'a> {
         let mut pgram = Gram::new(dim);
         let mut prow = vec![0.0; dim];
         for &r in rows {
-            design_row(&mut prow, self.cols, r, chosen, true);
+            design_row(&mut prow, self.scan_cols(), r, chosen, true);
             pgram.add_row(&prow, self.y[r], self.w[r]);
         }
         let mut scratch = SolveScratch::new(dim);
@@ -370,7 +541,7 @@ impl<'a> Grower<'a> {
         // the node's mean design row.
         let mut mean_row = vec![0.0; dim];
         for &r in rows {
-            design_row(&mut prow, self.cols, r, chosen, true);
+            design_row(&mut prow, self.scan_cols(), r, chosen, true);
             for (m, v) in mean_row.iter_mut().zip(&prow) {
                 *m += *v;
             }
@@ -382,33 +553,24 @@ impl<'a> Grower<'a> {
         (parent_sse, mean_row)
     }
 
-    /// Best split across columns. Columns scan in parallel above a work
-    /// threshold; the winner is chosen deterministically (gain, then
-    /// scan order: lowest column index, lowest threshold, missing_left
-    /// first) — never by thread completion order.
-    pub(crate) fn best_split(
-        &mut self,
-        rows: &[usize],
-        path: &[usize],
-        prof: &mut NodeProfile,
-    ) -> Option<(Split, Vec<usize>, Vec<usize>)> {
-        if rows.len() < self.min_split() {
-            return None;
-        }
+    /// The columns a linear leaf's Gram scan reads: level codes are replaced
+    /// by contrast columns.
+    fn scan_cols(&self) -> &[Vec<Option<f64>>] {
+        self.scan_design.as_ref().map_or(self.cols, |d| &d.0)
+    }
 
-        let (mut node_sw, mut node_swy, mut node_swy2) = (0.0, 0.0, 0.0);
-        for &r in rows {
-            let (y, w) = (self.y[r], self.w[r]);
-            node_sw += w;
-            node_swy += w * y;
-            node_swy2 += w * y * y;
+    fn scan_chosen(&self, path: &[usize]) -> Vec<usize> {
+        let chosen = self.chosen_cols(path);
+        match &self.scan_design {
+            Some((_, of)) => chosen.iter().flat_map(|&c| of[c].iter().copied()).collect(),
+            None => chosen,
         }
-        let node_moments = (node_sw, node_swy, node_swy2);
+    }
 
-        let mut child_path = path.to_vec();
-        let mut candidates: Vec<(usize, Option<(f64, Split, Option<Vec<f64>>)>, ScanStats)> =
-            Vec::new();
-        let work = rows.len() * self.cols.len();
+    /// Columns the split search may use at this node: active, allowed by the
+    /// interaction groups and `split_cols`, then the per-node `col_sample` draw.
+    /// Every split search calls it once per node.
+    pub(crate) fn node_cols(&mut self, path: &[usize]) -> Vec<usize> {
         let mut cols: Vec<usize> = self
             .active
             .iter()
@@ -462,6 +624,37 @@ impl<'a> Grower<'a> {
             }
         }
         self.rng_counter += 1;
+        cols
+    }
+
+    /// Best split across columns. Columns scan in parallel above a work
+    /// threshold; the winner is chosen deterministically (gain, then
+    /// scan order: lowest column index, lowest threshold, missing_left
+    /// first) — never by thread completion order.
+    pub(crate) fn best_split(
+        &mut self,
+        rows: &[usize],
+        path: &[usize],
+        prof: &mut NodeProfile,
+    ) -> Option<(Split, Vec<usize>, Vec<usize>)> {
+        if rows.len() < self.min_split() {
+            return None;
+        }
+
+        let (mut node_sw, mut node_swy, mut node_swy2) = (0.0, 0.0, 0.0);
+        for &r in rows {
+            let (y, w) = (self.y[r], self.w[r]);
+            node_sw += w;
+            node_swy += w * y;
+            node_swy2 += w * y * y;
+        }
+        let node_moments = (node_sw, node_swy, node_swy2);
+
+        let mut child_path = path.to_vec();
+        let mut candidates: Vec<(usize, Option<(f64, Split, Option<Vec<f64>>)>, ScanStats)> =
+            Vec::new();
+        let work = rows.len() * self.cols.len();
+        let cols = self.node_cols(path);
 
         // Parent score + mean design row are column-independent under the
         // `all` leaf-column policy: hoisted from per-column to per-node (exhaustive mode only).
@@ -471,7 +664,7 @@ impl<'a> Grower<'a> {
                     if self.params.leaf_family == crate::family::LeafFamily::Gaussian
                         && self.params.leaf == LeafKind::Linear =>
                 {
-                    let chosen = self.chosen_cols(path);
+                    let chosen = self.scan_chosen(path);
                     let dim = 1 + 2 * chosen.len();
                     let (parent_sse, mean_row) = self.parent_stats(rows, &chosen, dim);
                     Some(ParentPre { parent_sse, mean_row })
@@ -550,6 +743,11 @@ impl<'a> Grower<'a> {
             prof.group_ns += st.group_ns;
             prof.scan_ns += st.scan_ns;
             prof.candidates += st.candidates;
+            prof.searched.extend(st.searched);
+            prof.scan_paths.push(self.scan_path(j).to_string());
+            if st.realized_bins > 0 {
+                prof.realized_bins.push((j, st.realized_bins));
+            }
             if let Some((mut gain, sp, part)) = found {
                 if let Some(cw) = &self.params.col_weights {
                     if let Some(&w) = cw.get(j) {
@@ -577,6 +775,24 @@ impl<'a> Grower<'a> {
             let (lv, rv) = self.partition_rows(rows, &s);
             (s, lv, rv)
         })
+    }
+
+    /// Return the path that actually evaluates a candidate column.
+    ///
+    /// This is deliberately based on the dispatched scan, not on the split
+    /// that survives tree growth. A rejected candidate still contributes.
+    fn scan_path(&self, j: usize) -> &'static str {
+        if self.col_type(j) == ColType::Categorical {
+            "categorical_partition"
+        } else if self.params.split_eval == SplitEval::Exhaustive {
+            "exhaustive"
+        } else if self.params.split_eval == SplitEval::Histogram
+            && uses_histogram_split(&self.params.gain)
+        {
+            "histogram"
+        } else {
+            "raw"
+        }
     }
 
     /// SPORF: Sparse Projection Oblique Randomer Forest split search (Tomita et al. 2020).
@@ -772,6 +988,25 @@ impl<'a> Grower<'a> {
         scratch: &mut SplitScratch,
         node_moments: (f64, f64, f64),
     ) -> (Option<(f64, Split, Option<Vec<f64>>)>, ScanStats) {
+        scratch.occupied_bins = 0;
+        let (hit, mut stats) = self.scan_column_impl(rows, j, path, pre, scratch, node_moments);
+        stats.realized_bins = if self.scan_path(j) == "histogram" {
+            scratch.occupied_bins
+        } else {
+            0
+        };
+        (hit, stats)
+    }
+
+    fn scan_column_impl(
+        &self,
+        rows: &[usize],
+        j: usize,
+        path: &[usize],
+        pre: Option<&ParentPre>,
+        scratch: &mut SplitScratch,
+        node_moments: (f64, f64, f64),
+    ) -> (Option<(f64, Split, Option<Vec<f64>>)>, ScanStats) {
         if matches!(self.params.gain, GainFn::Causal) {
             return if self.col_type(j) == ColType::Categorical {
                 self.scan_column_categorical_causal(rows, j, scratch)
@@ -849,6 +1084,18 @@ impl<'a> Grower<'a> {
         floor.max(share)
     }
 
+    /// Weighted target mean of every row in the node, missing level or not.
+    fn node_target_mean(&self, rows: &[usize]) -> f64 {
+        let (sw, swy) = rows.iter().fold((0.0, 0.0), |(sw, swy), &r| (sw + self.w[r], swy + self.w[r] * self.y[r]));
+        if sw > 0.0 { swy / sw } else { 0.0 }
+    }
+
+    /// `cat_order="target_mean"` sort key: the level mean pulled to the node mean.
+    fn level_score(&self, sw: f64, swy: f64, node_mean: f64) -> f64 {
+        let m = self.params.cat_smooth;
+        if sw + m <= 0.0 { 0.0 } else { (swy + m * node_mean) / (sw + m) }
+    }
+
     /// Categorical scan — binary level partitions per `cat_order` /
     /// `cat_search`. Levels are distinct non-missing values; missing rows
     /// are scored in both directions. Monotone constraints are ignored
@@ -914,6 +1161,8 @@ impl<'a> Grower<'a> {
                     }
                 }
             }
+            // A level seen only on zero-weight rows is not there.
+            by_level.retain(|_, e| e.1 > 0.0);
             if by_level.len() < 2 {
                 st.group_ns = t0.elapsed().as_nanos() as u64;
                 return (None, st);
@@ -927,12 +1176,13 @@ impl<'a> Grower<'a> {
             match &self.params.cat_order {
                 CatOrder::FrequencyDesc => {
                     scratch.level_moments.sort_by(|a, b| {
-                        b.1.cmp(&a.1)
+                        b.2.total_cmp(&a.2)
                             .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                     });
                 }
                 CatOrder::TargetMean => {
-                    let wmean = |sw: f64, swy: f64| if sw <= 0.0 { 0.0 } else { swy / sw };
+                    let mu = self.node_target_mean(rows);
+                    let wmean = |sw: f64, swy: f64| self.level_score(sw, swy, mu);
                     scratch.level_moments.sort_by(|a, b| {
                         wmean(b.2, b.3)
                             .partial_cmp(&wmean(a.2, a.3))
@@ -947,11 +1197,12 @@ impl<'a> Grower<'a> {
                     scratch.level_moments.sort_by(|a, b| {
                         rank(a.0)
                             .cmp(&rank(b.0))
-                            .then(b.1.cmp(&a.1))
+                            .then(b.2.total_cmp(&a.2))
                             .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                     });
                 }
             }
+            let ke = eligible_first(&mut scratch.level_moments, self.params.level_floor(), |l| l.1);
             st.group_ns += t0.elapsed().as_nanos() as u64;
             let t1 = Instant::now();
 
@@ -975,7 +1226,7 @@ impl<'a> Grower<'a> {
             fn sse(sw: f64, swy: f64, swy2: f64) -> f64 {
                 if sw <= 0.0 { 0.0 } else { swy2 - swy * swy / sw }
             }
-            let parent_sse = sse(tsw, tswy, tswy2) + sse(msw, mswy, mswy2);
+            let parent_sse = sse(tsw + msw, tswy + mswy, tswy2 + mswy2);
 
             let mut best: Option<(f64, Vec<usize>, bool)> = None;
 
@@ -1099,7 +1350,7 @@ impl<'a> Grower<'a> {
                     let (mut ln, mut lsw, mut lswy, mut lswy2, mut lsw_prot) = (0usize, 0.0, 0.0, 0.0, 0.0);
                     let (mut ls1_y1, mut ls0_y1, mut ls1_y0, mut ls0_y0) = (0.0, 0.0, 0.0, 0.0);
                     let mut left_indices = Vec::with_capacity(k);
-                    for i in 1..k {
+                    for i in 1..=ke.min(k - 1) {
                         let (_, cn, csw, cswy, cswy2, csw_prot, cs1_y1, cs0_y1, cs1_y0, cs0_y0) = scratch.level_moments[i - 1];
                         ln += cn;
                         lsw += csw;
@@ -1115,7 +1366,7 @@ impl<'a> Grower<'a> {
                     }
                 }
                 CatSearch::SingleVsRest => {
-                    for i in 0..k {
+                    for i in 0..ke {
                         let (_, ln, lsw, lswy, lswy2, lsw_prot, s1_y1, s0_y1, s1_y0, s0_y0) = scratch.level_moments[i];
                         let hit = eval_split(&[i], ln, lsw, lswy, lswy2, lsw_prot, s1_y1, s0_y1, s1_y0, s0_y0, &mut best);
                         if hit {
@@ -1127,7 +1378,7 @@ impl<'a> Grower<'a> {
                     let (mut ln, mut lsw, mut lswy, mut lswy2, mut lsw_prot) = (0usize, 0.0, 0.0, 0.0, 0.0);
                     let (mut ls1_y1, mut ls0_y1, mut ls1_y0, mut ls0_y0) = (0.0, 0.0, 0.0, 0.0);
                     let mut left_indices = Vec::with_capacity(k);
-                    for i in 1..k {
+                    for i in 1..=ke.min(k - 1) {
                         let (_, cn, csw, cswy, cswy2, csw_prot, cs1_y1, cs0_y1, cs1_y0, cs0_y0) = scratch.level_moments[i - 1];
                         ln += cn;
                         lsw += csw;
@@ -1141,7 +1392,7 @@ impl<'a> Grower<'a> {
                         left_indices.push(i - 1);
                         eval_split(&left_indices, ln, lsw, lswy, lswy2, lsw_prot, ls1_y1, ls0_y1, ls1_y0, ls0_y0, &mut best);
                     }
-                    for i in 0..k {
+                    for i in 0..ke {
                         let (_, ln, lsw, lswy, lswy2, lsw_prot, s1_y1, s0_y1, s1_y0, s0_y0) = scratch.level_moments[i];
                         eval_split(&[i], ln, lsw, lswy, lswy2, lsw_prot, s1_y1, s0_y1, s1_y0, s0_y0, &mut best);
                     }
@@ -1194,6 +1445,7 @@ impl<'a> Grower<'a> {
                     }
                 }
             }
+            by_level.retain(|_, e| e.1 > 0.0);
             if by_level.len() < 2 {
                 st.group_ns = t0.elapsed().as_nanos() as u64;
                 return (None, st);
@@ -1206,12 +1458,13 @@ impl<'a> Grower<'a> {
             match &self.params.cat_order {
                 CatOrder::FrequencyDesc => {
                     levels.sort_by(|a, b| {
-                        b.1.cmp(&a.1)
+                        b.2.total_cmp(&a.2)
                             .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                     });
                 }
                 CatOrder::TargetMean => {
-                    let wmean = |sw: f64, swy: f64| if sw <= 0.0 { 0.0 } else { swy / sw };
+                    let mu = self.node_target_mean(rows);
+                    let wmean = |sw: f64, swy: f64| self.level_score(sw, swy, mu);
                     levels.sort_by(|a, b| {
                         wmean(b.2, b.3)
                             .partial_cmp(&wmean(a.2, a.3))
@@ -1224,12 +1477,13 @@ impl<'a> Grower<'a> {
                     levels.sort_by(|a, b| {
                         rank(a.0)
                             .cmp(&rank(b.0))
-                            .then(b.1.cmp(&a.1))
+                            .then(b.2.total_cmp(&a.2))
                             .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                     });
                 }
             }
 
+            let ke = eligible_first(&mut levels, self.params.level_floor(), |l| l.1);
             st.group_ns += t0.elapsed().as_nanos() as u64;
             let t1 = Instant::now();
             let k = levels.len();
@@ -1240,7 +1494,7 @@ impl<'a> Grower<'a> {
                 for c in 0..nc { h_parent[c] += h[c]; }
             }
             let total_w: f64 = h_parent.iter().sum();
-            let total_n = rows.len();
+            let total_n = mn + levels.iter().map(|level| level.1).sum::<usize>();
 
             let mut best: Option<(f64, Vec<f64>, bool)> = None;
             let mut h_l = vec![0.0; nc];
@@ -1313,7 +1567,7 @@ impl<'a> Grower<'a> {
                 let mut left_counts = vec![0.0; nc];
                 let mut ln = 0;
                 let mut lsw = 0.0;
-                for (i, (_, count, weight, _, histogram)) in levels[..k - 1].iter().enumerate() {
+                for (i, (_, count, weight, _, histogram)) in levels[..ke.min(k - 1)].iter().enumerate() {
                     ln += count;
                     lsw += weight;
                     for (total, mass) in left_counts.iter_mut().zip(histogram) {
@@ -1326,7 +1580,7 @@ impl<'a> Grower<'a> {
                 self.params.cat_search,
                 CatSearch::SingleVsRest | CatSearch::Both
             ) {
-                for (i, (_, count, weight, _, histogram)) in levels.iter().enumerate() {
+                for (i, (_, count, weight, _, histogram)) in levels[..ke].iter().enumerate() {
                     evaluate(i..i + 1, *count, *weight, histogram);
                 }
             }
@@ -1367,28 +1621,27 @@ impl<'a> Grower<'a> {
         let mut levels: Vec<(f64, Vec<(f64, f64)>)> = by_level
             .into_iter()
             .map(|(b, ys)| (f64::from_bits(b), ys))
+            .filter(|(_, ys)| ys.iter().any(|&(_, w)| w > 0.0))
             .collect();
         if levels.len() < 2 {
             st.group_ns = t0.elapsed().as_nanos() as u64;
             return (None, st);
         }
         // Level order (deterministic: ties by level code ascending).
+        let weight = |p: &[(f64, f64)]| p.iter().map(|&(_, w)| w).sum::<f64>();
         match &self.params.cat_order {
             CatOrder::FrequencyDesc => {
                 levels.sort_by(|a, b| {
-                    b.1.len()
-                        .cmp(&a.1.len())
+                    weight(&b.1)
+                        .total_cmp(&weight(&a.1))
                         .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                 });
             }
             CatOrder::TargetMean => {
+                let mu = self.node_target_mean(rows);
                 let wmean = |p: &[(f64, f64)]| {
                     let sw: f64 = p.iter().map(|&(_, w)| w).sum();
-                    if sw <= 0.0 {
-                        0.0
-                    } else {
-                        p.iter().map(|&(y, w)| w * y).sum::<f64>() / sw
-                    }
+                    self.level_score(sw, p.iter().map(|&(y, w)| w * y).sum(), mu)
                 };
                 levels.sort_by(|a, b| {
                     wmean(&b.1)
@@ -1407,11 +1660,12 @@ impl<'a> Grower<'a> {
                 levels.sort_by(|a, b| {
                     rank(a.0)
                         .cmp(&rank(b.0))
-                        .then(b.1.len().cmp(&a.1.len()))
+                        .then(weight(&b.1).total_cmp(&weight(&a.1)))
                         .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
                 });
             }
         }
+        let ke = eligible_first(&mut levels, self.params.level_floor(), |l| l.1.len());
         st.group_ns += t0.elapsed().as_nanos() as u64;
         let t1 = Instant::now();
 
@@ -1420,20 +1674,20 @@ impl<'a> Grower<'a> {
         let mut candidates: Vec<Vec<usize>> = Vec::new();
         match self.params.cat_search {
             CatSearch::Cumulative => {
-                for i in 1..k {
+                for i in 1..=ke.min(k - 1) {
                     candidates.push((0..i).collect());
                 }
             }
             CatSearch::SingleVsRest => {
-                for i in 0..k {
+                for i in 0..ke {
                     candidates.push(vec![i]);
                 }
             }
             CatSearch::Both => {
-                for i in 1..k {
+                for i in 1..=ke.min(k - 1) {
                     candidates.push((0..i).collect());
                 }
-                for i in 0..k {
+                for i in 0..ke {
                     candidates.push(vec![i]);
                 }
             }
@@ -1523,6 +1777,201 @@ impl<'a> Grower<'a> {
         )
     }
 
+    fn scan_column_bins(
+        &self,
+        rows: &[usize],
+        j: usize,
+        scratch: &mut SplitScratch,
+        node: (f64, f64, f64),
+        codes: &BinCodes,
+        cuts: &[f64],
+    ) -> (Option<(f64, Split)>, ScanStats) {
+        let mut st = ScanStats::default();
+        let start = Instant::now();
+        scratch.bin_moments.clear();
+        scratch
+            .bin_moments
+            .resize(cuts.len() + 2, BinMoments::default());
+        let mut total = BinMoments::default();
+        for &r in rows {
+            let code = match codes {
+                BinCodes::Small(c) => {
+                    if c[r] == u16::MAX {
+                        usize::MAX
+                    } else {
+                        c[r] as usize
+                    }
+                }
+                BinCodes::Wide(c) => c[r],
+                BinCodes::Empty => unreachable!(),
+            };
+            let w = self.w[r];
+            let y = self.y[r];
+            let bin = &mut scratch.bin_moments[if code == usize::MAX {
+                cuts.len() + 1
+            } else {
+                code
+            }];
+            bin.n += 1;
+            bin.sw += w;
+            bin.sy += w * y;
+            bin.sy2 += w * y * y;
+            if code == usize::MAX {
+                continue;
+            }
+            total.n += 1;
+            total.sw += w;
+            total.sy += w * y;
+            total.sy2 += w * y * y;
+        }
+        if total.n < 2 {
+            return (None, st);
+        }
+        let missing = BinMoments {
+            n: rows.len() - total.n,
+            sw: if rows.len() == total.n {
+                0.0
+            } else {
+                (node.0 - total.sw).max(0.0)
+            },
+            sy: if rows.len() == total.n {
+                0.0
+            } else {
+                node.1 - total.sy
+            },
+            sy2: if rows.len() == total.n {
+                0.0
+            } else {
+                (node.2 - total.sy2).max(0.0)
+            },
+        };
+        scratch.occupied_bins = scratch.bin_moments.iter().filter(|b| b.n > 0).count();
+        let sse = |sw: f64, sy: f64, sy2: f64| {
+            if sw <= 0.0 {
+                0.0
+            } else {
+                sy2 - sy * sy / sw
+            }
+        };
+        let parent_sse =
+            sse(total.sw + missing.sw, total.sy + missing.sy, total.sy2 + missing.sy2);
+        let total_w = total.sw + missing.sw;
+        let min_child = self.min_child(rows.len()) as f64;
+        st.group_ns = start.elapsed().as_nanos() as u64;
+        let start = Instant::now();
+        let mut left = BinMoments::default();
+        let mut best: Option<(f64, Split)> = None;
+        for (index, bin) in scratch.bin_moments[..cuts.len() + 1].iter().enumerate() {
+            if bin.n == 0 {
+                continue;
+            }
+            left.n += bin.n;
+            left.sw += bin.sw;
+            left.sy += bin.sy;
+            left.sy2 += bin.sy2;
+            if left.n == total.n {
+                break;
+            }
+            st.candidates += 1;
+            for missing_left in [true, false] {
+                let (ln, lw, ly, ly2) = if missing_left {
+                    (
+                        left.n + missing.n,
+                        left.sw + missing.sw,
+                        left.sy + missing.sy,
+                        left.sy2 + missing.sy2,
+                    )
+                } else {
+                    (left.n, left.sw, left.sy, left.sy2)
+                };
+                let (rn, rw, ry, ry2) = if missing_left {
+                    (
+                        total.n - left.n,
+                        total.sw - left.sw,
+                        total.sy - left.sy,
+                        total.sy2 - left.sy2,
+                    )
+                } else {
+                    (
+                        total.n - left.n + missing.n,
+                        total.sw - left.sw + missing.sw,
+                        total.sy - left.sy + missing.sy,
+                        total.sy2 - left.sy2 + missing.sy2,
+                    )
+                };
+                if (ln as f64) < min_child || (rn as f64) < min_child {
+                    continue;
+                }
+                if self.params.alpha > 0.0
+                    && (lw < self.params.alpha * total_w || rw < self.params.alpha * total_w)
+                {
+                    continue;
+                }
+                if !self.mono_ok(j, ly / lw.max(1e-300), ry / rw.max(1e-300)) {
+                    continue;
+                }
+                let gain = match self.params.gain {
+                    GainFn::Deviance
+                        if self.params.leaf_family != crate::family::LeafFamily::Gaussian =>
+                    {
+                        self.constant_family_cost(total_w, total.sy + missing.sy)
+                            - self.constant_family_cost(lw, ly)
+                            - self.constant_family_cost(rw, ry)
+                    }
+                    GainFn::Sse | GainFn::Deviance => {
+                        parent_sse - (sse(lw, ly, ly2) + sse(rw, ry, ry2))
+                    }
+                    GainFn::FriedmanMse => {
+                        if lw > 0.0 && rw > 0.0 && total_w > 0.0 {
+                            (lw * rw / total_w) * (ly / lw - ry / rw).powi(2)
+                        } else {
+                            0.0
+                        }
+                    }
+                    GainFn::Sdr => {
+                        let sd = (parent_sse / total_w.max(1e-12)).max(0.0).sqrt();
+                        let sl = if lw > 0.0 {
+                            (sse(lw, ly, ly2) / lw).max(0.0).sqrt()
+                        } else {
+                            0.0
+                        };
+                        let sr = if rw > 0.0 {
+                            (sse(rw, ry, ry2) / rw).max(0.0).sqrt()
+                        } else {
+                            0.0
+                        };
+                        sd - (lw / total_w) * sl - (rw / total_w) * sr
+                    }
+                    _ => unreachable!(),
+                };
+                let gain = if self.params.imbalance_penalty > 0.0 {
+                    gain - self.params.imbalance_penalty * (1.0 / ln as f64 + 1.0 / rn as f64)
+                } else {
+                    gain
+                };
+                if gain <= self.params.min_gain {
+                    continue;
+                }
+                if best.as_ref().map(|(g, _)| beats(gain, *g)).unwrap_or(true) {
+                    best = Some((
+                        gain,
+                        Split {
+                            col: j,
+                            threshold: cuts[index],
+                            missing_left,
+                            gain,
+                            cat: None,
+                            sur: None,
+                            oblique: None,
+                        },
+                    ));
+                }
+            }
+        }
+        st.scan_ns = start.elapsed().as_nanos() as u64;
+        (best, st)
+    }
+
     /// Mean-leaf scan — rpart's `anova.c` shape: weighted running sums per
     /// side, O(1) per value, split only where the value changes.
     fn scan_column_mean(
@@ -1532,6 +1981,11 @@ impl<'a> Grower<'a> {
         scratch: &mut SplitScratch,
         node_moments: (f64, f64, f64),
     ) -> (Option<(f64, Split)>, ScanStats) {
+        if let (Some(codes), Some(cuts)) = (&self.histogram_codes, &self.histogram_cuts) {
+            if !matches!(codes[j], BinCodes::Empty) {
+                return self.scan_column_bins(rows, j, scratch, node_moments, &codes[j], &cuts[j]);
+            }
+        }
         let mut st = ScanStats::default();
         let m = self.min_child(rows.len()) as f64;
         let t0 = Instant::now();
@@ -1539,7 +1993,14 @@ impl<'a> Grower<'a> {
         scratch.pairs.clear();
         let grid = self.grid_for(j);
         let q = grid.filter(|&p| p > 0.0).map(|p| 1.0 / p);
-        let cuts = self.histogram_cuts.as_ref().map(|cols| &cols[j]);
+        // A histogram request is an optimization, not a license to change
+        // unsupported criteria into approximate scans. Keep the exact raw
+        // candidate scan for criteria without a binned implementation.
+        let cuts = self
+            .histogram_cuts
+            .as_ref()
+            .filter(|_| uses_histogram_split(&self.params.gain))
+            .map(|cols| &cols[j]);
         let prot_col_opt = self.params.protected_col;
 
         let mut tn = 0usize;
@@ -1591,6 +2052,10 @@ impl<'a> Grower<'a> {
 
         let (node_sw, node_swy, node_swy2) = node_moments;
         let mn = rows.len().saturating_sub(tn);
+        if cuts.is_some() && mn > 0 {
+            // Missing values use a distinct diagnostic bin.
+            scratch.occupied_bins += 1;
+        }
         let (msw, mswy, mswy2) = if mn == 0 {
             (0.0, 0.0, 0.0)
         } else {
@@ -1677,7 +2142,7 @@ impl<'a> Grower<'a> {
                 swy2 - swy * swy / sw
             }
         }
-        let parent_sse = sse(tsw, tswy, tswy2) + sse(msw, mswy, mswy2);
+        let parent_sse = sse(tsw + msw, tswy + mswy, tswy2 + mswy2);
         st.group_ns += t0.elapsed().as_nanos() as u64;
         let t1 = Instant::now();
 
@@ -1920,6 +2385,65 @@ impl<'a> Grower<'a> {
         (best, st)
     }
 
+    /// The running sums one row adds to a causal child. `None`: the row has no
+    /// doubly robust score (outside the overlap limits) and is left out.
+    fn arm_row(&self, treat: &[f64], r: usize, center: f64) -> Option<ArmSums> {
+        let w = self.w[r];
+        let mut out = ArmSums::default();
+        if let Some(scores) = &self.params.effect_scores {
+            if scores[r].is_nan() {
+                return None;
+            }
+            out.swg = w * scores[r];
+        }
+        let event = usize::from(self.params.effect_event == Some(self.y[r]));
+        let wy = w * (self.y[r] - center);
+        if treat.get(r).copied().unwrap_or(0.0) > 0.0 {
+            (out.n_t, out.sw_t, out.swy_t, out.ev_t) = (1, w, wy, event);
+        } else {
+            (out.n_c, out.sw_c, out.swy_c, out.ev_c) = (1, w, wy, event);
+        }
+        Some(out)
+    }
+
+    /// Weighted mean outcome of a node: sums are taken around it, so the outcome's
+    /// origin and unit cannot decide a tie.
+    fn node_center(&self, rows: &[usize]) -> f64 {
+        let (mut sw, mut swy) = (0.0, 0.0);
+        for &r in rows {
+            sw += self.w[r];
+            swy += self.w[r] * self.y[r];
+        }
+        if sw > 0.0 { swy / sw } else { 0.0 }
+    }
+
+    /// May a causal child hold these rows?
+    fn causal_child(&self, s: &ArmSums, min_rows: usize, total_w: f64) -> bool {
+        let tested = self.params.split_test == SplitTest::Effect;
+        let floor = self.params.min_arm_rows.max(if tested { 2 } else { 1 });
+        if s.n_t + s.n_c < min_rows || s.n_t < floor || s.n_c < floor || s.sw_t <= 0.0 || s.sw_c <= 0.0 {
+            return false;
+        }
+        if self.params.alpha > 0.0 && s.sw_t + s.sw_c < self.params.alpha * total_w {
+            return false;
+        }
+        let k = self.params.min_arm_events;
+        self.params.effect_event.is_none()
+            || k == 0
+            || (s.ev_t >= k && s.n_t - s.ev_t >= k && s.ev_c >= k && s.n_c - s.ev_c >= k)
+    }
+
+    fn causal_gain(&self, l: &ArmSums, r: &ArmSums) -> f64 {
+        let scored = self.params.effect_scores.is_some();
+        let (wl, wr) = (l.sw_t + l.sw_c, r.sw_t + r.sw_c);
+        let mut gain = (wl * wr / (wl + wr)) * (l.effect(scored) - r.effect(scored)).powi(2);
+        if self.params.imbalance_penalty > 0.0 {
+            gain -= self.params.imbalance_penalty
+                * (1.0 / (l.n_t + l.n_c) as f64 + 1.0 / (r.n_t + r.n_c) as f64);
+        }
+        gain
+    }
+
     /// Fast O(1) causal split scan maximizing treatment effect divergence between partitions.
     fn scan_column_causal(
         &self,
@@ -1931,150 +2455,84 @@ impl<'a> Grower<'a> {
         let Some(treat) = self.treatments else {
             return (None, st);
         };
-        let m = self.min_child(rows.len()) as f64;
         let t0 = Instant::now();
 
         scratch.pairs_causal.clear();
         let grid = self.grid_for(j);
         let q = grid.filter(|&p| p > 0.0).map(|p| 1.0 / p);
-
-        let (mut tn_t, mut tn_c) = (0usize, 0usize);
-        let (mut tsw_t, mut tswy_t) = (0.0, 0.0);
-        let (mut tsw_c, mut tswy_c) = (0.0, 0.0);
-
+        let center = self.node_center(rows);
+        let (mut total, mut missing) = (ArmSums::default(), ArmSums::default());
         for &r in rows {
-            if let Some(v_raw) = self.cols[j][r] {
-                let v = match q {
-                    Some(inv) => (v_raw * inv).round() / inv,
-                    None => v_raw,
-                };
-                let (y, w) = (self.y[r], self.w[r]);
-                let tr = treat.get(r).copied().unwrap_or(0.0);
-                scratch.pairs_causal.push((v, y, w, tr));
-                if tr > 0.0 {
-                    tn_t += 1;
-                    tsw_t += w;
-                    tswy_t += w * y;
-                } else {
-                    tn_c += 1;
-                    tsw_c += w;
-                    tswy_c += w * y;
+            let Some(row) = self.arm_row(treat, r, center) else { continue };
+            total.add(&row);
+            match self.cols[j][r] {
+                Some(v_raw) => {
+                    let v = match q {
+                        Some(inv) => (v_raw * inv).round() / inv,
+                        None => v_raw,
+                    };
+                    scratch.pairs_causal.push((v, r));
                 }
+                None => missing.add(&row),
             }
         }
 
         let n_pairs = scratch.pairs_causal.len();
-        if n_pairs < 2 || tsw_t <= 0.0 || tsw_c <= 0.0 {
+        if n_pairs < 2 {
             return (None, st);
         }
-
+        let m = self.min_child(total.n_t + total.n_c);
+        let total_w = total.sw_t + total.sw_c;
+        let directions = if missing.n_t + missing.n_c > 0 { 2 } else { 1 };
+        let mut searched = crate::uplift::Searched { cuts: 0, directions, ordered: true };
         scratch.pairs_causal.sort_unstable_by(|a, b| a.0.partial_cmp(&b.0).expect("NaN in predictors"));
-
-        let (mut mn_t, mut mn_c) = (0usize, 0usize);
-        let (mut msw_t, mut mswy_t) = (0.0, 0.0);
-        let (mut msw_c, mut mswy_c) = (0.0, 0.0);
-        if rows.len() > n_pairs {
-            for &r in rows {
-                if self.cols[j][r].is_none() {
-                    let (y, w) = (self.y[r], self.w[r]);
-                    let tr = treat.get(r).copied().unwrap_or(0.0);
-                    if tr > 0.0 {
-                        mn_t += 1;
-                        msw_t += w;
-                        mswy_t += w * y;
-                    } else {
-                        mn_c += 1;
-                        msw_c += w;
-                        mswy_c += w * y;
-                    }
-                }
-            }
-        }
 
         st.group_ns += t0.elapsed().as_nanos() as u64;
         let t1 = Instant::now();
 
-        let (mut ln_t, mut ln_c) = (0usize, 0usize);
-        let (mut lsw_t, mut lswy_t) = (0.0, 0.0);
-        let (mut lsw_c, mut lswy_c) = (0.0, 0.0);
+        let mut left = ArmSums::default();
         let mut best: Option<(f64, Split)> = None;
-        let total_w = tsw_t + tsw_c + msw_t + msw_c;
-
         for k in 0..n_pairs {
-            let (v, y, w, tr) = scratch.pairs_causal[k];
-            if tr > 0.0 {
-                ln_t += 1;
-                lsw_t += w;
-                lswy_t += w * y;
-            } else {
-                ln_c += 1;
-                lsw_c += w;
-                lswy_c += w * y;
+            let (v, r) = scratch.pairs_causal[k];
+            if let Some(row) = self.arm_row(treat, r, center) {
+                left.add(&row);
             }
-            let is_boundary = k + 1 < n_pairs && scratch.pairs_causal[k + 1].0 != v;
-            if !is_boundary {
+            if k + 1 >= n_pairs || scratch.pairs_causal[k + 1].0 == v {
                 continue;
             }
             let threshold = match grid {
                 Some(_) => v,
                 None => (v + scratch.pairs_causal[k + 1].0) / 2.0,
             };
-            let (rn_t, rn_c) = (tn_t - ln_t, tn_c - ln_c);
-            let (rsw_t, rswy_t) = (tsw_t - lsw_t, tswy_t - lswy_t);
-            let (rsw_c, rswy_c) = (tsw_c - lsw_c, tswy_c - lswy_c);
+            let right = total.minus(&left).minus(&missing);
             st.candidates += 1;
 
             for missing_left in [true, false] {
-                let (aln_t, aln_c, alsw_t, alswy_t, alsw_c, alswy_c) = if missing_left {
-                    (ln_t + mn_t, ln_c + mn_c, lsw_t + msw_t, lswy_t + mswy_t, lsw_c + msw_c, lswy_c + mswy_c)
+                let (l, r) = if missing_left {
+                    (left.plus(&missing), right)
                 } else {
-                    (ln_t, ln_c, lsw_t, lswy_t, lsw_c, lswy_c)
+                    (left, right.plus(&missing))
                 };
-                let (arn_t, arn_c, arsw_t, arswy_t, arsw_c, arswy_c) = if missing_left {
-                    (rn_t, rn_c, rsw_t, rswy_t, rsw_c, rswy_c)
-                } else {
-                    (rn_t + mn_t, rn_c + mn_c, rsw_t + msw_t, rswy_t + mswy_t, rsw_c + msw_c, rswy_c + mswy_c)
-                };
-                let aln = aln_t + aln_c;
-                let arn = arn_t + arn_c;
-                if (aln as f64) < m || (arn as f64) < m {
+                if !self.causal_child(&l, m, total_w) || !self.causal_child(&r, m, total_w) {
                     continue;
                 }
-                let alsw = alsw_t + alsw_c;
-                let arsw = arsw_t + arsw_c;
-                if self.params.alpha > 0.0 && (alsw < self.params.alpha * total_w || arsw < self.params.alpha * total_w) {
-                    continue;
+                if missing_left || directions == 2 {
+                    searched.cuts += 1;
                 }
-                // Both child sides must have positive treated and control masses
-                if alsw_t <= 0.0 || alsw_c <= 0.0 || arsw_t <= 0.0 || arsw_c <= 0.0 {
-                    continue;
-                }
-                let tau_l = (alswy_t / alsw_t) - (alswy_c / alsw_c);
-                let tau_r = (arswy_t / arsw_t) - (arswy_c / arsw_c);
-                let mut gain = (alsw * arsw / (alsw + arsw)) * (tau_l - tau_r).powi(2);
-                if self.params.imbalance_penalty > 0.0 {
-                    gain -= self.params.imbalance_penalty * (1.0 / aln as f64 + 1.0 / arn as f64);
-                }
+                let gain = self.causal_gain(&l, &r);
                 if gain <= self.params.min_gain {
                     continue;
                 }
                 if best.as_ref().map(|(g, ..)| beats(gain, *g)).unwrap_or(true) {
                     best = Some((
                         gain,
-                        Split {
-                            col: j,
-                            threshold,
-                            missing_left,
-                            gain,
-                            cat: None,
-                            sur: None,
-                            oblique: None,
-                        },
+                        Split { col: j, threshold, missing_left, gain, cat: None, sur: None, oblique: None },
                     ));
                 }
             }
         }
 
+        st.searched = Some(searched);
         st.scan_ns += t1.elapsed().as_nanos() as u64;
         (best, st)
     }
@@ -2092,38 +2550,15 @@ impl<'a> Grower<'a> {
         };
         let t0 = Instant::now();
 
-        let mut by_level: std::collections::HashMap<u64, (usize, f64, f64, f64, f64)> =
-            std::collections::HashMap::new();
-        let (mut mn_t, mut mn_c) = (0usize, 0usize);
-        let (mut msw_t, mut mswy_t) = (0.0, 0.0);
-        let (mut msw_c, mut mswy_c) = (0.0, 0.0);
-
+        let center = self.node_center(rows);
+        let mut by_level: std::collections::HashMap<u64, ArmSums> = std::collections::HashMap::new();
+        let (mut total, mut missing) = (ArmSums::default(), ArmSums::default());
         for &r in rows {
-            let (y, w) = (self.y[r], self.w[r]);
-            let tr = treat.get(r).copied().unwrap_or(0.0);
+            let Some(row) = self.arm_row(treat, r, center) else { continue };
+            total.add(&row);
             match self.cols[j][r] {
-                Some(v) => {
-                    let e = by_level.entry(v.to_bits()).or_insert((0, 0.0, 0.0, 0.0, 0.0));
-                    e.0 += 1;
-                    if tr > 0.0 {
-                        e.1 += w;
-                        e.2 += w * y;
-                    } else {
-                        e.3 += w;
-                        e.4 += w * y;
-                    }
-                }
-                None => {
-                    if tr > 0.0 {
-                        mn_t += 1;
-                        msw_t += w;
-                        mswy_t += w * y;
-                    } else {
-                        mn_c += 1;
-                        msw_c += w;
-                        mswy_c += w * y;
-                    }
-                }
+                Some(v) => by_level.entry(v.to_bits()).or_default().add(&row),
+                None => missing.add(&row),
             }
         }
         if by_level.len() < 2 {
@@ -2132,86 +2567,54 @@ impl<'a> Grower<'a> {
         }
 
         scratch.level_causal.clear();
-        for (b, (n, sw_t, swy_t, sw_c, swy_c)) in by_level {
-            scratch.level_causal.push((f64::from_bits(b), n, sw_t, swy_t, sw_c, swy_c));
-        }
-
+        scratch.level_causal.extend(by_level.into_iter().map(|(b, s)| (f64::from_bits(b), s)));
+        // Frequency order; ties go by the rows' own sums, so level names (and so
+        // codes) decide only between levels with identical sums.
         scratch.level_causal.sort_by(|a, b| {
-            b.1.cmp(&a.1)
-                .then(a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal))
+            let (x, y) = (&a.1, &b.1);
+            (y.n_t + y.n_c)
+                .cmp(&(x.n_t + x.n_c))
+                .then(y.n_t.cmp(&x.n_t))
+                .then((y.swy_t + y.swy_c).total_cmp(&(x.swy_t + x.swy_c)))
+                .then(y.swy_t.total_cmp(&x.swy_t))
+                .then(a.0.total_cmp(&b.0))
         });
 
+        let ke = eligible_first(&mut scratch.level_causal, self.params.level_floor(), |l| l.1.n_t + l.1.n_c);
         st.group_ns += t0.elapsed().as_nanos() as u64;
         let t1 = Instant::now();
 
         let k = scratch.level_causal.len();
-        let m = self.min_child(rows.len()) as f64;
-        let (mut tsw_t, mut tswy_t) = (0.0, 0.0);
-        let (mut tsw_c, mut tswy_c) = (0.0, 0.0);
-        for &(_, _, sw_t, swy_t, sw_c, swy_c) in scratch.level_causal.iter() {
-            tsw_t += sw_t;
-            tswy_t += swy_t;
-            tsw_c += sw_c;
-            tswy_c += swy_c;
-        }
-        let total_w = tsw_t + tsw_c + msw_t + msw_c;
-
+        let m = self.min_child(total.n_t + total.n_c);
+        let total_w = total.sw_t + total.sw_c;
+        let directions = if missing.n_t + missing.n_c > 0 { 2 } else { 1 };
+        let mut searched = crate::uplift::Searched {
+            cuts: 0,
+            directions,
+            ordered: matches!(self.params.cat_search, CatSearch::Cumulative),
+        };
         let mut best: Option<(f64, Vec<usize>, bool)> = None;
 
         let mut eval_split = |left_indices: &[usize], best: &mut Option<(f64, Vec<usize>, bool)>| {
-            let mut lsw_t = 0.0;
-            let mut lswy_t = 0.0;
-            let mut lsw_c = 0.0;
-            let mut lswy_c = 0.0;
-            let mut ln = 0usize;
+            let mut left = ArmSums::default();
             for &idx in left_indices {
-                let (_, n, sw_t, swy_t, sw_c, swy_c) = scratch.level_causal[idx];
-                ln += n;
-                lsw_t += sw_t;
-                lswy_t += swy_t;
-                lsw_c += sw_c;
-                lswy_c += swy_c;
+                left.add(&scratch.level_causal[idx].1);
             }
-            let rn = rows.len().saturating_sub(ln + mn_t + mn_c);
-            if (ln as f64) < m || (rn as f64) < m {
-                return;
-            }
-            let rsw_t = tsw_t - lsw_t;
-            let rswy_t = tswy_t - lswy_t;
-            let rsw_c = tsw_c - lsw_c;
-            let rswy_c = tswy_c - lswy_c;
+            let right = total.minus(&left).minus(&missing);
             st.candidates += 1;
-
             for missing_left in [true, false] {
-                let (alsw_t, alswy_t, alsw_c, alswy_c) = if missing_left {
-                    (lsw_t + msw_t, lswy_t + mswy_t, lsw_c + msw_c, lswy_c + mswy_c)
+                let (l, r) = if missing_left {
+                    (left.plus(&missing), right)
                 } else {
-                    (lsw_t, lswy_t, lsw_c, lswy_c)
+                    (left, right.plus(&missing))
                 };
-                let (arsw_t, arswy_t, arsw_c, arswy_c) = if missing_left {
-                    (rsw_t, rswy_t, rsw_c, rswy_c)
-                } else {
-                    (rsw_t + msw_t, rswy_t + mswy_t, rsw_c + msw_c, rswy_c + mswy_c)
-                };
-                let aln = if missing_left { ln + mn_t + mn_c } else { ln };
-                let arn = if missing_left { rn } else { rn + mn_t + mn_c };
-                if (aln as f64) < m || (arn as f64) < m {
+                if !self.causal_child(&l, m, total_w) || !self.causal_child(&r, m, total_w) {
                     continue;
                 }
-                let alsw = alsw_t + alsw_c;
-                let arsw = arsw_t + arsw_c;
-                if self.params.alpha > 0.0 && (alsw < self.params.alpha * total_w || arsw < self.params.alpha * total_w) {
-                    continue;
+                if missing_left || directions == 2 {
+                    searched.cuts += 1;
                 }
-                if alsw_t <= 0.0 || alsw_c <= 0.0 || arsw_t <= 0.0 || arsw_c <= 0.0 {
-                    continue;
-                }
-                let tau_l = (alswy_t / alsw_t) - (alswy_c / alsw_c);
-                let tau_r = (arswy_t / arsw_t) - (arswy_c / arsw_c);
-                let mut gain = (alsw * arsw / (alsw + arsw)) * (tau_l - tau_r).powi(2);
-                if self.params.imbalance_penalty > 0.0 {
-                    gain -= self.params.imbalance_penalty * (1.0 / aln as f64 + 1.0 / arn as f64);
-                }
+                let gain = self.causal_gain(&l, &r);
                 if gain <= self.params.min_gain {
                     continue;
                 }
@@ -2221,43 +2624,25 @@ impl<'a> Grower<'a> {
             }
         };
 
-        match self.params.cat_search {
-            CatSearch::Cumulative => {
-                for i in 1..k {
-                    let left_idx: Vec<usize> = (0..i).collect();
-                    eval_split(&left_idx, &mut best);
-                }
+        if matches!(self.params.cat_search, CatSearch::Cumulative | CatSearch::Both) {
+            for i in 1..=ke.min(k - 1) {
+                let left_idx: Vec<usize> = (0..i).collect();
+                eval_split(&left_idx, &mut best);
             }
-            CatSearch::SingleVsRest => {
-                for i in 0..k {
-                    eval_split(&[i], &mut best);
-                }
-            }
-            CatSearch::Both => {
-                for i in 1..k {
-                    let left_idx: Vec<usize> = (0..i).collect();
-                    eval_split(&left_idx, &mut best);
-                }
-                for i in 0..k {
-                    eval_split(&[i], &mut best);
-                }
+        }
+        if matches!(self.params.cat_search, CatSearch::SingleVsRest | CatSearch::Both) {
+            for i in 0..ke {
+                eval_split(&[i], &mut best);
             }
         }
 
+        st.searched = Some(searched);
         st.scan_ns += t1.elapsed().as_nanos() as u64;
         let Some((gain, left_indices, missing_left)) = best else {
             return (None, st);
         };
         let left_levels: Vec<f64> = left_indices.iter().map(|&idx| scratch.level_causal[idx].0).collect();
-        let split = Split {
-            col: j,
-            threshold: 0.0,
-            missing_left,
-            gain,
-            cat: None,
-            sur: None,
-            oblique: None,
-        };
+        let split = Split { col: j, threshold: 0.0, missing_left, gain, cat: None, sur: None, oblique: None };
         (Some((gain, split, Some(left_levels))), st)
     }
 
@@ -2764,9 +3149,10 @@ impl<'a> Grower<'a> {
         scratch.level_survival.sort_by(|a, b| {
             let mean_a = if a.2 > 0.0 { a.4 / a.2 } else { 0.0 };
             let mean_b = if b.2 > 0.0 { b.4 / b.2 } else { 0.0 };
-            mean_b.partial_cmp(&mean_a).unwrap_or(std::cmp::Ordering::Equal)
+            mean_b.partial_cmp(&mean_a).unwrap_or(std::cmp::Ordering::Equal).then(a.0.total_cmp(&b.0))
         });
 
+        let ke = eligible_first(&mut scratch.level_survival, self.params.level_floor(), |l| l.1);
         st.group_ns += t0.elapsed().as_nanos() as u64;
         let t1 = Instant::now();
 
@@ -2829,15 +3215,9 @@ impl<'a> Grower<'a> {
             }
         };
 
-        if k <= 12 {
-            for i in 1..k {
-                eval_split(&(0..i).collect::<Vec<_>>(), &mut best);
-            }
-        } else {
-            let max_subsets = 32.min(k);
-            for i in 1..max_subsets {
-                eval_split(&(0..i).collect::<Vec<_>>(), &mut best);
-            }
+        let top = if k <= 12 { k } else { 32.min(k) };
+        for i in 1..top.min(ke + 1) {
+            eval_split(&(0..i).collect::<Vec<_>>(), &mut best);
         }
 
         st.scan_ns += t1.elapsed().as_nanos() as u64;
@@ -2871,7 +3251,7 @@ impl<'a> Grower<'a> {
         let m = self.min_child(rows.len());
         let t0 = Instant::now();
 
-        let chosen = self.chosen_cols(path);
+        let chosen = self.scan_chosen(path);
         let dim = 1 + 2 * chosen.len();
         let mut row_buf = vec![0.0; dim];
 
@@ -2899,7 +3279,7 @@ impl<'a> Grower<'a> {
         // step at a time.
         let mut groups: Vec<(f64, Gram, usize, usize)> = Vec::new();
         for (idx, &(v, r)) in pairs.iter().enumerate() {
-            design_row(&mut row_buf, self.cols, r, &chosen, true);
+            design_row(&mut row_buf, self.scan_cols(), r, &chosen, true);
             match groups.last_mut() {
                 Some((gv, g, _, e)) if *gv == v => {
                     g.add_row(&row_buf, self.y[r], self.w[r]);
@@ -2915,7 +3295,7 @@ impl<'a> Grower<'a> {
         let mut miss = Gram::new(dim);
         for &r in rows {
             if self.cols[j][r].is_none() {
-                design_row(&mut row_buf, self.cols, r, &chosen, true);
+                design_row(&mut row_buf, self.scan_cols(), r, &chosen, true);
                 miss.add_row(&row_buf, self.y[r], self.w[r]);
             }
         }
@@ -2964,7 +3344,7 @@ impl<'a> Grower<'a> {
             right.gram.sub(g);
             if fine {
                 for &(_, r) in &pairs[*start..*end] {
-                    design_row(&mut row_buf, self.cols, r, &chosen, true);
+                    design_row(&mut row_buf, self.scan_cols(), r, &chosen, true);
                     let w = self.w[r];
                     left.move_row(&row_buf, w, 1);
                     right.move_row(&row_buf, w, -1);
@@ -3175,17 +3555,22 @@ impl<'a> Grower<'a> {
                 _ => groups.push((v, vec![r])),
             }
         }
+        if categorical {
+            groups.retain(|(_, rs)| rs.iter().any(|&r| self.w[r] > 0.0));
+        }
         if groups.len() < 2 {
             return (None, st);
         }
         if categorical {
+            let weight = |rs: &[usize]| rs.iter().map(|&r| self.w[r]).sum::<f64>();
+            let mu = self.node_target_mean(rows);
             let target_mean = |rs: &[usize]| {
                 let sw: f64 = rs.iter().map(|&r| self.w[r]).sum();
-                rs.iter().map(|&r| self.w[r] * self.y[r]).sum::<f64>() / sw
+                self.level_score(sw, rs.iter().map(|&r| self.w[r] * self.y[r]).sum(), mu)
             };
             match &self.params.cat_order {
                 CatOrder::FrequencyDesc => groups.sort_by(|a, b| {
-                    b.1.len().cmp(&a.1.len()).then(a.0.total_cmp(&b.0))
+                    weight(&b.1).total_cmp(&weight(&a.1)).then(a.0.total_cmp(&b.0))
                 }),
                 CatOrder::TargetMean => groups.sort_by(|a, b| {
                     target_mean(&b.1).total_cmp(&target_mean(&a.1))
@@ -3194,10 +3579,15 @@ impl<'a> Grower<'a> {
                 CatOrder::Explicit(order) => groups.sort_by(|a, b| {
                     let rank = |v| order.iter().position(|&o| o == v).unwrap_or(usize::MAX);
                     rank(a.0).cmp(&rank(b.0))
-                        .then(b.1.len().cmp(&a.1.len())).then(a.0.total_cmp(&b.0))
+                        .then(weight(&b.1).total_cmp(&weight(&a.1))).then(a.0.total_cmp(&b.0))
                 }),
             }
         }
+        let ke = if categorical {
+            eligible_first(&mut groups, self.params.level_floor(), |g| g.1.len())
+        } else {
+            groups.len()
+        };
         let missing: Vec<usize> = rows.iter().copied()
             .filter(|&r| self.cols[j][r].is_none()).collect();
         let m = self.min_child(rows.len());
@@ -3229,8 +3619,8 @@ impl<'a> Grower<'a> {
         let k = groups.len();
         let cumulative = !categorical || !matches!(self.params.cat_search, CatSearch::SingleVsRest);
         let singles = categorical && !matches!(self.params.cat_search, CatSearch::Cumulative);
-        let n_cumulative = if cumulative { k - 1 } else { 0 };
-        for ci in 0..n_cumulative + if singles { k } else { 0 } {
+        let n_cumulative = if cumulative { ke.min(k - 1) } else { 0 };
+        for ci in 0..n_cumulative + if singles { ke } else { 0 } {
             let single = ci >= n_cumulative;
             let cut = if single { ci - n_cumulative } else { ci };
             let in_left = |gi: usize| if single { gi == cut } else { gi <= cut };

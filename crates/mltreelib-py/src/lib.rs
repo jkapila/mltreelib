@@ -39,6 +39,8 @@ impl<'a, 'py> FromPyObject<'a, 'py> for Table<'py> {
 
 mod calibration;
 mod component;
+mod datacheck;
+mod forest;
 mod solvers;
 
 use mltreelib_core::builder::{DatasetBuilder, NaPolicy};
@@ -52,6 +54,7 @@ use mltreelib_core::criteria::{CustomGain, GainFn, LogRankWeight};
 use mltreelib_core::family::LeafFamily;
 use mltreelib_core::gate::SplitTest;
 use mltreelib_core::leaf::{LeafCols, LeafKind, LeafSolver};
+use mltreelib_core::leaf_classical::{ClassifierKind, ClassifierParams};
 use mltreelib_core::model_tree::{ClassValue, ModelTask, ModelTree, ModelTreeParams, PurityMetric};
 use mltreelib_core::prune::PruneCost;
 use mltreelib_core::solver::EvolutionaryKind;
@@ -2494,6 +2497,33 @@ fn parse_feature_indices(
     Ok(indices)
 }
 
+fn classifier_leaf(name: &str) -> Option<LeafKind> {
+    ClassifierKind::parse(name).map(LeafKind::Classifier)
+}
+
+/// The classifier leaf named by a `control=` object, if any.
+fn control_classifier(control: &Bound<'_, PyAny>) -> Option<ClassifierKind> {
+    let leaf = control.getattr("leaf").or_else(|_| control.get_item("leaf")).ok()?;
+    ClassifierKind::parse(&leaf.extract::<String>().ok()?)
+}
+
+fn classifier_params(
+    base: &ClassifierParams,
+    lda_shrinkage: Option<f64>,
+    rda_lambda: Option<f64>,
+    rda_gamma: Option<f64>,
+    bayes_smoothing: Option<f64>,
+    bayes_var_smoothing: Option<f64>,
+) -> ClassifierParams {
+    let mut p = base.clone();
+    p.lda_shrinkage = lda_shrinkage.or(p.lda_shrinkage);
+    p.rda_lambda = rda_lambda.unwrap_or(p.rda_lambda);
+    p.rda_gamma = rda_gamma.unwrap_or(p.rda_gamma);
+    p.bayes_smoothing = bayes_smoothing.unwrap_or(p.bayes_smoothing);
+    p.bayes_var_smoothing = bayes_var_smoothing.unwrap_or(p.bayes_var_smoothing);
+    p
+}
+
 fn parse_leaf_solver(name: &str) -> PyResult<LeafSolver> {
     match name {
         "auto" => Ok(LeafSolver::Auto),
@@ -2551,12 +2581,21 @@ fn parse_group_specs(
     if let Ok(dict) = groups_obj.cast::<pyo3::types::PyDict>() {
         for (k, v) in dict.iter() {
             let name = k.extract::<String>()?;
-            let members = v.extract::<Vec<usize>>()?;
-            specs.push(mltreelib_core::solver::groups::GroupSpec::new(
+            let mut spec = mltreelib_core::solver::groups::GroupSpec::new(
                 mltreelib_core::solver::groups::GroupKind::CoefficientGroup,
                 name,
-                members,
-            ));
+                Vec::new(),
+            );
+            if let Ok(members) = v.extract::<Vec<usize>>() {
+                spec.members = members;
+            } else if let Ok(names) = v.extract::<Vec<String>>() {
+                spec = spec.with_member_names(names);
+            } else {
+                return Err(PyValueError::new_err(
+                    "group members must be column indices or names",
+                ));
+            }
+            specs.push(spec);
         }
     } else if let Ok(list) = groups_obj.cast::<pyo3::types::PyList>() {
         for item in list.iter() {
@@ -2565,10 +2604,9 @@ fn parse_group_specs(
                     .get_item("name")?
                     .ok_or_else(|| PyValueError::new_err("group dict must contain 'name'"))?
                     .extract::<String>()?;
-                let members = d
+                let members_obj = d
                     .get_item("members")?
-                    .ok_or_else(|| PyValueError::new_err("group dict must contain 'members'"))?
-                    .extract::<Vec<usize>>()?;
+                    .ok_or_else(|| PyValueError::new_err("group dict must contain 'members'"))?;
                 let weight = if let Some(w) = d.get_item("weight")? {
                     Some(w.extract::<f64>()?)
                 } else {
@@ -2577,8 +2615,17 @@ fn parse_group_specs(
                 let mut spec = mltreelib_core::solver::groups::GroupSpec::new(
                     mltreelib_core::solver::groups::GroupKind::CoefficientGroup,
                     name,
-                    members,
+                    Vec::new(),
                 );
+                if let Ok(members) = members_obj.extract::<Vec<usize>>() {
+                    spec.members = members;
+                } else if let Ok(names) = members_obj.extract::<Vec<String>>() {
+                    spec = spec.with_member_names(names);
+                } else {
+                    return Err(PyValueError::new_err(
+                        "group members must be column indices or names",
+                    ));
+                }
                 if let Some(w) = weight {
                     spec = spec.with_weight(w);
                 }
@@ -2587,7 +2634,7 @@ fn parse_group_specs(
         }
     } else {
         return Err(PyValueError::new_err(
-            "groups must be a dict {name: [col_indices]} or a list of dicts [{'name': ..., 'members': ...}]",
+            "groups must be a dict {name: [column_indices_or_names]} or a list of dicts [{'name': ..., 'members': ...}]",
         ));
     }
     Ok(specs)
@@ -2607,6 +2654,44 @@ fn inherit_leaf_inputs(
         control.leaf_monotone.clone_from(&params.leaf_monotone);
     }
     control
+}
+
+fn parse_aft_dist(name: &str) -> PyResult<mltreelib_core::node_stats::AftDist> {
+    use mltreelib_core::node_stats::AftDist;
+    match name.to_lowercase().as_str() {
+        "weibull" => Ok(AftDist::Weibull),
+        "lognormal" | "log_normal" => Ok(AftDist::LogNormal),
+        "loglogistic" | "log_logistic" => Ok(AftDist::LogLogistic),
+        other => Err(PyValueError::new_err(format!(
+            "unrecognized aft_dist '{other}', expected 'weibull', 'lognormal', or 'loglogistic'"
+        ))),
+    }
+}
+
+/// A value the tree was fitted with is dropped where the new leaves cannot
+/// take it; one passed to `retrain` is checked like at `fit`.
+fn set_retrain_class_smooth(
+    ctrl: &mut mltreelib_core::leaf::LeafControl,
+    passed: Option<f64>,
+    fitted: &ModelTreeParams,
+) {
+    if passed.is_some() {
+        ctrl.class_smooth = passed;
+    } else if ctrl.class_smooth == fitted.class_smooth
+        && mltreelib_core::leaf::check_class_smooth_applies(ctrl.class_smooth, ctrl.family, ctrl.leaf).is_err()
+    {
+        ctrl.class_smooth = None;
+    }
+}
+
+/// `retrain(aft_dist=...)`: only AFT leaves have a distribution to choose.
+fn set_retrain_aft_dist(ctrl: &mut mltreelib_core::leaf::LeafControl, aft_dist: Option<&str>) -> PyResult<()> {
+    let Some(name) = aft_dist else { return Ok(()) };
+    if ctrl.family != LeafFamily::Aft {
+        return Err(PyValueError::new_err("aft_dist applies only to leaf_family=\"aft\""));
+    }
+    ctrl.aft_dist = parse_aft_dist(name)?;
+    Ok(())
 }
 
 fn extract_leaf_control<'py>(
@@ -2665,11 +2750,9 @@ fn extract_leaf_control<'py>(
                         "prob" => LeafKind::Prob,
                         "odds" => LeafKind::Odds,
                         "log_odds" | "logit" => LeafKind::LogOdds,
-                        other => {
-                            return Err(PyValueError::new_err(format!(
-                                "unrecognized leaf kind '{other}' in control dict"
-                            )))
-                        }
+                        other => classifier_leaf(other).ok_or_else(|| {
+                            PyValueError::new_err(format!("unrecognized leaf kind '{other}' in control dict"))
+                        })?,
                     };
                 }
                 let fam_item = match dict.get_item("leaf_family")? {
@@ -2724,6 +2807,19 @@ fn extract_leaf_control<'py>(
                         }
                     };
                 }
+                for (key, target) in [
+                    ("rda_lambda", &mut c.classifier.rda_lambda),
+                    ("rda_gamma", &mut c.classifier.rda_gamma),
+                    ("bayes_smoothing", &mut c.classifier.bayes_smoothing),
+                    ("bayes_var_smoothing", &mut c.classifier.bayes_var_smoothing),
+                ] {
+                    if let Some(item) = dict.get_item(key)? {
+                        *target = item.extract::<f64>()?;
+                    }
+                }
+                if let Some(item) = dict.get_item("lda_shrinkage")? {
+                    c.classifier.lda_shrinkage = item.extract::<Option<f64>>()?;
+                }
                 if let Some(item) = dict.get_item("l1")? {
                     c.l1 = item.extract::<f64>()?;
                 }
@@ -2775,11 +2871,17 @@ fn extract_leaf_control<'py>(
                 if let Some(item) = dict.get_item("knn_p")? {
                     c.knn_p = item.extract::<f64>()?;
                 }
+                if let Some(item) = dict.get_item("class_smooth")? {
+                    c.class_smooth = item.extract::<Option<f64>>()?;
+                }
                 if let Some(item) = dict.get_item("shrinkage")? {
                     c.shrinkage = item.extract::<f64>()?;
                 }
                 if let Some(item) = dict.get_item("max_classes")? {
                     c.max_classes = item.extract::<usize>()?;
+                }
+                if let Some(item) = dict.get_item("leaf_encoding")? {
+                    c.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(&item.extract::<String>()?).map_err(PyValueError::new_err)?;
                 }
                 if let Some(item) = dict.get_item("leaf_na_policy")? {
                     let s = item.extract::<String>()?;
@@ -2792,12 +2894,7 @@ fn extract_leaf_control<'py>(
                 }
                 if let Some(item) = dict.get_item("aft_dist")? {
                     let s = item.extract::<String>()?;
-                    c.aft_dist = match s.to_lowercase().as_str() {
-                        "weibull" => mltreelib_core::node_stats::AftDist::Weibull,
-                        "lognormal" | "log_normal" => mltreelib_core::node_stats::AftDist::LogNormal,
-                        "loglogistic" | "log_logistic" => mltreelib_core::node_stats::AftDist::LogLogistic,
-                        other => return Err(PyValueError::new_err(format!("unrecognized aft_dist '{other}' in control dict"))),
-                    };
+                    c.aft_dist = parse_aft_dist(&s)?;
                 }
                 if let Some(item) = dict.get_item("cure_fraction")? {
                     c.cure_fraction = item.extract::<Option<f64>>()?;
@@ -2869,6 +2966,7 @@ fn extract_leaf_control<'py>(
                             | "family"
                             | "leaf_family"
                             | "leaf_cols"
+                            | "leaf_encoding"
                             | "l1"
                             | "l2"
                             | "leaf_digest"
@@ -2890,6 +2988,12 @@ fn extract_leaf_control<'py>(
                             | "aft_dist"
                             | "cure_fraction"
                             | "spline_knots"
+                            | "class_smooth"
+                            | "lda_shrinkage"
+                            | "rda_lambda"
+                            | "rda_gamma"
+                            | "bayes_smoothing"
+                            | "bayes_var_smoothing"
                     ) {
                         if let Ok(num) = v.extract::<f64>() {
                             c.extra.insert(key, num);
@@ -2931,7 +3035,7 @@ fn extract_leaf_control<'py>(
             "prob" => LeafKind::Prob,
             "odds" => LeafKind::Odds,
             "log_odds" | "logit" => LeafKind::LogOdds,
-            other => return Err(PyValueError::new_err(format!("unrecognized leaf kind '{other}'"))),
+            other => classifier_leaf(other).ok_or_else(|| PyValueError::new_err(format!("unrecognized leaf kind '{other}'")))?,
         };
     }
     if let Some(fam) = leaf_family {
@@ -2956,6 +3060,17 @@ fn extract_leaf_control<'py>(
             "beta" => LeafFamily::Beta,
             other => return Err(PyValueError::new_err(format!("unrecognized leaf family '{other}'"))),
         };
+        // A shape inherited from the fitted tree does not carry over to another family.
+        if control.is_none() {
+            if ctrl.family != LeafFamily::NegativeBinomial {
+                ctrl.nb_alpha = None;
+                ctrl.extra.remove("nb_alpha");
+            }
+            if ctrl.family != LeafFamily::Beta {
+                ctrl.beta_phi = None;
+                ctrl.extra.remove("beta_phi");
+            }
+        }
     }
     if let Some(lc) = leaf_cols {
         ctrl.leaf_cols = match lc {
@@ -3009,7 +3124,13 @@ fn extract_leaf_control<'py>(
 ///
 /// Defaults and meaning of every parameter:
 ///
-/// - `leaf='linear'`: leaf model kind.
+/// - `leaf='linear'`: leaf model kind. Classifier kinds are `"ordinal_logit"`, `"ordinal_probit"`,
+///   `"lda"`, `"rda"` and `"naive_bayes"`.
+///   The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="tobit"`, are experimental.
+///   Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+///   The tobit fit can stop short of the best likelihood on some data.
+/// - `lda_shrinkage=None` (Ledoit-Wolf), `rda_lambda=0.5`, `rda_gamma=0.1`, `bayes_smoothing=1.0`,
+///   `bayes_var_smoothing=1e-9`: classifier leaf settings.
 /// - `leaf_family=None`: response family (default Gaussian, or inferred from the target).
 /// - `leaf_solver=None`: optimizer selected by the Rust `solver="auto"` rule.
 /// - `leaf_cols='all'`: predictor columns the leaf model may use.
@@ -3024,16 +3145,19 @@ fn extract_leaf_control<'py>(
 /// - `tau=0.5`, `huber_delta=1.345`, `expectile_tau=0.5`: quantile level, Huber constant, expectile level.
 /// - `non_negative=False`, `non_negative_intercept=False`: constrain slopes (and intercept) to be non-negative.
 /// - `nb_alpha=None`, `beta_phi=None`: fixed negative binomial dispersion or beta precision (estimated when None).
-/// - `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups. Non-empty groups or positive group_l2 require `leaf_solver="ccd"`.
+/// - `group_l2=0.0`, `groups=None`: group lasso penalty and coefficient groups. Positive group_l2 requires groups. Groups require Gaussian linear leaves and `leaf_solver="auto"` or `"ccd"`.
 /// - `leaf_features=None`, `leaf_monotone=None`, `monotone=None`: explicit leaf columns and monotone signs.
 /// - `mars_degree=1`, `mars_terms=10`, `mars_penalty=2.0`: MARS leaf interaction degree, term cap and GCV penalty.
 /// - `tweedie_p=1.5`, `tobit_threshold=0.0`: Tweedie power and Tobit censoring threshold.
 /// - `knn_k=5`, `knn_k_validity=5`, `knn_variant='uniform'`, `knn_metric='euclidean'`, `knn_gamma=None`, `knn_p=2.0`: KNN leaf settings.
 /// - `events=None`, `treatments=None`, `n_classes=None`: survival events, causal treatments, softmax class count.
 /// - `shrinkage=0.0`: hierarchical leaf shrinkage (0 is off).
+/// - `class_smooth=None`: smoothing of softmax leaf probabilities toward the training
+///   class shares, p = (n*p + m*share)/(n + m). None is m=1 for three or more classes; 0 is off.
 /// - `max_classes=256`: histogram class cap for integer targets.
 /// - `leaf_na_policy='drop_fallback'`: missing-value handling inside leaves.
-/// - `aft_dist='weibull'`, `cure_fraction=None`, `spline_knots=3`: survival leaf options.
+/// - `aft_dist='weibull'`: error distribution of `leaf_family="aft"` leaves. `cure_fraction` and
+///   `spline_knots` belong to cure and spline leaves, which are not currently implemented.
 ///
 /// With `standardize=True`, `l1` and `l2` keep their sum-form meaning (loss plus penalty) on
 /// unit-variance columns, so they differ from the same values on raw columns, and penalized
@@ -3049,7 +3173,10 @@ impl PyLeafControl {
     /// Controls for leaf model refitting.
     ///
     /// Args:
-    ///     leaf: leaf kind ("linear", "mean", "median", "quantile", "huber").
+    ///     leaf: leaf kind ("linear", "mean", "median", "quantile", "huber", "ordinal_logit",
+    ///         "ordinal_probit", "lda", "rda", "naive_bayes").
+    ///     lda_shrinkage, rda_lambda, rda_gamma, bayes_smoothing, bayes_var_smoothing: classifier
+    ///         leaf settings; None keeps the ModelTree default.
     ///     leaf_family: leaf distribution ("gaussian", "binomial", "poisson").
     ///     leaf_cols: column policy ("all", "path_used").
     ///     l1: L1 lasso penalty.
@@ -3096,6 +3223,7 @@ impl PyLeafControl {
         mars_degree = 1,
         mars_terms = 10,
         mars_penalty = 2.0,
+        lda_shrinkage = None, rda_lambda = None, rda_gamma = None, bayes_smoothing = None, bayes_var_smoothing = None,
         tweedie_p = 1.5,
         tobit_threshold = 0.0,
         knn_k = 5,
@@ -3112,7 +3240,7 @@ impl PyLeafControl {
         leaf_na_policy = "drop_fallback",
         aft_dist = "weibull",
         cure_fraction = None,
-        spline_knots = 3, *, family = None, solver = None
+        spline_knots = 3, *, family = None, solver = None, leaf_encoding = "contrast", class_smooth = None
     ))]
     fn new(
         leaf: &str,
@@ -3138,6 +3266,11 @@ impl PyLeafControl {
         mars_degree: usize,
         mars_terms: usize,
         mars_penalty: f64,
+        lda_shrinkage: Option<f64>,
+        rda_lambda: Option<f64>,
+        rda_gamma: Option<f64>,
+        bayes_smoothing: Option<f64>,
+        bayes_var_smoothing: Option<f64>,
         tweedie_p: f64,
         tobit_threshold: f64,
         knn_k: usize,
@@ -3157,6 +3290,8 @@ impl PyLeafControl {
         spline_knots: usize,
         family: Option<&str>,
         solver: Option<&str>,
+        leaf_encoding: &str,
+        class_smooth: Option<f64>,
     ) -> PyResult<Self> {
         let strict_solver = solver.is_some();
         let leaf_solver = select_alias(solver, leaf_solver, "solver")?;
@@ -3183,7 +3318,7 @@ impl PyLeafControl {
             "prob" => LeafKind::Prob,
             "odds" => LeafKind::Odds,
             "log_odds" | "logit" => LeafKind::LogOdds,
-            other => return Err(PyValueError::new_err(format!("unrecognized leaf kind '{other}'"))),
+            other => classifier_leaf(other).ok_or_else(|| PyValueError::new_err(format!("unrecognized leaf kind '{other}'")))?,
         };
         let family = match leaf_family {
             "gaussian" => LeafFamily::Gaussian,
@@ -3221,12 +3356,7 @@ impl PyLeafControl {
         let mono = leaf_monotone.or(monotone).unwrap_or_default();
         let knn_var = mltreelib_core::knn::KnnVariant::from_str(knn_variant).map_err(PyValueError::new_err)?;
         let knn_met = mltreelib_core::knn::DistanceMetric::from_str(knn_metric, Some(knn_p)).map_err(PyValueError::new_err)?;
-        let aft_dist_enum = match aft_dist.to_lowercase().as_str() {
-            "weibull" => mltreelib_core::node_stats::AftDist::Weibull,
-            "lognormal" | "log_normal" => mltreelib_core::node_stats::AftDist::LogNormal,
-            "loglogistic" | "log_logistic" => mltreelib_core::node_stats::AftDist::LogLogistic,
-            other => return Err(PyValueError::new_err(format!("unrecognized aft_dist '{other}', expected 'weibull', 'lognormal', or 'loglogistic'"))),
-        };
+        let aft_dist_enum = parse_aft_dist(aft_dist)?;
         let control = Self {
             inner: mltreelib_core::leaf::LeafControl {
                 leaf: kind,
@@ -3236,6 +3366,7 @@ impl PyLeafControl {
                 l1,
                 l2,
                 leaf_digest,
+                leaf_encoding: mltreelib_core::leaf_encoding::LeafEncoding::parse(leaf_encoding).map_err(PyValueError::new_err)?,
                 leaf_monotone: mono.clone(),
                 monotone: mono,
                 leaf_features,
@@ -3260,10 +3391,20 @@ impl PyLeafControl {
                 },
                 events,
                 treatments,
+                effect_scores: None,
+                effect_event: None,
                 n_classes,
                 mars_degree,
                 mars_terms,
                 mars_penalty,
+                classifier: classifier_params(
+                    &Default::default(),
+                    lda_shrinkage,
+                    rda_lambda,
+                    rda_gamma,
+                    bayes_smoothing,
+                    bayes_var_smoothing,
+                ),
                 tweedie_p,
                 tobit_threshold,
                 knn_k,
@@ -3274,6 +3415,7 @@ impl PyLeafControl {
                 knn_p,
                 verbose: 0,
                 shrinkage,
+                class_smooth,
                 max_classes,
                 leaf_na_policy: leaf_na_policy_enum,
                 aft_dist: aft_dist_enum,
@@ -3293,8 +3435,13 @@ impl PyLeafControl {
                 },
                 group_l2,
                 standardize,
+                raw_cols: Vec::new(),
             },
         };
+        let inner = &control.inner;
+        mltreelib_core::leaf::check_class_smooth(inner.class_smooth).map_err(PyValueError::new_err)?;
+        mltreelib_core::leaf::check_implemented(inner.family, inner.leaf, inner.cure_fraction, inner.spline_knots)
+            .map_err(PyValueError::new_err)?;
         if strict_solver {
             control.inner.validate_solver().map_err(PyValueError::new_err)?;
         }
@@ -3315,6 +3462,7 @@ impl PyLeafControl {
             LeafKind::Prob => "prob".to_string(),
             LeafKind::Odds => "odds".to_string(),
             LeafKind::LogOdds => "log_odds".to_string(),
+            LeafKind::Classifier(k) => k.name().to_string(),
         }
     }
 
@@ -3402,6 +3550,11 @@ impl PyLeafControl {
     }
 
     #[getter]
+    fn get_leaf_encoding(&self) -> String {
+        self.inner.leaf_encoding.name().to_string()
+    }
+
+    #[getter]
     fn get_leaf_cols(&self) -> String {
         match self.inner.leaf_cols {
             LeafCols::All => "all".to_string(),
@@ -3478,7 +3631,8 @@ impl PyLeafControl {
         mars_terms = None,
         mars_penalty = None,
         tweedie_p = None,
-        tobit_threshold = None
+        tobit_threshold = None,
+        lda_shrinkage = None, rda_lambda = None, rda_gamma = None, bayes_smoothing = None, bayes_var_smoothing = None, leaf_encoding = None
     ))]
     fn with_params(
         &self,
@@ -3496,8 +3650,25 @@ impl PyLeafControl {
         mars_penalty: Option<f64>,
         tweedie_p: Option<f64>,
         tobit_threshold: Option<f64>,
+        lda_shrinkage: Option<f64>,
+        rda_lambda: Option<f64>,
+        rda_gamma: Option<f64>,
+        bayes_smoothing: Option<f64>,
+        bayes_var_smoothing: Option<f64>,
+        leaf_encoding: Option<&str>,
     ) -> PyResult<Self> {
         let mut copy = self.clone();
+        if let Some(name) = leaf_encoding {
+            copy.inner.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(name).map_err(PyValueError::new_err)?;
+        }
+        copy.inner.classifier = classifier_params(
+            &copy.inner.classifier,
+            lda_shrinkage,
+            rda_lambda,
+            rda_gamma,
+            bayes_smoothing,
+            bayes_var_smoothing,
+        );
         if let Some(l) = leaf {
             copy.inner.leaf = match l {
                 "linear" => LeafKind::Linear,
@@ -3510,7 +3681,7 @@ impl PyLeafControl {
                 "prob" => LeafKind::Prob,
                 "odds" => LeafKind::Odds,
                 "log_odds" | "logit" => LeafKind::LogOdds,
-                other => return Err(PyValueError::new_err(format!("unrecognized leaf kind '{other}'"))),
+                other => classifier_leaf(other).ok_or_else(|| PyValueError::new_err(format!("unrecognized leaf kind '{other}'")))?,
             };
         }
         if let Some(fam) = leaf_family {
@@ -3586,10 +3757,11 @@ impl PyLeafControl {
 
     fn __repr__(&self) -> String {
         format!(
-            "LeafControl(leaf='{}', leaf_family='{}', leaf_cols='{}', l1={}, l2={}, leaf_digest={}, mars_degree={}, mars_terms={})",
+            "LeafControl(leaf='{}', leaf_family='{}', leaf_cols='{}', leaf_encoding='{}', l1={}, l2={}, leaf_digest={}, mars_degree={}, mars_terms={})",
             self.get_leaf(),
             self.get_leaf_family(),
             self.get_leaf_cols(),
+            self.get_leaf_encoding(),
             self.inner.l1,
             self.inner.l2,
             self.inner.leaf_digest,
@@ -3671,10 +3843,25 @@ impl PyRule {
 #[derive(Clone)]
 pub struct PyRuleSet {
     inner: mltreelib_core::rules::RuleSet,
+    /// The tree's column types and level codes, so rows may hold level names.
+    dtypes: Vec<ColType>,
+    vocabs: Vec<Option<std::collections::HashMap<String, f64>>>,
+}
+
+impl PyRuleSet {
+    fn rows(&self, x: Vec<Vec<Option<Bound<'_, PyAny>>>>) -> PyResult<Vec<Vec<Option<f64>>>> {
+        coerce_rows(x, &self.dtypes, &mut self.vocabs.clone(), false)
+    }
 }
 
 #[pymethods]
 impl PyRuleSet {
+    /// Columns whose rows may hold level names.
+    #[getter]
+    fn text_columns(&self) -> Vec<usize> {
+        (0..self.vocabs.len()).filter(|&j| self.vocabs[j].is_some()).collect()
+    }
+
     #[getter]
     fn default_prediction(&self) -> f64 {
         self.inner.default_prediction
@@ -3703,8 +3890,8 @@ impl PyRuleSet {
     }
 
     #[pyo3(signature = (x))]
-    fn predict(&self, x: Vec<Vec<Option<f64>>>) -> Vec<f64> {
-        self.inner.predict(&x)
+    fn predict(&self, x: Vec<Vec<Option<Bound<'_, PyAny>>>>) -> PyResult<Vec<f64>> {
+        Ok(self.inner.predict(&self.rows(x)?))
     }
 
     /// Coverage, precision (mean outcome for regression), rule length and the
@@ -3714,11 +3901,12 @@ impl PyRuleSet {
     fn metrics<'py>(
         &self,
         py: Python<'py>,
-        x: Vec<Vec<Option<f64>>>,
+        x: Vec<Vec<Option<Bound<'_, PyAny>>>>,
         y: Vec<f64>,
         task: &str,
     ) -> PyResult<Bound<'py, PyDict>> {
         use mltreelib_core::rules::RuleTarget;
+        let x = self.rows(x)?;
         let target = match task {
             "regression" => RuleTarget::Regression,
             "binary" => RuleTarget::Binary,
@@ -3762,7 +3950,7 @@ fn rules_zeror(y: Vec<f64>, regression: bool, col_names: Vec<String>) -> PyResul
     if y.is_empty() {
         return Err(PyValueError::new_err("ZeroR needs at least one target value"));
     }
-    Ok(PyRuleSet { inner: mltreelib_core::rule_learners::zeror(&y, regression, col_names) })
+    Ok(PyRuleSet { inner: mltreelib_core::rule_learners::zeror(&y, regression, col_names), dtypes: Vec::new(), vocabs: Vec::new() })
 }
 
 /// OneR rule set: the best single feature cut into buckets (`categorical` columns by value).
@@ -3780,7 +3968,7 @@ fn rules_oner(
         return Err(PyValueError::new_err("OneR needs matching non-empty x and y and min_bucket >= 1"));
     }
     let (inner, chosen) = mltreelib_core::rule_learners::oner(&x, &y, col_names, &categorical, min_bucket, regression);
-    Ok((PyRuleSet { inner }, chosen))
+    Ok((PyRuleSet { inner, dtypes: Vec::new(), vocabs: Vec::new() }, chosen))
 }
 
 /// Model tree: greedy splits with Gaussian, binomial-logit or Poisson-log
@@ -3831,6 +4019,7 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
             LeafKind::Prob => "prob",
             LeafKind::Odds => "odds",
             LeafKind::LogOdds => "log_odds",
+            LeafKind::Classifier(k) => k.name(),
         },
     )?;
     d.set_item("tau", p.tau)?;
@@ -3868,6 +4057,10 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
             LeafCols::PathUsed => "path",
         },
     )?;
+    d.set_item("leaf_encoding", p.leaf_encoding.name())?;
+    d.set_item("data_check", p.data_check.name())?;
+    d.set_item("data_check_k", p.data_check_k)?;
+    d.set_item("input_limit", p.input_limit)?;
     d.set_item("leaf_digest", p.leaf_digest)?;
     d.set_item("tree_monotone", p.tree_monotone.clone())?;
     d.set_item("leaf_monotone", p.leaf_monotone.clone())?;
@@ -3897,8 +4090,16 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
             SplitTest::Chow => "chow",
             SplitTest::Mob => "mob",
             SplitTest::Ctree => "ctree",
+            SplitTest::Effect => "effect",
         },
     )?;
+    if matches!(p.gain, GainFn::Causal) {
+        d.set_item("min_arm_rows", p.min_arm_rows)?;
+        d.set_item("min_arm_events", p.min_arm_events)?;
+        let corrected = p.doubly_robust || p.propensity.is_some();
+        d.set_item("correction", if corrected { "doubly_robust" } else { "none" })?;
+        d.set_item("overlap_limits", (p.overlap_limits[0], p.overlap_limits[1]))?;
+    }
     d.set_item("split_alpha", p.split_alpha)?;
     d.set_item("bonferroni", p.bonferroni)?;
     d.set_item("min_relevance", p.min_relevance)?;
@@ -3918,6 +4119,11 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
     d.set_item("n_classes", p.n_classes)?;
     d.set_item("tweedie_p", p.tweedie_p)?;
     d.set_item("tobit_threshold", p.tobit_threshold)?;
+    d.set_item("lda_shrinkage", p.classifier.lda_shrinkage)?;
+    d.set_item("rda_lambda", p.classifier.rda_lambda)?;
+    d.set_item("rda_gamma", p.classifier.rda_gamma)?;
+    d.set_item("bayes_smoothing", p.classifier.bayes_smoothing)?;
+    d.set_item("bayes_var_smoothing", p.classifier.bayes_var_smoothing)?;
     d.set_item("mars_degree", p.mars_degree)?;
     d.set_item("mars_terms", p.mars_terms)?;
     d.set_item("mars_penalty", p.mars_penalty)?;
@@ -3928,6 +4134,7 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
     d.set_item("knn_gamma", p.knn_gamma)?;
     d.set_item("knn_p", p.knn_p)?;
     d.set_item("shrinkage", p.shrinkage)?;
+    d.set_item("class_smooth", p.class_smooth)?;
     d.set_item("max_classes", p.max_classes)?;
     d.set_item("expectile_tau", p.expectile_tau)?;
     d.set_item("non_negative", p.non_negative)?;
@@ -3936,9 +4143,118 @@ fn params_dict<'py>(py: Python<'py>, p: &ModelTreeParams) -> PyResult<Py<PyDict>
     d.set_item("beta_phi", p.beta_phi)?;
     d.set_item("group_l2", p.group_l2)?;
     d.set_item("standardize", p.standardize)?;
+    d.set_item("gain", gain_name(&p.gain))?;
+    match &p.cat_order {
+        CatOrder::FrequencyDesc => d.set_item("cat_order", "frequency_desc")?,
+        CatOrder::TargetMean => d.set_item("cat_order", "target_mean")?,
+        CatOrder::Explicit(levels) => d.set_item("cat_order", levels.clone())?,
+    }
+    d.set_item("min_level_rows", p.min_level_rows)?;
+    d.set_item("cat_smooth", p.cat_smooth)?;
+    d.set_item(
+        "cat_search",
+        match p.cat_search {
+            CatSearch::Cumulative => "cumulative",
+            CatSearch::SingleVsRest => "single_vs_rest",
+            CatSearch::Both => "both",
+        },
+    )?;
+    d.set_item(
+        "leaf_na_policy",
+        match p.leaf_na_policy {
+            mltreelib_core::leaf::LeafNaPolicy::DropFallback => "drop_fallback",
+            mltreelib_core::leaf::LeafNaPolicy::ImputeLocal => "impute_local",
+            mltreelib_core::leaf::LeafNaPolicy::Indicator => "indicator",
+        },
+    )?;
+    d.set_item(
+        "preselect",
+        match p.preselect {
+            mltreelib_core::preselect::Preselect::None => "none",
+            mltreelib_core::preselect::Preselect::Winnow => "winnow",
+            mltreelib_core::preselect::Preselect::Boruta => "boruta",
+            mltreelib_core::preselect::Preselect::ShadowMax => "shadowmax",
+            mltreelib_core::preselect::Preselect::Variance => "variance",
+            mltreelib_core::preselect::Preselect::MutualInfo => "mutual_info",
+            mltreelib_core::preselect::Preselect::UniTree => "unitree",
+        },
+    )?;
+    d.set_item("treatments", p.treatments.clone())?;
+    d.set_item("train_groups", p.train_groups)?;
+    d.set_item("train_ids", p.train_ids)?;
+    d.set_item("fairness_penalty", p.fairness_penalty)?;
+    d.set_item("protected_col", p.protected_col)?;
+    d.set_item(
+        "fairness_metric",
+        match p.fairness_metric {
+            mltreelib_core::model_tree::FairnessMetric::DemographicParity => "demographic_parity",
+            mltreelib_core::model_tree::FairnessMetric::EqualizedOdds => "equalized_odds",
+        },
+    )?;
+    d.set_item("sporf_d", p.sporf_d)?;
+    d.set_item("sporf_projections", p.sporf_projections)?;
+    d.set_item("extratrees", p.extratrees)?;
+    d.set_item("ebm_fast", p.ebm_fast)?;
+    d.set_item(
+        "aft_dist",
+        match p.aft_dist {
+            mltreelib_core::node_stats::AftDist::Weibull => "weibull",
+            mltreelib_core::node_stats::AftDist::LogNormal => "lognormal",
+            mltreelib_core::node_stats::AftDist::LogLogistic => "loglogistic",
+        },
+    )?;
+    d.set_item("cure_fraction", p.cure_fraction)?;
+    d.set_item("spline_knots", p.spline_knots)?;
     Ok(d.into())
 }
 
+/// The name `gain=` accepts for a split rule.
+fn gain_name(gain: &GainFn) -> &'static str {
+    match gain {
+        GainFn::Sse => "sse",
+        GainFn::Deviance => "deviance",
+        GainFn::FriedmanMse => "friedman_mse",
+        GainFn::AbsoluteError => "absolute_error",
+        GainFn::Huber => "huber",
+        GainFn::Poisson => "poisson",
+        GainFn::Entropy => "entropy",
+        GainFn::Gini => "gini",
+        GainFn::GainRatio => "gain_ratio",
+        GainFn::Sdr => "sdr",
+        GainFn::Twoing => "twoing",
+        GainFn::Causal => "causal",
+        GainFn::LogRank => "logrank",
+        GainFn::LogRankWeighted { scheme: LogRankWeight::TaroneWare } => "tarone_ware",
+        GainFn::LogRankWeighted { .. } => "peto",
+        GainFn::GrayTest { .. } => "gray",
+        GainFn::SurvivalBrier => "survival_brier",
+        GainFn::PseudoValue => "pseudo_value",
+        GainFn::Rmst => "rmst",
+        GainFn::AftDeviance => "aft_deviance",
+        GainFn::Tweedie { .. } => "tweedie",
+        GainFn::Heteroscedastic => "heteroscedastic",
+        GainFn::Tobit { .. } => "tobit",
+        GainFn::Cv => "cv",
+        GainFn::Martingale => "martingale",
+        GainFn::Mob => "mob",
+        GainFn::Ctree => "ctree",
+        GainFn::EnergyDistance => "energy_distance",
+        GainFn::Mmd { .. } => "mmd",
+        GainFn::Wasserstein2 => "wasserstein",
+        GainFn::FairConstrained { .. } => "fair",
+        GainFn::Hellinger => "hellinger",
+        GainFn::MaxStat => "maxstat",
+        GainFn::Custom(_) => "custom",
+    }
+}
+
+/// A decision tree with a model in each leaf.
+///
+/// The classifier, `"mars"` and `"knn"` leaves, and `leaf_family="tobit"`, are experimental.
+/// Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+/// The tobit fit can stop short of the best likelihood on some data.
+///
+/// Every parameter is described in the parameter reference.
 #[pyclass(name = "ModelTree", module = "mltreelib._core")]
 #[derive(Clone)]
 pub struct PyModelTree {
@@ -3951,9 +4267,236 @@ pub struct PyModelTree {
     interaction_group_names: Option<Vec<Vec<String>>>,
     dropped_indices: Vec<usize>,
     dropped_names: Vec<String>,
+    hand_off: Option<HandOff>,
+    /// The old-snapshot notice was given.
+    data_check_noted: bool,
+    /// Levels of the current call that training never had.
+    new_levels: Vec<(usize, usize, String)>,
+    /// Options the caller set; causal defaults fill the others at fit. `None` =
+    /// keep the parameters as they are (a loaded model).
+    explicit: Option<Vec<String>>,
+}
+
+/// `ModelForest` reuses `fit` and `predict` for their input boundary: with
+/// `Wanted` set, they stop before the model and leave the converted inputs here.
+#[derive(Clone)]
+enum HandOff {
+    Wanted,
+    Fit(Box<Prepared>),
+    Rows(Vec<Vec<Option<f64>>>),
+}
+
+#[derive(Clone)]
+struct Prepared {
+    names: Vec<String>,
+    x: Vec<Vec<Option<f64>>>,
+    y: Vec<Option<f64>>,
+    w: Vec<f64>,
+    params: ModelTreeParams,
+    vocabs: Vec<Option<std::collections::HashMap<String, f64>>>,
+    class_labels: Option<Vec<String>>,
+    class_values: Option<Vec<ClassValue>>,
+    dropped_indices: Vec<usize>,
+    dropped_names: Vec<String>,
+    bool_columns: Vec<usize>,
+}
+
+/// Categorical columns whose observed cells are all booleans.
+fn bool_columns(rows: &[Vec<Option<Bound<'_, PyAny>>>], dtypes: &[ColType]) -> Vec<usize> {
+    let is_bool = |c: &Bound<'_, PyAny>| c.is_instance_of::<pyo3::types::PyBool>();
+    (0..dtypes.len())
+        .filter(|&j| {
+            let mut cells = rows.iter().filter_map(|r| r.get(j)?.as_ref()).filter(|c| !c.is_none()).peekable();
+            dtypes[j] == ColType::Categorical && cells.peek().is_some() && cells.all(is_bool)
+        })
+        .collect()
+}
+
+/// The levels on the left of a category split, as the values that were fitted.
+fn split_level_values<'py>(py: Python<'py>, t: &ModelTree, col: usize, ci: usize) -> PyResult<Bound<'py, PyList>> {
+    let out = PyList::empty(py);
+    for &code in t.split_levels(ci) {
+        if t.bool_columns.contains(&col) && (code == 0.0 || code == 1.0) {
+            out.append(code == 1.0)?;
+        } else if let Some(name) = t.level_name(col, code) {
+            out.append(name)?;
+        } else if code.fract() == 0.0 && code.abs() < 9e15 {
+            out.append(code as i64)?;
+        } else {
+            out.append(code)?;
+        }
+    }
+    Ok(out)
+}
+
+fn category_levels(
+    vocabs: &[Option<std::collections::HashMap<String, f64>>],
+) -> Vec<Option<std::collections::BTreeMap<String, f64>>> {
+    vocabs
+        .iter()
+        .map(|levels| levels.as_ref().map(|levels| levels.clone().into_iter().collect()))
+        .collect()
+}
+
+/// Raise the category `name` from `mltreelib._warnings` at the caller's line.
+fn emit_warning(py: Python<'_>, name: &str, msg: String) -> PyResult<()> {
+    let category = py.import("mltreelib._warnings")?.getattr(name)?;
+    py.import("warnings")?.call_method1("warn", (msg, category))?;
+    Ok(())
+}
+
+/// `retrain` leaves that received no rows.
+fn warn_kept_leaves(py: Python<'_>, leaves: &[usize]) -> PyResult<()> {
+    if leaves.is_empty() {
+        return Ok(());
+    }
+    let message = format!("retrain had no rows for leaves {leaves:?}: they keep their old model");
+    emit_warning(py, "LeafFallbackWarning", message)
+}
+
+/// One `LeafFallbackWarning` per fit for the leaves that could not train their model.
+pub(crate) fn warn_constant_leaves(py: Python<'_>, trees: &[&ModelTree]) -> PyResult<()> {
+    match mltreelib_core::model_tree::constant_leaf_warning(trees) {
+        Some(msg) => emit_warning(py, "LeafFallbackWarning", msg),
+        None => Ok(()),
+    }
+}
+
+/// TreeSHAP is wrong for oblique splits and softmax trees (refused) and
+/// row-dependent leaves (warned).
+fn check_shapley(py: Python<'_>, tree: &ModelTree) -> PyResult<()> {
+    // It would average predicted class codes.
+    if tree.params.leaf_family == mltreelib_core::family::LeafFamily::Softmax {
+        return Err(PyValueError::new_err("Shapley values of a softmax tree are not currently implemented"));
+    }
+    if tree.has_oblique_splits() {
+        return Err(PyValueError::new_err(
+            "Shapley values are wrong for trees with oblique splits and are not supported (Spec 39).",
+        ));
+    }
+    emit_warning(
+        py,
+        "UnstableAPIWarning",
+        "Shapley values are experimental. They are wrong for leaves whose value depends on \
+         the row (linear, MARS, k-NN) and for oblique splits (Spec 39)."
+            .to_string(),
+    )
 }
 
 impl PyModelTree {
+    /// The data check of a call that does not return the numeric response.
+    fn check_call(
+        &mut self,
+        py: Python<'_>,
+        x: &[Vec<Option<f64>>],
+        mode: mltreelib_core::datacheck::DataCheck,
+    ) -> PyResult<()> {
+        let t = self.inner.as_ref().ok_or_else(|| PyValueError::new_err("ModelTree is not fitted"))?;
+        datacheck::note_old_snapshot(py, t, mode, &mut self.data_check_noted)?;
+        let on = mode != mltreelib_core::datacheck::DataCheck::Off;
+        let (mut records, limited) = t.check_rows(x, on);
+        let levels = std::mem::take(&mut self.new_levels);
+        if on && t.has_data_profile() {
+            datacheck::add_new_levels(std::slice::from_ref(t), &mut records, levels, x, false);
+        }
+        datacheck::report_prediction(py, t, &self.vocabs, mode, x.len(), None, &records, &limited)
+    }
+
+    /// The neighbor-adjusted response with its report.
+    fn adjusted(
+        &mut self,
+        py: Python<'_>,
+        x: &[Vec<Option<f64>>],
+        neighbors: usize,
+        mode: mltreelib_core::datacheck::DataCheck,
+    ) -> PyResult<Vec<f64>> {
+        self.check_training_rows()?;
+        let levels = std::mem::take(&mut self.new_levels);
+        let t = self.tree()?;
+        let preds = t.predict_adjusted(x, neighbors);
+        let on = mode != mltreelib_core::datacheck::DataCheck::Off;
+        let (mut records, limited) = t.check_rows(x, on);
+        if on && t.has_data_profile() {
+            datacheck::add_new_levels(std::slice::from_ref(t), &mut records, levels, x, false);
+        }
+        datacheck::report_prediction(py, t, &self.vocabs, mode, x.len(), t.extrapolation_warning(x, &preds), &records, &limited)?;
+        Ok(preds)
+    }
+
+    /// Raw rows as `predict` reads them: dropped and missing columns handled,
+    /// text levels mapped to the codes seen at fit.
+    fn input_rows(
+        &mut self,
+        py: Python<'_>,
+        x: Table<'_>,
+        on_missing_columns: &str,
+    ) -> PyResult<Vec<Vec<Option<f64>>>> {
+        let expected_names = self.tree()?.col_names.clone();
+        let expected_cols = expected_names.len();
+        let (mut rows, table_names) = (x.rows, x.names);
+        if !rows.is_empty() && !self.dropped_indices.is_empty() {
+            let actual_cols = rows[0].len();
+            if actual_cols == expected_cols + self.dropped_indices.len() {
+                let drop_set: std::collections::HashSet<usize> = if let Some(ref tnames) = table_names {
+                    let named_drops: std::collections::HashSet<usize> = tnames
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, n)| self.dropped_names.contains(n))
+                        .map(|(i, _)| i)
+                        .collect();
+                    if named_drops.len() == self.dropped_indices.len() {
+                        named_drops
+                    } else {
+                        self.dropped_indices.iter().copied().collect()
+                    }
+                } else {
+                    self.dropped_indices.iter().copied().collect()
+                };
+                let keep: Vec<usize> = (0..actual_cols).filter(|i| !drop_set.contains(i)).collect();
+                rows = rows
+                    .into_iter()
+                    .map(|row| keep.iter().map(|&i| row.get(i).cloned().unwrap_or(None)).collect())
+                    .collect();
+            }
+        }
+        if !rows.is_empty() && expected_cols > 0 {
+            let actual_cols = rows[0].len();
+            if actual_cols > expected_cols {
+                return Err(PyValueError::new_err(format!(
+                    "predict() got {actual_cols} columns, expected {expected_cols}"
+                )));
+            }
+            if actual_cols < expected_cols {
+                let missing_names: Vec<String> = if let Some(ref tnames) = table_names {
+                    expected_names
+                        .iter()
+                        .filter(|n| !tnames.contains(n))
+                        .cloned()
+                        .collect()
+                } else {
+                    expected_names[actual_cols..].to_vec()
+                };
+                let msg = format!(
+                    "predict() got {actual_cols} columns, expected {expected_cols} (missing: {missing_names:?}); missing columns are treated as NaN so predictions may be inaccurate."
+                );
+                if on_missing_columns == "error" {
+                    return Err(PyValueError::new_err(msg));
+                }
+                if on_missing_columns == "warn" {
+                    let warnings = py.import("warnings")?;
+                    let user_warning = py.import("builtins")?.getattr("UserWarning")?;
+                    warnings.call_method1("warn", (msg, user_warning, 2usize))?;
+                }
+                for row in &mut rows {
+                    row.resize(expected_cols, None);
+                }
+            }
+        }
+        let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&rows, &self.vocabs);
+        coerce_rows(rows, &dtypes, &mut self.vocabs, false)
+    }
+
     fn tree(&self) -> PyResult<&ModelTree> {
         self.inner
             .as_ref()
@@ -3973,6 +4516,10 @@ impl PyModelTree {
             interaction_group_names: None,
             dropped_indices: Vec::new(),
             dropped_names: Vec::new(),
+            hand_off: None,
+            data_check_noted: false,
+            new_levels: Vec::new(),
+            explicit: None,
         }
     }
 
@@ -4016,6 +4563,17 @@ impl PyModelTree {
     }
 }
 
+impl PyModelTree {
+    fn check_training_rows(&self) -> PyResult<()> {
+        if self.tree()?.training_memory.is_none() {
+            return Err(PyValueError::new_err(
+                "adjusted predictions need the training rows, which a ModelForest member does not keep",
+            ));
+        }
+        Ok(())
+    }
+}
+
 fn model_persistence_error(error: mltreelib_core::PersistenceError) -> PyErr {
     match error {
         mltreelib_core::PersistenceError::Io(error) => error.into(),
@@ -4023,11 +4581,18 @@ fn model_persistence_error(error: mltreelib_core::PersistenceError) -> PyErr {
     }
 }
 
+pub(crate) fn warn_categorical_leaves(py: Python<'_>, tree: &ModelTree) -> PyResult<()> {
+    for message in tree.categorical_leaf_warnings() {
+        let user_warning = py.import("builtins")?.getattr("UserWarning")?;
+        py.import("warnings")?.call_method1("warn", (message, user_warning))?;
+    }
+    Ok(())
+}
+
 /// Coerce raw cells to the core's rows — the three data handlers at the
 /// door. Integer/float columns take int/float cells; categorical columns
 /// take level values (a distinct value IS a level; string cells carry an
-/// internal identity vocabulary, first-seen codes — identity, never
-/// order). `None`/NaN = missing.
+/// internal identity vocabulary, codes in sorted name order). `None`/NaN = missing.
 fn coerce_rows(
     rows: Vec<Vec<Option<Bound<'_, PyAny>>>>,
     dtypes: &[ColType],
@@ -4036,21 +4601,21 @@ fn coerce_rows(
 ) -> PyResult<Vec<Vec<Option<f64>>>> {
     let n_cols = rows.first().map(|r| r.len()).unwrap_or(0);
     if building {
+        // Codes follow sorted level names, so row order never decides a
+        // level's identity (split ties and leaf baselines break by code).
         vocabs.clear();
         for j in 0..n_cols {
-            let cat = dtypes.get(j) == Some(&ColType::Categorical);
-            let has_str = cat
-                && rows.iter().any(|r| {
-                    r.get(j)
-                        .and_then(|c| c.as_ref())
-                        .map(|v| v.extract::<String>().is_ok())
-                        .unwrap_or(false)
-                });
-            vocabs.push(if has_str {
-                Some(std::collections::HashMap::new())
+            let levels: std::collections::BTreeSet<String> = if dtypes.get(j) == Some(&ColType::Categorical) {
+                rows.iter()
+                    .filter_map(|r| r.get(j).and_then(|c| c.as_ref()))
+                    .filter_map(|v| v.extract::<String>().ok())
+                    .collect()
             } else {
-                None
-            });
+                Default::default()
+            };
+            vocabs.push((!levels.is_empty()).then(|| {
+                levels.into_iter().enumerate().map(|(code, name)| (name, code as f64)).collect()
+            }));
         }
     }
     let mut out = Vec::with_capacity(rows.len());
@@ -4072,14 +4637,9 @@ fn coerce_rows(
                     } else if let Ok(s) = cell.extract::<String>() {
                         match vocabs.get_mut(j).and_then(|v| v.as_mut()) {
                             Some(vocab) => {
-                                if building {
-                                    let next = vocab.len() as f64;
-                                    Some(*vocab.entry(s).or_insert(next))
-                                } else {
-                                    // unseen level at predict: maps to missing (None)
-                                    // per AGENTS.md contract ("Unseen categorical levels map to missing")
-                                    vocab.get(&s).copied()
-                                }
+                                // unseen level at predict: maps to missing (None)
+                                // per AGENTS.md contract ("Unseen categorical levels map to missing")
+                                vocab.get(&s).copied()
                             }
                             None => {
                                 return Err(PyValueError::new_err(format!(
@@ -4156,6 +4716,7 @@ fn class_value_from_py(value: &Bound<'_, PyAny>) -> PyResult<ClassValue> {
 fn encode_class_target(
     values: &Bound<'_, PyAny>,
     requested: ModelTask,
+    ordered: bool,
 ) -> PyResult<Option<(Vec<Option<f64>>, Vec<ClassValue>)>> {
     let items: Vec<Option<Bound<'_, PyAny>>> = values.extract()?;
     let mut kinds = items
@@ -4189,12 +4750,18 @@ fn encode_class_target(
             continue;
         }
         let value = class_value_from_py(item)?;
-        if !labels.iter().any(|known| *known == value) {
+        if !labels.contains(&value) {
             labels.push(value);
         }
     }
+    if ordered && matches!(kind, TargetScalarKind::String) {
+        return Err(PyValueError::new_err(
+            "ordinal leaves take the class order from numeric labels; encode the ordered classes as integers (lowest first)",
+        ));
+    }
     labels.sort_by(|a, b| match (a, b) {
         (ClassValue::String(a), ClassValue::String(b)) => a.cmp(b),
+        (ClassValue::Integer(a), ClassValue::Integer(b)) if ordered => a.cmp(b),
         (ClassValue::Integer(a), ClassValue::Integer(b)) => a.to_string().cmp(&b.to_string()),
         (ClassValue::Boolean(a), ClassValue::Boolean(b)) => a.cmp(b),
         (ClassValue::Float(a), ClassValue::Float(b)) => a.total_cmp(b),
@@ -4313,13 +4880,13 @@ impl PyModelTree {
     ///       classifies strings and booleans, keeps floats as regression, and
     ///       warns for small-cardinality integer targets.
     ///   GROWTH
-    ///     max_depth: maximum tree depth (0 = a single leaf).
+    ///     max_depth: maximum tree depth (default 6, 0 = a single leaf, None = unlimited).
     ///     min_rows: minimum rows per child side at a split.
     ///     minsplit: minimum node rows to attempt a split (default 2*min_rows).
     ///     minbucket: minimum rows per leaf (default min_rows).
     ///     minprob: minimum weight fraction of the node per leaf (0 = off).
     ///     max_leaf_nodes: leaf cap — stop splitting at this many leaves
-    ///        (None = unlimited, bounded by max_depth).
+    ///        (None = unlimited, bounded by max_depth when set).
     ///     min_gain: minimum improvement in the selected split criterion.
     ///     purity_gate: a node whose weighted target variation is at most this
     ///        stays a leaf (None = off).
@@ -4348,9 +4915,23 @@ impl PyModelTree {
     ///     min_bin_rows: minimum rows per quantile bin for continuous features (default 1).
     ///     presort: upfront numeric column sorting (default false).
     ///   LEAF
-    ///     leaf: "linear", "mean", "median", "quantile" (with tau), "huber", or "mars".
+    ///     leaf: "linear", "mean", "median", "quantile" (with tau), "huber", "mars" or "knn"; for class
+    ///         labels also "ordinal_logit", "ordinal_probit", "lda", "rda", or "naive_bayes".
+    ///     class_smooth: pulls a softmax leaf's class probabilities toward the class
+    ///         shares of all training rows, p = (n*p + m*share)/(n + m), n the
+    ///         training weight in the leaf. None is m=1 for three or more classes
+    ///         and off otherwise; 0 turns it off. The tree does not change.
+    ///     lda_shrinkage: LDA covariance shrinkage in [0, 1]; None = Ledoit-Wolf.
+    ///     rda_lambda: RDA pooling in [0, 1]; 0 = QDA, 1 = LDA (default 0.5).
+    ///     rda_gamma: RDA shrinkage toward the identity in [0, 1] (default 0.1).
+    ///     bayes_smoothing: naive Bayes additive smoothing (default 1.0).
+    ///     bayes_var_smoothing: naive Bayes variance floor as a share of the largest variance (default 1e-9).
     ///     leaf_family: "gaussian" (default), "binomial" (logit link), "poisson" (log link),
-    ///        "probit", "gamma", "tweedie", "tobit", "softmax", "survival", or "heteroscedastic".
+    ///        "probit", "gamma", "tweedie", "tobit", "softmax", "survival", "aft", or "heteroscedastic".
+    ///     The "mars", "knn", ordinal, "lda", "rda" and "naive_bayes" leaves, and
+    ///         leaf_family "tobit", are experimental.
+    ///         Experimental: not yet fully validated against a reference implementation. Check the results before you rely on them.
+    ///         The tobit fit can stop short of the best likelihood on some data.
     ///     tau: quantile in (0, 1) for leaf="quantile".
     ///     l1: lasso penalty on leaf coefficients (with l2 = elastic net).
     ///     l2: ridge penalty on leaf coefficients (intercept free).
@@ -4380,12 +4961,18 @@ impl PyModelTree {
     ///     n_classes: number of distinct classes for softmax leaf family.
     ///   CATEGORICAL
     ///     cat_order: "frequency_desc", "target_mean", or a level-code list.
-    ///     cat_search: "cumulative", "single_vs_rest" or "both".
+    ///     cat_search: "cumulative", "single_vs_rest" or "both". With the
+    ///         squared-error gains, "single_vs_rest" stops at the first acceptable level.
+    ///     min_level_rows: rows a level needs in a node to go left; rarer levels
+    ///         go right. None = 10 with cat_order="target_mean", else off; 0 = off.
+    ///     cat_smooth: with cat_order="target_mean", order levels by
+    ///         (sum_y + m * node_mean) / (n + m); only the order changes.
     ///   CONSTRAINTS
     ///     monotone: per-column direction -1/0/+1 (XGBoost-style).
     ///     interaction_groups: feature groups allowed to interact.
     ///   BALANCE
-    ///     alpha: minimum child weight fraction of the node (grf).
+    ///     alpha: minimum child weight fraction of the node (grf). Not used by
+    ///         the "mob" and "ctree" searches or the vector-target gains.
     ///     imbalance_penalty: subtract this * (1/n_left + 1/n_right) from
     ///        the gain (grf-style).
     ///   PRUNING
@@ -4400,9 +4987,13 @@ impl PyModelTree {
     ///     maxsurrogate: backup splits routing rows missing the split
     ///        column (rpart lineage; 0 = off).
     ///   GATES
-    ///     split_test: "none" or "chow" (Gaussian-only significance gate).
+    ///     split_test: "none"; "chow" (F test on the chosen split, Gaussian only);
+    ///         "mob" or "ctree" (a test-based split search that replaces the gain
+    ///         search); or "effect" (causal trees only, their default). "mob" does
+    ///         not currently use sample weights as row counts.
     ///     split_alpha: significance level for split_test.
-    ///     bonferroni: divide split_alpha by the node's candidate count.
+    ///     bonferroni: "chow" divides split_alpha by the node's candidate split count;
+    ///         "mob" and "ctree" multiply p-values by the number of columns.
     ///   SCREENING
     ///     preselect: "none", "winnow", "boruta", "shadowmax", "variance",
     ///        "mutual_info" or "unitree" (per-variable surrogate trees
@@ -4423,22 +5014,40 @@ impl PyModelTree {
         kwargs: Option<&Bound<'_, PyDict>>,
     ) -> PyResult<Py<Self>> {
         let factory = py.get_type::<Self>().getattr("_from_flat")?;
-        if kwargs.is_none() {
-            return Ok(factory.call1(args)?.cast_into::<Self>()?.unbind());
-        }
-        let options = py
+        // Names the caller set; positional arguments follow the signature's order.
+        let mut explicit: Vec<String> = py
             .import("mltreelib._controls")?
-            .getattr("_normalize_model_options")?
-            .call1((&factory, args, kwargs))?;
-        Ok(factory
-            .call(args, Some(options.cast::<PyDict>()?))?
-            .cast_into::<Self>()?
-            .unbind())
+            .getattr("_positional_names")?
+            .call1((&factory, args.len()))?
+            .extract()?;
+        let model = if let Some(kwargs) = kwargs {
+            let options = py
+                .import("mltreelib._controls")?
+                .getattr("_normalize_model_options")?
+                .call1((&factory, args, kwargs))?;
+            let options = options.cast::<PyDict>()?;
+            for (name, value) in options.iter() {
+                if !value.is_none() {
+                    explicit.push(name.extract()?);
+                }
+            }
+            factory.call(args, Some(options))?
+        } else {
+            factory.call1(args)?
+        };
+        let model = model.cast_into::<Self>()?.unbind();
+        {
+            let mut inner = model.borrow_mut(py);
+            let set: Vec<&str> = explicit.iter().map(String::as_str).collect();
+            inner.params.apply_causal_defaults(&set);
+            inner.explicit = Some(explicit);
+        }
+        Ok(model)
     }
 
     #[staticmethod]
     #[pyo3(signature = (
-        max_depth = 6, min_rows = 15, minsplit = None, minbucket = None,
+        max_depth = Some(6), min_rows = 15, minsplit = None, minbucket = None,
         minprob = 0.02, max_leaf_nodes = None, min_gain = 1e-9, purity_gate = None,
         purity_gate_metric = "sd", tail_quantile = None,
         gain = None, split_precision = Some(0.001), split_cols = None,
@@ -4456,11 +5065,13 @@ impl PyModelTree {
         honesty = false, honesty_fraction = 0.5,
         maxsurrogate = 0,
         split_test = "none", split_alpha = 0.05, bonferroni = false,
+        min_arm_rows = None, min_arm_events = None, correction = None, overlap_limits = None,
         preselect = "none", min_relevance = None,
         verbose = 0, task = "auto", leaf_family = None, leaf_solver = None, split_eval = "fast",
         presort = false, events = None, treatments = None, train_groups = true, train_ids = false, n_classes = None,
         tweedie_p = 1.5, tobit_threshold = 0.0,
         mars_degree = 1, mars_terms = 10, mars_penalty = 2.0,
+        lda_shrinkage = None, rda_lambda = None, rda_gamma = None, bayes_smoothing = None, bayes_var_smoothing = None,
         knn_k = 5, knn_k_validity = 5, knn_variant = "uniform", knn_metric = "euclidean",
         knn_gamma = None, knn_p = 2.0,
         shrinkage = 0.0, max_classes = 256, max_bins = 256, min_bin_rows = 1, leaf_na_policy = "drop_fallback", preset = None,
@@ -4471,10 +5082,12 @@ impl PyModelTree {
         extratrees = false, ebm_fast = false,
         target_cause = 1,
         aft_dist = "weibull", cure_fraction = None, spline_knots = 3, *,
-        family = None, solver = None
+        family = None, solver = None, leaf_encoding = "contrast",
+        data_check = "warn", data_check_k = 10.0, input_limit = None,
+        min_level_rows = None, cat_smooth = 10.0, class_smooth = None
     ))]
     fn _from_flat(
-        max_depth: usize,
+        max_depth: Option<usize>,
         min_rows: usize,
         minsplit: Option<usize>,
         minbucket: Option<usize>,
@@ -4522,6 +5135,10 @@ impl PyModelTree {
         split_test: &str,
         split_alpha: f64,
         bonferroni: bool,
+        min_arm_rows: Option<usize>,
+        min_arm_events: Option<usize>,
+        correction: Option<&str>,
+        overlap_limits: Option<(f64, f64)>,
         preselect: &str,
         min_relevance: Option<f64>,
         verbose: u8,
@@ -4540,6 +5157,11 @@ impl PyModelTree {
         mars_degree: usize,
         mars_terms: usize,
         mars_penalty: f64,
+        lda_shrinkage: Option<f64>,
+        rda_lambda: Option<f64>,
+        rda_gamma: Option<f64>,
+        bayes_smoothing: Option<f64>,
+        bayes_var_smoothing: Option<f64>,
         knn_k: usize,
         knn_k_validity: usize,
         knn_variant: &str,
@@ -4569,9 +5191,19 @@ impl PyModelTree {
         spline_knots: usize,
         family: Option<&str>,
         solver: Option<&str>,
+        leaf_encoding: &str,
+        data_check: &str,
+        data_check_k: f64,
+        input_limit: Option<f64>,
+        min_level_rows: Option<usize>,
+        cat_smooth: f64,
+        class_smooth: Option<f64>,
     ) -> PyResult<Self> {
         let strict_solver = solver.is_some();
         let task = parse_model_task(task)?;
+        if max_bins < 2 {
+            return Err(PyValueError::new_err("max_bins must be >= 2"));
+        }
         let leaf_solver = select_alias(solver, leaf_solver, "solver")?;
         let leaf_family = select_alias(family, leaf_family, "family")?.unwrap_or("gaussian");
         let mut max_depth = max_depth;
@@ -4583,19 +5215,19 @@ impl PyModelTree {
         if let Some(p) = preset {
             match p.to_lowercase().as_str() {
                 "accurate" => {
-                    max_depth = 8;
+                    if max_depth.is_some() { max_depth = Some(8); }
                     min_rows = 10;
                     shrinkage = 10.0;
                     prune = "none";
                 }
                 "fast" => {
                     split_eval = "fast";
-                    max_depth = 5;
+                    if max_depth.is_some() { max_depth = Some(5); }
                     min_rows = 20;
                     shrinkage = 0.0;
                 }
                 "interpretable" => {
-                    max_depth = 3;
+                    if max_depth.is_some() { max_depth = Some(3); }
                     min_rows = 30;
                     shrinkage = 0.0;
                 }
@@ -4645,11 +5277,9 @@ impl PyModelTree {
             "prob" => LeafKind::Prob,
             "odds" => LeafKind::Odds,
             "log_odds" | "logit" => LeafKind::LogOdds,
-            other => {
-                return Err(PyValueError::new_err(format!(
-                    "leaf must be 'linear', 'mean', 'median', 'quantile', 'expectile', 'huber', 'mars', 'prob', 'odds', or 'log_odds', got {other}"
-                )))
-            }
+            other => classifier_leaf(other).ok_or_else(|| PyValueError::new_err(format!(
+                "leaf must be 'linear', 'mean', 'median', 'quantile', 'expectile', 'huber', 'mars', 'prob', 'odds', 'log_odds', 'ordinal_logit', 'ordinal_probit', 'lda', 'rda', or 'naive_bayes', got {other}"
+            )))?,
         };
         let mut family = match leaf_family {
             "gaussian" => LeafFamily::Gaussian,
@@ -4826,9 +5456,10 @@ impl PyModelTree {
             "chow" => SplitTest::Chow,
             "mob" => SplitTest::Mob,
             "ctree" => SplitTest::Ctree,
+            "effect" => SplitTest::Effect,
             other => {
                 return Err(PyValueError::new_err(format!(
-                    "split_test must be 'none', 'chow', 'mob' or 'ctree', got {other}"
+                    "split_test must be 'none', 'effect', 'chow', 'mob' or 'ctree', got {other}"
                 )))
             }
         };
@@ -4837,6 +5468,15 @@ impl PyModelTree {
                 "split_alpha must be in [0, 1], got {split_alpha}"
             )));
         }
+        let doubly_robust = match correction {
+            None | Some("none") => false,
+            Some("doubly_robust") => true,
+            Some(other) => {
+                return Err(PyValueError::new_err(format!(
+                    "correction must be 'none' or 'doubly_robust', got {other}"
+                )))
+            }
+        };
         let preselect = match preselect {
             "none" => mltreelib_core::preselect::Preselect::None,
             "winnow" => mltreelib_core::preselect::Preselect::Winnow,
@@ -4865,6 +5505,9 @@ impl PyModelTree {
         let knn_met = mltreelib_core::knn::DistanceMetric::from_str(knn_metric, Some(knn_p)).map_err(PyValueError::new_err)?;
 
         let mut params = ModelTreeParams {
+            data_check: mltreelib_core::datacheck::DataCheck::parse(data_check).map_err(PyValueError::new_err)?,
+            data_check_k,
+            input_limit,
             task,
             max_depth,
             min_rows,
@@ -4886,6 +5529,8 @@ impl PyModelTree {
             split_precision,
             cat_order: order,
             cat_search: search,
+            min_level_rows,
+            cat_smooth,
             leaf_digest,
             verbose,
             alpha,
@@ -4895,6 +5540,13 @@ impl PyModelTree {
             prune: prune_cost,
             split_test: split_gate,
             split_alpha,
+            min_arm_rows: min_arm_rows.unwrap_or(0),
+            min_arm_events: min_arm_events.unwrap_or(0),
+            doubly_robust,
+            propensity: None,
+            effect_scores: None,
+            effect_event: None,
+            overlap_limits: overlap_limits.map_or(ModelTreeParams::default().overlap_limits, |(a, b)| [a, b]),
             bonferroni,
             split_cols,
             honesty,
@@ -4922,6 +5574,14 @@ impl PyModelTree {
             mars_degree,
             mars_terms,
             mars_penalty,
+            classifier: classifier_params(
+                    &Default::default(),
+                    lda_shrinkage,
+                    rda_lambda,
+                    rda_gamma,
+                    bayes_smoothing,
+                    bayes_var_smoothing,
+                ),
             knn_k,
             knn_k_validity,
             knn_variant: knn_var,
@@ -4929,6 +5589,7 @@ impl PyModelTree {
             knn_gamma,
             knn_p,
             shrinkage,
+            class_smooth,
             max_classes,
             max_bins,
             min_bin_rows,
@@ -4946,6 +5607,7 @@ impl PyModelTree {
             },
             group_l2,
             standardize,
+            leaf_encoding: mltreelib_core::leaf_encoding::LeafEncoding::parse(leaf_encoding).map_err(PyValueError::new_err)?,
             leaf_na_policy: leaf_na_policy_enum,
             target_vectors: None,
             fairness_penalty: fairness_penalty.unwrap_or(0.0),
@@ -4987,6 +5649,9 @@ impl PyModelTree {
             params.n_classes = params.n_classes.or(ctrl.n_classes);
             params.apply_leaf_control(inherit_leaf_inputs(ctrl, &params));
         }
+        mltreelib_core::leaf::check_class_smooth(params.class_smooth).map_err(PyValueError::new_err)?;
+        mltreelib_core::leaf::check_implemented(params.leaf_family, params.leaf, params.cure_fraction, params.spline_knots)
+            .map_err(PyValueError::new_err)?;
         if strict_solver {
             mltreelib_core::leaf::LeafControl::from(&params)
                 .validate_solver()
@@ -4999,6 +5664,10 @@ impl PyModelTree {
             interaction_group_names: ig_names,
             dropped_indices: Vec::new(),
             dropped_names: Vec::new(),
+            hand_off: None,
+            data_check_noted: false,
+            new_levels: Vec::new(),
+            explicit: None,
         })
     }
 
@@ -5011,16 +5680,18 @@ impl PyModelTree {
     ///        Binomial targets are 0 or 1; Poisson targets are finite
     ///        nonnegative counts or rates (including fractional values).
     ///        Gaussian targets retain ordinary regression.
+    ///     event: optional survival event indicators.
+    ///     treatment: optional treatment indicators for causal fits.
     ///     w: optional per-row sample weights (row weightage); zero-weight
     ///        rows are ignored.
     ///     dtypes: optional per-column types — "numeric" (default) or
     ///        "categorical" (values are level codes; the split search
     ///        partitions levels, no encoding).
     ///
-    /// Returns: nothing; the fitted tree replaces the inner model.
-    #[pyo3(signature = (x, y = None, w = None, dtypes = None, control = None, id_col = None, group_col = None, col_names = None, event = None, treatment = None, n_classes = None, sample_weight = None, row_weights = None, col_weights = None, feature_weights = None, train_groups = None, train_ids = None, fairness_penalty = None, protected_col = None, protected_attribute = None, fairness_metric = None, sporf_d = None, sporf_projections = None, extratrees = None, ebm_fast = None, y_missing = "warn"))]
-    fn fit(
-        &mut self,
+    /// Returns: the fitted model.
+    #[pyo3(signature = (x, y = None, w = None, dtypes = None, control = None, id_col = None, group_col = None, col_names = None, event = None, treatment = None, n_classes = None, sample_weight = None, row_weights = None, col_weights = None, feature_weights = None, train_groups = None, train_ids = None, fairness_penalty = None, protected_col = None, protected_attribute = None, fairness_metric = None, sporf_d = None, sporf_projections = None, extratrees = None, ebm_fast = None, y_missing = "warn", propensity = None))]
+    fn fit<'py>(
+        mut slf: PyRefMut<'py, Self>,
         x: Bound<'_, PyAny>,
         y: Option<Bound<'_, PyAny>>,
         w: Option<Vec<f64>>,
@@ -5047,7 +5718,8 @@ impl PyModelTree {
         extratrees: Option<bool>,
         ebm_fast: Option<bool>,
         y_missing: &str,
-    ) -> PyResult<()> {
+        propensity: Option<Vec<f64>>,
+    ) -> PyResult<PyRefMut<'py, Self>> {
         if !matches!(y_missing, "warn" | "error") {
             return Err(PyValueError::new_err(format!(
                 "y_missing must be 'warn' or 'error', got {y_missing:?}"
@@ -5110,7 +5782,7 @@ impl PyModelTree {
             col_names = table_names;
         }
         let y = y.ok_or_else(|| PyValueError::new_err("fit() needs y, unless x is a Dataset that has a target"))?;
-        let mut fit_params = self.params.clone();
+        let mut fit_params = slf.params.clone();
         let mut fit_vocabs: Vec<Option<std::collections::HashMap<String, f64>>> = Vec::new();
         if let Some(fm) = fairness_metric {
             fit_params.fairness_metric = match fm.to_lowercase().as_str() {
@@ -5237,7 +5909,7 @@ impl PyModelTree {
         if let Some(cw) = col_weights.or(feature_weights) {
             fit_params.col_weights = Some(cw);
         }
-        if let (Some(names_groups), Some(cols)) = (&self.interaction_group_names, &col_names) {
+        if let (Some(names_groups), Some(cols)) = (&slf.interaction_group_names, &col_names) {
             let mut resolved = Vec::new();
             for grp in names_groups {
                 let mut idx_grp = Vec::new();
@@ -5275,7 +5947,20 @@ impl PyModelTree {
                     .getattr("to_target_list")?
                     .call1((y.clone(),));
                 if let Ok(list_obj) = converted {
-                    let requested_task = if categorical_target && fit_params.task == ModelTask::Auto {
+                    let classifier = match fit_params.leaf {
+                        LeafKind::Classifier(kind) => Some(kind),
+                        _ => None,
+                    }
+                    .or_else(|| control.as_ref().and_then(control_classifier));
+                    if classifier.is_some() && fit_params.task == ModelTask::Auto {
+                        let labels = list_obj.extract::<Vec<Option<f64>>>().unwrap_or_default();
+                        if labels.iter().flatten().any(|v| !v.is_nan() && v.fract() != 0.0) {
+                            return Err(PyValueError::new_err(
+                                "classifier leaves need class labels, not a continuous target",
+                            ));
+                        }
+                    }
+                    let requested_task = if (categorical_target || classifier.is_some()) && fit_params.task == ModelTask::Auto {
                         ModelTask::Classification
                     } else {
                         fit_params.task
@@ -5295,7 +5980,7 @@ impl PyModelTree {
                             ),
                         )?;
                     }
-                    if let Some((encoded, labels)) = encode_class_target(&list_obj, requested_task)? {
+                    if let Some((encoded, labels)) = encode_class_target(&list_obj, requested_task, classifier.is_some_and(ClassifierKind::is_ordinal))? {
                         if fit_params.n_classes.is_none() {
                             fit_params.n_classes = Some(labels.len());
                         }
@@ -5382,6 +6067,8 @@ impl PyModelTree {
         if let Some(nc) = n_classes {
             fit_params.n_classes = Some(nc);
         }
+        fit_params.propensity = propensity;
+        let control_given = control.is_some();
         if let Some(ctrl_obj) = control {
             let ctrl = extract_leaf_control(
                 ctrl_obj.py(),
@@ -5399,8 +6086,12 @@ impl PyModelTree {
                 &[],
             )?;
             fit_params.n_classes = fit_params.n_classes.or(ctrl.n_classes);
-            fit_params
-                .apply_leaf_control(inherit_leaf_inputs(ctrl, &fit_params));
+            let mut ctrl = inherit_leaf_inputs(ctrl, &fit_params);
+            // A classifier leaf keeps the family read from the labels.
+            if matches!(ctrl.leaf, LeafKind::Classifier(_)) && ctrl.family == LeafFamily::Gaussian {
+                ctrl.family = fit_params.leaf_family;
+            }
+            fit_params.apply_leaf_control(ctrl);
         }
         if let Some(dts) = dtypes {
             fit_params.dtypes = dts
@@ -5415,6 +6106,7 @@ impl PyModelTree {
                 })
                 .collect::<PyResult<Vec<_>>>()?;
         }
+        let bool_columns = bool_columns(&x, &fit_params.dtypes);
         let x = coerce_rows(x, &fit_params.dtypes, &mut fit_vocabs, true)?;
         let d = x.first().map(|r| r.len()).unwrap_or(0);
         let names = col_names.unwrap_or_else(|| (0..d).map(|j| format!("x{j}")).collect());
@@ -5425,21 +6117,73 @@ impl PyModelTree {
                 d
             )));
         }
+        if let Some(explicit) = &slf.explicit {
+            let mut set: Vec<&str> = explicit.iter().map(String::as_str).collect();
+            if control_given {
+                set.push("control");
+            }
+            fit_params.apply_causal_defaults(&set);
+        }
+        if fit_params.cat_order != CatOrder::TargetMean
+            && slf.explicit.as_ref().is_some_and(|e| e.iter().any(|n| n == "cat_smooth"))
+        {
+            let user_warning = slf.py().get_type::<pyo3::exceptions::PyUserWarning>();
+            slf.py().import("warnings")?.call_method1(
+                "warn",
+                ("cat_smooth has no effect unless cat_order=\"target_mean\".", user_warning, 2usize),
+            )?;
+        }
+        if fit_params.cat_order == CatOrder::TargetMean
+            && (matches!(fit_params.gain, GainFn::Mob | GainFn::Ctree)
+                || matches!(fit_params.split_test, SplitTest::Mob | SplitTest::Ctree))
+        {
+            let user_warning = slf.py().get_type::<pyo3::exceptions::PyUserWarning>();
+            slf.py().import("warnings")?.call_method1(
+                "warn",
+                (
+                    "cat_order=\"target_mean\" has no effect with \"mob\" or \"ctree\": they choose category splits their own way.",
+                    user_warning,
+                    2usize,
+                ),
+            )?;
+        }
         let weights = effective_w.unwrap_or_else(|| vec![1.0; x.len()]);
+        if slf.hand_off.is_some() {
+            slf.hand_off = Some(HandOff::Fit(Box::new(Prepared {
+                names,
+                x,
+                y: y_vec,
+                w: weights,
+                params: fit_params,
+                vocabs: fit_vocabs,
+                class_labels: string_class_labels,
+                class_values: typed_class_values,
+                dropped_indices: fit_dropped_indices,
+                dropped_names: fit_dropped_names,
+                bool_columns,
+            })));
+            return Ok(slf);
+        }
         let mut tree = ModelTree::fit_weighted_named(names, &x, &y_vec, &weights, fit_params)
             .map_err(PyValueError::new_err)?;
-        tree.category_levels = fit_vocabs
-            .iter()
-            .map(|levels| levels.as_ref().map(|levels| levels.clone().into_iter().collect()))
-            .collect();
+        tree.category_levels = category_levels(&fit_vocabs);
+        tree.bool_columns = bool_columns;
         tree.class_labels = string_class_labels;
         tree.class_values = typed_class_values;
+        warn_categorical_leaves(slf.py(), &tree)?;
+        warn_constant_leaves(slf.py(), &[&tree])?;
+        for message in mltreelib_core::uplift::uplift_warnings(&tree) {
+            emit_warning(slf.py(), "UpliftWarning", message)?;
+        }
+        if tree.params.data_check != mltreelib_core::datacheck::DataCheck::Off {
+            datacheck::report_fit(slf.py(), &tree, &fit_vocabs, x.len(), &tree.data_records(&x, false), tree.data_patterns())?;
+        }
 
-        self.dropped_indices = fit_dropped_indices;
-        self.dropped_names = fit_dropped_names;
-        self.vocabs = fit_vocabs;
-        self.inner = Some(tree);
-        Ok(())
+        slf.dropped_indices = fit_dropped_indices;
+        slf.dropped_names = fit_dropped_names;
+        slf.vocabs = fit_vocabs;
+        slf.inner = Some(tree);
+        Ok(slf)
     }
 
     /// Retrain all leaf models on new or existing data without altering tree topology or splits.
@@ -5459,7 +6203,14 @@ impl PyModelTree {
     ///     l1: optional lasso penalty override.
     ///     l2: optional ridge penalty override.
     ///     leaf_digest: optional bool whether to keep leaf t-digests.
+    ///     aft_dist: optional "weibull", "lognormal" or "loglogistic" for leaf_family="aft".
+    ///     class_smooth: optional class-probability smoothing; see ``ModelTree``.
     ///     tau: optional quantile tau when leaf is "quantile" (default 0.5).
+    ///
+    /// Only the rows that reach a leaf refit it; the splits stay. A leaf that
+    /// receives no rows keeps its old model, with a ``LeafFallbackWarning``,
+    /// when the leaf kind and family are unchanged; when either changes,
+    /// ``retrain`` raises and changes nothing.
     ///
     /// Returns: updated ModelTree (self for internal mode, or new ModelTree for external mode).
     #[pyo3(signature = (
@@ -5480,7 +6231,10 @@ impl PyModelTree {
         tau = None,
         huber_delta = None,
         event = None,
-        n_classes = None
+        n_classes = None,
+        leaf_encoding = None,
+        aft_dist = None,
+        class_smooth = None
     ))]
     fn retrain<'py>(
         slf: &Bound<'py, PyModelTree>,
@@ -5502,6 +6256,9 @@ impl PyModelTree {
         huber_delta: Option<f64>,
         event: Option<Vec<f64>>,
         n_classes: Option<usize>,
+        leaf_encoding: Option<&str>,
+        aft_dist: Option<&str>,
+        class_smooth: Option<f64>,
     ) -> PyResult<Py<PyModelTree>> {
         let (x, _table_names) = (x.rows, x.names);
         let is_external = match mode.unwrap_or("internal") {
@@ -5515,8 +6272,11 @@ impl PyModelTree {
         };
 
         let stored_classes = slf.borrow().inner.as_ref().and_then(|t| t.class_values.clone());
+        // A classification tree refitted with survival leaves takes times, not labels.
+        let survival_target = y.is_instance_of::<PyTuple>()
+            || leaf_family.is_some_and(|f| matches!(f.to_lowercase().as_str(), "survival" | "aft"));
         let (y_vec, events_vec): (Vec<Option<f64>>, Option<Vec<f64>>) =
-            if let Some(classes) = stored_classes {
+            if let Some(classes) = stored_classes.filter(|_| !survival_target) {
                 (encode_with_classes(&y, &classes)?, event)
             } else if let Ok(tup) = y.extract::<(Vec<Option<f64>>, Vec<f64>)>() {
                 (tup.0, Some(tup.1))
@@ -5560,10 +6320,31 @@ impl PyModelTree {
                     leaf_features.or(retrain_cols),
                     &data_col_names,
                 )?;
+                if let Some(name) = leaf_encoding {
+                    ctrl.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(name).map_err(PyValueError::new_err)?;
+                }
+                set_retrain_aft_dist(&mut ctrl, aft_dist)?;
+                set_retrain_class_smooth(&mut ctrl, class_smooth, &t.params);
                 if events_vec.is_some() {
                     ctrl.events = events_vec.clone();
                 }
                 ctrl.n_classes = n_classes.or(t.params.n_classes).or(ctrl.n_classes);
+                // Stored class order is fixed; ordinal leaves need it to be numeric.
+                if matches!(ctrl.leaf, LeafKind::Classifier(kind) if kind.is_ordinal()) {
+                    if let Some(classes) = &t.class_values {
+                        let increasing = classes.windows(2).all(|pair| match (&pair[0], &pair[1]) {
+                            (ClassValue::Integer(a), ClassValue::Integer(b)) => a < b,
+                            (ClassValue::Float(a), ClassValue::Float(b)) => a < b,
+                            (ClassValue::Boolean(a), ClassValue::Boolean(b)) => a < b,
+                            _ => false,
+                        });
+                        if !increasing {
+                            return Err(PyValueError::new_err(
+                                "ordinal leaves need numeric class labels in increasing order; fit a new model instead of retraining",
+                            ));
+                        }
+                    }
+                }
                 let mut vocabs = b.vocabs.clone();
                 let coerced_x = coerce_rows(x, &t.params.dtypes, &mut vocabs, false)?;
                 let mut new_tree = b.clone();
@@ -5571,8 +6352,14 @@ impl PyModelTree {
                 (new_tree, data_col_names, coerced_x, ctrl)
             };
             let t = new_tree.inner.as_mut().ok_or_else(|| PyValueError::new_err("ModelTree is not fitted"))?;
-            t.retrain_weighted_named(&data_col_names, &coerced_x, &y_vec, &w_vec, ctrl)
+            let kept_old = t.retrain_weighted_named(&data_col_names, &coerced_x, &y_vec, &w_vec, ctrl)
                 .map_err(PyValueError::new_err)?;
+            warn_kept_leaves(slf.py(), &kept_old)?;
+            warn_categorical_leaves(slf.py(), t)?;
+            warn_constant_leaves(slf.py(), &[t])?;
+            if t.params.data_check != mltreelib_core::datacheck::DataCheck::Off {
+                datacheck::report_fit(slf.py(), t, &new_tree.vocabs, coerced_x.len(), &t.data_records(&coerced_x, false), t.data_patterns())?;
+            }
             Py::new(slf.py(), new_tree)
         } else {
             let (data_col_names, coerced_x, vocabs, ctrl) = {
@@ -5597,20 +6384,51 @@ impl PyModelTree {
                     leaf_features.or(retrain_cols),
                     &data_col_names,
                 )?;
+                if let Some(name) = leaf_encoding {
+                    ctrl.leaf_encoding = mltreelib_core::leaf_encoding::LeafEncoding::parse(name).map_err(PyValueError::new_err)?;
+                }
+                set_retrain_aft_dist(&mut ctrl, aft_dist)?;
+                set_retrain_class_smooth(&mut ctrl, class_smooth, &t.params);
                 if events_vec.is_some() {
                     ctrl.events = events_vec.clone();
                 }
                 ctrl.n_classes = n_classes.or(t.params.n_classes).or(ctrl.n_classes);
+                // Stored class order is fixed; ordinal leaves need it to be numeric.
+                if matches!(ctrl.leaf, LeafKind::Classifier(kind) if kind.is_ordinal()) {
+                    if let Some(classes) = &t.class_values {
+                        let increasing = classes.windows(2).all(|pair| match (&pair[0], &pair[1]) {
+                            (ClassValue::Integer(a), ClassValue::Integer(b)) => a < b,
+                            (ClassValue::Float(a), ClassValue::Float(b)) => a < b,
+                            (ClassValue::Boolean(a), ClassValue::Boolean(b)) => a < b,
+                            _ => false,
+                        });
+                        if !increasing {
+                            return Err(PyValueError::new_err(
+                                "ordinal leaves need numeric class labels in increasing order; fit a new model instead of retraining",
+                            ));
+                        }
+                    }
+                }
                 let mut vocabs = b.vocabs.clone();
                 let coerced_x = coerce_rows(x, &t.params.dtypes, &mut vocabs, false)?;
                 (data_col_names, coerced_x, vocabs, ctrl)
             };
-            {
+            let kept_old = {
                 let mut b = slf.borrow_mut();
                 let t = b.inner.as_mut().ok_or_else(|| PyValueError::new_err("ModelTree is not fitted"))?;
-                t.retrain_weighted_named(&data_col_names, &coerced_x, &y_vec, &w_vec, ctrl)
+                let kept_old = t.retrain_weighted_named(&data_col_names, &coerced_x, &y_vec, &w_vec, ctrl)
                     .map_err(PyValueError::new_err)?;
                 b.vocabs = vocabs;
+                kept_old
+            };
+            warn_kept_leaves(slf.py(), &kept_old)?;
+            if let Some(t) = slf.borrow().inner.as_ref() {
+                warn_categorical_leaves(slf.py(), t)?;
+                warn_constant_leaves(slf.py(), &[t])?;
+                if t.params.data_check != mltreelib_core::datacheck::DataCheck::Off {
+                    let vocabs = slf.borrow().vocabs.clone();
+                    datacheck::report_fit(slf.py(), t, &vocabs, coerced_x.len(), &t.data_records(&coerced_x, false), t.data_patterns())?;
+                }
             }
             Ok(slf.clone().unbind())
         }
@@ -5627,12 +6445,16 @@ impl PyModelTree {
     /// Returns: one quantile per row (NaN when a leaf's digest was dropped).
     fn quantile(
         &mut self,
+        py: Python<'_>,
         x: Table<'_>,
         tau: f64,
     ) -> PyResult<Vec<f64>> {
         let (x, _table_names) = (x.rows, x.names);
         let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&x, &self.vocabs);
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
+        let mode = self.tree()?.params.data_check;
+        self.check_call(py, &x, mode)?;
         Ok(self.tree()?.quantile(&x, tau))
     }
 
@@ -5653,11 +6475,10 @@ impl PyModelTree {
         if let Some(values) = tree.class_values.as_ref() {
             return Ok(Some(class_values_to_py(py, values, 0..values.len())?));
         }
-        Ok(tree
-            .class_labels
+        tree.class_labels
             .as_ref()
             .map(|labels| labels.clone().into_py_any(py))
-            .transpose()?)
+            .transpose()
     }
 
     /// Serialize the fitted model as versioned JSON.
@@ -5718,9 +6539,17 @@ impl PyModelTree {
     ///   kind="cif": F_c(t) cumulative incidence function for cause over times grid.
     ///   kind="risk": predicted risk score (higher score = shorter expected survival / higher risk).
     ///   kind="leaf_id": integer leaf ID per row.
+    ///
+    /// Regression "response" and "adjusted" predictions can emit one
+    /// `LeafExtrapolationWarning` per call: a row is flagged when a linear or MARS
+    /// leaf predicts farther from the leaf's target mean than the leaf's target
+    /// range (a k-NN response stays within the leaf's target range). The message names up to three worst rows and the column that lies
+    /// outside the leaf's training range. Predictions are never changed or clipped.
+    /// Silence it with `warnings.filterwarnings("ignore", category=LeafExtrapolationWarning)`.
     #[pyo3(signature = (
         x, kind = "response", times = None, neighbors = None, cause = None,
-        *, coverage = None, alpha = None, threshold = 0.5, on_missing_columns = "warn"
+        *, coverage = None, alpha = None, threshold = 0.5, on_missing_columns = "warn",
+        data_check = None
     ))]
     fn predict<'py>(
         &mut self,
@@ -5734,79 +6563,37 @@ impl PyModelTree {
         alpha: Option<f64>,
         threshold: f64,
         on_missing_columns: &str,
+        data_check: Option<&str>,
     ) -> PyResult<Py<PyAny>> {
         if !matches!(on_missing_columns, "warn" | "error" | "allow") {
             return Err(PyValueError::new_err(format!(
                 "on_missing_columns must be 'warn', 'error', or 'allow', got {on_missing_columns:?}"
             )));
         }
-        let expected_names = self.tree()?.col_names.clone();
-        let expected_cols = expected_names.len();
-        let (mut rows, table_names) = (x.rows, x.names);
-        if !rows.is_empty() && !self.dropped_indices.is_empty() {
-            let actual_cols = rows[0].len();
-            if actual_cols == expected_cols + self.dropped_indices.len() {
-                let drop_set: std::collections::HashSet<usize> = if let Some(ref tnames) = table_names {
-                    let named_drops: std::collections::HashSet<usize> = tnames
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, n)| self.dropped_names.contains(n))
-                        .map(|(i, _)| i)
-                        .collect();
-                    if named_drops.len() == self.dropped_indices.len() {
-                        named_drops
-                    } else {
-                        self.dropped_indices.iter().copied().collect()
-                    }
-                } else {
-                    self.dropped_indices.iter().copied().collect()
-                };
-                let keep: Vec<usize> = (0..actual_cols).filter(|i| !drop_set.contains(i)).collect();
-                rows = rows
-                    .into_iter()
-                    .map(|row| keep.iter().map(|&i| row.get(i).cloned().unwrap_or(None)).collect())
-                    .collect();
-            }
+        let x = self.input_rows(py, x, on_missing_columns)?;
+        if self.hand_off.is_some() {
+            self.hand_off = Some(HandOff::Rows(x));
+            return Ok(py.None());
         }
-        if !rows.is_empty() && expected_cols > 0 {
-            let actual_cols = rows[0].len();
-            if actual_cols > expected_cols {
-                return Err(PyValueError::new_err(format!(
-                    "predict() got {actual_cols} columns, expected {expected_cols}"
-                )));
-            }
-            if actual_cols < expected_cols {
-                let missing_names: Vec<String> = if let Some(ref tnames) = table_names {
-                    expected_names
-                        .iter()
-                        .filter(|n| !tnames.contains(n))
-                        .cloned()
-                        .collect()
-                } else {
-                    expected_names[actual_cols..].to_vec()
-                };
-                let msg = format!(
-                    "predict() got {actual_cols} columns, expected {expected_cols} (missing: {missing_names:?}); missing columns are treated as NaN so predictions may be inaccurate."
-                );
-                if on_missing_columns == "error" {
-                    return Err(PyValueError::new_err(msg));
-                }
-                if on_missing_columns == "warn" {
-                    let warnings = py.import("warnings")?;
-                    let user_warning = py.import("builtins")?.getattr("UserWarning")?;
-                    warnings.call_method1("warn", (msg, user_warning, 2usize))?;
-                }
-                for row in &mut rows {
-                    row.resize(expected_cols, None);
-                }
-            }
-        }
-        let dtypes = self.tree()?.params.dtypes.clone();
-        let x = coerce_rows(rows, &dtypes, &mut self.vocabs, false)?;
+        let kind = kind.unwrap_or("response");
+        let mode = datacheck::mode_of(data_check, &self.tree()?.params)?;
+        // The numeric response and the adjusted one carry their check with the
+        // extrapolation warning; every other output checks the rows here.
         let t = self.tree()?;
-        match kind.unwrap_or("response") {
+        let numeric = t.class_values.is_none() && t.class_labels.is_none() && t.params.target_vectors.is_none();
+        if kind != "leaf_id" && kind != "adjusted" && !(kind == "response" && numeric) {
+            self.check_call(py, &x, mode)?;
+        }
+        if kind == "adjusted" || (kind == "response" && numeric) {
+            datacheck::note_old_snapshot(py, self.inner.as_ref().expect("checked above"), mode, &mut self.data_check_noted)?;
+        }
+        let levels = std::mem::take(&mut self.new_levels);
+        let t = self.tree()?;
+        match kind {
             "response" => {
-                if t.class_values.is_some() || t.class_labels.is_some() {
+                // Survival leaves of a refitted classification tree predict times.
+                let times = matches!(t.params.leaf_family, LeafFamily::Survival | LeafFamily::Aft);
+                if !times && (t.class_values.is_some() || t.class_labels.is_some()) {
                     let labels_len = t
                         .class_values
                         .as_ref()
@@ -5852,9 +6639,15 @@ impl PyModelTree {
                     }
                 }
                 let preds = if let Some(k) = neighbors {
-                    t.predict_adjusted(&x, k)
+                    { self.new_levels = levels; self.adjusted(py, &x, k, mode)? }
                 } else {
-                    t.predict(&x)
+                    let on = mode != mltreelib_core::datacheck::DataCheck::Off;
+                    let mut out = t.predict_reported(&x, on);
+                    if on && t.has_data_profile() {
+                        datacheck::add_new_levels(std::slice::from_ref(t), &mut out.records, levels, &x, false);
+                    }
+                    datacheck::report_prediction(py, t, &self.vocabs, mode, x.len(), out.extrapolation, &out.records, &out.limited)?;
+                    out.preds
                 };
                 preds.into_py_any(py)
             }
@@ -5895,7 +6688,9 @@ impl PyModelTree {
                     ints.into_py_any(py)
                 }
             }
-            "adjusted" => t.predict_adjusted(&x, neighbors.unwrap_or(5)).into_py_any(py),
+            "adjusted" => {
+                { self.new_levels = levels; self.adjusted(py, &x, neighbors.unwrap_or(5), mode)? }.into_py_any(py)
+            }
             "interval" => {
                 if coverage.is_some() && alpha.is_some() {
                     return Err(PyValueError::new_err("Supply either coverage or alpha"));
@@ -6108,10 +6903,52 @@ impl PyModelTree {
     ) -> PyResult<Py<PyAny>> {
         let (x, _table_names) = (x.rows, x.names);
         let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&x, &self.vocabs);
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
+        let mode = self.tree()?.params.data_check;
+        self.check_call(py, &x, mode)?;
         let t = self.tree()?;
         let vecs = t.predict_vector(&x).ok_or_else(|| PyValueError::new_err("ModelTree has no vector predictions (was not fitted on vector targets)"))?;
         vecs.into_py_any(py)
+    }
+
+    /// Values that do not fit their leaf.
+    ///
+    /// Args:
+    ///     x: rows to check (training or new rows); None lists the columns only.
+    ///     all_columns: also check columns the leaf's line and path do not read.
+    ///
+    /// Returns: a dict. "rows" has one dict per cell of `x`: `row`, `column`,
+    /// `kind` ("far" or "unseen_level"), `value`, the leaf's `median`, `low` and
+    /// `high` (10% and 90% quantiles), `score` (distance from the median in
+    /// scales) and `leaf`. "columns" lists the training columns with a repeated,
+    /// or a large share of, far values: `column`, `value` (None for a share),
+    /// `rows`, `of`, `low`, `high`.
+    ///
+    /// Raises: ValueError for a model saved by a version without the check.
+    #[pyo3(signature = (x = None, *, all_columns = false))]
+    fn data_checks<'py>(
+        &mut self,
+        py: Python<'py>,
+        x: Option<Table<'_>>,
+        all_columns: bool,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        if !self.tree()?.has_data_profile() {
+            return Err(PyValueError::new_err(
+                "this model was saved by a version without the leaf data check; refit it",
+            ));
+        }
+        let rows = match x {
+            Some(x) => self.input_rows(py, x, "warn")?,
+            None => Vec::new(),
+        };
+        let levels = std::mem::take(&mut self.new_levels);
+        let t = self.tree()?;
+        let mut records = t.data_records(&rows, all_columns);
+        if !rows.is_empty() {
+            datacheck::add_new_levels(std::slice::from_ref(t), &mut records, levels, &rows, all_columns);
+        }
+        datacheck::checks_to_py(py, t, &self.vocabs, &records, t.data_patterns())
     }
 
     /// Predict class probabilities (convenience alias for `predict(x, kind="proba")`).
@@ -6120,7 +6957,7 @@ impl PyModelTree {
         py: Python<'py>,
         x: Table<'_>,
     ) -> PyResult<Py<PyAny>> {
-        self.predict(py, x, Some("proba"), None, None, None, None, None, 0.5, "warn")
+        self.predict(py, x, Some("proba"), None, None, None, None, None, 0.5, "warn", None)
     }
 
     /// Hard binary class labels (0 or 1), one label per input row.
@@ -6129,18 +6966,25 @@ impl PyModelTree {
     ///     x: raw rows of predictors.
     ///     threshold: probability threshold (default 0.5).
     ///
-    /// Returns: one integer label (0 or 1) per row.
+    /// Returns: one integer label per row: 0 or 1, or for classifier leaves with
+    ///     three or more classes the index of the most probable class in `classes_`
+    ///     (`threshold` does not apply).
     ///
-    /// Raises: ValueError unless the fitted leaf family is binomial.
+    /// Raises: ValueError unless the fitted leaf family is binomial or the leaf
+    ///     is a classifier leaf.
     #[pyo3(signature = (x, threshold = 0.5))]
     fn predict_label(
         &mut self,
+        py: Python<'_>,
         x: Table<'_>,
         threshold: f64,
     ) -> PyResult<Vec<usize>> {
         let (x, _table_names) = (x.rows, x.names);
         let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&x, &self.vocabs);
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
+        let mode = self.tree()?.params.data_check;
+        self.check_call(py, &x, mode)?;
         self.tree()?.predict_label(&x, threshold).map_err(PyValueError::new_err)
     }
 
@@ -6154,10 +6998,11 @@ impl PyModelTree {
     ) -> PyResult<Py<PyAny>> {
         let (x, _table_names) = (x.rows, x.names);
         let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&x, &self.vocabs);
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
-        let t = self.tree()?;
-        let preds = t.predict_adjusted(&x, neighbors);
-        preds.into_py_any(py)
+        let mode = self.tree()?.params.data_check;
+        datacheck::note_old_snapshot(py, self.inner.as_ref().expect("checked above"), mode, &mut self.data_check_noted)?;
+        self.adjusted(py, &x, neighbors, mode)?.into_py_any(py)
     }
 
     /// Extract a C5.0-style rule set from this fitted tree.
@@ -6176,6 +7021,11 @@ impl PyModelTree {
         cf: Option<f64>,
         simplify: Option<&str>,
     ) -> PyResult<PyRuleSet> {
+        if self.tree()?.params.input_limit.is_some() {
+            return Err(PyValueError::new_err(
+                "rules cannot reproduce input_limit; fit with input_limit=None",
+            ));
+        }
         let prune = match simplify {
             Some("none") => false,
             Some("pessimistic") => true,
@@ -6195,13 +7045,18 @@ impl PyModelTree {
             None => None,
         };
         let t = self.tree()?;
+        if t.has_oblique_splits() {
+            return Err(PyValueError::new_err(
+                "extract_rules does not support oblique splits: the rules would not match predict (Spec 39).",
+            ));
+        }
         let ruleset = t.extract_rules(
             x_coerced.as_deref(),
             y.as_deref(),
             prune,
             cf,
         );
-        Ok(PyRuleSet { inner: ruleset })
+        Ok(PyRuleSet { inner: ruleset, dtypes: t.params.dtypes.clone(), vocabs: self.vocabs.clone() })
     }
 
     /// Format a leaf's model summary (with optional 1-row `query` for k-NN neighbor inspection).
@@ -6210,7 +7065,7 @@ impl PyModelTree {
         if let Some(q_table) = query {
             let row = self.coerce_single_query_row(q_table)?;
             let t = self.tree()?;
-            let routed = t.apply(&[row.clone()]).into_iter().next().unwrap_or(usize::MAX);
+            let routed = t.apply(std::slice::from_ref(&row)).into_iter().next().unwrap_or(usize::MAX);
             if routed != leaf_id {
                 return Err(PyValueError::new_err(format!(
                     "query row routes to leaf {}, not requested leaf {}",
@@ -6258,12 +7113,16 @@ impl PyModelTree {
     #[pyo3(signature = (x, coverage = 0.90))]
     fn predict_interval(
         &mut self,
+        py: Python<'_>,
         x: Table<'_>,
         coverage: f64,
     ) -> PyResult<Vec<(f64, f64)>> {
         let (x, _table_names) = (x.rows, x.names);
         let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&x, &self.vocabs);
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
+        let mode = self.tree()?.params.data_check;
+        self.check_call(py, &x, mode)?;
         self.tree()?.predict_interval(&x, coverage).map_err(PyValueError::new_err)
     }
 
@@ -6279,12 +7138,16 @@ impl PyModelTree {
     /// Raises: ValueError for Gaussian leaves or an invalid threshold.
     fn cdf(
         &mut self,
+        py: Python<'_>,
         x: Table<'_>,
         value: f64,
     ) -> PyResult<Vec<f64>> {
         let (x, _table_names) = (x.rows, x.names);
         let dtypes = self.tree()?.params.dtypes.clone();
+        self.new_levels = datacheck::new_levels(&x, &self.vocabs);
         let x = coerce_rows(x, &dtypes, &mut self.vocabs, false)?;
+        let mode = self.tree()?.params.data_check;
+        self.check_call(py, &x, mode)?;
         self.tree()?.cdf(&x, value).map_err(PyValueError::new_err)
     }
 
@@ -6295,7 +7158,11 @@ impl PyModelTree {
     /// Returns: one dict per leaf with `cols`, `coef`, `na_coef`,
     /// `intercept`, `na_fallback` (secondary model dict with `cols`, `coef`,
     /// `intercept`, `n`, or None), `na_warnings`, `response_constant`, `n`, `mean`, `std`, `min`, `max`,
-    /// `quantiles`, `fit_summary`.
+    /// `quantiles`, `fit_summary`, `family_fit`.
+    /// `family_fit` is None except for a fitted quantile leaf (`tau`, `pinball_loss`,
+    /// `null_pinball_loss`, `pseudo_r1`), Huber leaf (`delta`, `scale`, `huber_loss`,
+    /// `converged`, `iterations`), or negative binomial / beta leaf
+    /// (`dispersion_parameter`: alpha or phi, `estimated`, `at_bound`, `poisson_p_value`).
     /// `fit_summary` is None unless a Gaussian linear leaf has valid statistics; else a dict with
     /// `penalty` (None, "ridge", "lasso", "elastic_net"), `residual_se`, `r_squared`,
     /// `adj_r_squared`, `effective_df`, `df_residual`, `n_nonzero` (l1 only) and, for OLS and
@@ -6311,15 +7178,25 @@ impl PyModelTree {
             let d = PyDict::new(py);
             d.set_item("id", leaf_id)?;
             d.set_item("node_id", node_id)?;
+            // Data columns, then one per categorical term (`colour[blue]`).
+            let names = t.leaf_col_names(leaf);
+            d.set_item(
+                "baselines",
+                leaf.encoding.as_ref().map(|e| e.baselines(&t.col_names, &t.category_levels)).unwrap_or_default(),
+            )?;
             let (cols, coef, na_coef, intercept) = match &leaf.linear {
                 Some(m) => (
-                    m.cols.iter().map(|&j| t.col_names[j].clone()).collect::<Vec<_>>(),
+                    m.cols.iter().map(|&j| names[j].clone()).collect::<Vec<_>>(),
                     m.coef.clone(),
                     m.na_coef.clone(),
                     Some(m.intercept),
                 ),
                 None => (Vec::new(), Vec::new(), Vec::new(), None),
             };
+            if let Some(model) = &leaf.classifier {
+                let json = model.to_json();
+                d.set_item("classifier", py.import("json")?.call_method1("loads", (json,))?)?;
+            }
             d.set_item("cols", cols)?;
             d.set_item("coef", coef)?;
             d.set_item("na_coef", na_coef)?;
@@ -6340,7 +7217,7 @@ impl PyModelTree {
             let fallback = match &leaf.na_fallback {
                 Some(f) => {
                     let m = PyDict::new(py);
-                    m.set_item("cols", f.model.cols.iter().map(|&j| t.col_names[j].clone()).collect::<Vec<_>>())?;
+                    m.set_item("cols", f.model.cols.iter().map(|&j| names[j].clone()).collect::<Vec<_>>())?;
                     m.set_item("coef", f.model.coef.clone())?;
                     m.set_item("intercept", f.model.intercept)?;
                     m.set_item("n", f.n)?;
@@ -6348,6 +7225,7 @@ impl PyModelTree {
                 }
                 None => None,
             };
+            d.set_item("constant_reason", leaf.constant_reason().map(|r| r.text()))?;
             d.set_item("na_fallback", fallback)?;
             d.set_item(
                 "na_warnings",
@@ -6376,6 +7254,17 @@ impl PyModelTree {
                 _ => None,
             };
             d.set_item("fit_summary", fit)?;
+            d.set_item("family_fit", family_fit(py, leaf.linear.as_ref())?)?;
+            if let Some(c) = &leaf.causal {
+                d.set_item("n_treated", c.n_treated)?;
+                d.set_item("n_control", c.n_control)?;
+                d.set_item("mean_treated", c.mean_treated)?;
+                d.set_item("mean_control", c.mean_control)?;
+                d.set_item("effect", c.tau)?;
+                d.set_item("effect_se", c.tau_se)?;
+                d.set_item("effect_ci", c.interval())?;
+                d.set_item("honest", c.honest)?;
+            }
             d.set_item("response_constant", leaf.center.unwrap_or(leaf.stats.mean))?;
             d.set_item("n", n)?;
             let st = &leaf.stats;
@@ -6423,7 +7312,7 @@ impl PyModelTree {
                 .collect();
             d.set_item("quantiles", qs)?;
             if let Some(sm) = &leaf.softmax {
-                d.set_item("softmax_probs", sm.probs.clone())?;
+                d.set_item("softmax_probs", leaf.class_frequencies())?;
                 d.set_item("n_classes", sm.n_classes)?;
             }
             if let Some(surv) = &leaf.survival {
@@ -6439,7 +7328,7 @@ impl PyModelTree {
                 let m_cols: Vec<String> = leaf
                     .mars_cols
                     .as_ref()
-                    .map(|cols| cols.iter().map(|&j| t.col_names[j].clone()).collect())
+                    .map(|cols| cols.iter().map(|&j| names[j].clone()).collect())
                     .unwrap_or_default();
                 d.set_item("mars_cols", m_cols)?;
                 d.set_item("mars_terms", m.n_terms())?;
@@ -6668,7 +7557,8 @@ impl PyModelTree {
     /// Args: none.
     ///
     /// Returns: one dict per split with `col`, `threshold`, `missing_left`,
-    /// `gain` (goodness of split).
+    /// `gain` (goodness of split). A category split also has `levels`, the values
+    /// that go left; its `threshold` (0.0) means nothing.
     fn splits(&self, py: Python<'_>) -> PyResult<Vec<Py<PyAny>>> {
         let t = self.tree()?;
         let mut out = Vec::new();
@@ -6678,6 +7568,9 @@ impl PyModelTree {
             d.set_item("threshold", s.threshold)?;
             d.set_item("missing_left", s.missing_left)?;
             d.set_item("gain", s.gain)?;
+            if let Some(ci) = s.cat {
+                d.set_item("levels", split_level_values(py, t, s.col, ci)?)?;
+            }
             out.push(d.into_any().unbind());
         }
         Ok(out)
@@ -6692,6 +7585,9 @@ impl PyModelTree {
             d.set_item("threshold", s.threshold)?;
             d.set_item("missing_left", s.missing_left)?;
             d.set_item("gain", s.gain)?;
+            if let Some(ci) = s.cat {
+                d.set_item("levels", split_level_values(py, t, s.col, ci)?)?;
+            }
             if let Some(ob_idx) = s.oblique {
                 if let Some(proj) = t.oblique_parts().get(ob_idx) {
                     let ob_dict = PyDict::new(py);
@@ -6788,21 +7684,27 @@ impl PyModelTree {
 
     /// Feature importance — supports `"gain"` (default, rpart split gain share),
     /// `"shapley"` (mean absolute TreeSHAP over rows), or `"permutation"` (score degradation).
+    ///
+    /// Experimental for `"shapley"`: it emits `UnstableAPIWarning`, is wrong for linear,
+    /// MARS and k-NN leaves, and raises ValueError for oblique splits and softmax trees.
     #[pyo3(signature = (method="gain", x=None, y=None, metric=None, n_repeats=None, seed=None))]
     fn feature_importance(
-        &self,
+        &mut self,
+        py: Python<'_>,
         method: &str,
-        x: Option<Vec<Vec<Option<f64>>>>,
+        x: Option<Table<'_>>,
         y: Option<Vec<Option<f64>>>,
         metric: Option<&str>,
         n_repeats: Option<usize>,
         seed: Option<u64>,
     ) -> PyResult<Vec<(String, f64)>> {
+        let x = x.map(|x| self.input_rows(py, x, "warn")).transpose()?;
         let t = self.tree()?;
         match method {
             "gain" => Ok(t.feature_importances()),
             "shapley" => {
                 let x_data = x.ok_or_else(|| PyValueError::new_err("feature_importance(method='shapley') requires x"))?;
+                check_shapley(py, t)?;
                 Ok(t.shapley_importance(&x_data))
             }
             "permutation" => {
@@ -6821,22 +7723,28 @@ impl PyModelTree {
     /// when the column is shuffled across rows.
     #[pyo3(signature = (x, y, metric="rmse", n_repeats=5, seed=42))]
     fn permutation_importance(
-        &self,
-        x: Vec<Vec<Option<f64>>>,
+        &mut self,
+        py: Python<'_>,
+        x: Table<'_>,
         y: Vec<Option<f64>>,
         metric: &str,
         n_repeats: usize,
         seed: u64,
     ) -> PyResult<Vec<(String, f64)>> {
+        let x = self.input_rows(py, x, "warn")?;
         self.tree()?
             .permutation_importance(&x, &y, metric, n_repeats, seed)
             .map_err(PyValueError::new_err)
     }
 
-    /// Exact TreeSHAP feature attributions for a single row prediction:
-    /// efficiency invariant: `base_value + \sum values == prediction`.
+    /// Experimental: TreeSHAP feature attributions for a single row prediction.
+    ///
+    /// The values are wrong for leaves whose value depends on the row (linear,
+    /// MARS, k-NN); every call emits `UnstableAPIWarning`. Trees with oblique
+    /// splits and softmax trees (``leaf_family="softmax"``) raise ValueError.
     fn shapley(&self, py: Python<'_>, row: Vec<Option<Bound<'_, PyAny>>>) -> PyResult<Py<PyDict>> {
         let t = self.tree()?;
+        check_shapley(py, t)?;
         let mut vocabs = self.vocabs.clone();
         let coerced = coerce_rows(vec![row], &self.params.dtypes, &mut vocabs, false)?;
         let row_f64 = coerced.into_iter().next().unwrap_or_default();
@@ -6861,12 +7769,13 @@ impl PyModelTree {
     ///
     /// Returns: `{"baseline", "steps": [[column_name, contribution], ...],
     /// "residual", "prediction"}`; baseline + steps + residual == prediction.
+    /// Not currently implemented for softmax trees (``leaf_family="softmax"``).
     fn break_down(&self, py: Python<'_>, row: Vec<Option<Bound<'_, PyAny>>>) -> PyResult<Py<PyDict>> {
         let t = self.tree()?;
         let mut vocabs = self.vocabs.clone();
         let coerced = coerce_rows(vec![row], &self.params.dtypes, &mut vocabs, false)?;
         let row_f64 = coerced.into_iter().next().unwrap_or_default();
-        let bd = t.break_down(&row_f64);
+        let bd = t.break_down(&row_f64).map_err(PyValueError::new_err)?;
         let d = PyDict::new(py);
         d.set_item("baseline", bd.baseline)?;
         d.set_item(
@@ -6921,7 +7830,15 @@ impl PyModelTree {
     /// Return all hyperparameter values as a dict.
     fn config(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
         let params = self.inner.as_ref().map(|t| &t.params).unwrap_or(&self.params);
-        params_dict(py, params)
+        let out = params_dict(py, params)?;
+        if let Some(tree) = &self.inner {
+            out.bind(py)
+                .set_item("retained_split_paths", tree.retained_split_paths())?;
+            out.bind(py).set_item("scan_paths", tree.scan_paths())?;
+            out.bind(py)
+                .set_item("realized_bin_counts", tree.realized_bin_counts())?;
+        }
+        Ok(out)
     }
 
     /// Defaults of the Rust core parameter struct (for parity checks with the constructor).
@@ -7098,6 +8015,7 @@ impl PyGritBot {
     }
 }
 
+/// Categorical columns: used as groups.
 #[pyclass(name = "DensityEstimationTree")]
 pub struct PyDensityEstimationTree {
     inner: mltreelib_core::anomaly::det::DensityEstimationTree,
@@ -7203,6 +8121,7 @@ impl PyDensityEstimationTree {
     }
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "ExtendedIsolationTree")]
 pub struct PyExtendedIsolationTree {
     inner: mltreelib_core::anomaly::eif_tree::ExtendedIsolationTree,
@@ -7296,6 +8215,11 @@ impl PyExtendedIsolationTree {
                 .collect(),
         };
 
+        // The forest cuts on values, so level codes would decide the scores.
+        if let Some(col) = resolved_dtypes.iter().position(|&d| d == ColType::Categorical) {
+            return Err(not_implemented("ExtendedIsolationTree", column_name(Some(&names), col)));
+        }
+
         let mut vocabs = Vec::new();
         let coerced = coerce_rows(x, &resolved_dtypes, &mut vocabs, true)?;
         self.vocabs = vocabs;
@@ -7341,6 +8265,49 @@ fn numeric_row(row: Vec<Option<f64>>) -> Vec<f64> {
         .collect()
 }
 
+fn not_implemented(method: &str, name: String) -> PyErr {
+    PyValueError::new_err(format!(
+        "{method}: categorical column '{name}' is not currently implemented; encode it first or use a kind that accepts categories"
+    ))
+}
+
+fn column_name(col_names: Option<&[String]>, col: usize) -> String {
+    col_names.and_then(|n| n.get(col).cloned()).unwrap_or_else(|| format!("x{col}"))
+}
+
+/// Extract a numeric input for `method`, naming the column when a declared
+/// categorical column or a text cell is what stands in the way.
+fn numeric_input<'py, T: for<'a> pyo3::FromPyObject<'a, 'py>>(
+    method: &str,
+    x: &Bound<'py, PyAny>,
+    col_names: Option<&[String]>,
+    dtypes: Option<&[String]>,
+) -> PyResult<T> {
+    let declared = dtypes.and_then(|d| {
+        d.iter().position(|s| matches!(s.to_lowercase().as_str(), "cat" | "categorical"))
+    });
+    if let Some(col) = declared {
+        return Err(not_implemented(method, column_name(col_names, col)));
+    }
+    x.extract::<T>().map_err(Into::into).or_else(|error: PyErr| {
+        for row in x.try_iter()? {
+            let row = row?;
+            let text = |cell: &Bound<'py, PyAny>| cell.is_instance_of::<pyo3::types::PyString>();
+            if text(&row) {
+                return Err(not_implemented(method, column_name(col_names, 0)));
+            }
+            if let Ok(cells) = row.try_iter() {
+                for (col, cell) in cells.enumerate() {
+                    if text(&cell?) {
+                        return Err(not_implemented(method, column_name(col_names, col)));
+                    }
+                }
+            }
+        }
+        Err(error)
+    })
+}
+
 fn numeric_rows(data: Vec<Vec<Option<f64>>>) -> PyResult<Vec<Vec<f64>>> {
     if let Some(first) = data.first() {
         if first.is_empty() || data.iter().any(|row| row.len() != first.len()) {
@@ -7359,6 +8326,7 @@ fn check_numeric_width(data: &[Vec<Option<f64>>], width: usize) -> PyResult<()> 
     Ok(())
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "HalfSpaceTree")]
 pub struct PyHalfSpaceTree {
     inner: mltreelib_core::anomaly::hs_tree::HalfSpaceTree,
@@ -7386,7 +8354,8 @@ impl PyHalfSpaceTree {
         }
     }
 
-    fn fit(&mut self, data: Vec<Vec<Option<f64>>>) -> PyResult<()> {
+    fn fit(&mut self, data: &Bound<'_, PyAny>) -> PyResult<()> {
+        let data: Vec<Vec<Option<f64>>> = numeric_input("HalfSpaceTree", data, None, None)?;
         self.inner.fit(&numeric_rows(data)?);
         Ok(())
     }
@@ -7413,6 +8382,7 @@ impl PyHalfSpaceTree {
     }
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "RandomCutTree")]
 pub struct PyRandomCutTree {
     inner: mltreelib_core::anomaly::rc_tree::RandomCutTree,
@@ -7439,7 +8409,8 @@ impl PyRandomCutTree {
         }
     }
 
-    fn fit(&mut self, data: Vec<Vec<Option<f64>>>) -> PyResult<()> {
+    fn fit(&mut self, data: &Bound<'_, PyAny>) -> PyResult<()> {
+        let data: Vec<Vec<Option<f64>>> = numeric_input("RandomCutTree", data, None, None)?;
         self.inner.fit(&numeric_rows(data)?);
         Ok(())
     }
@@ -7454,6 +8425,7 @@ impl PyRandomCutTree {
     }
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "ActiveAnomalyTree")]
 pub struct PyActiveAnomalyTree {
     inner: mltreelib_core::anomaly::aad_tree::ActiveAnomalyTree,
@@ -7481,7 +8453,8 @@ impl PyActiveAnomalyTree {
         }
     }
 
-    fn fit(&mut self, data: Vec<Vec<Option<f64>>>) -> PyResult<()> {
+    fn fit(&mut self, data: &Bound<'_, PyAny>) -> PyResult<()> {
+        let data: Vec<Vec<Option<f64>>> = numeric_input("ActiveAnomalyTree", data, None, None)?;
         self.inner.fit(&numeric_rows(data)?);
         Ok(())
     }
@@ -7509,6 +8482,7 @@ impl PyActiveAnomalyTree {
     }
 }
 
+/// Categorical columns: integer symbol ids are used; text is not currently implemented.
 #[pyclass(name = "ContextAnomalyTree")]
 pub struct PyContextAnomalyTree {
     inner: mltreelib_core::anomaly::context_tree::ContextAnomalyTree,
@@ -7535,7 +8509,8 @@ impl PyContextAnomalyTree {
         }
     }
 
-    fn fit(&mut self, sequences: Vec<Vec<Option<u64>>>) -> PyResult<()> {
+    fn fit(&mut self, sequences: &Bound<'_, PyAny>) -> PyResult<()> {
+        let sequences: Vec<Vec<Option<u64>>> = numeric_input("ContextAnomalyTree", sequences, None, None)?;
         self.inner.fit_with_gaps(&sequences);
         Ok(())
     }
@@ -7554,6 +8529,7 @@ impl PyContextAnomalyTree {
     }
 }
 
+/// Categorical columns: used: each level combination is its own group.
 #[pyclass(name = "TrieKNN")]
 pub struct PyTrieKnn {
     inner: mltreelib_core::trie_knn::TrieKnn,
@@ -7694,6 +8670,7 @@ impl PyTrieKnn {
     }
 }
 
+/// Categorical columns: used as split groups.
 #[pyclass(name = "PredictiveClusteringTree")]
 pub struct PyPredictiveClusteringTree {
     inner: mltreelib_core::cluster::PredictiveClusteringTree,
@@ -7755,7 +8732,7 @@ impl PyPredictiveClusteringTree {
         target_names: Option<Vec<String>>,
     ) -> PyResult<()> {
         let n_cols = x.first().map(|r| r.len()).unwrap_or(0);
-        let names = match col_names {
+        let names: Vec<String> = match col_names {
             Some(n) => n,
             None => (0..n_cols).map(|i| format!("col_{}", i)).collect(),
         };
@@ -7780,6 +8757,16 @@ impl PyPredictiveClusteringTree {
                 })
                 .collect(),
         };
+        // Without y the targets are the numeric columns; level codes are not numbers.
+        if y.as_ref().is_none_or(Vec::is_empty)
+            && !resolved_dtypes.is_empty()
+            && resolved_dtypes.iter().all(|&d| d == ColType::Categorical)
+        {
+            return Err(not_implemented(
+                "PredictiveClusteringTree without y and with no numeric column",
+                column_name(Some(&names), 0),
+            ));
+        }
 
         let mut vocabs = Vec::new();
         let coerced = coerce_rows(x, &resolved_dtypes, &mut vocabs, true)?;
@@ -7844,6 +8831,7 @@ impl PyPredictiveClusteringTree {
     }
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "CLTree")]
 pub struct PyClTree {
     inner: mltreelib_core::cluster::ClTree,
@@ -7869,7 +8857,8 @@ impl PyClTree {
     }
 
     #[pyo3(signature = (data, col_names=None))]
-    fn fit(&mut self, data: Vec<Vec<Option<f64>>>, col_names: Option<Vec<String>>) -> PyResult<()> {
+    fn fit(&mut self, data: &Bound<'_, PyAny>, col_names: Option<Vec<String>>) -> PyResult<()> {
+        let data: Vec<Vec<Option<f64>>> = numeric_input("CLTree", data, col_names.as_deref(), None)?;
         self.inner.fit(&numeric_rows(data)?, col_names.as_deref());
         Ok(())
     }
@@ -7891,6 +8880,7 @@ impl PyClTree {
     }
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "HDBSCAN")]
 pub struct PyHdbscanTree {
     inner: mltreelib_core::cluster::HdbscanTree,
@@ -7956,7 +8946,8 @@ impl PyHdbscanTree {
         Ok(PyHdbscanTree { inner })
     }
 
-    fn fit(&mut self, data: Vec<Vec<Option<f64>>>) -> PyResult<()> {
+    fn fit(&mut self, data: &Bound<'_, PyAny>) -> PyResult<()> {
+        let data: Vec<Vec<Option<f64>>> = numeric_input("HDBSCAN", data, None, None)?;
         self.inner.fit(&numeric_rows(data)?);
         Ok(())
     }
@@ -8002,6 +8993,7 @@ impl PyHdbscanTree {
     }
 }
 
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "UnsupervisedRandomForest")]
 pub struct PyUnsupervisedProximityForest {
     inner: mltreelib_core::cluster::UnsupervisedProximityForest,
@@ -8057,7 +9049,8 @@ impl PyUnsupervisedProximityForest {
     }
 
     #[pyo3(signature = (data, n_clusters=2))]
-    fn fit(&mut self, data: Vec<Vec<Option<f64>>>, n_clusters: usize) -> PyResult<()> {
+    fn fit(&mut self, data: &Bound<'_, PyAny>, n_clusters: usize) -> PyResult<()> {
+        let data: Vec<Vec<Option<f64>>> = numeric_input("UnsupervisedProximityForest", data, None, None)?;
         self.inner.fit(&numeric_rows(data)?, n_clusters);
         Ok(())
     }
@@ -8106,6 +9099,7 @@ impl PyUnsupervisedProximityForest {
 }
 
 /// Multivariate Adaptive Regression Splines (MARS / Friedman 1991, `earth` compatible).
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "MarsRegressor")]
 pub struct PyMarsRegressor {
     inner: mltreelib_core::mars::MarsRegressor,
@@ -8167,13 +9161,15 @@ impl PyMarsRegressor {
         Ok(PyMarsRegressor { inner: reg })
     }
 
-    #[pyo3(signature = (x, y, sample_weights = None))]
+    #[pyo3(signature = (x, y, sample_weights = None, dtypes = None))]
     fn fit(
         &mut self,
-        x: Vec<Vec<f64>>,
+        x: &Bound<'_, PyAny>,
         y: Vec<f64>,
         sample_weights: Option<Vec<f64>>,
+        dtypes: Option<Vec<String>>,
     ) -> PyResult<()> {
+        let x: Vec<Vec<f64>> = numeric_input("MarsRegressor", x, None, dtypes.as_deref())?;
         self.inner
             .fit_weighted(&x, &y, sample_weights.as_deref())
             .map_err(PyValueError::new_err)
@@ -8229,6 +9225,7 @@ impl PyMarsRegressor {
 }
 
 /// Generalized Additive Models (GAM) with Penalized B-Splines (P-Splines).
+/// Categorical columns: not currently implemented (fit raises).
 #[pyclass(name = "GamRegressor")]
 pub struct PyGamRegressor {
     inner: mltreelib_core::gam::GamRegressor,
@@ -8264,13 +9261,20 @@ impl PyGamRegressor {
         Ok(PyGamRegressor { inner: reg })
     }
 
-    #[pyo3(signature = (x, y, sample_weights = None))]
+    #[pyo3(signature = (x, y, sample_weights = None, dtypes = None))]
     fn fit(
         &mut self,
         x: &Bound<'_, pyo3::PyAny>,
         y: Vec<f64>,
         sample_weights: Option<Vec<f64>>,
+        dtypes: Option<Vec<String>>,
     ) -> PyResult<()> {
+        // A column of text is named; other bad shapes keep the message below.
+        if let Err(error) = numeric_input::<Vec<Vec<f64>>>("GamRegressor", x, None, dtypes.as_deref()) {
+            if error.to_string().contains("not currently implemented") {
+                return Err(error);
+            }
+        }
         let mat = if let Ok(vec2d) = x.extract::<Vec<Vec<f64>>>() {
             vec2d
         } else if let Ok(vec1d) = x.extract::<Vec<f64>>() {
@@ -8517,6 +9521,43 @@ fn competing_risks_calibration<'py>(
     cr_calibration_to_dict(py, &r)
 }
 
+/// Orders predictions across quantile levels row by row (monotone rearrangement).
+#[pyfunction]
+#[pyo3(signature = (preds_matrix, taus))]
+fn enforce_quantile_order(preds_matrix: Vec<Vec<f64>>, taus: Vec<f64>) -> PyResult<Vec<Vec<f64>>> {
+    mltreelib_core::solver::enforce_quantile_order(&preds_matrix, &taus).map_err(PyValueError::new_err)
+}
+
+/// The loss-specific or shape results of a quantile, Huber, negative binomial
+/// or beta linear leaf; None for other leaves.
+fn family_fit<'py>(
+    py: Python<'py>,
+    linear: Option<&mltreelib_core::node_stats::LinearModel>,
+) -> PyResult<Option<Bound<'py, PyDict>>> {
+    let Some(m) = linear else { return Ok(None) };
+    let d = PyDict::new(py);
+    if let Some(q) = &m.quantile_info {
+        d.set_item("tau", q.tau)?;
+        d.set_item("pinball_loss", q.pinball_loss)?;
+        d.set_item("null_pinball_loss", q.null_pinball_loss)?;
+        d.set_item("pseudo_r1", q.pseudo_r1)?;
+    } else if let Some(h) = &m.huber_info {
+        d.set_item("delta", h.delta)?;
+        d.set_item("scale", h.scale)?;
+        d.set_item("huber_loss", h.huber_loss)?;
+        d.set_item("converged", h.converged)?;
+        d.set_item("iterations", h.n_iter)?;
+    } else if let Some(s) = &m.dispersion_info {
+        d.set_item("dispersion_parameter", s.value)?;
+        d.set_item("estimated", s.estimated)?;
+        d.set_item("at_bound", s.at_bound)?;
+        d.set_item("poisson_p_value", s.poisson_p_value)?;
+    } else {
+        return Ok(None);
+    }
+    Ok(Some(d))
+}
+
 /// Detects row-level quantile crossing violations across multiple quantile predictions.
 #[pyfunction]
 #[pyo3(signature = (preds_matrix, taus))]
@@ -8628,6 +9669,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<calibration::PyIsotonicCalibrator>()?;
     m.add_class::<PyLeafControl>()?;
     m.add_class::<PyModelTree>()?;
+    m.add_class::<forest::PyModelForest>()?;
     m.add_class::<component::PyComponentModel>()?;
     m.add_class::<component::PyModelReport>()?;
     m.add_class::<PyRule>()?;
@@ -8658,6 +9700,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(one_calibration, m)?)?;
     m.add_function(wrap_pyfunction!(competing_risks_calibration, m)?)?;
     m.add_function(wrap_pyfunction!(detect_quantile_crossings, m)?)?;
+    m.add_function(wrap_pyfunction!(enforce_quantile_order, m)?)?;
     m.add_function(wrap_pyfunction!(adjusted_rand_index, m)?)?;
     m.add_function(wrap_pyfunction!(cluster_silhouette, m)?)?;
     m.add_function(wrap_pyfunction!(survival_policy_km, m)?)?;

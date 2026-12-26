@@ -202,6 +202,50 @@ pub fn suplm_pvalue(stat: f64, k: usize, eps: f64) -> f64 {
     davies_p.clamp(0.0, 1.0)
 }
 
+/// Weighted Shannon entropy (bits) over y-as-class-labels (weighted class
+/// masses; distinct values are the classes).
+pub(crate) fn class_entropy_w(p: &[(f64, f64)]) -> f64 {
+    let total: f64 = p.iter().map(|&(_, w)| w).sum();
+    if total <= 0.0 {
+        return 0.0;
+    }
+    let mut stack_counts = [0.0f64; 32];
+    let mut is_small_int = true;
+    for &(y, w) in p {
+        if (0.0..32.0).contains(&y) && y.fract() == 0.0 {
+            stack_counts[y as usize] += w;
+        } else {
+            is_small_int = false;
+            break;
+        }
+    }
+    if is_small_int {
+        let mut ent = 0.0;
+        for &c in &stack_counts {
+            if c > 0.0 {
+                let q = c / total;
+                ent -= q * q.log2();
+            }
+        }
+        return ent;
+    }
+    let mut counts: std::collections::HashMap<u64, f64> = std::collections::HashMap::new();
+    for &(y, w) in p {
+        *counts.entry(y.to_bits()).or_insert(0.0) += w;
+    }
+    counts
+        .values()
+        .map(|&c| {
+            let q = c / total;
+            if q > 0.0 {
+                -q * q.log2()
+            } else {
+                0.0
+            }
+        })
+        .sum()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -267,49 +311,6 @@ mod tests {
             prev = p;
         }
     }
-}
-/// Weighted Shannon entropy (bits) over y-as-class-labels (weighted class
-/// masses; distinct values are the classes).
-pub(crate) fn class_entropy_w(p: &[(f64, f64)]) -> f64 {
-    let total: f64 = p.iter().map(|&(_, w)| w).sum();
-    if total <= 0.0 {
-        return 0.0;
-    }
-    let mut stack_counts = [0.0f64; 32];
-    let mut is_small_int = true;
-    for &(y, w) in p {
-        if (0.0..32.0).contains(&y) && y.fract() == 0.0 {
-            stack_counts[y as usize] += w;
-        } else {
-            is_small_int = false;
-            break;
-        }
-    }
-    if is_small_int {
-        let mut ent = 0.0;
-        for &c in &stack_counts {
-            if c > 0.0 {
-                let q = c / total;
-                ent -= q * q.log2();
-            }
-        }
-        return ent;
-    }
-    let mut counts: std::collections::HashMap<u64, f64> = std::collections::HashMap::new();
-    for &(y, w) in p {
-        *counts.entry(y.to_bits()).or_insert(0.0) += w;
-    }
-    counts
-        .values()
-        .map(|&c| {
-            let q = c / total;
-            if q > 0.0 {
-                -q * q.log2()
-            } else {
-                0.0
-            }
-        })
-        .sum()
 }
 
 /// Weighted Gini impurity over y-as-class-labels.

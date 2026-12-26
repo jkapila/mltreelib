@@ -57,6 +57,7 @@ from mltreelib._core import (
     d_calibration,
     decomposed_transform,
     detect_quantile_crossings,
+    enforce_quantile_order,
     fast_interaction_screen,
     generate,
     grouped_scale,
@@ -69,7 +70,15 @@ from mltreelib._core import (
     windowed_transform,
     winnow,
 )
+from mltreelib._warnings import (
+    LeafDataWarning,
+    LeafExtrapolationWarning,
+    LeafFallbackWarning,
+    UnstableAPIWarning,
+    UpliftWarning,
+)
 from mltreelib.components import ComponentModel, ComponentResult
+from mltreelib.forest import ModelForest
 from mltreelib.metrics_report import MetricsReport, survival_threshold, uplift_threshold
 from mltreelib.models import (
     AnomalyModel,
@@ -86,7 +95,9 @@ from mltreelib.models import (
     histograms_to_quantiles,
     rule_ladder,
 )
+from mltreelib.quantile import QuantileCurves, fit_quantiles
 from mltreelib.report import ModelReport
+from mltreelib.stump import ModelStump
 
 if TYPE_CHECKING:
     from mltreelib import plots
@@ -155,15 +166,21 @@ __all__ = [
     "IndexMapper",
     "JamesSteinEncoder",
     "LeafControl",
+    "LeafDataWarning",
+    "LeafExtrapolationWarning",
+    "LeafFallbackWarning",
     "LeaveOneOutEncoder",
     "MEstimatorEncoder",
     "MarsRegressor",
     "Metrics",
     "MetricsReport",
+    "ModelForest",
     "ModelReport",
+    "ModelStump",
     "ModelTree",
     "OneHotEncoder",
     "PredictiveClusteringTree",
+    "QuantileCurves",
     "QuantileEncoder",
     "RandomCutTree",
     "Rule",
@@ -175,7 +192,9 @@ __all__ = [
     "TargetEncoder",
     "TfidfEncoder",
     "TrieKNN",
+    "UnstableAPIWarning",
     "UnsupervisedRandomForest",
+    "UpliftWarning",
     "VariableScaler",
     "WoEEncoder",
     "calendar_features",
@@ -188,8 +207,10 @@ __all__ = [
     "decomposed_transform",
     "detect_quantile_crossings",
     "distributions_to_quantiles",
+    "enforce_quantile_order",
     "explain_rules",
     "fast_interaction_screen",
+    "fit_quantiles",
     "generate",
     "grouped_scale",
     "grouped_transform",
@@ -210,4 +231,4 @@ __all__ = [
     "windowed_transform",
     "winnow",
 ]
-__version__ = "0.4.22"
+__version__ = "0.5.0"

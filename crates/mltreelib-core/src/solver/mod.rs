@@ -38,15 +38,15 @@ pub use generic::{
     OptimizationResult, OptimizerKind, SmoothObjective, SolveStatus,
 };
 pub use groups::{
-    canonicalize_groups, expand_missing_indicators, validate_groups, GroupKind, GroupSpec,
-    GroupValidationError,
+    canonicalize_groups, expand_missing_indicators, resolve_group_names, validate_groups,
+    GroupKind, GroupNameResolutionError, GroupSpec, GroupValidationError,
 };
 pub use lbfgs::{solve_lbfgs, LbfgsOptions};
 pub use normal::solve_normal;
 pub use oct::{fit_optimal_tree, OptimalTreeNode, OptimalTreeResult};
 pub use problems::{
     asymmetric_weight, detect_quantile_crossings, group_l2_norm, group_lasso_penalty,
-    group_soft_threshold, pinball_loss, smoothed_pinball_loss, solve_quantile_lbfgs,
+    group_soft_threshold, pinball_loss, smoothed_pinball_loss, enforce_quantile_order, solve_quantile_mm,
     sparse_group_lasso_penalty, QuantileCrossingReport, RegressionProblemKind,
     SmoothedQuantileObjective,
 };
@@ -468,6 +468,7 @@ pub fn check_leaf_solver_compatibility(
         | LeafProblemType::ClosedFormMeanTransform(_)
         | LeafProblemType::InternalMars(_)
         | LeafProblemType::Knn(_)
+        | LeafProblemType::Classifier(_)
         | LeafProblemType::Survival(_)
         | LeafProblemType::Heteroscedastic(_)
         | LeafProblemType::Aft(_)
@@ -592,11 +593,29 @@ pub fn leaf_solver_diagnostic(
     }
 }
 
+pub(crate) fn check_group_family(
+    family: LeafFamily,
+    groups: Option<&[GroupSpec]>,
+    group_l2: f64,
+) -> Result<(), String> {
+    if (group_l2 > 0.0 || groups.is_some_and(|groups| !groups.is_empty()))
+        && !solver_capabilities(LeafSolver::Ccd).supported_families.contains(&family)
+    {
+        return Err("group penalties require the gaussian family with solver=\"ccd\"; groups need a Gaussian linear leaf".into());
+    }
+    Ok(())
+}
+
 pub(crate) fn check_group_solver(
     solver: LeafSolver,
     groups: Option<&[GroupSpec]>,
     group_l2: f64,
 ) -> Result<(), String> {
+    if group_l2 > 0.0 && !groups.is_some_and(|groups| {
+        groups.iter().any(|group| group.kind == GroupKind::CoefficientGroup)
+    }) {
+        return Err("group_l2 > 0 requires groups".into());
+    }
     if !matches!(solver, LeafSolver::Auto | LeafSolver::Ccd)
         && (groups.is_some_and(|g| !g.is_empty()) || group_l2 > 0.0)
     {
@@ -687,6 +706,8 @@ pub(crate) struct LeafLinearProblem<'a> {
     pub group_l2: f64,
     /// Fit linear-type solvers on centred, unit-variance columns and report original units.
     pub standardize: bool,
+    /// Columns of `chosen` (by data index) that are never rescaled.
+    pub raw_cols: &'a [usize],
 }
 
 /// One leaf optimization problem routed through the unified solver entry.
@@ -742,7 +763,36 @@ fn stochastic_start<D: DesignMatrix>(
     Ok((warm, status))
 }
 
+/// Rows that carry information: zero-weight rows do not count.
+fn support<D: DesignMatrix>(design: &D) -> usize {
+    (0..design.n_rows()).filter(|&i| design.get_weight(i) > 0.0).count()
+}
+
+/// Minimum support rule: at least one weighted row per coefficient.
+fn check_leaf_support<D: DesignMatrix>(design: &D, what: &str) -> Result<(), String> {
+    let (rows, params) = (support(design), design.n_features());
+    if rows < params {
+        return Err(format!(
+            "insufficient leaf rows for {what}: {rows} weighted rows < {params} coefficients (minimum support rule)"
+        ));
+    }
+    Ok(())
+}
+
+/// An estimated dispersion or precision needs at least one residual degree of
+/// freedom; a saturated fit has no residual spread to estimate it from.
+fn check_dispersion_support<D: DesignMatrix>(fixed: Option<f64>, name: &str, design: &D) -> Result<(), String> {
+    let (rows, params) = (support(design), design.n_features());
+    if fixed.is_none() && rows <= params {
+        return Err(format!(
+            "leaf rows {rows} <= parameters {params}: too few to estimate dispersion (minimum support rule; fix {name} or raise min_rows)"
+        ));
+    }
+    Ok(())
+}
+
 fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput, String> {
+    check_group_family(problem.family, problem.groups.as_deref(), problem.group_l2)?;
     if problem.solver != LeafSolver::Auto {
         check_group_solver(problem.solver, problem.groups.as_deref(), problem.group_l2)?;
     }
@@ -755,7 +805,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             monotone: problem.monotone.iter().any(|&sign| sign != 0),
         },
     )?;
-    let view = ColumnSliceView::new_with_imputation(
+    let mut view = ColumnSliceView::new_with_imputation(
         problem.cols,
         problem.y,
         problem.w,
@@ -765,27 +815,39 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         problem.impute_means,
     );
     let nc = problem.chosen.len();
+    if let Some(groups) = &problem.groups {
+        crate::solver::groups::validate_groups(
+            groups, problem.cols.len() + 1, true, Some(problem.y.len()),
+        ).map_err(|e| e.to_string())?;
+        let groups = groups.iter().filter_map(|group| {
+            let mut group = group.clone();
+            if group.kind == GroupKind::CoefficientGroup {
+                group.members = group.members.iter().filter_map(|member| {
+                    problem.chosen.iter()
+                        .position(|&column| column + 1 == *member)
+                        .map(|index| index + 1)
+                }).collect();
+                if group.members.is_empty() {
+                    return None;
+                }
+            }
+            Some(group)
+        }).collect();
+        view = view.with_groups(groups).map_err(|e| e.to_string())?;
+    }
     if problem.family == LeafFamily::Quantile {
-        if problem.rows.len() < nc + 1 {
-            return Err(format!(
-                "insufficient leaf rows for quantile regression: rows {} < features {} + 1 (minimum support rule)",
-                problem.rows.len(),
-                nc
-            ));
-        }
+        check_leaf_support(&view, "quantile regression")?;
         let tau = problem
             .extra
             .and_then(|e| e.get("tau"))
             .copied()
             .unwrap_or(0.5);
-        let (solution, status) = crate::solver::problems::quantile::solve_quantile_lbfgs_report(
+        let (solution, status) = crate::solver::problems::quantile::solve_quantile_mm_report(
             &view,
             tau,
-            1e-4,
             problem.l2,
-            250,
-            1e-7,
-            None,
+            2000,
+            1e-10,
         )?;
         if !solution.iter().all(|value| value.is_finite())
             || (0..view.n_rows()).any(|i| !view.eval_row(i, &solution).is_finite())
@@ -806,6 +868,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             quantile_info: None,
             convergence: Some(status.into()),
             huber_info: None,
+            dispersion_info: None,
         };
         let is_constrained = problem.monotone.iter().any(|&m| m != 0)
             || problem
@@ -838,13 +901,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         });
     }
     if problem.family == LeafFamily::Huber {
-        if problem.rows.len() < nc + 1 {
-            return Err(format!(
-                "insufficient leaf rows for Huber regression: rows {} < features {} + 1 (minimum support rule)",
-                problem.rows.len(),
-                nc
-            ));
-        }
+        check_leaf_support(&view, "Huber regression")?;
         let delta = problem
             .extra
             .and_then(|e| e.get("huber_delta"))
@@ -854,9 +911,8 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             &view,
             delta,
             problem.l2,
-            15,
-            60,
-            1e-4,
+            500,
+            1e-9,
         )?;
         let solution = result.coefficients;
         if !solution.iter().all(|value| value.is_finite())
@@ -888,6 +944,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 n_iter: result.n_iter,
                 converged: result.converged,
             }),
+            dispersion_info: None,
         };
         apply_feature_means(&mut model, problem.impute_means);
         return Ok(LeafSolveOutput {
@@ -936,6 +993,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             quantile_info: None,
             convergence: result.convergence.clone(),
             huber_info: None,
+            dispersion_info: None,
         };
         apply_feature_means(&mut model, problem.impute_means);
         return Ok(LeafSolveOutput {
@@ -984,6 +1042,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             quantile_info: None,
             convergence: Some(status.into()),
             huber_info: None,
+            dispersion_info: None,
         };
         apply_feature_means(&mut model, problem.impute_means);
         return Ok(LeafSolveOutput {
@@ -993,18 +1052,13 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         });
     }
     if problem.family == LeafFamily::NegativeBinomial {
-        if problem.rows.len() < nc + 1 {
-            return Err(format!(
-                "insufficient leaf rows for negative binomial regression: rows {} < features {} + 1 (minimum support rule)",
-                problem.rows.len(),
-                nc
-            ));
-        }
+        check_leaf_support(&view, "negative binomial regression")?;
         let initial_alpha = problem
             .extra
             .and_then(|e| e.get("nb_alpha"))
             .copied();
-        let std = problem.standardize.then(|| Standardization::fit(problem.cols, problem.w, problem.rows, problem.chosen));
+        check_dispersion_support(initial_alpha, "nb_alpha", &view)?;
+        let std = problem.standardize.then(|| Standardization::fit(problem.cols, problem.w, problem.rows, problem.chosen).keep_raw(problem.chosen, problem.raw_cols));
         let view = match &std { Some(s) => view.with_scaling(s.clone()), None => view };
         let result = crate::solver::problems::glm_extra::solve_penalized_negative_binomial(
             &view,
@@ -1015,6 +1069,13 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             1e-8,
         )?;
         let nb_alpha = result.alpha;
+        // Score test under the null: means come from the Poisson fit, not the NB one.
+        let poisson_p_value = crate::node_stats::fit_glm_design(
+            &view, problem.chosen, &[], LeafFamily::Poisson, problem.mean, None,
+            &SolverOptions { l1: problem.l1, l2: problem.l2, max_iter: 200, tol: 1e-13, ..Default::default() },
+        ).ok().and_then(|(poisson, _)| {
+            crate::solver::problems::glm_extra::poisson_dispersion_p_value(&view, &poisson)
+        });
         let solution = result.coefficients;
         if !solution.iter().all(|value| value.is_finite())
             || (0..view.n_rows()).any(|i| !view.eval_row(i, &solution).is_finite())
@@ -1035,6 +1096,12 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             quantile_info: None,
             convergence: result.convergence.clone(),
             huber_info: None,
+            dispersion_info: Some(crate::node_stats::DispersionFitSummary {
+                value: nb_alpha,
+                estimated: initial_alpha.is_none(),
+                at_bound: initial_alpha.is_none() && (nb_alpha <= 0.0 || nb_alpha >= 50.0),
+                poisson_p_value,
+            }),
         };
         let is_constrained = problem.monotone.iter().any(|&m| m != 0)
             || problem
@@ -1072,17 +1139,12 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         });
     }
     if problem.family == LeafFamily::Beta {
-        if problem.rows.len() < nc + 1 {
-            return Err(format!(
-                "insufficient leaf rows for beta regression: rows {} < features {} + 1 (minimum support rule)",
-                problem.rows.len(),
-                nc
-            ));
-        }
+        check_leaf_support(&view, "beta regression")?;
         let initial_phi = problem
             .extra
             .and_then(|e| e.get("beta_phi"))
             .copied();
+        check_dispersion_support(initial_phi, "beta_phi", &view)?;
         let result = crate::solver::problems::glm_extra::solve_beta_regression(
             &view,
             initial_phi,
@@ -1111,6 +1173,12 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             quantile_info: None,
             convergence: result.convergence.clone(),
             huber_info: None,
+            dispersion_info: Some(crate::node_stats::DispersionFitSummary {
+                value: beta_phi,
+                estimated: initial_phi.is_none(),
+                at_bound: initial_phi.is_none() && (beta_phi <= 0.5 || beta_phi >= 2000.0),
+                poisson_p_value: None,
+            }),
         };
         let is_constrained = problem.monotone.iter().any(|&m| m != 0)
             || problem
@@ -1147,7 +1215,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
         });
     }
     let std = problem.standardize
-        .then(|| Standardization::fit(problem.cols, problem.w, problem.rows, problem.chosen));
+        .then(|| Standardization::fit(problem.cols, problem.w, problem.rows, problem.chosen).keep_raw(problem.chosen, problem.raw_cols));
     let back_matrix = std.as_ref().map(Standardization::back_matrix);
     let back = back_matrix.as_deref();
     let view = match &std {
@@ -1347,6 +1415,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                     quantile_info: None,
                     convergence: Some(convergence.into()),
                     huber_info: None,
+                    dispersion_info: None,
                 }
             } else {
                 // Never return the start point as a fit: retry with IRLS, else report failure.
@@ -1417,8 +1486,10 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 max_iter: 1000,
                 tol: 1e-7,
                 monotone: problem.monotone.to_vec(),
-                groups: problem.groups.clone(),
-                group_l2: problem.group_l2 * k,
+                groups: view.groups().map(|groups| groups.to_vec()),
+                group_l2: if view.groups().is_some_and(|groups| {
+                    groups.iter().any(|group| group.kind == GroupKind::CoefficientGroup)
+                }) { problem.group_l2 * k } else { 0.0 },
                 ..Default::default()
             };
             let (solution, convergence) =
@@ -1443,6 +1514,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
                 quantile_info: None,
                 convergence: Some(convergence.into()),
                 huber_info: None,
+                dispersion_info: None,
             };
             finish(&mut model);
             Ok(LeafSolveOutput {
@@ -1501,6 +1573,7 @@ fn solve_linear_leaf(problem: &LeafLinearProblem<'_>) -> Result<LeafSolveOutput,
             quantile_info: None,
             convergence: Some(convergence.into()),
             huber_info: None,
+            dispersion_info: None,
             };
             let is_constrained = problem.monotone.iter().any(|&m| m != 0)
                 || problem

@@ -48,7 +48,7 @@ flowchart LR
 
 ## 1. Graphviz DOT Export and Rule Extraction
 
-The DOT export labels each split (`Cement <= 341.9`), and each node with `n`, the deviance `dev` (internal nodes) or the leaf mean `yval`. Categorical splits print the integer codes of the level set (`col in {0,2}`), not the level names; map codes back with your own encoding. Rendering is left to Graphviz.
+The DOT export labels each split (`Cement <= 341.9`), and each node with `n`, the deviance `dev` (internal nodes) or the leaf mean `yval`. Categorical splits print level names (`col in {red,blue}`); a name with a comma, quote or bracket is quoted. Integer and boolean categories keep their own value. Rendering is left to Graphviz.
 
 <!-- run -->
 ```python

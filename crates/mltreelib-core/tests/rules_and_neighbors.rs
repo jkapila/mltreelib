@@ -21,7 +21,7 @@ fn test_rules_extraction_and_prediction() {
     let col_names = vec!["x0".to_string(), "x1".to_string()];
 
     let mut params = ModelTreeParams::default();
-    params.max_depth = 4;
+    params.max_depth = Some(4);
     params.min_rows = 5;
     params.leaf = LeafKind::Mean;
 
@@ -67,7 +67,7 @@ fn test_regression_summary_r_format() {
 
     let col_names = vec!["x0".to_string(), "x1".to_string()];
     let mut params = ModelTreeParams::default();
-    params.max_depth = 1;
+    params.max_depth = Some(1);
     params.min_rows = 10;
     params.l2 = 0.0;
     params.leaf = LeafKind::Linear;
@@ -108,7 +108,7 @@ fn test_knn_neighbor_adjustment() {
 
     let col_names = vec!["x0".to_string()];
     let mut params = ModelTreeParams::default();
-    params.max_depth = 2;
+    params.max_depth = Some(2);
     params.min_rows = 15;
     params.leaf = LeafKind::Mean;
 

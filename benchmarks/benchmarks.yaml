@@ -21,6 +21,9 @@
   results:
     - docs/snippets/outputs/regression_methods_showcase.txt
   publish: true
+- id: categorical-gap
+  script: benchmarks/suites/categorical_gap.py
+  publish: false
 - id: causal-benchmark
   script: benchmarks/suites/causal_benchmark.py
   publish: false
@@ -44,6 +47,9 @@
   publish: false
 - id: missing-routing-benchmark
   script: benchmarks/suites/missing_routing_benchmark.py
+  publish: false
+- id: leaf-data-checks
+  script: benchmarks/suites/leaf_data_checks.py
   publish: false
 - id: linear-leaf-conformance
   script: benchmarks/suites/linear_leaf_conformance.py
@@ -125,4 +131,7 @@
   publish: false
 - id: tune-knn-leaves
   script: benchmarks/hpo/tune_knn_leaves.py
+  publish: false
+- id: uplift-designs
+  script: benchmarks/suites/uplift_designs.py
   publish: false

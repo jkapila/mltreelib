@@ -12,8 +12,7 @@ which breaks down across core empirical data regimes:
    mass at zero (P(Y=0) > 0) alongside right-skewed positive payouts (1 < p < 2).
 4. Tobit (Left-Censored Corner Solutions): For targets censored at a lower threshold
    (e.g. consumer expenditures or hours worked with 40%+ exact zeros). Ordinary Least
-   Squares (OLS) suffers downward attenuation bias; Tobit EM-IRLS recovers unbiased
-   structural parameters.
+   Squares (OLS) and Tobit fit different models. Tobit uses a fixed unit error scale.
 
 Use Cases & When to Use:
 - Probit: Credit scoring, loan default prediction, econometric latent utility.
@@ -191,7 +190,7 @@ def run_tobit_benchmark():
     print("\n" + "=" * 78)
     print("4. TOBIT FAMILY: Mroz Female Labor Supply (Left-Censored Corner Solution at 0)")
     print("   Dataset: Mroz (1987), Econometrica; Wooldridge (2010) (753 women)")
-    print("   Problem: 43.2% of women have 0 annual work hours. OLS suffers severe attenuation bias.")
+    print("   Problem: 43.2% of women have 0 annual work hours. Compare OLS with a fixed-scale Tobit fit.")
     print("=" * 78)
     df = pd.read_csv("datasets/external/mroz.csv")
     cols = ["kidslt6", "kidsge6", "age", "educ", "nwifeinc", "exper"]
@@ -225,16 +224,15 @@ def run_tobit_benchmark():
     )
 
     print(f"Partitions Identified: {tobit_tree.n_leaves()} Labor Regimes")
-    print("\nStructural Parameter Comparison (Tobit EM-IRLS vs Standard OLS):")
+    print("\nCoefficient comparison (fixed-scale Tobit vs OLS):")
     for l_tobit, l_ols in zip(tobit_tree.leaves(), ols_tree.leaves()):
         print(f"  Leaf {l_tobit['id']} (n={l_tobit['n']}):")
         print(f"    Tobit intercept: {l_tobit['intercept']:+8.2f} | OLS intercept: {l_ols['intercept']:+8.2f}")
         for cname, c_tob, c_ols in zip(cols, l_tobit["coef"], l_ols["coef"]):
-            bias_pct = (1.0 - abs(c_ols) / max(abs(c_tob), 1e-4)) * 100.0
-            print(f"      {cname:12s} -> Tobit: {c_tob:+8.2f} | OLS: {c_ols:+8.2f} | OLS Attenuation: {bias_pct:4.1f}%")
+            difference = (1.0 - abs(c_ols) / max(abs(c_tob), 1e-4)) * 100.0
+            print(f"      {cname:12s} -> Tobit: {c_tob:+8.2f} | OLS: {c_ols:+8.2f} | Magnitude difference: {difference:4.1f}%")
 
-    print("\nInterpretation: OLS flattens regression slopes toward zero due to corner-solution zeros.")
-    print("                Tobit Expectation-Maximization recovers the true latent unobserved propensity.")
+    print("\nInterpretation: These are differences between fits, not measured bias.")
 
     return tobit_tree, ols_tree, df, cols
 
@@ -330,7 +328,7 @@ def generate_scikit_learn_style_distributional_figure(probit_tree, credit_df,
     ax3.grid(True, linestyle=":", alpha=0.5)
 
     # -------------------------------------------------------------------------
-    # Panel 4: Tobit Latent Parameter Recovery vs Attenuated OLS (Mroz Labor)
+    # Panel 4: Tobit and OLS predictions (Mroz Labor)
     # -------------------------------------------------------------------------
     ax4 = axes[1, 1]
     exper = mroz_df["exper"].values
@@ -347,11 +345,11 @@ def generate_scikit_learn_style_distributional_figure(probit_tree, credit_df,
     tobit_preds = tobit_tree.predict(eval_X)
     ols_preds = ols_tree.predict(eval_X)
 
-    ax4.plot(exp_eval, tobit_preds, color="#00897b", linewidth=2.8, label="Tobit EM-IRLS (Unbiased Latent Slope)")
-    ax4.plot(exp_eval, ols_preds, color="#f57c00", linestyle="--", linewidth=2.5, label="Standard OLS (Downward Attenuation Bias)")
+    ax4.plot(exp_eval, tobit_preds, color="#00897b", linewidth=2.8, label="Tobit (fixed sigma = 1)")
+    ax4.plot(exp_eval, ols_preds, color="#f57c00", linestyle="--", linewidth=2.5, label="Standard OLS")
     ax4.axhline(0.0, color="black", linestyle=":", alpha=0.5)
 
-    ax4.set_title("Tobit Family: Unbiased Latent Slope vs Attenuated OLS\n(Mroz Female Labor Supply 1987, Econometrica)", fontsize=11, fontweight="bold")
+    ax4.set_title("Tobit and OLS: Fitted Predictions\n(Mroz Female Labor Supply 1987, Econometrica)", fontsize=11, fontweight="bold")
     ax4.set_xlabel("Years of Labor Market Experience", fontsize=9)
     ax4.set_ylabel("Annual Hours Worked", fontsize=9)
     ax4.legend(loc="upper left", fontsize=8, framealpha=0.9)

@@ -1,26 +1,45 @@
-"""Generate docs/examples.md: one table row per runnable script in examples/.
-
-Run: uv run python scripts/docs/gen_examples_gallery.py
-The 'What it shows' column is the first line of each script's module docstring; the 'Run' column is the first `uv run` line of its Usage block (scripts that need extra packages use `uv run --with <package> python ...`).
-"""
+"""Generate the examples gallery from tracked scripts and the latest timing report."""
 
 import ast
+import json
+import re
+import subprocess
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
-BLOB = "https://github.com/jkapila/mltreelib/blob/main/"
-rows = []
-for f in sorted((root / "examples").rglob("*.py")):
-    doc = ast.get_docstring(ast.parse(f.read_text(encoding="utf-8"))) or ""
-    first = doc.strip().split("\n")[0].strip().rstrip(".") if doc else ""
-    rel = f.relative_to(root).as_posix()
-    cmd = next((ln.strip() for ln in doc.splitlines() if ln.strip().startswith("uv run")), f"uv run python {rel}")
-    rows.append(f"| [`{f.name}`]({BLOB}{rel}) | {first.replace('|', '/') or '-'} | `{cmd}` |")
+BLOB = 'https://github.com/jkapila/mltreelib/blob/main/'
 
-page = f"""---
-title: Examples
-description: Runnable example scripts for mltreelib, one per topic.
----
+
+def generate(results_dir=None):
+    files = subprocess.check_output(['git', 'ls-files', '-z', 'examples', 'docs'], cwd=root).decode().split('\0')
+    reports = [(tuple(map(int, match.groups())), path)
+               for path in (results_dir or root / 'benchmarks/results').glob('example-times-v*.json')
+               if (match := re.fullmatch(r'example-times-v(\d+)\.(\d+)\.(\d+)\.json', path.name))]
+    report = json.loads(max(reports, key=lambda pair: pair[0])[1].read_text(encoding='utf-8')) if reports else None
+    timings = {row['item']: row for row in report['items']} if report else {}
+
+    def timing(rel):
+        row = timings.get(rel, {})
+        value = row.get('median') if row.get('status') == 'passed' else None
+        return f'{value:.2f} s' if value is not None else 'not timed'
+
+    rows = []
+    for rel in sorted(p for p in files if p.startswith('examples/') and p.endswith('.py')):
+        f = root / rel
+        doc = ast.get_docstring(ast.parse(f.read_text(encoding='utf-8'))) or ''
+        first = doc.strip().split('\n')[0].strip().rstrip('.') if doc else ''
+        cmd = next((line.strip() for line in doc.splitlines() if line.strip().startswith('uv run')), f'uv run python {rel}')
+        rows.append(f"| [`{f.name}`]({BLOB}{rel}) | {first.replace('|', '/') or '-'} | `{cmd}` | {timing(rel)} |")
+    pages = sorted(p for p in files if p.startswith('docs/') and p.endswith('.md')
+                   and '<!-- run -->' in (root / p).read_text(encoding='utf-8'))
+    page_rows = [f'| [{p[5:]}]({p[5:]}) | {timing(p)} |' for p in pages]
+    output = root / 'docs/examples.md'
+    existing = output.read_text(encoding='utf-8')
+    front = existing.split('---', 2)[1] if existing.startswith('---\n') else '\ntitle: Examples\n'
+    machine = (f"Timings use mltreelib {report['version']} (commit {report['commit'][:7]}"
+               f"{', with local changes' if report.get('dirty') else ''}) on {report['cpu']} ({report['os']}, Python {report['python']})."
+               if report else 'Timings are not available yet.')
+    page = f'''---{front}---
 
 # Examples
 
@@ -32,9 +51,21 @@ Run any script from the repository root:
 uv run python examples/quickstart.py
 ```
 
-| Script | What it shows | Run |
-| :--- | :--- | :--- |
+{machine}
+
+| Script | What it shows | Run | Time |
+| :--- | :--- | :--- | ---: |
 {chr(10).join(rows)}
-"""
-(root / "docs" / "examples.md").write_text(page, encoding="utf-8")
-print(f"wrote docs/examples.md ({len(rows)} scripts)")
+
+## Runnable documentation
+
+| Page | Time |
+| :--- | ---: |
+{chr(10).join(page_rows)}
+'''
+    output.write_text(page, encoding='utf-8')
+    print(f'wrote docs/examples.md ({len(rows)} scripts)')
+
+
+if __name__ == '__main__':
+    generate()

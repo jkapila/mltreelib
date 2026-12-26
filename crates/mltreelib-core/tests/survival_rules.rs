@@ -12,7 +12,7 @@ fn survival_stump(event: f64) -> (ModelTree, Vec<Vec<Option<f64>>>) {
         ModelTreeParams {
             leaf_family: LeafFamily::Survival,
             leaf: LeafKind::Mean,
-            max_depth: 0,
+            max_depth: Some(0),
             min_rows: 2,
             prune: PruneCost::None,
             events: Some(vec![event; 8]),
