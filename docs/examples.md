@@ -16,7 +16,7 @@ Run any script from the repository root:
 uv run python examples/quickstart.py
 ```
 
-Timings use mltreelib 0.4.23 (commit dcbd5b3) on AMD Ryzen 9 5900HS with Radeon Graphics (Linux 6.18.58.1-microsoft-standard-WSL2, Python 3.12.3).
+Timings use mltreelib 0.5.0 (commit dcbd5b3) on AMD Ryzen 9 5900HS with Radeon Graphics (Linux 6.18.58.1-microsoft-standard-WSL2, Python 3.12.3).
 
 | Script | What it shows | Run | Time |
 | :--- | :--- | :--- | ---: |

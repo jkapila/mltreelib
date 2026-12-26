@@ -129,9 +129,9 @@ Open questions for the maintainer:
 
 ## Split of the work
 
-**Changed later on 2026-12-25:** the maintainer put the release first. The newer leaves (and tobit) ship in v0.4.23 marked experimental, with the fixes found so far. The remaining checks and the rows-per-leaf measurement move to the next version. The original split follows.
+**Changed later on 2026-12-25:** the maintainer put the release first. The newer leaves (and tobit) ship in v0.5.0 marked experimental, with the fixes found so far. The remaining checks and the rows-per-leaf measurement move to the next version. The original split follows.
 
-Decided on 2026-12-25. **v0.4.23** covers step 4 for ordinal, LDA, RDA, naive Bayes, MARS (with the units fix), k-NN and survival leaves, and measures how many rows per leaf each needs. **The next version** covers the comparison of the main linear leaves with statsmodels and R, together with the Shapley fix (Spec 39).
+Decided on 2026-12-25. **v0.5.0** covers step 4 for ordinal, LDA, RDA, naive Bayes, MARS (with the units fix), k-NN and survival leaves, and measures how many rows per leaf each needs. **The next version** covers the comparison of the main linear leaves with statsmodels and R, together with the Shapley fix (Spec 39).
 
 ## Open points and checks not done
 
@@ -146,13 +146,13 @@ Kept here so that none is lost. Each stays until it is fixed, decided or dropped
 | O3 | A few linear-leaf predictions land far outside the target range. | Protein data with added gaps: at most 4 of 3,600 rows raise the error from 5.08 to 6.28. More rows per leaf did not cure it. Never clipped, by decision. | Later spec |
 | O4 | A category split needs `min_rows` on each side before the missing rows are added; a number split needs them after. | 7 of 104 test nodes passed over a better category split. Same rule in all three category scans. | Later spec; the maintainer decides which rule is right |
 | O5 | Linear-leaf failures on concrete and Miami housing were not investigated. | Found in the single-tree comparison. | Later spec |
-| O6 | Tobit leaves can stop far from the best fit. | Spec 38 ledger, B-49. | Later spec; marked experimental in v0.4.23 |
-| O7 | `split_test="mob"` ignores sample weights. | Found in review. | Later spec; documented in v0.4.23 |
-| O8 | Python gain functions stop responding from 20,000 cells, and hide exceptions. | Reproduced. | After v0.4.23, by decision |
-| O9 | Spline survival leaves are never fitted: `gamma` stays `[-1, 1, 0]` and every coefficient 0, so the curve does not depend on the data's shape. | `ModelTree(max_depth=0, leaf_family="spline")` on any data: `leaf_summary(0)` shows these values. Not currently implemented. Two different datasets give the same curve, S(t) = exp(-t / e): 0.692, 0.159, 0.00064 at t = 1, 5, 20. | Refused in v0.4.23; next version |
-| O10 | AFT linear leaves are least squares on log time. Censored times count as events, and `aft_dist` changes the curve but not the fit. | `leaf.rs`, AFT branch: `events` is never read there. With half of 400 rows marked censored, the fit is identical: intercept 0.9180, slope 0.5225, scale 0.3146. | Fixed in v0.4.23 |
-| O11 | `predict` on AFT and cure leaves returns the Kaplan-Meier median of the leaf, not the model's. | AFT, `time = exp(1 + 0.8 x)`: `predict` gives 2.749 for x = 0 and x = 1. | Fixed in v0.4.23 for AFT; cure refused |
-| O12 | A `cure_fraction` that you set is mixed with the curve of all subjects, so long-term survival is above the fraction you set. | 6 events at times 1 to 6, 4 censored at 9, `cure_fraction=0.25`: S(8) = 0.25 + 0.75 * 0.4 = 0.55. | Refused in v0.4.23; next version |
+| O6 | Tobit leaves can stop far from the best fit. | Spec 38 ledger, B-49. | Later spec; marked experimental in v0.5.0 |
+| O7 | `split_test="mob"` ignores sample weights. | Found in review. | Later spec; documented in v0.5.0 |
+| O8 | Python gain functions stop responding from 20,000 cells, and hide exceptions. | Reproduced. | After v0.5.0, by decision |
+| O9 | Spline survival leaves are never fitted: `gamma` stays `[-1, 1, 0]` and every coefficient 0, so the curve does not depend on the data's shape. | `ModelTree(max_depth=0, leaf_family="spline")` on any data: `leaf_summary(0)` shows these values. Not currently implemented. Two different datasets give the same curve, S(t) = exp(-t / e): 0.692, 0.159, 0.00064 at t = 1, 5, 20. | Refused in v0.5.0; next version |
+| O10 | AFT linear leaves are least squares on log time. Censored times count as events, and `aft_dist` changes the curve but not the fit. | `leaf.rs`, AFT branch: `events` is never read there. With half of 400 rows marked censored, the fit is identical: intercept 0.9180, slope 0.5225, scale 0.3146. | Fixed in v0.5.0 |
+| O11 | `predict` on AFT and cure leaves returns the Kaplan-Meier median of the leaf, not the model's. | AFT, `time = exp(1 + 0.8 x)`: `predict` gives 2.749 for x = 0 and x = 1. | Fixed in v0.5.0 for AFT; cure refused |
+| O12 | A `cure_fraction` that you set is mixed with the curve of all subjects, so long-term survival is above the fraction you set. | 6 events at times 1 to 6, 4 censored at 9, `cure_fraction=0.25`: S(8) = 0.25 + 0.75 * 0.4 = 0.55. | Refused in v0.5.0; next version |
 | O13 | The naive Bayes variance floor is a share of the largest variance in the leaf, so one large column changes the others. | Two normal columns, one times 1e6: probabilities move by up to 0.55. With `bayes_var_smoothing=0` they agree to 1e-15. | Documented setting; maintainer decides |
 | O14 | `split_precision=0.001` rounds thresholds, so a column in small units splits differently or not at all. This affects every leaf type. | `max_depth=2` on a column times 1e-5: one leaf instead of four. With `split_precision=None` results agree. | Documented default; maintainer decides |
 | O15 | k-NN distances are not scaled, and `k` counts rows, not weight. Integer weights therefore do not equal repeated rows. | Columns times 100, or weights 1 to 3 against repeated rows: predictions move. | Maintainer decides |
@@ -163,11 +163,11 @@ Kept here so that none is lost. Each stays until it is fixed, decided or dropped
 | O20 | MARS is behind `earth` on concrete strength (held-out RMSE 7.05 against 6.62, degree 1; 6.70 against 6.38, degree 2). | Same 70/30 split and settings. It was so before the units fix. | Later |
 | O21 | Weighted survival trees with splits differ from trees on repeated rows. The cause was not examined. | `max_depth=2, min_rows=40`, weights 1 to 3; `max_depth=0` agrees. Possibly `min_rows` counting rows. | To examine |
 | O22 | Survival times are compared with an absolute 1e-9 tolerance. | `leaf.rs` and `split.rs`. Not tested with tiny time units. | Later |
-| O23 | AFT leaves read a missing value in a training row as 0 when they compute `scale`. The fix of this version covers prediction only. | 10% of x missing, x about N(3, 1): `scale` 0.605, against 0.310 on the complete rows. | Fixed in v0.4.23 |
+| O23 | AFT leaves read a missing value in a training row as 0 when they compute `scale`. The fix of this version covers prediction only. | 10% of x missing, x about N(3, 1): `scale` 0.605, against 0.310 on the complete rows. | Fixed in v0.5.0 |
 | O24 | MARS knot spacing now follows the total weight, so weights times a constant can give another model. This is new with the integer-weight fix; the GCV score used the total weight before. | 300 rows, weights 1 to 3, all times 0.1: predictions move by up to 0.043. | Maintainer: keep, or normalise for spacing |
-| O25 | With three or more classes, `gain="ctree"` and `gain="maxstat"` use the class numbers as numbers, so renumbering the classes changes the tree. | 600 rows, 3 classes, one text column: the tree differs over three renumberings. Older than v0.4.23. | Maintainer decides: class indicators or refuse |
+| O25 | With three or more classes, `gain="ctree"` and `gain="maxstat"` use the class numbers as numbers, so renumbering the classes changes the tree. | 600 rows, 3 classes, one text column: the tree differs over three renumberings. Older than v0.5.0. | Maintainer decides: class indicators or refuse |
 | O26 | `mob` with three or more classes still depends on the numbering when a text column is a candidate: levels are ordered by a projection that depends on which class is left out. | Same data, `gain="mob"`. Numeric columns are invariant. | Next version |
-| O27 | `gain="deviance"` with three or more classes is refused except on linear leaves with `split_eval="exhaustive"`. | It panicked in `split.rs` before v0.4.23. | Next version: build the scan |
+| O27 | `gain="deviance"` with three or more classes is refused except on linear leaves with `split_eval="exhaustive"`. | It panicked in `split.rs` before v0.5.0. | Next version: build the scan |
 
 ### Checks not done
 

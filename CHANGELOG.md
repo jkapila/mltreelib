@@ -2,11 +2,11 @@
 
 This file records user-visible changes. [GitHub Releases](https://github.com/jkapila/mltreelib/releases) provides source archives. Tags under `archive/` mark historical snapshots. [PyPI](https://pypi.org/project/mltreelib/#history) lists published Python packages.
 
-## v0.4.23
+## v0.5.0
 
 ### Summary
 
-A correctness release. Many default trees and predictions change, so refit saved models and compare before you replace them. This is a patch number with breaking changes; pin `mltreelib==0.4.22` to keep the old behaviour.
+A correctness release. Many default trees and predictions change, so refit saved models and compare before you replace them. It has breaking changes; pin `mltreelib==0.4.22` to keep the old behaviour.
 
 What changes for you:
 

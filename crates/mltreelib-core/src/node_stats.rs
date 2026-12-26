@@ -760,7 +760,7 @@ pub struct AftModel {
     #[serde(with = "crate::persistence::float")]
     pub scale: f64,
     /// Fitted by censored maximum likelihood. False for models saved before
-    /// v0.4.23, which keep their old predictions.
+    /// v0.5.0, which keep their old predictions.
     #[serde(default)]
     pub censored_fit: bool,
 }
