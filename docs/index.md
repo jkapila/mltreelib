@@ -1,7 +1,7 @@
 ---
 date: "2026-10-28"
-updated: "2026-12-25"
-version: "0.4.23"
+updated: "2026-12-26"
+version: "0.5.0"
 ---
 
 # mltreelib
